@@ -1,6 +1,8 @@
 // Um balão de notificação. Clique esquerdo: ação padrão e apaga.
-// Clique direito: só esconde o balão (fica na central). Com o mouse em cima,
-// o tempo para de correr. Ao acabar o tempo, o balão some mas fica na central.
+// Clique direito: só esconde o balão (fica na central). Com o mouse em cima
+// (ou respondendo), o tempo para de correr. Ao acabar, o balão some mas fica
+// na central. Várias do mesmo app viram um balão só, com a contagem e
+// cartões "atrás" (como no iOS); ações e "Responder" aparecem embaixo.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -12,6 +14,8 @@ Item {
     property var notif
     property bool hidden: false
 
+    // Quantos balões do mesmo app estão empilhados neste (ele é o mais novo)
+    readonly property int stack: hidden ? 0 : Notifs.visiblePopupsOf(notif).length
     readonly property bool critical: notif?.urgency === NotificationUrgency.Critical
     readonly property bool low: notif?.urgency === NotificationUrgency.Low
     readonly property color textColor: low ? "#a0a0a0" : "#ffffff"
@@ -29,20 +33,36 @@ Item {
     }
 
     width: 280
-    height: hidden ? 0 : box.height + 12   // 12 = espaço até o próximo
+    height: hidden ? 0 : box.height + 12 + (stack > 1 ? 8 : 0)   // 12 = espaço até o próximo
     visible: !hidden
 
     // Tempo de vida: o pedido pelo app (em ms), senão 5s; críticas ficam até clicar
     Timer {
-        running: !card.critical && !mouse.containsMouse && !card.hidden
+        running: !card.critical && !mouse.containsMouse && !card.hidden && !extras.replying
         interval: (card.notif?.expireTimeout ?? 0) > 0 ? card.notif.expireTimeout : 5000
-        onTriggered: Notifs.hidePopup(card.notif)
+        onTriggered: Notifs.hideGroupPopups(card.notif)
+    }
+
+    // Cartões do mesmo app "espiando" atrás deste
+    Repeater {
+        model: Math.min(2, Math.max(0, card.stack - 1))
+        Rectangle {
+            required property int index
+            anchors.horizontalCenter: box.horizontalCenter
+            y: box.y + box.height - 12 + (index + 1) * 5
+            width: box.width - (index + 1) * 16
+            height: 16
+            radius: 10
+            color: Qt.lighter(ShellState.panel, 1.6 + index * 0.4)
+            opacity: 0.9 - index * 0.3
+            z: -1 - index
+        }
     }
 
     Rectangle {
         id: box
         width: parent.width
-        height: content.implicitHeight + 28
+        height: content.implicitHeight + 28 + (extras.visible ? extras.implicitHeight + 10 : 0)
         radius: 16
         color: ShellState.panel
 
@@ -78,14 +98,33 @@ Item {
                 width: parent.width - (icon.visible ? icon.width + parent.spacing : 0)
                 spacing: 2
 
-                Text {
+                Row {
                     width: parent.width
-                    text: card.notif?.summary ?? ""
-                    color: card.textColor
-                    font.family: ShellState.uiFont
-                    font.pointSize: 11
-                    font.bold: true
-                    elide: Text.ElideRight
+                    spacing: 6
+                    Text {
+                        width: parent.width - (stackBadge.visible ? stackBadge.width + 6 : 0)
+                        text: card.notif?.summary ?? ""
+                        color: card.textColor
+                        font.family: ShellState.uiFont
+                        font.pointSize: 11
+                        font.bold: true
+                        elide: Text.ElideRight
+                    }
+                    // "+2": mais notificações do mesmo app
+                    Rectangle {
+                        id: stackBadge
+                        visible: card.stack > 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: badgeText.implicitWidth + 12; height: 18; radius: 9
+                        color: ShellState.accent
+                        Text {
+                            id: badgeText
+                            anchors.centerIn: parent
+                            text: "+" + (card.stack - 1)
+                            color: ShellState.onAccent
+                            font.family: ShellState.uiFont; font.pixelSize: 10; font.bold: true
+                        }
+                    }
                 }
                 Text {
                     width: parent.width
@@ -105,6 +144,7 @@ Item {
         MouseArea {
             id: mouse
             anchors.fill: parent
+            z: -1   // os botões de ação e o campo ficam por cima
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: m => {
@@ -113,9 +153,21 @@ Item {
                     if (def) def.invoke()
                     card.notif?.dismiss()
                 } else {
-                    Notifs.hidePopup(card.notif)
+                    Notifs.hideGroupPopups(card.notif)
                 }
             }
+        }
+
+        // Ações do app e "Responder"
+        NotifExtras {
+            id: extras
+            notif: card.notif
+            x: 14
+            width: parent.width - 28
+            anchors.top: content.bottom
+            anchors.topMargin: 10
+            onReplyingChanged: Notifs.replying = replying
+            onActed: card.notif?.dismiss()
         }
     }
 }

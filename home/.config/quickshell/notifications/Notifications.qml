@@ -25,6 +25,8 @@ Scope {
         exclusionMode: ExclusionMode.Normal   // fica abaixo da barra
         WlrLayershell.namespace: "notifications"
         WlrLayershell.layer: WlrLayer.Overlay
+        // Respondendo uma notificação: o balão recebe o teclado
+        WlrLayershell.keyboardFocus: Notifs.replying ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
 
         implicitWidth: 280 + root.shadowPad * 2
@@ -47,7 +49,8 @@ Scope {
             delegate: NotificationCard {
                 required property var modelData
                 notif: modelData
-                hidden: Notifs.hidden[modelData.id] === true
+                // Só o mais novo de cada app aparece; os outros ficam atrás dele
+                hidden: Notifs.hidden[modelData.id] === true || Notifs.behindNewer(modelData)
             }
 
             add: Transition {

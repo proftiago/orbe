@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Notifications
 import "../services"
+import "../notifications"
 
 Rectangle {
     id: root
@@ -108,111 +109,221 @@ Rectangle {
             }
         }
 
-        // Lista (rola se passar da altura máxima)
+        // Lista em pilhas por app (rola se passar da altura máxima)
         ListView {
             id: list
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
             visible: Notifs.count > 0
             clip: true
-            spacing: 6
+            spacing: 8
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
-            verticalLayoutDirection: ListView.BottomToTop   // mais nova em cima
-            model: Notifs.list
+            model: Notifs.groups
 
-            remove: Transition {
-                NumberAnimation { property: "opacity"; to: 0; duration: 150 }
-            }
-            displaced: Transition {
-                NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
-            }
-
-            delegate: Rectangle {
-                id: item
+            delegate: Column {
+                id: grp
                 required property var modelData
-                readonly property var n: modelData
-                readonly property bool low: n.urgency === NotificationUrgency.Low
-                readonly property string icon: root.iconFor(n)
-
+                readonly property var items: modelData.items
+                readonly property bool open: root.expanded[modelData.key] === true || items.length === 1
                 width: list.width
-                height: body.implicitHeight + 24
-                radius: 18
-                color: area.containsMouse ? "#262626" : "#1c1c1e"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                spacing: 6
 
-                MouseArea {
-                    id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: {
-                        const def = item.n.actions?.find(a => a.identifier === "default")
-                        if (def) { def.invoke(); root.closeRequested() }
-                        item.n.dismiss()
+                // Pilha aberta: nome do app, "Mostrar menos" e apagar o grupo
+                Row {
+                    visible: grp.items.length > 1 && grp.open
+                    width: parent.width
+                    height: 28
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - lessBtn.width - clearGrp.width - 12
+                        text: grp.modelData.app
+                        elide: Text.ElideRight
+                        color: "#ffffff"
+                        font.family: root.font; font.pixelSize: 13; font.bold: true
+                        leftPadding: 4
+                    }
+                    SmallPill { id: lessBtn; text: I18n.t("Mostrar menos"); onClicked: root.setExpanded(grp.modelData.key, false) }
+                    SmallPill { id: clearGrp; text: "󰅖"; glyph: true; onClicked: Notifs.dismissGroup(grp.modelData.key) }
+                }
+
+                Repeater {
+                    model: grp.open ? grp.items : [grp.items[0]]
+                    NotifItem {
+                        required property var modelData
+                        n: modelData
+                        width: grp.width
+                        stack: grp.open ? 1 : grp.items.length
+                        onExpand: root.setExpanded(grp.modelData.key, true)
                     }
                 }
+            }
+        }
+    }
 
-                Image {
-                    id: img
-                    x: 12; y: 12
-                    visible: item.icon !== "" && status === Image.Ready
-                    source: item.icon
-                    width: visible ? 36 : 0; height: 36
-                    sourceSize: Qt.size(72, 72)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
+    // Pilhas abertas (por app)
+    property var expanded: ({})
+    function setExpanded(key, on) { const e = Object.assign({}, expanded); e[key] = on; expanded = e }
+
+    component SmallPill: Rectangle {
+        id: sp
+        property string text
+        property bool glyph: false
+        signal clicked()
+        anchors.verticalCenter: parent?.verticalCenter
+        width: spText.implicitWidth + (glyph ? 14 : 20); height: 26; radius: 13
+        color: spArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+        Text {
+            id: spText
+            anchors.centerIn: parent
+            text: sp.text
+            color: "#ffffff"
+            font.family: sp.glyph ? root.iconFont : root.font
+            font.pixelSize: sp.glyph ? 13 : 11; font.bold: !sp.glyph
+        }
+        MouseArea { id: spArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.clicked() }
+    }
+
+    // Uma notificação (com pilha "atrás" quando o grupo está fechado)
+    component NotifItem: Item {
+        id: item
+        property var n
+        property int stack: 1
+        signal expand()
+        readonly property bool low: n.urgency === NotificationUrgency.Low
+        readonly property string icon: root.iconFor(n)
+        height: card.height + (stack > 1 ? 10 : 0)
+
+        // Cartões do mesmo app espiando embaixo
+        Repeater {
+            model: Math.min(2, Math.max(0, item.stack - 1))
+            Rectangle {
+                required property int index
+                anchors.horizontalCenter: card.horizontalCenter
+                y: card.height - 12 + (index + 1) * 5
+                width: card.width - (index + 1) * 18
+                height: 16
+                radius: 10
+                color: index === 0 ? "#2a2a2c" : "#222224"
+                z: -1 - index
+            }
+        }
+
+        Rectangle {
+            id: card
+            width: parent.width
+            height: body.implicitHeight + 24 + (extras.visible ? extras.implicitHeight + 10 : 0)
+            radius: 18
+            color: area.containsMouse ? "#262626" : "#1c1c1e"
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            MouseArea {
+                id: area
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    // Pilha fechada: abre; senão, ação padrão e apaga
+                    if (item.stack > 1) { item.expand(); return }
+                    const def = item.n.actions?.find(a => a.identifier === "default")
+                    if (def) { def.invoke(); root.closeRequested() }
+                    item.n.dismiss()
                 }
+            }
 
-                Column {
-                    id: body
-                    x: 12 + (img.visible ? img.width + 12 : 0)
-                    y: 12
-                    width: parent.width - x - 40
-                    spacing: 2
+            Image {
+                id: img
+                x: 12; y: 12
+                visible: item.icon !== "" && status === Image.Ready
+                source: item.icon
+                width: visible ? 36 : 0; height: 36
+                sourceSize: Qt.size(72, 72)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
 
-                    Row {
-                        width: parent.width
-                        spacing: 6
+            Column {
+                id: body
+                x: 12 + (img.visible ? img.width + 12 : 0)
+                y: 12
+                width: parent.width - x - 40
+                spacing: 2
+
+                Row {
+                    width: parent.width
+                    spacing: 6
+                    Text {
+                        id: title
+                        width: Math.min(implicitWidth, parent.width - when.implicitWidth - (badge.visible ? badge.width + 6 : 0) - 6)
+                        elide: Text.ElideRight
+                        text: item.n.summary
+                        color: item.low ? "#a0a0a0" : "#ffffff"
+                        font.family: root.font; font.pixelSize: 13; font.bold: true
+                    }
+                    Rectangle {
+                        id: badge
+                        visible: item.stack > 1
+                        anchors.verticalCenter: title.verticalCenter
+                        width: badgeText.implicitWidth + 12; height: 18; radius: 9
+                        color: ShellState.accent
                         Text {
-                            width: Math.min(implicitWidth, parent.width - when.implicitWidth - 6)
-                            elide: Text.ElideRight
-                            text: item.n.summary
-                            color: item.low ? "#a0a0a0" : "#ffffff"
-                            font.family: root.font; font.pixelSize: 13; font.bold: true
-                        }
-                        Text {
-                            id: when
-                            text: root.ago(item.n.id)
-                            color: "#6b6b6b"
-                            font.family: root.font; font.pixelSize: 11
-                            anchors.baseline: parent.children[0].baseline
+                            id: badgeText
+                            anchors.centerIn: parent
+                            text: "+" + (item.stack - 1)
+                            color: ShellState.onAccent
+                            font.family: root.font; font.pixelSize: 10; font.bold: true
                         }
                     }
                     Text {
-                        width: parent.width
-                        visible: text !== ""
-                        text: item.n.body
-                        textFormat: Text.StyledText
-                        color: item.low ? "#8a8a8a" : "#c7c7c7"
-                        font.family: root.font; font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
+                        id: when
+                        text: root.ago(item.n.id)
+                        color: "#6b6b6b"
+                        font.family: root.font; font.pixelSize: 11
+                        anchors.baseline: title.baseline
                     }
                 }
-
-                // Apagar esta
                 Text {
-                    anchors.right: parent.right; anchors.rightMargin: 10
-                    y: 8
-                    width: 24; height: 24
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: "󰅖"
-                    color: xArea.containsMouse ? "#ffffff" : "#6b6b6b"
-                    font.family: root.iconFont; font.pixelSize: 16
-                    opacity: area.containsMouse || xArea.containsMouse ? 1 : 0.6
-                    MouseArea { id: xArea; anchors.fill: parent; hoverEnabled: true; onClicked: item.n.dismiss() }
+                    width: parent.width
+                    visible: text !== ""
+                    text: item.n.body
+                    textFormat: Text.StyledText
+                    color: item.low ? "#8a8a8a" : "#c7c7c7"
+                    font.family: root.font; font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                }
+            }
+
+            // Ações e resposta (só com a pilha aberta ou notificação sozinha)
+            NotifExtras {
+                id: extras
+                visible: item.stack === 1 && (buttons.length > 0 || canReply)
+                notif: item.n
+                x: 12 + (img.visible ? img.width + 12 : 0)
+                width: parent.width - x - 12
+                anchors.top: body.bottom
+                anchors.topMargin: 10
+                onActed: item.n.dismiss()
+            }
+
+            // Apagar esta (ou a pilha inteira, fechada)
+            Text {
+                anchors.right: parent.right; anchors.rightMargin: 10
+                y: 8
+                width: 24; height: 24
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: "󰅖"
+                color: xArea.containsMouse ? "#ffffff" : "#6b6b6b"
+                font.family: root.iconFont; font.pixelSize: 16
+                opacity: area.containsMouse || xArea.containsMouse ? 1 : 0.6
+                MouseArea {
+                    id: xArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: item.stack > 1 ? Notifs.dismissGroup(Notifs.appKey(item.n)) : item.n.dismiss()
                 }
             }
         }
