@@ -40,7 +40,7 @@ Item {
     readonly property bool depthOn: WallDay.depth && depth !== null && depth.good === true
     Process {
         running: true
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-depth"]
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-depth", ShellState.wallpaperFor(content.screenRef?.name ?? "")]
         stdout: StdioCollector { onStreamFinished: { try { content.depth = JSON.parse(text) } catch (e) {} } }
     }
 
@@ -48,7 +48,8 @@ Item {
     Image {
         id: wall
         anchors.fill: parent
-        source: "file://" + ShellState.wallpaperPath
+        // O wallpaper desta tela (cada monitor pode ter o seu)
+        source: "file://" + ShellState.wallpaperFor(content.screenRef?.name ?? "")
         fillMode: Image.PreserveAspectCrop
         sourceSize.width: 1920
         cache: false

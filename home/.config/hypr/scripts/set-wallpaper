@@ -1,13 +1,43 @@
 #!/bin/sh
-# Aplica um wallpaper em todos os monitores com uma transição suave (awww) e
-# guarda como "atual" (o login e a tela de bloqueio usam esse link).
-# Uso: set-wallpaper <arquivo>
+# Aplica um wallpaper com uma transição suave (awww) e guarda como "atual"
+# (cores do Orbe, tela de login e bloqueio usam esse link).
+#
+#   set-wallpaper <arquivo>            em todos os monitores
+#   set-wallpaper <arquivo> <monitor>  só nesse monitor (ex.: eDP-1, HDMI-A-1)
+#
+# O wallpaper de cada monitor fica anotado em ~/.config/orbe/wallpapers.json
+# (a tela de bloqueio mostra o de cada tela).
 file=$1
+output=${2:-}
 current="$(xdg-user-dir PICTURES)/wallpapers/current"
+map="$HOME/.config/orbe/wallpapers.json"
 [ -f "$file" ] || { echo "arquivo não encontrado: $file" >&2; exit 1; }
+mkdir -p "$(dirname "$map")"
+old=$(readlink -f "$current")
 ln -sf "$file" "$current"
+monitors=$(hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(" ".join(m["name"] for m in json.load(sys.stdin)))' 2>/dev/null)
+python3 - "$map" "$file" "$output" "$old" $monitors <<'PY'
+import json, sys
+path, file, output, old, *monitors = sys.argv[1:]
+try:
+    m = json.load(open(path))
+except (OSError, ValueError):
+    m = {}
+if output:
+    # Os outros monitores guardam o que já mostravam
+    for mon in monitors:
+        m.setdefault(mon, old)
+    m[output] = file
+else:
+    m = {}          # todos iguais: esquece os específicos
+json.dump(m, open(path, "w"), indent=1)
+PY
 "$(dirname "$0")/greeter-sync" >/dev/null 2>&1 &   # tela de login usa o mesmo wallpaper
 nice -n 10 "$(dirname "$0")/orbe-depth" "$file" >/dev/null 2>&1 &   # recorte do efeito profundidade
 pgrep -x awww-daemon >/dev/null || { awww-daemon >/dev/null 2>&1 & sleep 0.5; }
+if [ -n "$output" ]; then
+    exec awww img -o "$output" "$file" --resize crop \
+        --transition-type fade --transition-duration 0.9 --transition-fps 60
+fi
 exec awww img "$file" --resize crop \
     --transition-type fade --transition-duration 0.9 --transition-fps 60

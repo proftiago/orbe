@@ -26,12 +26,52 @@ Singleton {
         printErrors: false
     }
     Component.onCompleted: {
-        try { mode = JSON.parse(prefFile.text() || "{}").mode || "off" } catch (e) {}
+        try {
+            const p = JSON.parse(prefFile.text() || "{}")
+            mode = p.mode || "off"
+            if (p.bedtime !== undefined) bedtime = p.bedtime
+            if (p.bedStart !== undefined) bedStart = p.bedStart
+            if (p.bedEnd !== undefined) bedEnd = p.bedEnd
+        } catch (e) {}
         tzProc.running = true
     }
+    function savePrefs() {
+        prefFile.setText(JSON.stringify({ mode: mode, bedtime: bedtime, bedStart: bedStart, bedEnd: bedEnd }))
+    }
+
+    // ---------- Hora de dormir: tela em tons de cinza ----------
+    // Como o "Relaxar" do iPhone: no horário escolhido (ou no foco Dormir) a
+    // tela perde a cor aos poucos (25% a cada 30 s), com um shader do Hyprland
+    // (hypr/shaders/grayscale-*.glsl). Fora do horário, a cor volta.
+    property bool bedtime: false
+    property int bedStart: 22 * 60 + 30      // minutos desde a meia-noite
+    property int bedEnd: 6 * 60
+    property int grayLevel: 0                // aplicado agora: 0, 25, 50, 75 ou 100
+    function setBedtime(on) { bedtime = on; savePrefs(); grayTick() }
+    function setBedStart(m) { bedStart = (m + 1440) % 1440; savePrefs(); grayTick() }
+    function setBedEnd(m) { bedEnd = (m + 1440) % 1440; savePrefs(); grayTick() }
+    function inBedWindow(d) {
+        const m = d.getHours() * 60 + d.getMinutes()
+        return bedStart <= bedEnd ? (m >= bedStart && m < bedEnd) : (m >= bedStart || m < bedEnd)
+    }
+    function hhmm(m) { const d = new Date(); d.setHours(Math.floor(m / 60), m % 60, 0); return hm(d) }
+    function grayTick() {
+        const want = (bedtime && inBedWindow(new Date())) || Focus.mode === "sleep"
+        const next = want ? Math.min(100, grayLevel + 25) : 0
+        if (next !== grayLevel) applyGray(next)
+    }
+    function applyGray(level) {
+        grayLevel = level
+        const path = level > 0 ? Quickshell.env("HOME") + "/.config/hypr/shaders/grayscale-" + level + ".glsl" : ""
+        Quickshell.execDetached(["hyprctl", "dispatch",
+            `(function() hl.config({ decoration = { screen_shader = "${path}" } }) return hl.dsp.exec_cmd("true") end)()`])
+    }
+    Timer { interval: 30000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.grayTick() }
+    Connections { target: Focus; function onModeChanged() { root.grayTick() } }
+
     function setMode(m) {
         mode = m
-        prefFile.setText(JSON.stringify({ mode: m }))
+        savePrefs()
         update()
     }
     // Desligado → Automático → Ligado → Desligado

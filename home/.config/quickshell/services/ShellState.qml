@@ -199,14 +199,28 @@ Singleton {
     }
 
     // Aplica um wallpaper já baixado (mesmo caminho que o wallhaven.sh usa)
+    // Para qual monitor o próximo wallpaper vai ("" = todos) — painel de estilo
+    property string wallTarget: ""
     function setWallpaper(path) {
         if (!path || applier.running) return
         currentWallpaper = path
-        // Escolher uma imagem desliga o wallpaper animado
-        applier.command = ["sh", "-c", '"$1/live-wallpaper" off; "$1/set-wallpaper" "$2"',
-                           "sh", Quickshell.env("HOME") + "/.config/hypr/scripts", path]
+        // Escolher uma imagem desliga o wallpaper animado; com um monitor
+        // escolhido, só ele muda
+        applier.command = ["sh", "-c", '"$1/live-wallpaper" off; "$1/set-wallpaper" "$2" "$3"',
+                           "sh", Quickshell.env("HOME") + "/.config/hypr/scripts", path, wallTarget]
         applier.running = true
     }
+    // Wallpaper de cada monitor (vazio = o mesmo em todos, o "atual")
+    property var wallpaperMap: ({})
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/orbe/wallpapers.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.wallpaperMap = JSON.parse(text() || "{}") } catch (e) { root.wallpaperMap = {} } }
+        onLoadFailed: root.wallpaperMap = {}
+    }
+    function wallpaperFor(output) { return wallpaperMap[output] || wallpaperPath }
     Process { id: applier; onExited: root.refreshPalette() }
 
     Process {

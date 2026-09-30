@@ -174,4 +174,88 @@ ColumnLayout {
             }
         }
     }
+
+    // ---- Hora de dormir: tela em tons de cinza ----
+    Card {
+        title: I18n.t("Hora de dormir")
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text { text: I18n.t("Tela em tons de cinza"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("No horário abaixo (e no foco Dormir) as cores somem aos poucos, para ajudar a largar o computador")
+                    color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+            }
+            Rectangle {
+                implicitWidth: 52; implicitHeight: 30; radius: 15
+                color: Night.bedtime ? ShellState.accent : "#2c2c2e"
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Rectangle {
+                    width: 24; height: 24; radius: 12; y: 3
+                    x: Night.bedtime ? parent.width - width - 3 : 3
+                    color: Night.bedtime ? ShellState.onAccent : "#8a8a8a"
+                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Night.setBedtime(!Night.bedtime) }
+            }
+        }
+        // Início e fim (−/+ de 15 em 15 minutos)
+        RowLayout {
+            Layout.fillWidth: true
+            opacity: Night.bedtime ? 1 : 0.4
+            spacing: 24
+            Repeater {
+                model: [
+                    { label: I18n.t("Das"), value: Night.bedStart, set: m => Night.setBedStart(m) },
+                    { label: I18n.t("às"), value: Night.bedEnd, set: m => Night.setBedEnd(m) }
+                ]
+                RowLayout {
+                    id: bedRow
+                    required property var modelData
+                    spacing: 8
+                    Text { text: bedRow.modelData.label; color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                    Repeater {
+                        model: ["−", "time", "+"]
+                        Item {
+                            required property string modelData
+                            implicitWidth: modelData === "time" ? timeText.implicitWidth + 8 : 30
+                            implicitHeight: 30
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: parent.modelData !== "time"
+                                radius: 15
+                                color: stepArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                            }
+                            Text {
+                                id: timeText
+                                anchors.centerIn: parent
+                                text: parent.modelData === "time" ? Night.hhmm(bedRow.modelData.value) : parent.modelData
+                                color: "#ffffff"
+                                font.family: ShellState.uiFont
+                                font.pixelSize: parent.modelData === "time" ? 18 : 16
+                                font.features: { "tnum": 1 }
+                            }
+                            MouseArea {
+                                id: stepArea
+                                anchors.fill: parent
+                                enabled: parent.modelData !== "time"
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    bedRow.modelData.set(bedRow.modelData.value + (parent.modelData === "+" ? 15 : -15))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Item { Layout.fillWidth: true }
+        }
+    }
 }

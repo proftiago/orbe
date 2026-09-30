@@ -1,4 +1,4 @@
-// Camada que escurece o wallpaper à noite (services/WallDay). Fica na camada
+// Camada de luz do wallpaper dinâmico (services/WallDay). Fica na camada
 // de baixo: acima do wallpaper e abaixo de todas as janelas, sem pegar cliques.
 import QtQuick
 import Quickshell
@@ -18,11 +18,15 @@ PanelWindow {
     mask: Region {}
     color: "transparent"
 
+    // Luz do momento do dia: um tom em cima (céu) e outro embaixo
     Rectangle {
         id: shade
         anchors.fill: parent
-        color: "#000000"
-        opacity: WallDay.level
-        Behavior on opacity { NumberAnimation { duration: 4000; easing.type: Easing.InOutSine } }
+        opacity: WallDay.level > 0.005 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 3000 } }
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: WallDay.tintTop; Behavior on color { ColorAnimation { duration: 4000 } } }
+            GradientStop { position: 1.0; color: WallDay.tintBottom; Behavior on color { ColorAnimation { duration: 4000 } } }
+        }
     }
 }

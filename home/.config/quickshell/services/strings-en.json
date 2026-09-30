@@ -600,7 +600,7 @@
  "Dia todo": "All day",
  "mais": "more",
  "em ": "in ",
- "às": "at",
+ "às": "to",
  "Liberados": "Freed",
  "limpeza semanal": "weekly cleanup",
  "Automático · ": "Auto · ",
@@ -710,5 +710,14 @@
  "compromisso": "event",
  "compromissos": "events",
  "no computador": "on the computer",
- "mais usado:": "most used:"
+ "mais usado:": "most used:",
+ "Aplicar em": "Apply to",
+ "Todos": "All",
+ "Notebook": "Laptop",
+ "Monitor": "Monitor",
+ "Dinâmico": "Dynamic",
+ "Hora de dormir": "Bedtime",
+ "Tela em tons de cinza": "Grayscale screen",
+ "No horário abaixo (e no foco Dormir) as cores somem aos poucos, para ajudar a largar o computador": "During these hours (and in Sleep focus) colors fade away, to help you put the computer down",
+ "Das": "From"
 }

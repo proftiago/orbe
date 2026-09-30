@@ -237,6 +237,43 @@ Item {
         // O script troca o wallpaper e chama `qs ipc call theme refresh`
         Process { id: wallJob; command: [root.scripts + "wallhaven.sh"] }
 
+        // Com mais de um monitor: em qual aplicar o wallpaper escolhido abaixo
+        RowLayout {
+            Layout.fillWidth: true
+            visible: Quickshell.screens.length > 1
+            spacing: 6
+            Label { Layout.leftMargin: 4; text: I18n.t("Aplicar em") }
+            Item { Layout.fillWidth: true }
+            Repeater {
+                model: [""].concat(Quickshell.screens.map(s => s.name))
+                Rectangle {
+                    required property string modelData
+                    readonly property bool sel: ShellState.wallTarget === modelData
+                    implicitWidth: tgtText.implicitWidth + 22
+                    implicitHeight: 26
+                    radius: 13
+                    color: sel ? ShellState.accent : tgtArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Text {
+                        id: tgtText
+                        anchors.centerIn: parent
+                        text: parent.modelData === "" ? I18n.t("Todos")
+                            : parent.modelData.startsWith("eDP") ? I18n.t("Notebook")
+                            : (Quickshell.screens.find(s => s.name === parent.modelData)?.model || I18n.t("Monitor"))
+                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        font.family: root.font; font.pixelSize: 11
+                    }
+                    MouseArea {
+                        id: tgtArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellState.wallTarget = parent.modelData
+                    }
+                }
+            }
+        }
+
         // Recentes: os 5 últimos wallpapers baixados; clique aplica
         Label { Layout.leftMargin: 4; Layout.topMargin: 4; text: I18n.t("Recentes"); visible: ShellState.recentWallpapers.length > 0 }
         RowLayout {
@@ -386,7 +423,7 @@ Item {
             spacing: 8
             Repeater {
                 model: [
-                    { glyph: "󰖔", text: I18n.t("Escurecer à noite"), on: WallDay.dim, toggle: () => WallDay.setDim(!WallDay.dim) },
+                    { glyph: "󰖨", text: I18n.t("Dinâmico"), on: WallDay.dim, toggle: () => WallDay.setDim(!WallDay.dim) },
                     { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) },
                     { glyph: "󰋩", text: I18n.t("Profundidade"), on: WallDay.depth, toggle: () => WallDay.setDepth(!WallDay.depth) }
                 ]
