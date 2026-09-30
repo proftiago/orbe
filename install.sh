@@ -75,6 +75,10 @@ if ask "Snapshots do sistema (Timeshift + snapshot antes de cada atualização)?
     sudo install -m644 "$S/timeshift/timeshift-check.service" "$S/timeshift/timeshift-check.timer" /etc/systemd/system/
     sudo systemctl daemon-reload && sudo systemctl enable --now timeshift-check.timer
 fi
+if ask "Checagem automática depois das atualizações (gancho do pacman)?"; then
+    sudo install -Dm644 "$S/zz-orbe-health.hook" /etc/pacman.d/hooks/zz-orbe-health.hook
+    sudo install -d -m755 /var/lib/orbe
+fi
 if command -v ufw >/dev/null && ask "Firewall: liberar o KDE Connect na rede local?"; then
     sudo ufw allow 1714:1764/udp comment "KDE Connect"
     sudo ufw allow 1714:1764/tcp comment "KDE Connect"
