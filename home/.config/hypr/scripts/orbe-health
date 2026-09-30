@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Checagem do Orbe depois de uma atualização (roda sozinha; ver services/Health.qml).
+
+    orbe-health            confere tudo e avisa na ilha
+    orbe-health --restart  também reinicia o Quickshell (quando ele foi atualizado)
+
+Confere: a configuração do Hyprland e a da tela de login na versão instalada,
+se o Hyprland em uso é mais velho que o instalado (precisa sair e entrar), se
+o Quickshell carrega, se o módulo do rosto (Howdy) existe e se os programas de
+que o Orbe depende continuam instalados. Relatório em ~/.cache/orbe/health.txt.
+Se a ilha não voltar, avisa pelas notificações do próprio Hyprland.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+HOME = os.path.expanduser("~")
+REPORT = os.path.join(HOME, ".cache/orbe/health.txt")
+UPGRADE = "/var/lib/orbe/last-upgrade"
+
+
+def run(*cmd, timeout=30):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e)
+
+
+def upgraded():
+    """Pacotes da última atualização (o gancho do pacman anota em /var/lib/orbe)."""
+    try:
+        lines = open(UPGRADE).read().split()
+        return set(lines[1:])
+    except OSError:
+        return set()
+
+
+checks = []
+
+
+def check(name, ok, detail=""):
+    checks.append({"name": name, "ok": ok, "detail": detail})
+
+
+# 1. Hyprland: a configuração carrega na versão instalada?
+code, out = run("Hyprland", "--verify-config", "-c", os.path.join(HOME, ".config/hypr/hyprland.lua"))
+check(_("Configuração do Hyprland"), "config ok" in out, "" if "config ok" in out else out[-600:])
+
+# 2. Tela de login (greetd)
+if os.path.exists("/etc/greetd/hyprland.lua"):
+    code, out = run("Hyprland", "--verify-config", "-c", "/etc/greetd/hyprland.lua")
+    check(_("Tela de login"), "config ok" in out, "" if "config ok" in out else out[-600:])
+
+# 3. Hyprland em uso x instalado
+_c, running = run("hyprctl", "version", "-j")
+try:
+    running = json.loads(running).get("version", "")
+except ValueError:
+    running = ""
+_c, installed = run("Hyprland", "--version")
+installed = next((w for w in installed.replace(",", " ").split() if w[:1].isdigit()), "")
+if running and installed and running not in installed and installed not in running:
+    check(_("Hyprland atualizado"), True,
+          _("Em uso {}, instalado {}: saia e entre de novo para usar a versão nova").format(running, installed))
+
+# 4. Quickshell: reinicia com a versão nova e confere se a ilha voltou
+if "--restart" in sys.argv:
+    display = os.environ.get("WAYLAND_DISPLAY", "")
+    run("sh", "-c", f'qs list 2>/dev/null | awk -v d="wayland/{display}" \'/Process ID:/{{p=$3}} /Display connection:/{{if($3==d)print p}}\' | xargs -r kill')
+    time.sleep(1)
+    run("hyprctl", "dispatch", 'hl.dsp.exec_cmd("qs")')
+    loaded = False
+    for _i in range(20):
+        time.sleep(0.5)
+        _c, log = run("qs", "log")
+        if "Failed to load configuration" in log:
+            break
+        if "Configuration Loaded" in log:
+            loaded = True
+            break
+    check(_("Ilha e menus (Quickshell)"), loaded, "" if loaded else log[-800:])
+else:
+    _c, ipc = run("qs", "ipc", "show")
+    check(_("Ilha e menus (Quickshell)"), "target island" in ipc, "" if "target island" in ipc else ipc[-400:])
+
+# 5. Rosto (Howdy) nos logins
+pam = "/usr/lib/security/pam_howdy.so"
+if any("pam_howdy" in open(f).read() for f in ("/etc/pam.d/sudo", "/etc/pam.d/greetd") if os.path.exists(f)):
+    check(_("Desbloqueio pelo rosto"), os.path.exists(pam),
+          "" if os.path.exists(pam) else _("{} sumiu: o rosto não funciona (a senha continua funcionando)").format(pam))
+
+# 6. Programas de que o Orbe depende
+missing = [p for p in ("awww", "matugen", "wf-recorder", "kdeconnectd", "cava", "mpvpaper", "timeshift", "fd", "wtype")
+           if not shutil.which(p)]
+check(_("Programas do Orbe"), not missing, ", ".join(missing))
+
+ok = all(c["ok"] for c in checks)
+pk = sorted(upgraded())
+
+# Relatório legível
+os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+with open(REPORT, "w") as f:
+    f.write(_("Checagem do Orbe") + " — " + time.strftime("%Y-%m-%d %H:%M") + "\n")
+    if pk:
+        f.write(_("Pacotes atualizados") + f" ({len(pk)}): " + ", ".join(pk[:40]) + ("…" if len(pk) > 40 else "") + "\n")
+    f.write("\n")
+    for c in checks:
+        f.write(("✓ " if c["ok"] else "✗ ") + c["name"] + "\n")
+        if c["detail"]:
+            f.write("    " + c["detail"].replace("\n", "\n    ") + "\n")
+    if not ok:
+        f.write("\n" + _("Para voltar ao estado de antes da atualização: sudo timeshift --restore") + "\n")
+
+summary = {"ok": ok, "failed": [c["name"] for c in checks if not c["ok"]],
+           "notes": [c["detail"] for c in checks if c["ok"] and c["detail"]]}
+print(json.dumps(summary, ensure_ascii=False))
+
+# Avisa na ilha; se ela não estiver de pé, pelas notificações do Hyprland
+code, _o = run("qs", "ipc", "call", "health", "report", json.dumps(summary, ensure_ascii=False))
+if code != 0 or not ok:
+    msg = (_("Orbe: tudo certo depois da atualização") if ok
+           else _("Orbe: problema depois da atualização — veja ~/.cache/orbe/health.txt"))
+    run("hyprctl", "notify", "1" if ok else "3", "15000", "rgb(34c759)" if ok else "rgb(ff453a)", msg)

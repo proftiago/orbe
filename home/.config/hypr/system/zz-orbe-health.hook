@@ -1,0 +1,14 @@
+# Orbe: anota a hora e os pacotes de cada atualização em /var/lib/orbe/last-upgrade.
+# O Quickshell (services/Health.qml) vê o arquivo mudar e roda a checagem
+# (hypr/scripts/orbe-health) na sessão do usuário.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Orbe: anotando a atualização para a checagem...
+When = PostTransaction
+NeedsTargets
+Exec = /usr/bin/sh -c 'mkdir -p /var/lib/orbe && { date +%s; cat; } > /var/lib/orbe/last-upgrade && chmod 644 /var/lib/orbe/last-upgrade'

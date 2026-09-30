@@ -35,7 +35,8 @@ Item {
                        : root.kind === "device" ? deviceView
                        : root.kind === "sent" || root.kind === "dropHint" ? sendView
                        : root.kind === "greeting" ? greetingView
-                       : root.kind === "nowplaying" ? playingView : null
+                       : root.kind === "nowplaying" ? playingView
+                       : root.kind === "health" ? healthView : null
     }
 
     component Glyph: Text {
@@ -236,6 +237,36 @@ Item {
                     }
                     return parts.join(" · ")
                 }
+            }
+        }
+    }
+
+    // ---- Checagem depois da atualização ----
+    Component {
+        id: healthView
+        Row {
+            spacing: 9
+            readonly property bool running: root.act?.running ?? false
+            readonly property bool ok: root.act?.ok ?? false
+            Glyph {
+                text: parent.running ? "󰑓" : parent.ok ? "󰄬" : "󰀦"
+                color: parent.running ? ShellState.accent : parent.ok ? root.green : root.red
+                font.pixelSize: 16
+                RotationAnimation on rotation { running: parent.parent.running; loops: Animation.Infinite; from: 0; to: 360; duration: 1200 }
+            }
+            Label {
+                text: parent.running ? I18n.t("Conferindo o sistema…")
+                    : parent.ok ? I18n.t("Tudo certo depois da atualização")
+                    : I18n.t("Problema depois da atualização")
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: !parent.running && text !== ""
+                width: Math.min(implicitWidth, 260)
+                elide: Text.ElideRight
+                text: parent.ok ? (root.act?.notes?.[0] ?? "") : (root.act?.failed ?? []).join(", ") + " · " + I18n.t("toque para ver")
+                color: parent.ok ? "#8a8a8a" : "#ffb4ab"
+                font.pixelSize: 12
             }
         }
     }
