@@ -111,7 +111,7 @@ Item {
                 id: glass
                 x: 16; anchors.verticalCenter: parent.verticalCenter
                 text: "󰞅"
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
             }
             TextInput {
@@ -134,7 +134,7 @@ Item {
                 Text {
                     visible: search.text === ""
                     text: I18n.t("Buscar emoji")
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font: search.font
                 }
             }
@@ -175,7 +175,7 @@ Item {
             visible: root.results.length === 0
             horizontalAlignment: Text.AlignHCenter
             text: I18n.t("Nenhum emoji encontrado")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
 
@@ -226,7 +226,7 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: 8
             text: root.selected ? root.selected.n.charAt(0).toUpperCase() + root.selected.n.slice(1) : " "
-            color: "#8a8a8a"
+            color: ShellState.textDim
             elide: Text.ElideRight
             font.family: root.font; font.pixelSize: 12
         }

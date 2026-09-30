@@ -730,5 +730,17 @@
  "Etiqueta desconhecida": "Unknown tag",
  "Não foi possível marcar “{}”": "Couldn't tag “{}”",
  "Etiquetas": "Tags",
- "jogando": "playing"
+ "jogando": "playing",
+ "Leitura": "Readability",
+ "Tamanho da interface": "Interface size",
+ "Menor": "Smaller",
+ "Maior": "Larger",
+ "Muito maior": "Largest",
+ "A ilha, os menus e os apps do Orbe. A interface reinicia ao trocar.": "The island, menus and Orbe apps. The interface restarts when you change it.",
+ "Mais contraste": "Increase contrast",
+ "Legendas e textos cinza ficam mais claros": "Captions and gray text become lighter",
+ "na tomada": "plugged in",
+ "desde que saiu da tomada": "since unplugged",
+ "última vez na bateria": "last time on battery",
+ "Tela e sistema": "Display & system"
 }

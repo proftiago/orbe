@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Bateria por app, como no celular: quanto cada app gastou desde que o
+notebook saiu da tomada.
+
+O Laptop.qml chama `orbe-battery sample` a cada minuto enquanto está na
+bateria. Cada amostra divide a energia gasta naquele minuto assim:
+- a parte "de base" (o menor consumo visto, com o computador parado) vai para
+  "Tela e sistema";
+- o que passa disso é dividido entre os apps pelo uso de CPU de cada um.
+É uma estimativa (tela e placa de vídeo não dá para medir por app), mas
+mostra bem quem está pesando.
+
+  orbe-battery sample    registra uma amostra
+  orbe-battery report    JSON: {"since", "hours", "items": [{"name", "pct"}]}
+"""
+import json
+import os
+import sys
+import time
+
+HZ = os.sysconf("SC_CLK_TCK")
+ME = os.getuid()
+BAT = "/sys/class/power_supply/BAT0"
+STATE = os.path.expanduser("~/.local/state/orbe/battery-apps.json")
+SYSTEM = "Tela e sistema"      # traduzido na ilha
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def on_battery():
+    return read(f"{BAT}/status").strip() == "Discharging"
+
+
+def app_name(name):
+    # Mesmo agrupamento do monitor (orbe-sys): abas e ajudantes sob o app
+    for base in ("chrome", "firefox", "code", "electron", "brave", "discord", "spotify"):
+        if name.lower().startswith(base):
+            return {"chrome": "Google Chrome", "firefox": "Firefox", "code": "VS Code"}.get(base, base.title())
+    return "Orbe" if name == "qs" else name
+
+
+def ticks():
+    """pid → [app, ticks de CPU] dos seus processos."""
+    out = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != ME:
+                continue
+            stat = read(f"/proc/{pid}/stat")
+            name = stat[stat.index("(") + 1:stat.rindex(")")]
+            f = stat[stat.rindex(")") + 2:].split()
+            out[pid] = [app_name(name), int(f[11]) + int(f[12])]
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save(st):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".part"
+    with open(tmp, "w") as f:
+        json.dump(st, f)
+    os.replace(tmp, STATE)
+
+
+def sample():
+    st = load()
+    now = time.time()
+    if not on_battery():
+        st["plugged"] = True           # a próxima vez na bateria começa do zero
+        save(st)
+        return
+    watts = int(read(f"{BAT}/power_now", "0") or 0) / 1e6
+    cur = ticks()
+    if st.get("plugged", True) or "since" not in st:
+        st = {"since": now, "last": now, "ticks": cur, "base": watts * 0.6 if watts else 99, "apps": {}, "plugged": False}
+        save(st)
+        return
+    dt = min(now - st["last"], 180)        # suspensão não conta como gasto
+    base = min(st["base"], watts) if watts > 0 else st["base"]
+    used = {}
+    for pid, (app, t) in cur.items():
+        prev = st["ticks"].get(pid)
+        d = t - prev[1] if prev and prev[0] == app else 0
+        if d > 0:
+            used[app] = used.get(app, 0) + d
+    busy = sum(used.values())
+    apps = st["apps"]
+    if watts > 0:
+        apps[SYSTEM] = apps.get(SYSTEM, 0) + min(base, watts) * dt
+        extra = max(0.0, watts - base) * dt
+        for app, d in used.items():
+            apps[app] = apps.get(app, 0) + extra * d / busy
+        if busy == 0:
+            apps[SYSTEM] += extra
+    st.update(last=now, ticks=cur, base=base, apps=apps)
+    save(st)
+
+
+def report():
+    st = load()
+    apps = st.get("apps", {})
+    total = sum(apps.values())
+    items = []
+    if total > 0:
+        for name, j in sorted(apps.items(), key=lambda kv: kv[1], reverse=True):
+            pct = 100 * j / total
+            if pct >= 1:
+                items.append({"name": name, "pct": round(pct), "system": name == SYSTEM})
+    since = st.get("since", 0)
+    print(json.dumps({"since": since, "hours": round((st.get("last", since) - since) / 3600, 1),
+                      "onBattery": not st.get("plugged", True), "items": items[:6]}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    {"sample": sample, "report": report}.get(sys.argv[1] if len(sys.argv) > 1 else "report", report)()

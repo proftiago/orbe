@@ -25,7 +25,7 @@ Column {
     function activate(a) {
         if (a.confirm && armed !== a.key) { armed = a.key; disarm.restart(); return }
         root.closeRequested()
-        Quickshell.execDetached(a.cmd)
+        ShellState.launch(a.cmd)
     }
 
     spacing: 12

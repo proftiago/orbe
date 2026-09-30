@@ -45,14 +45,14 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 38; radius: 19; color: "#0d0d0d"
-            Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: "#6b6b6b"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+            Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
             TextInput {
                 anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                 verticalAlignment: TextInput.AlignVCenter
                 color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
                 onTextChanged: page.filter = text.toLowerCase()
                 onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
-                Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: fl.fonts.length + I18n.t(" fontes — buscar"); color: "#6b6b6b"; font: parent.font }
+                Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: fl.fonts.length + I18n.t(" fontes — buscar"); color: ShellState.textFaint; font: parent.font }
             }
         }
         ListView {
@@ -92,7 +92,7 @@ ColumnLayout {
         Text { Layout.fillWidth: true; text: pr.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
         Text {
             text: pr.value + "  󰅀"
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
             MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: page.openList = page.openList === pr.which ? "" : pr.which }
         }
     }
@@ -125,7 +125,7 @@ ColumnLayout {
             color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22
             wrapMode: Text.Wrap
         }
-        Text { text: I18n.t("Barra, menus, este app, apps GTK e rofi"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+        Text { text: I18n.t("Barra, menus, este app, apps GTK e rofi"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
         PickerRow { label: I18n.t("Fonte"); value: ShellState.uiFont; which: "ui" }
         FontList { which: "ui"; fonts: page.info.all; current: ShellState.uiFont; onChosen: f => page.setUi(f, page.info.uiSize) }
@@ -145,7 +145,7 @@ ColumnLayout {
             color: "#ffffff"; font.family: page.info.mono_current || "monospace"; font.pixelSize: 16
             wrapMode: Text.Wrap
         }
-        Text { text: I18n.t("kitty (os terminais abertos mudam na hora) e apps GTK"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+        Text { text: I18n.t("kitty (os terminais abertos mudam na hora) e apps GTK"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
         PickerRow { label: I18n.t("Fonte"); value: page.info.mono_current; which: "mono" }
         FontList { which: "mono"; fonts: page.info.mono; current: page.info.mono_current; onChosen: f => page.setMono(f, page.info.monoSize) }
@@ -162,7 +162,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: I18n.t("Digite o nome de uma família (ex.: Inter, Poppins, Nunito, Fira Code, JetBrains Mono)")
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 12
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
             wrapMode: Text.Wrap
         }
         RowLayout {
@@ -177,7 +177,7 @@ ColumnLayout {
                     verticalAlignment: TextInput.AlignVCenter
                     color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; clip: true
                     onAccepted: install()
-                    Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Nome da fonte"); color: "#6b6b6b"; font: parent.font }
+                    Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Nome da fonte"); color: ShellState.textFaint; font: parent.font }
                 }
             }
             PillButton {

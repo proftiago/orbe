@@ -67,7 +67,7 @@ Rectangle {
             Text {
                 visible: ShellState.dnd
                 text: I18n.t("󰂛 Não perturbe")
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: root.font; font.pixelSize: 11
             }
             Rectangle {
@@ -104,7 +104,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: I18n.t("Nenhuma notificação")
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: root.font; font.pixelSize: 12
             }
         }
@@ -278,7 +278,7 @@ Rectangle {
                     Text {
                         id: when
                         text: root.ago(item.n.id)
-                        color: "#6b6b6b"
+                        color: ShellState.textFaint
                         font.family: root.font; font.pixelSize: 11
                         anchors.baseline: title.baseline
                     }
@@ -288,7 +288,7 @@ Rectangle {
                     visible: text !== ""
                     text: item.n.body
                     textFormat: Text.StyledText
-                    color: item.low ? "#8a8a8a" : "#c7c7c7"
+                    color: item.low ? ShellState.textDim : "#c7c7c7"
                     font.family: root.font; font.pixelSize: 12
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -316,7 +316,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: "󰅖"
-                color: xArea.containsMouse ? "#ffffff" : "#6b6b6b"
+                color: xArea.containsMouse ? "#ffffff" : ShellState.textFaint
                 font.family: root.iconFont; font.pixelSize: 16
                 opacity: area.containsMouse || xArea.containsMouse ? 1 : 0.6
                 MouseArea {

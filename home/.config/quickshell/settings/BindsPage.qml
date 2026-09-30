@@ -122,7 +122,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 8
         text: I18n.t("Clique num atalho e aperte a combinação nova. Esc cancela.")
-        color: "#8a8a8a"
+        color: ShellState.textDim
         font.family: page.app.font; font.pixelSize: 12
         wrapMode: Text.Wrap
     }
@@ -170,14 +170,14 @@ ColumnLayout {
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
                                     text: bindRow.modelData.label
-                                    color: bindRow.modelData.editable ? "#ffffff" : "#8a8a8a"
+                                    color: bindRow.modelData.editable ? "#ffffff" : ShellState.textDim
                                     font.family: page.app.font; font.pixelSize: 14
                                 }
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
                                     visible: text !== ""
                                     text: bindRow.modelData.note || (!bindRow.modelData.editable ? I18n.t("Fixo no binds.lua") : "")
-                                    color: "#6b6b6b"
+                                    color: ShellState.textFaint
                                     font.family: page.app.font; font.pixelSize: 11
                                 }
                             }

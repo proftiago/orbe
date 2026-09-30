@@ -52,7 +52,7 @@ def app_name(name):
     for base in ("chrome", "firefox", "code", "electron", "brave", "discord", "spotify"):
         if name.lower().startswith(base):
             return {"chrome": "Google Chrome", "firefox": "Firefox", "code": "VS Code"}.get(base, base.title())
-    return name
+    return "Orbe" if name == "qs" else name
 
 
 t0, i0 = cpu_total()
@@ -84,7 +84,10 @@ for z in os.listdir("/sys/class/thermal"):
         temp = round(int(read(f"/sys/class/thermal/{z}/temp", "0")) / 1000)
 bat = "/sys/class/power_supply/BAT0"
 watts = round(int(read(f"{bat}/power_now", "0") or 0) / 1e6, 1)
-charging = read(f"{bat}/status").strip() == "Charging"
+status = read(f"{bat}/status").strip()
+charging = status == "Charging"
+# Na tomada: carregador ligado (inclui "Not charging", a proteção que para em ~80%)
+plugged = status != "Discharging"
 
 print(json.dumps({
     "cpu": max(0, min(100, cpu)),
@@ -94,5 +97,6 @@ print(json.dumps({
     "temp": temp,
     "watts": watts,
     "charging": charging,
+    "plugged": plugged,
     "apps": top,
 }, ensure_ascii=False))

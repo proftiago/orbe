@@ -33,12 +33,12 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: { const s = clock.date.toLocaleString(page.loc, I18n.t("dddd, d 'de' MMMM 'de' yyyy")); return s.charAt(0).toUpperCase() + s.slice(1) }
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 14
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 14
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: page.info.timezone + (page.info.synced ? I18n.t("  ·  sincronizado") : "")
-            color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
         }
     }
 
@@ -54,7 +54,7 @@ ColumnLayout {
             Layout.preferredWidth: 1000   // empurra o interruptor para a direita
             spacing: 0
             Text { text: sr.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
-            Text { visible: sr.sub !== ""; text: sr.sub; color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { visible: sr.sub !== ""; text: sr.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         Rectangle {
             implicitWidth: 48; implicitHeight: 28; radius: 14
@@ -64,7 +64,7 @@ ColumnLayout {
                 width: 22; height: 22; radius: 11
                 anchors.verticalCenter: parent.verticalCenter
                 x: sr.on ? parent.width - width - 3 : 3
-                color: sr.on ? ShellState.onAccent : "#8a8a8a"
+                color: sr.on ? ShellState.onAccent : ShellState.textDim
                 Behavior on x { NumberAnimation { duration: 160 } }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sr.toggled() }
@@ -95,7 +95,7 @@ ColumnLayout {
             Text { Layout.fillWidth: true; text: I18n.t("Fuso horário"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text {
                 text: page.info.timezone.replace(/_/g, " ") + "  ▾"
-                color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: page.zoneOpen = !page.zoneOpen }
             }
         }
@@ -114,7 +114,7 @@ ColumnLayout {
                     clip: true
                     onTextChanged: page.filter = text.toLowerCase().replace(/ /g, "_")
                     onVisibleChanged: if (visible) forceActiveFocus()
-                    Text { visible: !parent.text; text: I18n.t("Buscar cidade (ex.: Sao Paulo, Lisbon)"); color: "#6b6b6b"; font: parent.font; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !parent.text; text: I18n.t("Buscar cidade (ex.: Sao Paulo, Lisbon)"); color: ShellState.textFaint; font: parent.font; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             ListView {

@@ -43,6 +43,7 @@ Scope {
     Process {
         id: daemon
         command: ["python3", fm.script, "serve"]
+        environment: ({ QT_SCALE_FACTOR: null })   // apps abertos pelo Arquivos não herdam a escala do Orbe
         running: fm.open || fm.keepAlive
         stdinEnabled: true
         stdout: SplitParser { onRead: data => fm.onMessage(data) }
@@ -282,7 +283,7 @@ Scope {
         if (s.length === 1) openItem(s[0])
         else if (s.length) request("open", { paths: s.filter(e => !e.dir).map(e => e.path) })
     }
-    function openTerminal(p) { Quickshell.execDetached(["kitty", "--directory", p || path]) }
+    function openTerminal(p) { ShellState.launch(["kitty", "--directory", p || path]) }
 
     // ---------- Operações ----------
     property var clip: ({ paths: [], cut: false })

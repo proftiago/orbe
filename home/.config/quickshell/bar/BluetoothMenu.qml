@@ -161,7 +161,7 @@ Rectangle {
                 text: row.working ? (row.dev.pairing || root.busy === row.dev.address ? I18n.t("Pareando...") : I18n.t("Conectando..."))
                     : row.dev.connected ? I18n.t("Conectado") + (row.dev.batteryAvailable ? "  ·  󰁹 " + Math.round(row.dev.battery * 100) + "%" : "")
                     : row.dev.paired ? I18n.t("Salvo") : ""
-                color: row.dev.connected ? "#30d158" : "#8a8a8a"
+                color: row.dev.connected ? "#30d158" : ShellState.textDim
                 font.family: root.font; font.pixelSize: 11
             }
         }
@@ -214,7 +214,7 @@ Rectangle {
                 visible: root.enabled_
                 width: 30; height: 30
                 text: "󰑐"
-                color: scanArea.containsMouse || root.adapter?.discovering ? "#ffffff" : "#8a8a8a"
+                color: scanArea.containsMouse || root.adapter?.discovering ? "#ffffff" : ShellState.textDim
                 RotationAnimation on rotation {
                     running: root.adapter?.discovering ?? false
                     loops: Animation.Infinite
@@ -238,7 +238,7 @@ Rectangle {
                     width: 20; height: 20; radius: 10
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.enabled_ ? parent.width - width - 3 : 3
-                    color: root.enabled_ ? ShellState.onAccent : "#8a8a8a"
+                    color: root.enabled_ ? ShellState.onAccent : ShellState.textDim
                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setPower(!root.enabled_) }
@@ -251,7 +251,7 @@ Rectangle {
             visible: !root.enabled_
             horizontalAlignment: Text.AlignHCenter
             text: !root.adapter ? I18n.t("Nenhum adaptador Bluetooth") : root.blocked ? I18n.t("Bluetooth bloqueado (modo avião?)") : I18n.t("Bluetooth desligado")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
 
@@ -260,7 +260,7 @@ Rectangle {
             Layout.leftMargin: 4
             visible: root.enabled_ && root.known.length > 0
             text: I18n.t("Seus aparelhos")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
         Repeater {
@@ -283,7 +283,7 @@ Rectangle {
             visible: root.enabled_
             text: root.nearby.length ? I18n.t("Aparelhos por perto")
                 : (root.adapter?.discovering ? I18n.t("Procurando aparelhos por perto...") : I18n.t("Nenhum aparelho por perto"))
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
         ListView {

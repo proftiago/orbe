@@ -37,6 +37,6 @@ Singleton {
     }
 
     function openYoutubeMusic() {
-        Quickshell.execDetached(["google-chrome-stable", "--app=https://music.youtube.com"])
+        ShellState.launch(["google-chrome-stable", "--app=https://music.youtube.com"])
     }
 }

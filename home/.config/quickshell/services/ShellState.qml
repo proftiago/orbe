@@ -19,7 +19,35 @@ Singleton {
     property bool clock24: true        // relógio de 24 h (ilha e calendário)
     property string uiFont: "Rubik"    // fonte de toda a interface (Configurações › Fontes)
     property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style })) }
+    property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast })) }
+
+    // Cinzas dos textos secundários (todas as telas usam estes dois)
+    readonly property color textDim: contrast ? "#d0d0d0" : "#8a8a8a"      // legendas, detalhes
+    readonly property color textFaint: contrast ? "#b0b0b0" : "#6b6b6b"    // dicas, textos de fundo
+    function setContrast(on) { contrast = on; savePrefs() }
+
+    // Tamanho da interface (Aparência): o orbe-shell lê ~/.config/orbe/ui.json e
+    // abre o Quickshell com essa escala; trocar reinicia a interface
+    property real uiScale: 1.0
+    FileView {
+        id: uiFile
+        path: Quickshell.env("HOME") + "/.config/orbe/ui.json"
+        blockLoading: true
+        printErrors: false
+    }
+    // Abre um app sem herdar a escala da interface (só o Orbe cresce, os apps não)
+    function launch(cmd, cwd) {
+        const ctx = { command: cmd, environment: { QT_SCALE_FACTOR: null } }
+        if (cwd) ctx.workingDirectory = cwd
+        Quickshell.execDetached(ctx)
+    }
+    function setUiScale(v) {
+        if (Math.abs(v - uiScale) < 0.01) return
+        uiScale = v
+        uiFile.setText(JSON.stringify({ scale: v }))
+        Quickshell.execDetached(["sh", "-c", "sleep 0.4; pkill -x qs; sleep 0.6; setsid -f \"$HOME/.config/hypr/scripts/orbe-shell\" >/dev/null 2>&1"])
+    }
 
     // ---------- Estilos do Orbe (painel de estilo) ----------
     // Mudam de uma vez a ilha, os menus e as janelas (cantos, espaços, transparência)
@@ -123,7 +151,9 @@ Singleton {
             if (pr.uiFont) uiFont = pr.uiFont
             if (pr.sounds !== undefined) sounds = pr.sounds
             if (pr.style && pr.style in styles) style = pr.style
+            if (pr.contrast !== undefined) contrast = pr.contrast
         } catch (e) {}
+        try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
         themeSync.restart()
     }
@@ -133,6 +163,8 @@ Singleton {
     IpcHandler {
         target: "theme"
         function refresh(): void { root.refreshPalette() }
+        function contrast(on: bool): void { root.setContrast(on) }
+        function scale(v: real): void { root.setUiScale(v) }
         // qs ipc call theme setStyle black | glass | soft
         function setStyle(name: string): void { root.setStyle(name) }
     }

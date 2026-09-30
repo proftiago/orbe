@@ -582,7 +582,7 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
         readonly property color ink: content.nightTint ? "#b3261e" : "#ffffff"
-        readonly property color soft: content.nightTint ? "#7a1c16" : "#8a8a8a"
+        readonly property color soft: content.nightTint ? "#7a1c16" : ShellState.textDim
         MouseArea { anchors.fill: parent; hoverEnabled: true; onPositionChanged: content.wake(); onClicked: content.wake() }
 
         Row {

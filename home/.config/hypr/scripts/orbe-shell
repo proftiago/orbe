@@ -1,0 +1,7 @@
+#!/bin/sh
+# Abre a interface do Orbe (Quickshell) com o tamanho escolhido em
+# Configurações › Aparência (~/.config/orbe/ui.json: {"scale": 1.15})
+scale=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.config/orbe/ui.json"))).get("scale", 1))' 2>/dev/null)
+unset QT_SCALE_FACTOR
+[ -n "$scale" ] && [ "$scale" != "1" ] && [ "$scale" != "1.0" ] && export QT_SCALE_FACTOR="$scale"
+exec qs "$@"

@@ -264,8 +264,8 @@ Item {
             const e = it.entry
             const u = Object.assign({}, usage); u[e.id] = (u[e.id] || 0) + 1; usage = u
             usageFile.setText(JSON.stringify(u))
-            if (e.runInTerminal) Quickshell.execDetached(["kitty", "-e"].concat(e.command))
-            else e.execute()
+            if (e.runInTerminal) ShellState.launch(["kitty", "-e"].concat(e.command))
+            else ShellState.launch(e.command, e.workingDirectory)
             break
         }
         case "calc":
@@ -280,13 +280,13 @@ Item {
             break
         case "file":
             if (it.dir) Quickshell.execDetached(["qs", "ipc", "call", "files", "open", it.path])
-            else Quickshell.execDetached(["xdg-open", it.path])
+            else ShellState.launch(["xdg-open", it.path])
             break
         case "webapp":
             root.webAppRequested(query.trim())
             return
         case "web":
-            Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(query.trim())])
+            ShellState.launch(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(query.trim())])
             break
         }
         closeRequested()
@@ -309,7 +309,7 @@ Item {
                 id: glass
                 x: 16; anchors.verticalCenter: parent.verticalCenter
                 text: "󰍉"
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: root.iconFont; font.pixelSize: 18
             }
             TextInput {
@@ -333,7 +333,7 @@ Item {
                 Text {
                     visible: search.text === ""
                     text: I18n.t("Buscar apps, arquivos, ajustes…")
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font: search.font
                 }
             }
@@ -349,7 +349,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰐕"
-                    color: addArea.containsMouse ? "#ffffff" : "#8a8a8a"
+                    color: addArea.containsMouse ? "#ffffff" : ShellState.textDim
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                 }
                 MouseArea {
@@ -440,7 +440,7 @@ Item {
                         width: parent.width; elide: Text.ElideMiddle
                         visible: text !== "" && (row.sel || row.modelData.kind === "file")
                         text: row.modelData.sub ?? ""
-                        color: "#8a8a8a"
+                        color: ShellState.textDim
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -449,7 +449,7 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.tag(row.modelData)
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font.family: root.font; font.pixelSize: 11
                 }
             }

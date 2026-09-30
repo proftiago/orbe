@@ -149,7 +149,7 @@ Item {
                         Text {
                             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData?.[2] ?? ""
-                            color: "#6b6b6b"; font.family: cm.fm.font; font.pixelSize: 11
+                            color: ShellState.textFaint; font.family: cm.fm.font; font.pixelSize: 11
                         }
                         MouseArea { id: mArea; anchors.fill: parent; hoverEnabled: true; onClicked: cm.act(parent.parent.modelData[3]) }
                     }

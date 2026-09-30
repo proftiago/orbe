@@ -55,14 +55,14 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 44; radius: 22
         color: "#121212"
-        Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: "#6b6b6b"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+        Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
         TextInput {
             anchors.fill: parent; anchors.leftMargin: 44; anchors.rightMargin: 16
             verticalAlignment: TextInput.AlignVCenter
             color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
             clip: true
             onTextChanged: page.filter = text
-            Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: page.list.length + I18n.t(" apps — buscar"); color: "#6b6b6b"; font: parent.font }
+            Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: page.list.length + I18n.t(" apps — buscar"); color: ShellState.textFaint; font: parent.font }
         }
     }
 
@@ -116,7 +116,7 @@ ColumnLayout {
                             width: parent.width; elide: Text.ElideRight
                             visible: text !== ""
                             text: row.a.comment
-                            color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }
                     Text {
@@ -125,7 +125,7 @@ ColumnLayout {
                         y: 30 - height / 2
                         text: row.a.kind === "webapp" ? "Web app" : row.a.kind === "user" ? I18n.t("Atalho")
                             : row.a.kind === "flatpak" ? "Flatpak" : (row.a.size || "").replace("MiB", "MB").replace("KiB", "KB").replace("GiB", "GB")
-                        color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                        color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
 
                     // Detalhes
@@ -138,12 +138,12 @@ ColumnLayout {
                         Text {
                             visible: row.a.package !== "" && row.a.kind === "system"
                             text: I18n.t("Pacote ") + row.a.package + " " + (row.a.version ?? "") + (row.a.size ? " · " + row.a.size.replace("MiB", "MB").replace("KiB", "KB") : "")
-                            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 12
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                         Text {
                             visible: row.a.protected === true
                             text: I18n.t("󰌾  Parte do sistema — não pode ser desinstalado por aqui")
-                            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 12
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                         // Confirmação com o que sai junto
                         Rectangle {
@@ -168,7 +168,7 @@ ColumnLayout {
                                     Layout.fillWidth: true
                                     visible: (page.preview?.removes.length ?? 0) > 1
                                     text: I18n.t("Também saem (ninguém mais usa): ") + (page.preview?.removes.filter(p => p !== row.a.package).join(", ") ?? "")
-                                    color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 12
+                                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                                     wrapMode: Text.Wrap
                                 }
                             }
@@ -177,7 +177,7 @@ ColumnLayout {
                             spacing: 8
                             PillButton {
                                 icon: "󰕄"; label: I18n.t("Abrir")
-                                onActivated: { const e = DesktopEntries.byId(row.a.id.replace(/\.desktop$/, "")); if (e) e.execute() }
+                                onActivated: { const e = DesktopEntries.byId(row.a.id.replace(/\.desktop$/, "")); if (e) ShellState.launch(e.command, e.workingDirectory) }
                             }
                             PillButton {
                                 visible: !row.a.protected && page.preview === null && (row.a.kind !== "system" || row.a.package !== "")

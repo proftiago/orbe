@@ -68,7 +68,8 @@ Singleton {
     // o alarme do timer, que toca mesmo com os sons desligados
     function play(name, always) {
         if (!always && !ShellState.sounds) return
-        Quickshell.execDetached(["pw-play", "--volume", "0.45", "/usr/share/sounds/freedesktop/stereo/" + name + ".oga"])
+        // Sons do Orbe (hypr/scripts/orbe-sounds); sem o arquivo, usa o padrão do Linux
+        Quickshell.execDetached(["sh", "-c", 'f="$HOME/.local/share/orbe/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/sounds/freedesktop/stereo/$1.oga"; exec pw-play --volume 0.45 "$f"', "sh", name])
     }
 
     // ---------- Timer ----------

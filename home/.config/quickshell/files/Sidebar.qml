@@ -70,7 +70,7 @@ Rectangle {
 
     component Header: Text {
         leftPadding: 16; topPadding: 16; bottomPadding: 6
-        color: "#6b6b6b"
+        color: ShellState.textFaint
         font.family: bar.fm.font; font.pixelSize: 11; font.bold: true
     }
 
@@ -142,7 +142,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: (bar.fm.tagCounts[tg.modelData] ?? 0) > 0
                         text: bar.fm.tagCounts[tg.modelData] ?? ""
-                        color: tg.sel ? ShellState.onAccent : "#6b6b6b"
+                        color: tg.sel ? ShellState.onAccent : ShellState.textFaint
                         font.family: bar.fm.font; font.pixelSize: 11
                     }
                     MouseArea {

@@ -94,7 +94,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: ql.e ? ql.fm.kind(ql.e) + (ql.e.dir ? "" : "  ·  " + ql.fm.human(ql.e.size)) + "  ·  " + ql.fm.when(ql.e.mtime) : ""
-                    color: "#8a8a8a"; font.family: ql.fm.font; font.pixelSize: 13
+                    color: ShellState.textDim; font.family: ql.fm.font; font.pixelSize: 13
                 }
             }
         }

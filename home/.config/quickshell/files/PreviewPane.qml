@@ -51,7 +51,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 text: pane.many ? pane.fm.human(pane.many.filter(x => !x.dir).reduce((a, x) => a + x.size, 0))
                     : pane.e ? pane.fm.kind(pane.e) : pane.fm.entries.length + (pane.fm.entries.length === 1 ? " item" : I18n.t(" itens"))
-                color: "#8a8a8a"; font.family: pane.fm.font; font.pixelSize: 12
+                color: ShellState.textDim; font.family: pane.fm.font; font.pixelSize: 12
             }
 
             // Detalhes
@@ -67,7 +67,7 @@ Rectangle {
                     x: 14; y: 12
                     width: parent.width - 28
                     columns: 2; columnSpacing: 12; rowSpacing: 8
-                    component K: Text { color: "#6b6b6b"; font.family: pane.fm.font; font.pixelSize: 12 }
+                    component K: Text { color: ShellState.textFaint; font.family: pane.fm.font; font.pixelSize: 12 }
                     component V: Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: "#ffffff"; font.family: pane.fm.font; font.pixelSize: 12 }
                     K { text: I18n.t("Tamanho"); visible: !(pane.e?.dir ?? true) }
                     V { text: pane.e && !pane.e.dir ? pane.fm.human(pane.e.size) : ""; visible: !(pane.e?.dir ?? true) }

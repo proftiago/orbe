@@ -40,7 +40,17 @@ Singleton {
         else setBlur(true)
     }
     readonly property bool onBattery: UPower.onBattery
-    onOnBatteryChanged: { applyAuto(); freezeLive() }
+    onOnBatteryChanged: { applyAuto(); freezeLive(); batterySample.running = true }
+
+    // Bateria por app (hypr/scripts/orbe-battery): uma amostra por minuto na bateria
+    Process {
+        id: batterySample
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-battery", "sample"]
+    }
+    Timer {
+        interval: 60000; repeat: true; running: root.onBattery
+        onTriggered: batterySample.running = true
+    }
     // Wallpaper animado congela na bateria (volta na tomada), mesmo sem o modo automático
     function freezeLive() { Quickshell.execDetached(["pkill", onBattery ? "-STOP" : "-CONT", "-x", "mpvpaper"]) }
     function applyAuto() {

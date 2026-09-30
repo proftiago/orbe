@@ -310,7 +310,7 @@ Rectangle {
                 width: parent.width; elide: Text.ElideRight
                 visible: text !== ""
                 text: root.tileSub(tile.tid)
-                color: tile.on && !tile.adding ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.6) : "#8a8a8a"
+                color: tile.on && !tile.adding ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.6) : ShellState.textDim
                 font.family: root.font; font.pixelSize: 11
             }
         }
@@ -489,7 +489,7 @@ Rectangle {
             visible: root.editing
             text: root.selected < 0 ? I18n.t("Toque num controle para mover, mudar o tamanho ou remover")
                                     : root.tileLabel(ShellState.qsTiles[root.selected]?.id ?? "")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 11
             wrapMode: Text.Wrap
         }
@@ -562,7 +562,7 @@ Rectangle {
             Layout.topMargin: 6
             visible: root.editing
             text: root.availableTiles.length ? I18n.t("Toque para adicionar") : I18n.t("Todos os controles já estão no menu")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
         GridLayout {
@@ -588,7 +588,7 @@ Rectangle {
             visible: root.editing
             text: I18n.t("<u>Restaurar padrão</u>")
             textFormat: Text.StyledText
-            color: "#6b6b6b"
+            color: ShellState.textFaint
             font.family: root.font; font.pixelSize: 11
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ShellState.saveTiles(ShellState.defaultTiles); root.selected = -1 } }
         }

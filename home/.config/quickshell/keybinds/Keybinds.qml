@@ -163,7 +163,7 @@ Scope {
                         id: glass
                         x: 16; anchors.verticalCenter: parent.verticalCenter
                         text: "󰍉"
-                        color: "#8a8a8a"
+                        color: ShellState.textDim
                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                     }
                     TextInput {
@@ -184,7 +184,7 @@ Scope {
                         Text {
                             visible: search.text === ""
                             text: I18n.t("Buscar por função ou tecla (ex.: gravar, emoji, print)")
-                            color: "#6b6b6b"
+                            color: ShellState.textFaint
                             font: search.font
                         }
                     }
@@ -225,7 +225,7 @@ Scope {
                 anchors.centerIn: parent
                 visible: root.sections.length === 0
                 text: I18n.t("Nenhum atalho encontrado")
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: ShellState.uiFont; font.pixelSize: 14
             }
 

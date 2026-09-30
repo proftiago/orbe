@@ -73,7 +73,7 @@ Column {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Info.weather ? "↑" + Info.weather.max + "°  ↓" + Info.weather.min + "°" : ""
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: Theme.font; font.pixelSize: 12
         }
     }
@@ -91,7 +91,7 @@ Column {
             width: 30; height: 30
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: area.containsMouse ? "#ffffff" : "#8a8a8a"
+            color: area.containsMouse ? "#ffffff" : ShellState.textDim
             font.family: Theme.font
             font.pixelSize: 18
             Behavior on color { ColorAnimation { duration: 120 } }
@@ -162,7 +162,7 @@ Column {
                     text: day.d.getDate() === 1
                         ? root.locale.standaloneMonthName(day.d.getMonth(), Locale.ShortFormat).replace(".", "").toUpperCase()
                         : root.locale.dayName(day.d.getDay(), Locale.NarrowFormat).toUpperCase()
-                    color: day.isToday ? root.accent : day.d.getDate() === 1 ? "#ffffff" : "#8a8a8a"
+                    color: day.isToday ? root.accent : day.d.getDate() === 1 ? "#ffffff" : ShellState.textDim
                     font.family: Theme.font
                     font.pixelSize: 11
                     font.bold: true
@@ -224,7 +224,7 @@ Column {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: I18n.t("Sem compromissos")
-            color: "#6b6b6b"
+            color: ShellState.textFaint
             font.family: Theme.font; font.pixelSize: 12
         }
         Repeater {
@@ -244,7 +244,7 @@ Column {
                     x: 24; anchors.verticalCenter: parent.verticalCenter
                     text: parent.modelData.allDay ? I18n.t("Dia todo")
                         : new Date(parent.modelData.start).toLocaleTimeString(root.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
-                    color: "#8a8a8a"
+                    color: ShellState.textDim
                     font.family: Theme.font; font.pixelSize: 12
                     font.features: { "tnum": 1 }
                 }
@@ -264,7 +264,7 @@ Column {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: "+" + (parent.dayEvents.length - 4) + " " + I18n.t("mais")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: Theme.font; font.pixelSize: 11
         }
     }

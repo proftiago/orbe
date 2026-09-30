@@ -90,7 +90,7 @@ Rectangle {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: I18n.t("Nada tocando")
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: root.font; font.pixelSize: 13
             }
             Rectangle {
@@ -136,7 +136,7 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
                     text: "󰎆"
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font.pixelSize: 28
                 }
                 Image {
@@ -172,7 +172,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
                     text: root.p?.identity ?? ""
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font.family: root.font; font.pixelSize: 10
                     elide: Text.ElideRight
                 }
@@ -270,12 +270,12 @@ Rectangle {
                 Layout.fillWidth: true
                 Text {
                     text: Media.fmt(root.p?.position ?? 0)
-                    color: "#8a8a8a"; font.family: root.font; font.pixelSize: 10
+                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 10
                 }
                 Item { Layout.fillWidth: true }
                 Text {
                     text: Media.fmt(root.p?.length ?? 0)
-                    color: "#8a8a8a"; font.family: root.font; font.pixelSize: 10
+                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 10
                 }
             }
         }

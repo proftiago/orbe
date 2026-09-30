@@ -32,7 +32,7 @@ Item {
                     x: modelData[0] === "name" ? 48 : 8
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData[1] + (lv.fm.sortKey === modelData[0] ? (lv.fm.sortAsc ? "  ↑" : "  ↓") : "")
-                    color: lv.fm.sortKey === modelData[0] ? ShellState.accent : "#6b6b6b"
+                    color: lv.fm.sortKey === modelData[0] ? ShellState.accent : ShellState.textFaint
                     font.family: lv.fm.font; font.pixelSize: 12; font.bold: true
                 }
                 MouseArea {
@@ -68,7 +68,7 @@ Item {
             radius: 10
             color: drop.over ? "#2c2c2e" : sel ? ShellState.accent : mouse.containsMouse ? "#141414" : index % 2 ? "#080808" : "transparent"
             readonly property color fg: sel ? ShellState.onAccent : "#ffffff"
-            readonly property color fg2: sel ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.7) : "#8a8a8a"
+            readonly property color fg2: sel ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.7) : ShellState.textDim
             opacity: (lv.fm.clip.cut && lv.fm.clip.paths.includes(e.path)) || e.hidden ? 0.5 : 1
 
             FileIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 22; e: row.e; rounded: false }

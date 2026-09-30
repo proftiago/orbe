@@ -75,7 +75,7 @@ Item {
         anchors.centerIn: parent
         visible: root.windows.length === 0
         text: I18n.t("Nenhuma janela aberta")
-        color: "#8a8a8a"
+        color: ShellState.textDim
         font.family: ShellState.uiFont; font.pixelSize: 13
     }
 
@@ -152,7 +152,7 @@ Item {
                     width: Math.min(implicitWidth, root.cardW - 26)
                     text: card.modelData.title || card.modelData.cls
                     elide: Text.ElideRight
-                    color: card.sel ? "#ffffff" : "#8a8a8a"
+                    color: card.sel ? "#ffffff" : ShellState.textDim
                     font.family: ShellState.uiFont; font.pixelSize: 12
                 }
             }

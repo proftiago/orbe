@@ -43,14 +43,14 @@ Item {
             Text {
                 visible: row.numeric || (row.isChoice && !row.longChoice && false)
                 text: row.app.fmt(row.opt, row.opt.value)
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: row.app.font; font.pixelSize: 13
             }
             // Voltar ao valor dos módulos
             Text {
                 visible: row.opt.custom
                 text: "󰑐"
-                color: resetArea.containsMouse ? "#ffffff" : "#6b6b6b"
+                color: resetArea.containsMouse ? "#ffffff" : ShellState.textFaint
                 font.family: row.app.iconFont; font.pixelSize: 16
                 MouseArea {
                     id: resetArea
@@ -71,7 +71,7 @@ Item {
                     width: 22; height: 22; radius: 11
                     anchors.verticalCenter: parent.verticalCenter
                     x: row.opt.value ? parent.width - width - 3 : 3
-                    color: row.opt.value ? ShellState.onAccent : "#8a8a8a"
+                    color: row.opt.value ? ShellState.onAccent : ShellState.textDim
                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
                 }
                 MouseArea {
@@ -84,7 +84,7 @@ Item {
             Text {
                 visible: row.longChoice
                 text: row.app.choiceLabel(row.opt) + "  󰅀"
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: row.app.font; font.pixelSize: 13
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -6
@@ -193,7 +193,7 @@ Item {
                 Text {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     text: "󰍉"
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font.family: row.app.iconFont; font.pixelSize: 15
                 }
                 TextInput {

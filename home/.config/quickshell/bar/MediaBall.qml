@@ -19,7 +19,7 @@ Rectangle {
         anchors.centerIn: parent
         visible: !root.has || cover.status !== Image.Ready
         text: "󰎆"
-        color: root.has ? "#ffffff" : "#6b6b6b"
+        color: root.has ? "#ffffff" : ShellState.textFaint
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 16
     }

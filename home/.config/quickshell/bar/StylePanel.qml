@@ -53,7 +53,7 @@ Item {
             scale: swArea.pressed ? 0.9 : swArea.containsMouse ? 1.05 : 1
             Behavior on scale { NumberAnimation { duration: 140 } }
             Rectangle { width: parent.width; height: parent.height / 2; color: sw.pal?.primary ?? "#ffffff" }
-            Rectangle { y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.secondary ?? "#8a8a8a" }
+            Rectangle { y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.secondary ?? ShellState.textDim }
             Rectangle { x: parent.width / 2; y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.tertiary ?? "#3a3a3c" }
         }
         MouseArea {
@@ -66,7 +66,7 @@ Item {
     }
 
     component Label: Text {
-        color: "#8a8a8a"
+        color: ShellState.textDim
         font.family: root.font
         font.pixelSize: 12
     }
@@ -172,7 +172,7 @@ Item {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: styleCard.spec.name
-                        color: styleCard.current ? "#ffffff" : "#8a8a8a"
+                        color: styleCard.current ? "#ffffff" : ShellState.textDim
                     }
                 }
             }
@@ -358,7 +358,7 @@ Item {
             Layout.leftMargin: 4
             visible: ShellState.liveVideos.length === 0
             text: I18n.t("Coloque vídeos em ~/Videos/Wallpapers")
-            color: "#6b6b6b"
+            color: ShellState.textFaint
             font.family: root.font; font.pixelSize: 12
         }
         RowLayout {

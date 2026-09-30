@@ -59,7 +59,7 @@ ColumnLayout {
             Text {
                 visible: field.text === ""
                 text: root.notif?.inlineReplyPlaceholder || I18n.t("Responder…")
-                color: "#6b6b6b"
+                color: ShellState.textFaint
                 font: field.font
             }
         }
@@ -72,7 +72,7 @@ ColumnLayout {
             Text {
                 anchors.centerIn: parent
                 text: "󰒊"
-                color: field.text ? ShellState.onAccent : "#6b6b6b"
+                color: field.text ? ShellState.onAccent : ShellState.textFaint
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.send() }

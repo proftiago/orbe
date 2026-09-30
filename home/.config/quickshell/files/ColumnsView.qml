@@ -101,7 +101,7 @@ ListView {
                     visible: it.e.dir
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     text: "›"
-                    color: it.sel ? ShellState.onAccent : "#6b6b6b"; font.family: cv.fm.font; font.pixelSize: 16
+                    color: it.sel ? ShellState.onAccent : ShellState.textFaint; font.family: cv.fm.font; font.pixelSize: 16
                 }
                 ItemMouse {
                     id: im
@@ -148,7 +148,7 @@ ListView {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: cv.fm.focusEntry ? cv.fm.kind(cv.fm.focusEntry) + " · " + cv.fm.human(cv.fm.focusEntry.size) + "\n" + cv.fm.when(cv.fm.focusEntry.mtime) : ""
-                color: "#8a8a8a"; font.family: cv.fm.font; font.pixelSize: 12
+                color: ShellState.textDim; font.family: cv.fm.font; font.pixelSize: 12
                 lineHeight: 1.3
             }
         }

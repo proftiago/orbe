@@ -143,7 +143,7 @@ ColumnLayout {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: mon.modelData.mode.replace(/@.*/, "").replace("x", "×") + (mon.modelData.scale !== 1 ? "  ·  " + mon.modelData.scale + "×" : "")
-                            color: mon.isSel ? ShellState.onAccent : "#8a8a8a"
+                            color: mon.isSel ? ShellState.onAccent : ShellState.textDim
                             font.family: page.app.font; font.pixelSize: 11
                         }
                     }
@@ -187,7 +187,7 @@ ColumnLayout {
             anchors.bottomMargin: 8
             visible: page.mons.length > 1
             text: I18n.t("Arraste as telas para posicionar")
-            color: "#6b6b6b"
+            color: ShellState.textFaint
             font.family: page.app.font; font.pixelSize: 11
         }
     }
@@ -294,7 +294,7 @@ ColumnLayout {
                 visible: page.sel !== null
                 text: page.sel ? I18n.t("Posição: ") + page.eff(page.sel).x + ", " + page.eff(page.sel).y
                                  + (page.sel.saved ? I18n.t("  ·  ajustada no app") : I18n.t("  ·  automática")) : ""
-                color: "#6b6b6b"
+                color: ShellState.textFaint
                 font.family: page.app.font; font.pixelSize: 11
             }
         }

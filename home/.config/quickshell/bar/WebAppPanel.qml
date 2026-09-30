@@ -153,7 +153,7 @@ Item {
             visible: fld.icon !== ""
             x: 14; anchors.verticalCenter: parent.verticalCenter
             text: fld.icon
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.iconFont; font.pixelSize: 16
             SequentialAnimation on opacity {
                 running: fld.busy; loops: Animation.Infinite
@@ -175,7 +175,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: ti.text === ""
                 text: fld.placeholder
-                color: "#6b6b6b"
+                color: ShellState.textFaint
                 font: ti.font
             }
         }
@@ -253,7 +253,7 @@ Item {
             Layout.leftMargin: 4
             visible: root.picked === null && (searchJob.running || (root.searched && root.results.length === 0))
             text: searchJob.running ? I18n.t("Procurando na internet...") : I18n.t("Nada encontrado. Tente o endereço do site.")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 11
         }
         Repeater {
@@ -289,7 +289,7 @@ Item {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: res.modelData.host
-                        color: "#6b6b6b"
+                        color: ShellState.textFaint
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -347,7 +347,7 @@ Item {
                     Layout.leftMargin: 4
                     elide: Text.ElideRight
                     text: root.picked ? root.picked.url.replace(/^https?:\/\//, "") : ""
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font.family: root.font; font.pixelSize: 11
                 }
                 Text {
@@ -356,7 +356,7 @@ Item {
                         : (root.hasIcon ? (root.customIcon ? I18n.t("Ícone escolhido") : I18n.t("Ícone do site")) : I18n.t("Sem ícone (usa um genérico)"))
                         + I18n.t("  ·  <u>outro ícone</u>")
                     textFormat: Text.StyledText
-                    color: "#8a8a8a"
+                    color: ShellState.textDim
                     font.family: root.font; font.pixelSize: 11
                     MouseArea {
                         anchors.fill: parent
@@ -396,7 +396,7 @@ Item {
             Layout.leftMargin: 4
             visible: root.status !== ""
             text: root.status
-            color: root.statusError ? "#ff453a" : "#8a8a8a"
+            color: root.statusError ? "#ff453a" : ShellState.textDim
             font.family: root.font; font.pixelSize: 11
             wrapMode: Text.Wrap
         }
@@ -407,7 +407,7 @@ Item {
             Layout.leftMargin: 4
             visible: root.apps.length > 0
             text: I18n.t("Seus web apps")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
         ListView {
@@ -437,7 +437,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        Quickshell.execDetached(["google-chrome-stable", "--app=" + app.modelData.url])
+                        ShellState.launch(["google-chrome-stable", "--app=" + app.modelData.url])
                         root.closeRequested()
                     }
                 }
@@ -465,7 +465,7 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: app.isArmed ? I18n.t("Clique no × de novo para apagar")
                                           : (app.modelData.url || "").replace(/^https?:\/\//, "")
-                        color: app.isArmed ? "#ff453a" : "#6b6b6b"
+                        color: app.isArmed ? "#ff453a" : ShellState.textFaint
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -480,7 +480,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "󰅖"
-                        color: app.isArmed || delArea.containsMouse ? "#ffffff" : "#6b6b6b"
+                        color: app.isArmed || delArea.containsMouse ? "#ffffff" : ShellState.textFaint
                         font.family: root.iconFont; font.pixelSize: 15
                     }
                     MouseArea {

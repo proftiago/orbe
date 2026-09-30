@@ -38,7 +38,7 @@ ColumnLayout {
             Text { Layout.fillWidth: true; text: pk.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text {
                 text: page.nameOf(pk.value) + "  󰅀"
-                color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { page.openList = page.openList === pk.which ? "" : pk.which; page.filter = "" } }
             }
         }
@@ -55,7 +55,7 @@ ColumnLayout {
                     color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
                     onTextChanged: page.filter = text.toLowerCase()
                     onVisibleChanged: if (visible) forceActiveFocus()
-                    Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Buscar idioma"); color: "#6b6b6b"; font: parent.font }
+                    Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Buscar idioma"); color: ShellState.textFaint; font: parent.font }
                 }
             }
             ListView {
@@ -77,7 +77,7 @@ ColumnLayout {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.id.replace(".UTF-8", "") + (parent.modelData.generated ? "" : I18n.t(" · será instalado"))
-                        color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 11
+                        color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
                     }
                     MouseArea {
                         id: lArea
@@ -94,19 +94,19 @@ ColumnLayout {
     Card {
         title: I18n.t("Idioma")
         Picker { label: I18n.t("Idioma do sistema"); which: "lang"; value: page.lang }
-        Text { text: I18n.t("Menus e mensagens dos apps"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+        Text { text: I18n.t("Menus e mensagens dos apps"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
         Picker { label: I18n.t("Formatos regionais"); which: "formats"; value: page.formats }
         // Prévia dos formatos
         GridLayout {
             columns: 2; columnSpacing: 24; rowSpacing: 4
-            Text { text: I18n.t("Data"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: I18n.t("Data"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: new Date().toLocaleDateString(page.loc, Locale.LongFormat); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: I18n.t("Data curta"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: I18n.t("Data curta"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: new Date().toLocaleDateString(page.loc, Locale.ShortFormat); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: I18n.t("Número"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: I18n.t("Número"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: Number(1234567.89).toLocaleString(page.loc, "f", 2); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: I18n.t("Moeda"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: I18n.t("Moeda"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: Number(1234.5).toLocaleCurrencyString(page.loc); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         RowLayout {

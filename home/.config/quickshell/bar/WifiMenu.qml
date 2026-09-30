@@ -175,7 +175,7 @@ Rectangle {
                 visible: root.radioOn
                 width: 30; height: 30
                 text: "󰑐"
-                color: refArea.containsMouse ? "#ffffff" : "#8a8a8a"
+                color: refArea.containsMouse ? "#ffffff" : ShellState.textDim
                 RotationAnimation on rotation {
                     running: root.scanning
                     loops: Animation.Infinite
@@ -194,7 +194,7 @@ Rectangle {
                     width: 20; height: 20; radius: 10
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.radioOn ? parent.width - width - 3 : 3
-                    color: root.radioOn ? ShellState.onAccent : "#8a8a8a"
+                    color: root.radioOn ? ShellState.onAccent : ShellState.textDim
                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
                 }
                 MouseArea {
@@ -215,7 +215,7 @@ Rectangle {
             visible: !root.radioOn || root.networks.length === 0
             horizontalAlignment: Text.AlignHCenter
             text: !root.radioOn ? I18n.t("Wi-Fi desligado") : root.scanning ? I18n.t("Procurando redes...") : I18n.t("Nenhuma rede encontrada")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
 
@@ -285,7 +285,7 @@ Rectangle {
                         text: root.connecting === row.net.ssid ? I18n.t("Conectando...")
                             : row.net.inUse ? I18n.t("Conectado")
                             : row.net.known ? I18n.t("Salva") : ""
-                        color: row.net.inUse ? "#30d158" : "#8a8a8a"
+                        color: row.net.inUse ? "#30d158" : ShellState.textDim
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -294,7 +294,7 @@ Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: 0; height: 48
                     text: row.net.inUse ? "󰄬" : row.net.secure ? "󰌾" : ""
-                    color: row.net.inUse ? "#30d158" : "#6b6b6b"
+                    color: row.net.inUse ? "#30d158" : ShellState.textFaint
                     font.pixelSize: 15
                 }
 
@@ -338,7 +338,7 @@ Rectangle {
                             Text {
                                 visible: pw.text === ""
                                 text: I18n.t("Senha")
-                                color: "#6b6b6b"
+                                color: ShellState.textFaint
                                 font: pw.font
                             }
                         }
@@ -349,7 +349,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 26; height: 26
                             text: showPw.checked ? "󰈉" : "󰈈"
-                            color: "#8a8a8a"
+                            color: ShellState.textDim
                             font.pixelSize: 16
                             MouseArea { anchors.fill: parent; onClicked: showPw.checked = !showPw.checked }
                         }

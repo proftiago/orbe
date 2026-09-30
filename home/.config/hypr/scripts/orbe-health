@@ -75,7 +75,7 @@ if "--restart" in sys.argv:
     display = os.environ.get("WAYLAND_DISPLAY", "")
     run("sh", "-c", f'qs list 2>/dev/null | awk -v d="wayland/{display}" \'/Process ID:/{{p=$3}} /Display connection:/{{if($3==d)print p}}\' | xargs -r kill')
     time.sleep(1)
-    run("hyprctl", "dispatch", 'hl.dsp.exec_cmd("qs")')
+    run("hyprctl", "dispatch", 'hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell")')
     loaded = False
     for _i in range(20):
         time.sleep(0.5)

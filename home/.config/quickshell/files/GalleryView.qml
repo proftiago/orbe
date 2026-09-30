@@ -49,7 +49,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: gal.e ? gal.fm.kind(gal.e) + (gal.e.dir ? "" : "  ·  " + gal.fm.human(gal.e.size)) + "  ·  " + gal.fm.when(gal.e.mtime) : ""
-                color: "#8a8a8a"; font.family: gal.fm.font; font.pixelSize: 12
+                color: ShellState.textDim; font.family: gal.fm.font; font.pixelSize: 12
             }
         }
         MouseArea {

@@ -28,7 +28,7 @@ ColumnLayout {
         property string v
         Layout.fillWidth: true
         visible: v !== ""
-        Text { text: parent.k; color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.preferredWidth: 110 }
+        Text { text: parent.k; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.preferredWidth: 110 }
         Text { text: parent.v; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
     }
 
@@ -38,7 +38,7 @@ ColumnLayout {
         Text {
             visible: page.net.connections.length === 0
             text: I18n.t("Sem conexão")
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 14
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 14
         }
         Repeater {
             model: page.net.connections
@@ -53,7 +53,7 @@ ColumnLayout {
                         color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
                     }
                     Text { text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
-                    Text { text: modelData.type + " · " + modelData.device; color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    Text { text: modelData.type + " · " + modelData.device; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
                 InfoLine { k: I18n.t("Endereço IP"); v: modelData.ip }
                 InfoLine { k: "Gateway"; v: modelData.gateway }
@@ -64,7 +64,7 @@ ColumnLayout {
         PillButton {
             icon: "󰏫"
             label: I18n.t("Editar conexões")
-            onActivated: Quickshell.execDetached(["kitty", "--class", "nmtui", "-e", "nmtui"])
+            onActivated: ShellState.launch(["kitty", "--class", "nmtui", "-e", "nmtui"])
         }
     }
 
@@ -75,7 +75,7 @@ ColumnLayout {
             spacing: 12
             Text {
                 text: Devices.connected ? "󰄜" : "󰥐"
-                color: Devices.connected ? ShellState.accent : "#6b6b6b"
+                color: Devices.connected ? ShellState.accent : ShellState.textFaint
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
             }
             ColumnLayout {
@@ -88,7 +88,7 @@ ColumnLayout {
                     text: !Devices.phone ? I18n.t("Instale o KDE Connect no celular, na mesma rede Wi-Fi, e toque em Parear")
                         : !Devices.connected ? I18n.t("Longe ou desconectado")
                         : (Devices.phone.battery >= 0 ? I18n.t("Bateria") + " " + Devices.phone.battery + "%" + (Devices.phone.charging ? " · " + I18n.t("carregando") : "") : I18n.t("Conectado"))
-                    color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 12
+                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                     wrapMode: Text.WordWrap
                     Layout.maximumWidth: 460
                 }
@@ -106,7 +106,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("Se o celular sair da rede e o computador estiver parado há 1 minuto, a tela bloqueia")
-                    color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                    color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     wrapMode: Text.WordWrap
                 }
             }
@@ -118,7 +118,7 @@ ColumnLayout {
                     width: 24; height: 24; radius: 12
                     y: 3
                     x: Devices.proximityLock ? parent.width - width - 3 : 3
-                    color: Devices.proximityLock ? ShellState.onAccent : "#8a8a8a"
+                    color: Devices.proximityLock ? ShellState.onAccent : ShellState.textDim
                     Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
                 MouseArea {
@@ -161,12 +161,12 @@ ColumnLayout {
         Text {
             visible: !page.prn.cups
             text: I18n.t("O serviço de impressão (CUPS) está desligado")
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 14
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 14
         }
         Text {
             visible: page.prn.cups && page.prn.printers.length === 0
             text: I18n.t("Nenhuma impressora adicionada")
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 14
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 14
         }
         Repeater {
             model: page.prn.printers
@@ -183,7 +183,7 @@ ColumnLayout {
                     Text { text: pr.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
                     Text {
                         text: pr.modelData.state + (pr.isDefault ? I18n.t(" · padrão") : "")
-                        color: pr.isDefault ? ShellState.accent : "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                        color: pr.isDefault ? ShellState.accent : ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                 }
                 PillButton {
@@ -205,7 +205,7 @@ ColumnLayout {
             visible: page.prn.hasTool
             icon: "󰐕"
             label: I18n.t("Adicionar impressora")
-            onActivated: Quickshell.execDetached(["system-config-printer"])
+            onActivated: ShellState.launch(["system-config-printer"])
         }
     }
 }

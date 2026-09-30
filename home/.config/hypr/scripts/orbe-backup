@@ -49,6 +49,10 @@ if [ -f "$HOME/.config/orbe/config.json" ]; then
     python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); c.pop("calendars",None); print(json.dumps(c,ensure_ascii=False,indent=1))' \
         "$HOME/.config/orbe/config.json" > "$H/.config/orbe/config.json"
 fi
+# Tamanho da interface e wallpaper de cada monitor
+for f in ui.json wallpapers.json; do
+    if [ -f "$HOME/.config/orbe/$f" ]; then mkdir -p "$H/.config/orbe"; cp -p "$HOME/.config/orbe/$f" "$H/.config/orbe/"; fi
+done
 
 # Pacotes instalados explicitamente (oficiais e AUR)
 pacman -Qqen > "$REPO/packages/pacman.txt"

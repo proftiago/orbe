@@ -1,6 +1,7 @@
 // Rede via nmcli: mostra Wi-Fi/cabo; clique abre o nmtui no terminal
 import QtQuick
 import Quickshell
+import "../services"
 import Quickshell.Io
 
 Pill {
@@ -9,7 +10,7 @@ Pill {
     property string name: ""
     property int signal: 0
 
-    onClicked: Quickshell.execDetached(["kitty", "--class", "nmtui", "-e", "nmtui"])
+    onClicked: ShellState.launch(["kitty", "--class", "nmtui", "-e", "nmtui"])
 
     Process {
         id: proc

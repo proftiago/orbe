@@ -119,7 +119,7 @@ Item {
                 id: glass
                 x: 16; anchors.verticalCenter: parent.verticalCenter
                 text: "󰅌"
-                color: "#8a8a8a"
+                color: ShellState.textDim
                 font.family: root.iconFont; font.pixelSize: 18
             }
             TextInput {
@@ -143,7 +143,7 @@ Item {
                 Text {
                     visible: search.text === ""
                     text: I18n.t("Buscar no histórico")
-                    color: "#6b6b6b"
+                    color: ShellState.textFaint
                     font: search.font
                 }
             }
@@ -161,7 +161,7 @@ Item {
                     id: clearLabel
                     anchors.centerIn: parent
                     text: root.confirmClear ? I18n.t("Apagar tudo?") : "󰩹"
-                    color: root.confirmClear || clearArea.containsMouse ? "#ffffff" : "#8a8a8a"
+                    color: root.confirmClear || clearArea.containsMouse ? "#ffffff" : ShellState.textDim
                     font.family: root.confirmClear ? root.font : root.iconFont
                     font.pixelSize: root.confirmClear ? 12 : 17
                 }
@@ -181,7 +181,7 @@ Item {
             visible: root.results.length === 0
             horizontalAlignment: Text.AlignHCenter
             text: root.items.length === 0 ? I18n.t("Nada copiado ainda") : I18n.t("Nada encontrado")
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: root.font; font.pixelSize: 12
         }
 
@@ -221,7 +221,7 @@ Item {
                             anchors.centerIn: parent
                             visible: !row.modelData.image
                             text: /^https?:\/\//.test(row.modelData.text) ? "󰌹" : "󰦨"
-                            color: "#8a8a8a"
+                            color: ShellState.textDim
                             font.family: root.iconFont; font.pixelSize: 14
                         }
                         Image {
@@ -249,7 +249,7 @@ Item {
                             Layout.fillWidth: true
                             visible: row.modelData.info !== ""
                             text: row.modelData.info
-                            color: "#8a8a8a"
+                            color: ShellState.textDim
                             font.family: root.font; font.pixelSize: 11
                         }
                     }
@@ -262,7 +262,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "󰅖"
-                            color: delArea.containsMouse ? "#ffffff" : "#8a8a8a"
+                            color: delArea.containsMouse ? "#ffffff" : ShellState.textDim
                             font.family: root.iconFont; font.pixelSize: 14
                         }
                         MouseArea {

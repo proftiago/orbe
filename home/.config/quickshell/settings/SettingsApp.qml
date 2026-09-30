@@ -29,6 +29,8 @@ Scope {
         function toggle(): void { app.open = !app.open }
         // `qs ipc call settings openPage about` (ids: connections, look, fonts, …)
         function openPage(id: string): void { app.page = id; app.open = true }
+        // Rola a página aberta (capturas de tela e testes)
+        function scroll(y: int): void { content.contentY = Math.max(0, Math.min(y, content.contentHeight - content.height)) }
         // Chamado pelo Esc do submapa de gravação de atalho
         function cancelCapture(): void { if (bindsLoader.item) bindsLoader.item.stopCapture() }
     }
@@ -243,7 +245,7 @@ Scope {
                         Text {
                             x: 16; anchors.verticalCenter: parent.verticalCenter
                             text: "󰍉"
-                            color: "#6b6b6b"
+                            color: ShellState.textFaint
                             font.family: app.iconFont; font.pixelSize: 17
                         }
                         TextInput {
@@ -259,16 +261,18 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !searchInput.text
                                 text: I18n.t("Buscar configurações")
-                                color: "#6b6b6b"
+                                color: ShellState.textFaint
                                 font: searchInput.font
                             }
                         }
                     }
                     // Páginas: rola quando a janela é baixa (desfazer/salvo ficam embaixo)
-                    ListView {
-                        id: nav
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                    ListView {
+                        id: nav
+                        anchors.fill: parent
                         clip: true
                         spacing: 4
                         boundsBehavior: Flickable.StopAtBounds
@@ -290,7 +294,7 @@ Scope {
                             required property var modelData
                             readonly property bool sel: !app.query && app.page === modelData.id
                             width: nav.width
-                            height: 46; radius: 23
+                            height: 42; radius: 21
                             color: sel ? ShellState.accent : navArea.containsMouse ? "#121212" : "transparent"
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
@@ -318,6 +322,18 @@ Scope {
                             }
                         }
                     }
+                    // Degradê embaixo quando ainda há páginas para rolar
+                    Rectangle {
+                        anchors.left: parent.left; anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 36
+                        visible: !nav.atYEnd
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 1; color: "#000000" }
+                        }
+                    }
+                    }
                     // Desfazer
                     Rectangle {
                         Layout.fillWidth: true
@@ -334,8 +350,9 @@ Scope {
                     }
                     Text {
                         Layout.leftMargin: 12
+                        Layout.topMargin: 8
                         text: I18n.t("󰄬  Salvo automaticamente")
-                        color: "#6b6b6b"
+                        color: ShellState.textFaint
                         font.family: app.font; font.pixelSize: 11
                     }
                 }
@@ -381,6 +398,103 @@ Scope {
                             title: app.searchResults.length ? "" : I18n.t("Nada encontrado")
                             options: app.searchResults
                             showPath: true
+                        }
+
+                        // Leitura (na Aparência): tamanho da interface e contraste
+                        ColumnLayout {
+                            visible: !app.query && app.page === "look"
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Text {
+                                Layout.leftMargin: 8
+                                text: I18n.t("Leitura")
+                                color: ShellState.accent
+                                font.family: app.font; font.pixelSize: 13; font.bold: true
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: readCol.implicitHeight + 28
+                                radius: 24
+                                color: "#121212"
+                                ColumnLayout {
+                                    id: readCol
+                                    x: 20; y: 14
+                                    width: parent.width - 40
+                                    spacing: 12
+                                    Text { text: I18n.t("Tamanho da interface"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Repeater {
+                                            model: [
+                                                { v: 0.9, name: I18n.t("Menor") },
+                                                { v: 1.0, name: I18n.t("Padrão") },
+                                                { v: 1.15, name: I18n.t("Maior") },
+                                                { v: 1.3, name: I18n.t("Muito maior") }
+                                            ]
+                                            Rectangle {
+                                                required property var modelData
+                                                readonly property bool sel: Math.abs(modelData.v - ShellState.uiScale) < 0.01
+                                                width: usText.implicitWidth + 28; height: 34; radius: 17
+                                                color: sel ? ShellState.accent : usArea.containsMouse ? "#262626" : "#1c1c1e"
+                                                Text {
+                                                    id: usText
+                                                    anchors.centerIn: parent
+                                                    text: parent.modelData.name
+                                                    color: parent.sel ? ShellState.onAccent : "#ffffff"
+                                                    font.family: app.font; font.pixelSize: 12; font.bold: parent.sel
+                                                }
+                                                MouseArea {
+                                                    id: usArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: ShellState.setUiScale(parent.modelData.v)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: I18n.t("A ilha, os menus e os apps do Orbe. A interface reinicia ao trocar.")
+                                        color: ShellState.textDim
+                                        wrapMode: Text.WordWrap
+                                        font.family: app.font; font.pixelSize: 12
+                                    }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text { text: I18n.t("Mais contraste"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: I18n.t("Legendas e textos cinza ficam mais claros")
+                                                color: ShellState.textDim
+                                                wrapMode: Text.WordWrap
+                                                font.family: app.font; font.pixelSize: 12
+                                            }
+                                        }
+                                        Rectangle {
+                                            implicitWidth: 48; implicitHeight: 28; radius: 14
+                                            color: ShellState.contrast ? ShellState.accent : "#2c2c2e"
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Rectangle {
+                                                width: 22; height: 22; radius: 11
+                                                y: 3; x: ShellState.contrast ? parent.width - width - 3 : 3
+                                                color: ShellState.contrast ? ShellState.onAccent : "#ffffff"
+                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ShellState.setContrast(!ShellState.contrast)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // Cursor (na Aparência)
@@ -563,7 +677,7 @@ Scope {
             visible: grp.title !== ""
             Layout.leftMargin: 8
             text: grp.title
-            color: grp.options.length ? ShellState.accent : "#8a8a8a"
+            color: grp.options.length ? ShellState.accent : ShellState.textDim
             font.family: app.font; font.pixelSize: 13; font.bold: grp.options.length > 0
         }
         Rectangle {
@@ -590,7 +704,7 @@ Scope {
                             visible: grp.showPath
                             x: 20; topPadding: 12
                             text: modelData.section + "  ›  " + modelData.group
-                            color: "#6b6b6b"
+                            color: ShellState.textFaint
                             font.family: app.font; font.pixelSize: 11
                         }
                         OptionRow {

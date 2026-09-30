@@ -66,7 +66,7 @@ ColumnLayout {
                 spacing: 2
                 Text {
                     text: page.week ? I18n.t("Média por dia") : I18n.t("Tempo de tela hoje")
-                    color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                 }
                 Text {
                     text: ScreenTime.fmt(page.week ? page.totalSecs / Math.max(1, page.keys.length) : page.totalSecs)
@@ -79,7 +79,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: page.week ? I18n.t("Total da semana") : I18n.t("Desbloqueios")
-                    color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                 }
                 Text {
                     Layout.alignment: Qt.AlignRight
@@ -118,7 +118,7 @@ ColumnLayout {
                             anchors.top: parent.bottom
                             anchors.topMargin: 4
                             text: parent.modelData.label
-                            color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 11
+                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
                         }
                     }
                 }
@@ -132,7 +132,7 @@ ColumnLayout {
         Text {
             visible: page.apps.length === 0
             text: I18n.t("Ainda sem dados: a contagem começa agora")
-            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
         }
         Repeater {
             model: page.apps
@@ -157,7 +157,7 @@ ColumnLayout {
                         }
                         Text {
                             text: ScreenTime.fmt(parent.parent.parent.modelData.secs)
-                            color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                         }
                     }
                     Rectangle {
@@ -188,7 +188,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("No horário abaixo (e no foco Dormir) as cores somem aos poucos, para ajudar a largar o computador")
-                    color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                    color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     wrapMode: Text.WordWrap
                 }
             }
@@ -199,7 +199,7 @@ ColumnLayout {
                 Rectangle {
                     width: 24; height: 24; radius: 12; y: 3
                     x: Night.bedtime ? parent.width - width - 3 : 3
-                    color: Night.bedtime ? ShellState.onAccent : "#8a8a8a"
+                    color: Night.bedtime ? ShellState.onAccent : ShellState.textDim
                     Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Night.setBedtime(!Night.bedtime) }
@@ -219,7 +219,7 @@ ColumnLayout {
                     id: bedRow
                     required property var modelData
                     spacing: 8
-                    Text { text: bedRow.modelData.label; color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                    Text { text: bedRow.modelData.label; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
                     Repeater {
                         model: ["−", "time", "+"]
                         Item {

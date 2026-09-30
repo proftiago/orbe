@@ -117,7 +117,7 @@ Scope {
                 }
                 TapHandler {
                     cursorShape: Qt.PointingHandCursor
-                    onTapped: { Quickshell.execDetached(["loupe", root.path]); root.close() }
+                    onTapped: { ShellState.launch(["loupe", root.path]); root.close() }
                 }
             }
 
@@ -130,7 +130,7 @@ Scope {
                 opacity: hover.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
                 ShotButton { glyph: "󰆏"; tip: I18n.t("Copiar"); onClicked: { Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", root.path]); root.close() } }
-                ShotButton { glyph: "󰩹"; tip: I18n.t("Apagar"); onClicked: { Quickshell.execDetached(["gio", "trash", root.path]); root.close() } }
+                ShotButton { glyph: "󰩹"; tip: I18n.t("Apagar"); onClicked: { ShellState.launch(["gio", "trash", root.path]); root.close() } }
                 ShotButton { glyph: "󰅖"; tip: I18n.t("Fechar"); onClicked: root.close() }
             }
         }

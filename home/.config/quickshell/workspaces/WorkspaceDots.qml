@@ -4,6 +4,7 @@
 // com o mouse em cima.
 import QtQuick
 import Quickshell
+import "../services"
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
@@ -63,7 +64,7 @@ PanelWindow {
                     width: focused ? 14 : 5
                     height: 5
                     radius: 2.5
-                    color: focused ? "#ffffff" : occupied ? "#8a8a8a" : "#3a3a3c"
+                    color: focused ? "#ffffff" : occupied ? ShellState.textDim : "#3a3a3c"
                     Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     Behavior on color { ColorAnimation { duration: 200 } }
 

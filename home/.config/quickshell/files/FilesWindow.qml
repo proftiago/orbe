@@ -128,7 +128,7 @@ Item {
                             x: 16; anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, 160); elide: Text.ElideRight
                             text: tab.title
-                            color: tab.sel ? "#ffffff" : "#8a8a8a"
+                            color: tab.sel ? "#ffffff" : ShellState.textDim
                             font.family: w.fm.font; font.pixelSize: 13
                         }
                         MouseArea {
@@ -139,7 +139,7 @@ Item {
                         Text {
                             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                             text: "󰅖"
-                            color: xa.containsMouse ? "#ffffff" : "#6b6b6b"
+                            color: xa.containsMouse ? "#ffffff" : ShellState.textFaint
                             font.family: w.fm.iconFont; font.pixelSize: 14
                             MouseArea { id: xa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: w.fm.closeTab(tab.index) }
                         }
@@ -175,7 +175,7 @@ Item {
                                 required property var modelData
                                 required property int index
                                 spacing: 2
-                                Text { visible: index > 0; text: "›"; color: "#6b6b6b"; font.family: w.fm.font; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                                Text { visible: index > 0; text: "›"; color: ShellState.textFaint; font.family: w.fm.font; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
                                 Rectangle {
                                     readonly property bool last: index === w.fm.crumbs.length - 1
                                     width: cText.implicitWidth + 16; height: 30; radius: 15
@@ -184,7 +184,7 @@ Item {
                                         id: cText
                                         anchors.centerIn: parent
                                         text: modelData.name
-                                        color: parent.last ? "#ffffff" : "#8a8a8a"
+                                        color: parent.last ? "#ffffff" : ShellState.textDim
                                         font.family: w.fm.font; font.pixelSize: 13; font.bold: parent.last
                                     }
                                     MouseArea { id: cArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.fm.navigate(modelData.path) }
@@ -213,7 +213,7 @@ Item {
                     Behavior on implicitWidth { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     implicitHeight: 40; radius: 20
                     color: "#121212"
-                    Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: "#6b6b6b"; font.family: w.fm.iconFont; font.pixelSize: 16 }
+                    Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: w.fm.iconFont; font.pixelSize: 16 }
                     TextInput {
                         id: searchInput
                         anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
@@ -224,7 +224,7 @@ Item {
                         Keys.onEscapePressed: { w.fm.clearSearch(); w.forceActiveFocus() }
                         Keys.onDownPressed: { w.forceActiveFocus(); w.fm.selectIndex(0) }
                         Keys.onReturnPressed: { w.forceActiveFocus(); w.fm.selectIndex(0) }
-                        Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Buscar"); color: "#6b6b6b"; font: parent.font }
+                        Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Buscar"); color: ShellState.textFaint; font: parent.font }
                     }
                 }
 
@@ -296,7 +296,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: w.fm.searching ? (w.fm.searchDone ? I18n.t("Nada encontrado") : I18n.t("Procurando..."))
                                 : w.fm.listing.trash ? I18n.t("A lixeira está vazia") : I18n.t("Pasta vazia")
-                            color: "#6b6b6b"; font.family: w.fm.font; font.pixelSize: 14
+                            color: ShellState.textFaint; font.family: w.fm.font; font.pixelSize: 14
                         }
                     }
                 }
@@ -331,7 +331,7 @@ Item {
                         }
                         return t
                     }
-                    color: "#6b6b6b"; font.family: w.fm.font; font.pixelSize: 12
+                    color: ShellState.textFaint; font.family: w.fm.font; font.pixelSize: 12
                 }
                 Text {
                     visible: w.fm.listing.trash && w.fm.entries.length > 0
@@ -343,7 +343,7 @@ Item {
                 Row {
                     visible: w.fm.viewMode === "icons"
                     spacing: 8
-                    Text { text: "󰕰"; color: "#6b6b6b"; font.family: w.fm.iconFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "󰕰"; color: ShellState.textFaint; font.family: w.fm.iconFont; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                     Item {
                         width: 110; height: 20
                         readonly property real f: (w.fm.iconSize - 40) / 120
@@ -376,7 +376,7 @@ Item {
         Column {
             id: sortCol
             x: 8; y: 8; width: parent.width - 16
-            Text { x: 12; topPadding: 4; bottomPadding: 6; text: I18n.t("Ordenar por"); color: "#6b6b6b"; font.family: w.fm.font; font.pixelSize: 11 }
+            Text { x: 12; topPadding: 4; bottomPadding: 6; text: I18n.t("Ordenar por"); color: ShellState.textFaint; font.family: w.fm.font; font.pixelSize: 11 }
             Repeater {
                 model: [["name", I18n.t("Nome")], ["mtime", I18n.t("Data de modificação")], ["size", I18n.t("Tamanho")], ["type", I18n.t("Tipo")]]
                 Rectangle {

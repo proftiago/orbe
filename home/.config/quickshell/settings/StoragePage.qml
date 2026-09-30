@@ -42,10 +42,10 @@ ColumnLayout {
                 RowLayout {
                     Text { text: "󰋊"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
                     Text { Layout.fillWidth: true; text: modelData.mount === "/" ? I18n.t("Sistema (/)") : modelData.mount; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
-                    Text { text: modelData.usedH + " de " + modelData.sizeH; color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                    Text { text: modelData.usedH + " de " + modelData.sizeH; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
                 }
                 Bar_ { frac: modelData.used / modelData.size }
-                Text { text: modelData.availH + I18n.t(" livres"); color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                Text { text: modelData.availH + I18n.t(" livres"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             }
         }
     }
@@ -59,9 +59,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
                 RowLayout {
-                    Text { text: "󰉋"; color: "#8a8a8a"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+                    Text { text: "󰉋"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                     Text { Layout.fillWidth: true; text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
-                    Text { text: modelData.human; color: "#8a8a8a"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                    Text { text: modelData.human; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
                 }
                 Bar_ { implicitHeight: 6; warn: false; frac: page.info.dirs.length ? modelData.bytes / Math.max(1, page.info.dirs[0].bytes) : 0 }
             }
@@ -86,7 +86,7 @@ ColumnLayout {
                     }
                     Text {
                         text: modelData.detail + (modelData.root ? I18n.t("  ·  󰌾 pede a senha") : "")
-                        color: "#6b6b6b"; font.family: ShellState.uiFont; font.pixelSize: 12
+                        color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                 }
                 PillButton {

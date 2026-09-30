@@ -63,7 +63,7 @@ Singleton {
         Island.show("sent", { name: phone.name, count: paths.length }, 3000)
         return true
     }
-    function openPairing() { Quickshell.execDetached(["kdeconnect-app"]) }
+    function openPairing() { ShellState.launch(["kdeconnect-app"]) }
 
     // ---------- Bloqueio por proximidade ----------
     property bool proximityLock: false

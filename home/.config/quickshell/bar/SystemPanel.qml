@@ -20,7 +20,7 @@ Column {
     property string armed: ""      // app esperando o segundo clique para encerrar
     Timer { id: disarm; interval: 3000; onTriggered: root.armed = "" }
 
-    onActiveChanged: { if (active) { armed = ""; sampler.running = true } }
+    onActiveChanged: { if (active) { armed = ""; sampler.running = true; batteryReport.running = true } }
     Timer {
         interval: 2000; repeat: true
         running: root.active
@@ -34,7 +34,18 @@ Column {
         }
     }
 
+    // Bateria por app desde que saiu da tomada (hypr/scripts/orbe-battery)
+    property var battery: null
+    Process {
+        id: batteryReport
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-battery", "report"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.battery = JSON.parse(text) } catch (e) {} }
+        }
+    }
+
     function gb(b) { return (b / 1073741824).toLocaleString(I18n.locale, "f", 1) + " GB" }
+    function hours(h) { return h < 1 ? Math.round(h * 60) + " min" : h.toLocaleString(I18n.locale, "f", 1) + " h" }
     function mb(b) { return b >= 1073741824 ? gb(b) : Math.round(b / 1048576) + " MB" }
     function kill(app) {
         if (armed !== app.name) { armed = app.name; disarm.restart(); return }
@@ -83,7 +94,7 @@ Column {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: g.label
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: Theme.font; font.pixelSize: 12
         }
     }
@@ -113,10 +124,10 @@ Column {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.info !== null
-        text: root.info ? ("󱐋 " + root.info.watts.toLocaleString(I18n.locale, "f", 1) + " W · "
-                           + (root.info.charging ? I18n.t("carregando") : I18n.t("na bateria"))
+        text: root.info ? ("󱐋 " + (root.info.watts > 0 ? root.info.watts.toLocaleString(I18n.locale, "f", 1) + " W · " : "")
+                           + (root.info.charging ? I18n.t("carregando") : root.info.plugged ? I18n.t("na tomada") : I18n.t("na bateria"))
                            + "   ·   " + root.gb(root.info.memUsed) + " / " + root.gb(root.info.memTotal)) : ""
-        color: "#8a8a8a"
+        color: ShellState.textDim
         font.family: Theme.font; font.pixelSize: 12
     }
 
@@ -157,7 +168,7 @@ Column {
                     width: 62
                     horizontalAlignment: Text.AlignRight
                     text: root.mb(appRow.modelData.mem)
-                    color: "#8a8a8a"
+                    color: ShellState.textDim
                     font.family: Theme.font; font.pixelSize: 12
                     font.features: { "tnum": 1 }
                 }
@@ -185,6 +196,60 @@ Column {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.kill(appRow.modelData)
                     }
+                }
+            }
+        }
+    }
+    // ---- Bateria por app (desde que saiu da tomada) ----
+    Column {
+        width: parent.width
+        spacing: 8
+        visible: (root.battery?.items?.length ?? 0) > 0
+        Text {
+            x: 16
+            text: I18n.t("Bateria") + "  ·  " + (root.battery?.onBattery
+                  ? I18n.t("desde que saiu da tomada") + " (" + root.hours(root.battery?.hours ?? 0) + ")"
+                  : I18n.t("última vez na bateria") + " (" + root.hours(root.battery?.hours ?? 0) + ")")
+            color: ShellState.textDim
+            font.family: Theme.font; font.pixelSize: 12
+        }
+        Repeater {
+            model: root.battery?.items ?? []
+            Item {
+                id: batRow
+                required property var modelData
+                width: parent.width; height: 26
+                Text {
+                    id: batName
+                    x: 16; anchors.verticalCenter: parent.verticalCenter
+                    width: 150
+                    text: batRow.modelData.system ? I18n.t("Tela e sistema") : batRow.modelData.name
+                    elide: Text.ElideRight
+                    color: "#ffffff"
+                    font.family: Theme.font; font.pixelSize: 13
+                }
+                Rectangle {
+                    anchors.left: batName.right; anchors.leftMargin: 10
+                    anchors.right: batPct.left; anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 6; radius: 3
+                    color: "#1c1c1e"
+                    Rectangle {
+                        width: parent.width * batRow.modelData.pct / 100
+                        height: parent.height; radius: 3
+                        color: batRow.modelData.system ? "#3a3a3c" : ShellState.accent
+                    }
+                }
+                Text {
+                    id: batPct
+                    anchors.right: parent.right; anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 40
+                    horizontalAlignment: Text.AlignRight
+                    text: batRow.modelData.pct + "%"
+                    color: "#c7c7c7"
+                    font.family: Theme.font; font.pixelSize: 12
+                    font.features: { "tnum": 1 }
                 }
             }
         }

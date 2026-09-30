@@ -72,7 +72,7 @@ ColumnLayout {
         visible: value !== ""
         Text {
             text: parent.label
-            color: "#8a8a8a"
+            color: ShellState.textDim
             font.family: ShellState.uiFont; font.pixelSize: 14
         }
         Item { Layout.fillWidth: true }

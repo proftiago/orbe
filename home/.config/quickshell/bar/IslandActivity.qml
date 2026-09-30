@@ -76,7 +76,7 @@ Item {
                 Rectangle {
                     width: parent.width * lv.v
                     height: parent.height; radius: 2.5
-                    color: lv.muted ? "#6b6b6b" : ShellState.accent
+                    color: lv.muted ? ShellState.textFaint : ShellState.accent
                     Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
                 }
             }
@@ -84,7 +84,7 @@ Item {
                 width: 28
                 horizontalAlignment: Text.AlignRight
                 text: Math.round(lv.v * 100)
-                color: lv.muted ? "#6b6b6b" : "#ffffff"
+                color: lv.muted ? ShellState.textFaint : "#ffffff"
             }
         }
     }
@@ -192,7 +192,7 @@ Item {
                     : (root.act?.count ?? 0) + " " + ((root.act?.count ?? 0) === 1 ? I18n.t("atualização") : I18n.t("atualizações"))
                 font.weight: Font.DemiBold
             }
-            Label { visible: !parent.done; text: I18n.t("toque para atualizar"); color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { visible: !parent.done; text: I18n.t("toque para atualizar"); color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 
@@ -211,7 +211,7 @@ Item {
             }
             Label {
                 text: parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
-                color: parent.mins > 0 ? "#8a8a8a" : root.green
+                color: parent.mins > 0 ? ShellState.textDim : root.green
                 font.pixelSize: 12
             }
         }
@@ -257,7 +257,7 @@ Item {
             }
             Label {
                 text: ScreenTime.fmt((root.act?.played ?? 0) / 1000) + " " + I18n.t("jogando")
-                color: "#8a8a8a"; font.pixelSize: 12
+                color: ShellState.textDim; font.pixelSize: 12
             }
         }
     }
@@ -307,7 +307,7 @@ Item {
                 width: Math.min(implicitWidth, 260)
                 elide: Text.ElideRight
                 text: parent.ok ? (root.act?.notes?.[0] ?? "") : (root.act?.failed ?? []).join(", ") + " · " + I18n.t("toque para ver")
-                color: parent.ok ? "#8a8a8a" : "#ffb4ab"
+                color: parent.ok ? ShellState.textDim : "#ffb4ab"
                 font.pixelSize: 12
             }
         }
@@ -414,7 +414,7 @@ Item {
             readonly property bool rest: root.act?.phase === "break"
             Glyph { text: parent.rest ? "󰅶" : "󱎫"; color: parent.rest ? root.green : ShellState.accent; font.pixelSize: 16 }
             Label { text: parent.rest ? I18n.t("Hora da pausa") : I18n.t("De volta ao foco"); font.weight: Font.DemiBold }
-            Label { text: (root.act?.minutes ?? 0) + " min"; color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { text: (root.act?.minutes ?? 0) + " min"; color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 
@@ -429,7 +429,7 @@ Item {
                 text: I18n.t("Liberados") + " " + (mb >= 1024 ? (mb / 1024).toLocaleString(I18n.locale, "f", 1) + " GB" : Math.round(mb) + " MB")
                 font.weight: Font.DemiBold
             }
-            Label { text: I18n.t("limpeza semanal"); color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { text: I18n.t("limpeza semanal"); color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 
@@ -440,7 +440,7 @@ Item {
             spacing: 9
             Glyph { text: "󰖗"; color: "#64d2ff"; font.pixelSize: 16 }
             Label { text: (root.act?.desc ?? "") + " " + I18n.t("às") + " " + (root.act?.time ?? ""); font.weight: Font.DemiBold }
-            Label { text: (root.act?.prob ?? 0) + "%"; color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { text: (root.act?.prob ?? 0) + "%"; color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 
@@ -452,7 +452,7 @@ Item {
             readonly property bool on: (root.act?.mode ?? "off") !== "off"
             Glyph {
                 text: parent.on ? (Focus.modes[root.act.mode]?.glyph ?? "") : "󰂚"
-                color: parent.on ? ShellState.accent : "#8a8a8a"
+                color: parent.on ? ShellState.accent : ShellState.textDim
                 font.pixelSize: 16
             }
             Label {
@@ -469,7 +469,7 @@ Item {
             spacing: 9
             Glyph { text: "󰕧"; color: "#ffffff"; font.pixelSize: 16 }
             Label { text: I18n.t("Gravação salva"); font.weight: Font.DemiBold }
-            Label { text: I18n.t("toque para abrir"); color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { text: I18n.t("toque para abrir"); color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 
@@ -489,7 +489,7 @@ Item {
                 }
             }
             Label { text: I18n.t("Tempo esgotado"); font.weight: Font.DemiBold }
-            Label { text: I18n.t("clique para parar"); color: "#8a8a8a"; font.pixelSize: 12 }
+            Label { text: I18n.t("clique para parar"); color: ShellState.textDim; font.pixelSize: 12 }
         }
     }
 }

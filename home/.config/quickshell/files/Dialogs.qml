@@ -98,7 +98,7 @@ Item {
                 visible: dl.fm.dialog === "openwith"
                 Layout.fillWidth: true; elide: Text.ElideMiddle
                 text: dl.fm.dialog === "openwith" ? dl.d.entry.name + "  ·  " + dl.d.desc : ""
-                color: "#8a8a8a"; font.family: dl.fm.font; font.pixelSize: 12
+                color: ShellState.textDim; font.family: dl.fm.font; font.pixelSize: 12
             }
             ListView {
                 visible: dl.fm.dialog === "openwith"
@@ -136,14 +136,14 @@ Item {
             Text {
                 visible: dl.fm.dialog === "openwith" && (dl.d?.apps.length ?? 0) === 0
                 text: I18n.t("Nenhum app instalado abre este tipo de arquivo")
-                color: "#8a8a8a"; font.family: dl.fm.font; font.pixelSize: 13
+                color: ShellState.textDim; font.family: dl.fm.font; font.pixelSize: 13
             }
             RowLayout {
                 visible: dl.fm.dialog === "openwith"
                 Rectangle {
                     implicitWidth: 22; implicitHeight: 22; radius: 7
                     color: dl.always ? ShellState.accent : "transparent"
-                    border.width: 2; border.color: dl.always ? ShellState.accent : "#6b6b6b"
+                    border.width: 2; border.color: dl.always ? ShellState.accent : ShellState.textFaint
                     Text { anchors.centerIn: parent; visible: dl.always; text: "󰄬"; color: ShellState.onAccent; font.family: dl.fm.iconFont; font.pixelSize: 13 }
                     MouseArea { anchors.fill: parent; onClicked: dl.always = !dl.always }
                 }
@@ -154,7 +154,7 @@ Item {
                 visible: dl.fm.dialog === "info"
                 Layout.fillWidth: true
                 columns: 2; columnSpacing: 16; rowSpacing: 8
-                component K: Text { color: "#6b6b6b"; font.family: dl.fm.font; font.pixelSize: 13 }
+                component K: Text { color: ShellState.textFaint; font.family: dl.fm.font; font.pixelSize: 13 }
                 component V: Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; color: "#ffffff"; font.family: dl.fm.font; font.pixelSize: 13 }
                 readonly property var one: dl.fm.dialog === "info" && dl.d.items.length === 1 ? dl.d.items[0] : null
                 K { text: I18n.t("Nome") }
