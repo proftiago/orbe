@@ -1,0 +1,18 @@
+[Unit]
+Description=Orbe: Google Drive em ~/Google Drive (rclone)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/mkdir -p "%h/Google Drive"
+# Cache local (até 5 GB): arquivos abrem rápido e salvam em segundo plano
+ExecStart=/usr/bin/rclone mount gdrive: "%h/Google Drive" \
+    --vfs-cache-mode full --vfs-cache-max-size 5G --vfs-cache-max-age 72h \
+    --dir-cache-time 5m --poll-interval 1m --volname "Google Drive"
+ExecStop=/usr/bin/fusermount3 -uz "%h/Google Drive"
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
