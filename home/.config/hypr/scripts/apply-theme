@@ -94,6 +94,47 @@ def write_qt6ct():
                 f'general="{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"\n')
 
 
+APP_ICONS = {
+    # Engrenagem com o anel do Orbe no meio
+    "orbe-settings": """
+  <g transform="translate(256 256)">
+    <g fill="#ececef">{teeth}</g>
+    <circle r="118" fill="#ececef"/>
+    <circle r="78" fill="url(#bg)"/>
+    <circle r="50" fill="none" stroke="{accent}" stroke-width="16" stroke-linecap="round"
+            stroke-dasharray="262 52" transform="rotate(-20)"/>
+    <circle r="20" fill="{accent}"/>
+  </g>""",
+    # Pasta na cor de destaque com o ponto do Orbe
+    "orbe-files": """
+  <path d="M120 150 h96 l30 30 h146 a24 24 0 0 1 24 24 v16 H96 v-46 a24 24 0 0 1 24-24z" fill="{accent}" opacity="0.55"/>
+  <rect x="96" y="196" width="320" height="196" rx="30" fill="{accent}"/>
+  <circle cx="256" cy="294" r="34" fill="none" stroke="#ffffff" stroke-width="12" stroke-dasharray="150 64" transform="rotate(-20 256 294)"/>
+  <circle cx="256" cy="294" r="12" fill="#ffffff"/>""",
+    # Teclinha com "K" e a cor de destaque
+    "orbe-keybinds": """
+  <rect x="132" y="146" width="248" height="232" rx="44" fill="#3a3a3f"/>
+  <rect x="132" y="132" width="248" height="220" rx="44" fill="#ececef"/>
+  <text x="256" y="290" font-family="Rubik, sans-serif" font-size="150" font-weight="600"
+        text-anchor="middle" fill="#141416">K</text>
+  <rect x="196" y="316" width="120" height="12" rx="6" fill="{accent}"/>""",
+}
+
+
+def write_app_icons(accent):
+    """Ícones dos apps do Orbe (Configurações, Arquivos, Atalhos) na cor de destaque."""
+    d = os.path.join(HOME, ".local/share/icons/hicolor/scalable/apps")
+    os.makedirs(d, exist_ok=True)
+    teeth = "".join(f'<rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate({i * 45})"/>' for i in range(8))
+    for name, body in APP_ICONS.items():
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n'
+               '  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+               '<stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>\n'
+               '  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>\n'
+               + body.replace("{accent}", accent).replace("{teeth}", teeth) + "\n</svg>\n")
+        open(os.path.join(d, name + ".svg"), "w").write(svg)
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--force"]
     force = "--force" in sys.argv
@@ -115,6 +156,7 @@ def main():
 
     variant = icon_variant(hexc)
     write_icon_theme(variant)
+    write_app_icons("#" + hexc)
     for ini in ("gtk-3.0", "gtk-4.0"):
         set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", ICON_THEME)
     write_qt6ct()

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
+
+  <g transform="translate(256 256)">
+    <g fill="#ececef"><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(0)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(45)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(90)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(135)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(180)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(225)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(270)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(315)"/></g>
+    <circle r="118" fill="#ececef"/>
+    <circle r="78" fill="url(#bg)"/>
+    <circle r="50" fill="none" stroke="#9090d5" stroke-width="16" stroke-linecap="round"
+            stroke-dasharray="262 52" transform="rotate(-20)"/>
+    <circle r="20" fill="#9090d5"/>
+  </g>
+</svg>

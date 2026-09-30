@@ -264,7 +264,14 @@ Scope {
                             }
                         }
                     }
-                    Repeater {
+                    // Páginas: rola quando a janela é baixa (desfazer/salvo ficam embaixo)
+                    ListView {
+                        id: nav
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 4
+                        boundsBehavior: Flickable.StopAtBounds
                         model: [
                             { id: "connections", title: I18n.t("Conexões"), icon: "󰌘" },
                             { id: "look", title: I18n.t("Aparência"), icon: "󰏘" },
@@ -278,11 +285,11 @@ Scope {
                             { id: "binds", title: I18n.t("Atalhos de teclado"), icon: "󰌓" },
                             { id: "about", title: I18n.t("Sobre"), icon: "󰋼" }
                         ]
-                        Rectangle {
+                        delegate: Rectangle {
                             required property var modelData
                             readonly property bool sel: !app.query && app.page === modelData.id
-                            Layout.fillWidth: true
-                            implicitHeight: 52; radius: 26
+                            width: nav.width
+                            height: 46; radius: 23
                             color: sel ? ShellState.accent : navArea.containsMouse ? "#121212" : "transparent"
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
@@ -310,7 +317,6 @@ Scope {
                             }
                         }
                     }
-                    Item { Layout.fillHeight: true }
                     // Desfazer
                     Rectangle {
                         Layout.fillWidth: true

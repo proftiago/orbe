@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Wallpaper do dia (services/WallDay chama uma vez por dia): prefere imagens com
+# um assunto em destaque, para o efeito profundidade da tela de bloqueio
+# aparecer. Tenta até 4 temas; aplica o primeiro cujo recorte ficou bom (ou o
+# último baixado, para o dia não ficar sem wallpaper novo).
+set -uo pipefail
+here=$(dirname "$0")
+themes=(astronaut samurai portrait wolf tiger owl lion knight robot car motorcycle "cyberpunk city" deer fox)
+last=""
+for i in 1 2 3 4; do
+    theme=${themes[$RANDOM % ${#themes[@]}]}
+    file=$(WALLHAVEN_NO_APPLY=1 "$here/wallhaven.sh" "$theme" 2>/dev/null | tail -n1)
+    [ -f "$file" ] || continue
+    [ -n "$last" ] && [ "$last" != "$file" ] && rm -f "$last"     # descarta a tentativa anterior
+    last=$file
+    if "$here/orbe-depth" "$file" 2>/dev/null | grep -q '"good": true'; then break; fi
+done
+[ -n "$last" ] || exit 1
+"$here/set-wallpaper" "$last"
+qs ipc call theme refresh >/dev/null 2>&1 || true

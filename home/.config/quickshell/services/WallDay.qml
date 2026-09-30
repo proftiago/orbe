@@ -60,7 +60,7 @@ Singleton {
     Process {
         id: fetcher
         property string day: ""
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallhaven.sh"]
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper-of-the-day"]
         // Só marca o dia como feito se deu certo (sem internet, tenta de novo depois)
         onExited: code => { if (code === 0) { root.lastDaily = day; root.save() } }
     }

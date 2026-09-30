@@ -17,7 +17,7 @@ hl.window_rule({
     match = { class = "^org\\.quickshell$", title = "^(Settings|Configurações)$" },   -- título segue o idioma
     float = true,
     center = true,
-    size = "980 700",
+    size = "980 monitor_h*0.84",   -- altura proporcional à tela (cabe no notebook e no monitor)
 })
 
 -- App Arquivos (Quickshell): flutuante, centralizado

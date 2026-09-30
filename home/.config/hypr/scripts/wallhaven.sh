@@ -9,6 +9,7 @@
 #   WALLHAVEN_PURITY      sfw/sketchy/nsfw em bits  (padrão 100 = só SFW)
 #   WALLHAVEN_API_KEY     necessária apenas para purity sketchy/nsfw
 #   WALLHAVEN_KEEP        quantos papéis de parede manter no disco (padrão 20)
+#   WALLHAVEN_NO_APPLY    só baixa e imprime o caminho (não aplica)
 
 set -euo pipefail
 
@@ -49,6 +50,9 @@ if [[ ! -f "$file" ]]; then
     curl -s -f -m 60 -o "$file.part" "$url" || { rm -f "$file.part"; notify -u critical "$(msg "Falha no download" "Download failed")"; exit 1; }
     mv "$file.part" "$file"
 fi
+
+# Só baixar (o wallpaper do dia escolhe antes de aplicar): imprime o caminho
+if [[ -n "${WALLHAVEN_NO_APPLY:-}" ]]; then echo "$file"; exit 0; fi
 
 # Aplica em todos os monitores e guarda como "atual" para o próximo login
 "$(dirname "$0")/set-wallpaper" "$file"

@@ -43,6 +43,30 @@ Item {
     property var usage: ({})
     Component.onCompleted: { try { usage = JSON.parse(usageFile.text() || "{}") } catch (e) { usage = {} } }
 
+    // Apps feitos para outro ambiente (OnlyShowIn=GNOME, NotShowIn=Hyprland…):
+    // o Quickshell não filtra, então lemos dos .desktop
+    property var hiddenIds: ({})
+    Process {
+        running: true
+        command: ["sh", "-c", `
+            for d in "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications /var/lib/flatpak/exports/share/applications; do
+                [ -d "$d" ] || continue
+                grep -lE '^(OnlyShowIn|NotShowIn)=' "$d"/*.desktop 2>/dev/null | while read -r f; do
+                    only=$(grep -m1 '^OnlyShowIn=' "$f" | cut -d= -f2); not=$(grep -m1 '^NotShowIn=' "$f" | cut -d= -f2)
+                    if { [ -n "$only" ] && ! echo ";$only" | grep -qi ';hyprland;'; } || echo ";$not" | grep -qi ';hyprland;'; then
+                        basename "$f" .desktop
+                    fi
+                done
+            done`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const h = {}
+                for (const id of text.split("\n")) if (id) h[id] = true
+                root.hiddenIds = h
+            }
+        }
+    }
+
     // ---------- Busca ----------
     property string query: ""
     property int current: 0
@@ -77,7 +101,7 @@ Item {
         const q = query.trim().toLowerCase()
         const out = []
         for (const e of DesktopEntries.applications.values) {
-            if (e.noDisplay) continue
+            if (e.noDisplay || hiddenIds[e.id]) continue
             const s = score(e.name, [e.genericName, e.comment, (e.keywords || []).join(" "), e.id].join(" "), q)
             if (s < 0) continue
             out.push({ e: e, s: s + Math.min(10, (usage[e.id] || 0)) })
