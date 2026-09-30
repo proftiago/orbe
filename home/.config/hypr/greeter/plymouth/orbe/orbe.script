@@ -1,0 +1,35 @@
+# Orbe · Fast OS: fundo preto, o logo no centro; o anel gira em volta do
+# ponto (como um carregamento) e tudo aparece com um fade suave.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+ring_image = Image("ring.png");
+dot_image = Image("dot.png");
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+dot = Sprite(dot_image);
+dot.SetX(cx - dot_image.GetWidth() / 2);
+dot.SetY(cy - dot_image.GetHeight() / 2);
+dot.SetZ(2);
+dot.SetOpacity(0);
+
+ring = Sprite();
+ring.SetZ(1);
+
+t = 0;
+fun refresh() {
+    t++;
+    fade = t / 40;
+    if (fade > 1) fade = 1;
+    # Gira devagar no começo e acelera um pouco (suave)
+    angle = t * 0.07;
+    rotated = ring_image.Rotate(angle);
+    ring.SetImage(rotated);
+    ring.SetX(cx - rotated.GetWidth() / 2);
+    ring.SetY(cy - rotated.GetHeight() / 2);
+    ring.SetOpacity(fade);
+    dot.SetOpacity(fade * (0.75 + 0.25 * Math.Sin(t / 14)));
+}
+Plymouth.SetRefreshFunction(refresh);

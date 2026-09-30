@@ -1,0 +1,558 @@
+// Tela de login (greeter do greetd), com a mesma cara da tela de bloqueio:
+// wallpaper desfocado, ilha com Face ID, relógio grande e senha numa pílula.
+// O rosto (Howdy, no PAM do greetd) é tentado primeiro; se não reconhecer
+// em alguns segundos, vale a senha. Clicar na ilha tenta o rosto de novo.
+// Wallpaper, cor, fonte e usuário vêm de /var/lib/hypr-greeter, que a
+// sessão do usuário atualiza (hypr/scripts/greeter-sync).
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Greetd
+
+ShellRoot {
+    id: root
+
+    readonly property string shared: "/var/lib/hypr-greeter"
+
+    // ---------- Dados da sessão do usuário ----------
+    property var cfg: ({})
+    FileView {
+        id: cfgFile
+        path: root.shared + "/theme.json"
+        blockLoading: true
+        printErrors: false
+    }
+    readonly property string user: cfg.user || "tiago"
+    readonly property string displayName: cfg.name || user
+    readonly property color accent: cfg.accent || "#8ab4f8"
+    readonly property color onAccent: luminance(accent) > 0.45 ? "#000000" : "#ffffff"
+    readonly property bool clock24: cfg.clock24 ?? true
+    property string font: "sans-serif"
+    function luminance(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+
+    // Fonte da interface copiada para a pasta compartilhada
+    Instantiator {
+        model: root.cfg.fontFiles ?? []
+        delegate: FontLoader {
+            required property string modelData
+            source: "file://" + root.shared + "/fonts/" + modelData
+            onStatusChanged: if (status === FontLoader.Ready && root.font === "sans-serif") root.font = name
+        }
+    }
+
+    // ---------- Textos (pt/en, pelo idioma do sistema) ----------
+    readonly property bool pt: (Quickshell.env("LANG") || "").startsWith("pt")
+    function t(pt, en) { return root.pt ? pt : en }
+
+    // ---------- Autenticação (greetd) ----------
+    property string faceState: "idle"      // idle | scanning | failed | success
+    property string password: ""
+    property bool awaiting: false          // o PAM está esperando a senha
+    property string queued: ""             // senha digitada antes do PAM pedir
+    property bool checking: false
+    property bool passFailed: false
+    property string errorText: ""
+    property bool leaving: false
+
+    function begin() {
+        if (!Greetd.available || leaving) return
+        awaiting = false
+        faceState = "scanning"
+        Greetd.createSession(root.user)
+    }
+    // Mexer o mouse depois de uma falha tenta o rosto de novo (teclas não,
+    // para não atrapalhar quem está digitando a senha)
+    property real lastFail: 0
+    onFaceStateChanged: if (faceState === "failed") lastFail = Date.now()
+    function poke() {
+        if (faceState === "failed" && !password.length && !checking && Date.now() - lastFail > 2500) retryFace()
+    }
+    function retryFace() {
+        if (leaving || faceState === "scanning") return
+        Greetd.cancelSession()
+        restart.restart()
+    }
+    Timer { id: restart; interval: 300; onTriggered: root.begin() }
+    Component.onCompleted: {
+        try { cfg = JSON.parse(cfgFile.text() || "{}") } catch (e) {}
+        startTimer.start()
+    }
+    // Espera a câmera ficar livre (o áudio/vídeo do greeter sonda as câmeras ao abrir)
+    Timer { id: startTimer; interval: 1500; onTriggered: root.begin() }
+
+    function submit() {
+        if (!password.length || leaving) return
+        checking = true
+        passFailed = false
+        if (awaiting) { awaiting = false; Greetd.respond(password) }
+        else queued = password
+    }
+
+    Connections {
+        target: Greetd
+        function onAuthMessage(message, error, responseRequired, echoResponse) {
+            if (!responseRequired) return
+            // Pediu senha: o rosto não foi reconhecido a tempo
+            if (root.faceState === "scanning") root.faceState = "failed"
+            if (root.queued.length) { Greetd.respond(root.queued); root.queued = "" }
+            else root.awaiting = true
+        }
+        function onReadyToLaunch() {
+            if (root.faceState === "scanning") root.faceState = "success"
+            root.leaving = true
+            launchTimer.start()
+        }
+        function onAuthFailure(message) {
+            root.checking = false
+            root.passFailed = true
+            root.password = ""
+            root.queued = ""
+            root.awaiting = false
+            restart.restart()
+        }
+        function onError(error) {
+            root.checking = false
+            root.errorText = error
+            restart.restart()
+        }
+    }
+    // Espera a animação de saída e abre o Hyprland do usuário
+    Timer {
+        id: launchTimer
+        interval: 600
+        onTriggered: Greetd.launch(["start-hyprland"],
+            ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"], true)
+    }
+
+    // Desligar/reiniciar pedem um segundo clique
+    property string armed: ""
+    Timer { id: disarm; interval: 3000; onTriggered: root.armed = "" }
+    function power(key, cmd) {
+        if (armed !== key) { armed = key; disarm.restart(); return }
+        Quickshell.execDetached(cmd)
+    }
+
+    // ---------- Uma tela por monitor ----------
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: win
+            required property var modelData
+            screen: modelData
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "greeter"
+            // Teclado só no monitor em foco
+            WlrLayershell.keyboardFocus: modelData.name === (Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name)
+                ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "black"
+
+            Item {
+                id: content
+                anchors.fill: parent
+                property bool shown: false
+                Component.onCompleted: { shown = true; input.forceActiveFocus() }
+
+                // ---- Fundo ----
+                Image {
+                    id: wall
+                    anchors.fill: parent
+                    source: "file://" + root.shared + "/wallpaper.jpg"
+                    fillMode: Image.PreserveAspectCrop
+                    cache: false
+                    asynchronous: true
+                    visible: false
+                }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: wall
+                    visible: wall.status === Image.Ready
+                    blurEnabled: true
+                    blur: 1.0
+                    blurMax: 64
+                    brightness: -0.18
+                    saturation: 0.15
+                    opacity: content.shown && !root.leaving ? 1 : 0
+                    scale: content.shown ? 1 : 1.06
+                    Behavior on opacity { NumberAnimation { duration: root.leaving ? 450 : 900; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#66000000" }
+                        GradientStop { position: 0.45; color: "#1a000000" }
+                        GradientStop { position: 1.0; color: "#99000000" }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onPositionChanged: root.poke()
+                    onClicked: input.forceActiveFocus()
+                }
+
+                Item {
+                    id: stage
+                    anchors.fill: parent
+                    opacity: content.shown && !root.leaving ? 1 : 0
+                    property real shift: !content.shown ? 30 : root.leaving ? -40 : 0
+                    transform: Translate { y: stage.shift }
+                    Behavior on opacity { NumberAnimation { duration: root.leaving ? 380 : 800; easing.type: Easing.OutCubic } }
+                    Behavior on shift { NumberAnimation { duration: root.leaving ? 420 : 900; easing.type: Easing.OutCubic } }
+
+                    // ---- Ilha / Face ID ----
+                    Rectangle {
+                        id: island
+                        readonly property string mode: root.faceState
+                        readonly property bool big: false   // o aviso do rosto fica embaixo da senha (discreto, estilo macOS)
+                        property bool showFail: false
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 6
+                        width: big ? 76 : failRow.visible ? failRow.implicitWidth + 36 : 58
+                        height: big ? 76 : 34
+                        radius: Math.min(height / 2, 24)
+                        color: "#000000"
+                        Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                        Behavior on height { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                        onModeChanged: {
+                            if (false) { showFail = true; failHide.restart() }
+                            else showFail = false
+                        }
+                        Timer { id: failHide; interval: 2600; onTriggered: island.showFail = false }
+
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: "#80000000"
+                            shadowBlur: 1.0
+                            blurMax: 24
+                            shadowVerticalOffset: 8
+                        }
+
+                        FaceIcon {
+                            anchors.centerIn: parent
+                            width: 32; height: 32
+                            mode: island.mode
+                            tint: island.mode === "success" ? "#34c759" : root.accent
+                            opacity: island.big ? 1 : 0
+                            scale: island.big ? 1 : 0.4
+                            Behavior on opacity { NumberAnimation { duration: 260 } }
+                            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+                            SequentialAnimation on lineWidth {
+                                running: island.mode === "scanning"
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 2.4; duration: 650; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 1.7; duration: 650; easing.type: Easing.InOutSine }
+                            }
+                            onLineWidthChanged: requestPaint()
+                        }
+                        Row {
+                            id: failRow
+                            anchors.centerIn: parent
+                            spacing: 8
+                            visible: island.showFail && !island.big
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String.fromCodePoint(0xF033E)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 15
+                                color: "#ff453a"
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.t("Rosto não reconhecido", "Face not recognized")
+                                font.family: root.font
+                                font.pixelSize: 13
+                                color: "#ffffff"
+                            }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !failRow.visible
+                            opacity: island.big ? 0 : 1
+                            text: String.fromCodePoint(island.mode === "success" ? 0xF033F : 0xF033E)
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 15
+                            color: "#ffffff"
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { root.retryFace(); input.forceActiveFocus() }
+                        }
+                    }
+
+                    // ---- Data e hora ----
+                    SystemClock { id: clock; precision: SystemClock.Minutes }
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * 0.2
+                        spacing: -6
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: {
+                                const s = clock.date.toLocaleDateString(Qt.locale(), root.pt ? "dddd, d 'de' MMMM" : "dddd, MMMM d")
+                                return s.charAt(0).toUpperCase() + s.slice(1)
+                            }
+                            font.family: root.font
+                            font.pixelSize: 20
+                            font.weight: Font.Medium
+                            color: "#e6ffffff"
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.clock24 ? clock.date.toLocaleString(Qt.locale(), "HH:mm")
+                                : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(Qt.locale(), ":mm")   // 12 h sem AM/PM
+                            font.family: root.font
+                            font.pixelSize: Math.round(content.height * 0.14)
+                            font.weight: Font.Light
+                            font.letterSpacing: -2
+                            color: "#ffffff"
+                        }
+                    }
+
+                    // ---- Usuário ----
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: field.top
+                        anchors.bottomMargin: 18
+                        spacing: 10
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 64; height: 64; radius: 32
+                            color: "#e6000000"
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.displayName.charAt(0).toUpperCase()
+                                font.family: root.font
+                                font.pixelSize: 28
+                                color: root.accent
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.displayName
+                            font.family: root.font
+                            font.pixelSize: 17
+                            font.weight: Font.Medium
+                            color: "#ffffff"
+                        }
+                    }
+
+                    // ---- Senha ----
+                    Rectangle {
+                        id: field
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * 0.64
+                        width: 300; height: 52
+                        radius: height / 2
+                        color: "#e6000000"
+                        property real shake: 0
+                        transform: Translate { x: field.shake }
+
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: "#80000000"
+                            shadowBlur: 1.0
+                            blurMax: 24
+                            shadowVerticalOffset: 8
+                        }
+
+                        Connections {
+                            target: root
+                            function onPassFailedChanged() { if (root.passFailed) fieldShake.restart() }
+                            function onPasswordChanged() { if (input.text !== root.password) input.text = root.password }
+                        }
+                        SequentialAnimation {
+                            id: fieldShake
+                            NumberAnimation { target: field; property: "shake"; to: 14; duration: 55 }
+                            NumberAnimation { target: field; property: "shake"; to: -11; duration: 75 }
+                            NumberAnimation { target: field; property: "shake"; to: 7; duration: 70 }
+                            NumberAnimation { target: field; property: "shake"; to: -3; duration: 60 }
+                            NumberAnimation { target: field; property: "shake"; to: 0; duration: 80; easing.type: Easing.OutCubic }
+                        }
+
+                        TextInput {
+                            id: input
+                            width: 1; height: 1
+                            opacity: 0
+                            focus: true
+                            echoMode: TextInput.Password
+                            onTextChanged: {
+                                if (text !== root.password) root.password = text
+                                if (text.length) root.passFailed = false
+                            }
+                            onAccepted: root.submit()
+                            Keys.onEscapePressed: text = ""
+                        }
+
+                        Row {
+                            anchors.centerIn: parent
+                            anchors.horizontalCenterOffset: -12
+                            spacing: 7
+                            opacity: root.checking ? 0.45 : 1
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Repeater {
+                                model: Math.min(root.password.length, 18)
+                                Rectangle {
+                                    width: 9; height: 9; radius: 4.5
+                                    color: root.accent
+                                    scale: 0
+                                    Component.onCompleted: scale = 1
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                }
+                            }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: root.password.length === 0
+                            text: root.passFailed ? root.t("Senha incorreta", "Wrong password")
+                                                  : root.t("Digite a senha", "Enter password")
+                            font.family: root.font
+                            font.pixelSize: 14
+                            color: root.passFailed ? "#ff453a" : "#80ffffff"
+                        }
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 38; height: 38; radius: 19
+                            color: root.accent
+                            opacity: root.password.length ? 1 : 0
+                            scale: root.password.length ? 1 : 0.6
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: String.fromCodePoint(0xF0054)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 18
+                                color: root.onAccent
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.submit()
+                            }
+                        }
+                    }
+
+
+                    // Aviso do rosto embaixo da senha, discreto como o "Touch ID" do macOS
+                    Row {
+                        id: faceHint
+                        readonly property string mode: root.faceState
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: field.bottom
+                        anchors.topMargin: 16
+                        spacing: 7
+                        opacity: mode === "idle" ? 0 : 1
+                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                        FaceIcon {
+                            id: hintIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 15; height: 15
+                            lineWidth: 1.4
+                            mode: faceHint.mode
+                            tint: faceHint.mode === "success" ? "#34c759" : faceHint.mode === "failed" ? "#99ffffff" : root.accent
+                            SequentialAnimation on opacity {
+                                running: faceHint.mode === "scanning"
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 0.35; duration: 800; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutSine }
+                                onRunningChanged: if (!running) hintIcon.opacity = 1
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: faceHint.mode === "success" ? root.t("Reconhecido", "Recognized")
+                                : faceHint.mode === "failed" ? root.t("Rosto não reconhecido · mexa o mouse para tentar de novo", "Face not recognized · move the mouse to retry")
+                                : root.t("Olhe para a câmera ou digite a senha", "Look at the camera or enter password")
+                            font.family: root.font
+                            font.pixelSize: 12
+                            color: "#b3ffffff"
+                        }
+                        TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: root.retryFace() }
+                    }
+
+                    // Erro do greetd (raro), embaixo da senha
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: faceHint.bottom
+                        anchors.topMargin: 10
+                        visible: root.errorText !== ""
+                        text: root.errorText
+                        font.family: root.font
+                        font.pixelSize: 12
+                        color: "#99ffffff"
+                    }
+
+                    // ---- Marca do sistema (discreta) ----
+                    Row {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 28
+                        anchors.bottomMargin: 38
+                        spacing: 9
+                        opacity: 0.55
+                        Image {
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: Qt.resolvedUrl("logo.svg")
+                            sourceSize: Qt.size(40, 40)
+                            width: 20; height: 20
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "orbe"
+                            font.family: root.font
+                            font.pixelSize: 15
+                            font.weight: Font.Medium
+                            color: "#ffffff"
+                        }
+                    }
+
+                    // ---- Reiniciar / desligar ----
+                    Row {
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 28
+                        spacing: 12
+                        Repeater {
+                            model: [
+                                { key: "reboot",   glyph: 0xF0709, cmd: ["systemctl", "reboot"] },
+                                { key: "poweroff", glyph: 0xF0425, cmd: ["systemctl", "poweroff"] }
+                            ]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool isArmed: root.armed === modelData.key
+                                width: 44; height: 44; radius: 22
+                                color: isArmed ? "#ff453a" : pa.containsMouse ? "#f2000000" : "#b3000000"
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: String.fromCodePoint(parent.modelData.glyph)
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 18
+                                    color: "#ffffff"
+                                }
+                                MouseArea {
+                                    id: pa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.power(parent.modelData.key, parent.modelData.cmd)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

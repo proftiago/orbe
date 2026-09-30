@@ -1,0 +1,7 @@
+# greetd: tela de login do sistema (instalado em /etc/greetd/config.toml)
+[terminal]
+vt = 1
+
+[default_session]
+command = "start-hyprland -- -c /etc/greetd/hyprland.lua"
+user = "greeter"

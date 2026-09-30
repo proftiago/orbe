@@ -1,0 +1,22 @@
+-- Gerado pelo app Configurações (hypr/scripts/hyprsettings.py) a partir do
+-- settings.json. Não edite à mão: é reescrito a cada mudança. Para voltar
+-- tudo ao que está nos outros módulos, apague settings.json e settings.lua.
+
+HYPR_SETTINGS = {
+    monitors = {
+        ["HDMI-A-1"] = { mode = "1920x1080@60.00", scale = 1.0, position = "0x0" },
+        ["eDP-1"] = { mode = "1366x768@60.00", scale = 1.0, position = "277x1080" },
+    },
+}
+
+hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "0x0", scale = 1.0 })
+hl.monitor({ output = "eDP-1", mode = "1366x768@60.00", position = "277x1080", scale = 1.0 })
+hl.config({ decoration = { rounding = 20 } })
+hl.config({ decoration = { shadow = { color = 0xb8000000 } } })
+hl.config({ decoration = { shadow = { offset = "0 11" } } })
+hl.config({ decoration = { shadow = { range = 21 } } })
+hl.config({ general = { border_size = 0 } })
+
+hl.env("XCURSOR_THEME", "WhiteSur-cursors")
+hl.env("XCURSOR_SIZE", "32")
+hl.env("HYPRCURSOR_SIZE", "32")

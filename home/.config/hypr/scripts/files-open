@@ -1,0 +1,4 @@
+#!/bin/sh
+# Abre o app Arquivos (Quickshell) numa pasta; sem argumento, na pasta pessoal.
+# O IPC do Quickshell exige o argumento, então passa vazio quando não há.
+exec qs ipc call files open "${1:-}"

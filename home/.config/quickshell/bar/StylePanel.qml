@@ -1,0 +1,286 @@
+// Painel de estilo (clique direito na ilha): wallpaper atual e cores de
+// destaque no estilo do Android — cores tiradas do wallpaper e cores básicas.
+// A cor escolhida vale para toda a barra (ShellState.accent).
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+import "../services"
+
+Item {
+    id: root
+    signal closeRequested()
+    property bool active: false
+
+    readonly property string font: ShellState.uiFont
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+
+    width: 340
+    implicitWidth: width
+    implicitHeight: col.implicitHeight
+
+    onActiveChanged: if (active) ShellState.refreshPalette()
+
+    // Bolinha do Android: metade de cima na cor principal, embaixo dois tons
+    component Swatch: Item {
+        id: sw
+        property var pal
+        property bool selected: false
+        signal picked()
+        implicitWidth: 52; implicitHeight: 52
+
+        // Anel de seleção
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: 2
+            border.color: sw.pal?.primary ?? "#ffffff"
+            opacity: sw.selected ? 1 : 0
+            scale: sw.selected ? 1 : 0.85
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        }
+        ClippingRectangle {
+            anchors.centerIn: parent
+            width: 42; height: 42
+            radius: 21
+            color: "transparent"
+            scale: swArea.pressed ? 0.9 : swArea.containsMouse ? 1.05 : 1
+            Behavior on scale { NumberAnimation { duration: 140 } }
+            Rectangle { width: parent.width; height: parent.height / 2; color: sw.pal?.primary ?? "#ffffff" }
+            Rectangle { y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.secondary ?? "#8a8a8a" }
+            Rectangle { x: parent.width / 2; y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.tertiary ?? "#3a3a3c" }
+        }
+        MouseArea {
+            id: swArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: sw.picked()
+        }
+    }
+
+    component Label: Text {
+        color: "#8a8a8a"
+        font.family: root.font
+        font.pixelSize: 12
+    }
+
+    ColumnLayout {
+        id: col
+        width: parent.width
+        spacing: 10
+
+        Text {
+            Layout.leftMargin: 4
+            text: I18n.t("Estilo e cores")
+            color: "#ffffff"
+            font.family: root.font; font.pixelSize: 16; font.bold: true
+        }
+
+        // Prévia do wallpaper com o botão de trocar por cima
+        ClippingRectangle {
+            Layout.fillWidth: true
+            implicitHeight: Math.round(width * 9 / 16)
+            radius: 20
+            color: "#1c1c1e"
+            Image {
+                anchors.fill: parent
+                // `?v=` força recarregar quando o wallpaper muda (mesmo caminho)
+                source: "file://" + ShellState.wallpaperPath + "?v=" + ShellState.wallpaperVersion
+                cache: false
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(680, 383)
+                asynchronous: true
+            }
+            Rectangle {
+                anchors.right: parent.right; anchors.bottom: parent.bottom
+                anchors.margins: 10
+                implicitWidth: newRow.implicitWidth + 24
+                implicitHeight: 32
+                radius: 16
+                color: newArea.containsMouse ? "#262626" : "#000000"
+                opacity: 0.9
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Row {
+                    id: newRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰑐"
+                        color: "#ffffff"
+                        font.family: root.iconFont; font.pixelSize: 15
+                        RotationAnimation on rotation {
+                            running: wallJob.running
+                            loops: Animation.Infinite
+                            from: 0; to: 360; duration: 900
+                            onRunningChanged: if (!running) parent.rotation = 0
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: wallJob.running ? I18n.t("Baixando...") : I18n.t("Novo wallpaper")
+                        color: "#ffffff"
+                        font.family: root.font; font.pixelSize: 12; font.bold: true
+                    }
+                }
+                MouseArea {
+                    id: newArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (!wallJob.running) wallJob.running = true
+                }
+            }
+        }
+        // O script troca o wallpaper e chama `qs ipc call theme refresh`
+        Process { id: wallJob; command: [root.scripts + "wallhaven.sh"] }
+
+        // Recentes: os 5 últimos wallpapers baixados; clique aplica
+        Label { Layout.leftMargin: 4; Layout.topMargin: 4; text: I18n.t("Recentes"); visible: ShellState.recentWallpapers.length > 0 }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: ShellState.recentWallpapers.length > 0
+            spacing: 8
+            Repeater {
+                model: ShellState.recentWallpapers
+                Item {
+                    id: thumb
+                    required property string modelData
+                    readonly property bool current: modelData === ShellState.currentWallpaper
+                    Layout.preferredWidth: (col.width - 4 * 8) / 5
+                    Layout.preferredHeight: Layout.preferredWidth
+                    // Anel na cor de destaque no wallpaper atual
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 16
+                        color: "transparent"
+                        border.width: 2
+                        border.color: ShellState.accent
+                        opacity: thumb.current ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                    }
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        anchors.margins: thumb.current ? 4 : 0
+                        radius: thumb.current ? 12 : 16
+                        color: "#1c1c1e"
+                        scale: tArea.pressed ? 0.92 : tArea.containsMouse ? 1.04 : 1
+                        Behavior on anchors.margins { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        Image {
+                            anchors.fill: parent
+                            source: "file://" + thumb.modelData
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(160, 160)
+                            asynchronous: true
+                        }
+                    }
+                    MouseArea {
+                        id: tArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellState.setWallpaper(thumb.modelData)
+                    }
+                }
+            }
+        }
+
+        // Wallpaper que acompanha o dia
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: [
+                    { glyph: "󰖔", text: I18n.t("Escurecer à noite"), on: WallDay.dim, toggle: () => WallDay.setDim(!WallDay.dim) },
+                    { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) }
+                ]
+                Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 38
+                    radius: 19
+                    color: modelData.on ? ShellState.accent : dayArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 7
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: parent.parent.modelData.glyph
+                            color: parent.parent.modelData.on ? ShellState.onAccent : "#ffffff"
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: parent.parent.modelData.text
+                            color: parent.parent.modelData.on ? ShellState.onAccent : "#ffffff"
+                            font.family: ShellState.uiFont; font.pixelSize: 12
+                        }
+                    }
+                    MouseArea {
+                        id: dayArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: parent.modelData.toggle()
+                    }
+                }
+            }
+        }
+
+        Label { Layout.leftMargin: 4; Layout.topMargin: 4; text: I18n.t("Cores do wallpaper") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 0
+            Repeater {
+                model: ShellState.wallpaperPalettes
+                Item {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    implicitHeight: 52
+                    Swatch {
+                        anchors.centerIn: parent
+                        pal: parent.modelData
+                        selected: ShellState.choice.mode === "wallpaper" && ShellState.choice.index === parent.index
+                        onPicked: ShellState.choose("wallpaper", parent.index)
+                    }
+                }
+            }
+        }
+
+        Label { Layout.leftMargin: 4; Layout.topMargin: 4; text: I18n.t("Cores básicas") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 0
+            Repeater {
+                model: ShellState.basicPalettes
+                Item {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    implicitHeight: 52
+                    Swatch {
+                        anchors.centerIn: parent
+                        pal: parent.modelData
+                        selected: ShellState.choice.mode === "basic" && ShellState.choice.index === parent.index
+                        onPicked: ShellState.choose("basic", parent.index)
+                    }
+                }
+            }
+        }
+
+        // Nome da cor básica escolhida
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: 2
+            text: ShellState.choice.mode === "wallpaper" ? I18n.t("Cor do wallpaper") : (ShellState.palette.name || "")
+        }
+    }
+}

@@ -1,0 +1,29 @@
+#!/bin/bash
+# Abre um endereço como web app (janela própria, sem barra do navegador).
+# Uso: launch-webapp URL [argumentos extras do navegador]
+#
+# Usa o navegador padrão se ele for baseado no Chromium (os que têm o modo
+# --app); senão, o primeiro Chromium instalado. Assim, trocar o navegador
+# padrão troca o de todos os web apps (mesma ideia do omarchy-launch-webapp).
+
+browser=$(xdg-settings get default-web-browser 2>/dev/null)
+
+case $browser in
+google-chrome* | chromium* | brave* | microsoft-edge* | opera* | vivaldi* | helium*) ;;
+*) browser="" ;;
+esac
+
+# Executável do navegador a partir do Exec= do .desktop dele
+browser_exec=""
+if [[ -n $browser ]]; then
+  browser_exec=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' {~/.local,/usr}/share/applications/"$browser" 2>/dev/null | head -1)
+fi
+if [[ -z $browser_exec ]]; then
+  browser_exec=$(command -v google-chrome-stable chromium brave vivaldi-stable microsoft-edge-stable 2>/dev/null | head -1)
+fi
+if [[ -z $browser_exec ]]; then
+  notify-send -u critical "Web app" "Nenhum navegador baseado no Chromium encontrado" 2>/dev/null
+  exit 1
+fi
+
+exec setsid "$browser_exec" --app="$1" "${@:2}"

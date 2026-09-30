@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Limpeza semanal da pasta pessoal (roda sozinha pelo timer orbe-clean do
+systemd do usuário; o cache de pacotes do sistema fica com o paccache.timer).
+
+Apaga só o que é seguro e velho:
+- miniaturas não usadas há 30 dias (~/.cache/thumbnails)
+- itens na lixeira há mais de 30 dias
+- restos de compilação do AUR (~/.cache/yay) com mais de 30 dias
+- miniaturas do histórico da área de transferência que já saíram do histórico
+No fim, a ilha mostra quanto foi liberado.
+
+    orbe-clean            limpa
+    orbe-clean --dry-run  só mostra quanto liberaria
+"""
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+DRY = "--dry-run" in sys.argv
+OLD = time.time() - 30 * 86400
+freed = 0
+
+
+def size(path):
+    if os.path.isfile(path) or os.path.islink(path):
+        return os.lstat(path).st_size
+    total = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def remove(path):
+    global freed
+    freed += size(path)
+    if DRY:
+        return
+    if os.path.isdir(path) and not os.path.islink(path):
+        shutil.rmtree(path, ignore_errors=True)
+    else:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def old_files(base, by_access=False):
+    for root, _, files in os.walk(base):
+        for f in files:
+            p = os.path.join(root, f)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            if (st.st_atime if by_access else st.st_mtime) < OLD:
+                yield p
+
+
+# Miniaturas não abertas há 30 dias
+for p in old_files(os.path.join(HOME, ".cache/thumbnails"), by_access=True):
+    remove(p)
+
+# Lixeira: itens apagados há mais de 30 dias (data no .trashinfo)
+trash = os.path.join(HOME, ".local/share/Trash")
+for info in (os.listdir(os.path.join(trash, "info")) if os.path.isdir(os.path.join(trash, "info")) else []):
+    ip = os.path.join(trash, "info", info)
+    if os.path.getmtime(ip) < OLD:
+        remove(os.path.join(trash, "files", info[:-len(".trashinfo")]))
+        remove(ip)
+
+# AUR: pastas de compilação velhas
+yay = os.path.join(HOME, ".cache/yay")
+for d in (os.listdir(yay) if os.path.isdir(yay) else []):
+    p = os.path.join(yay, d)
+    if os.path.isdir(p) and os.path.getmtime(p) < OLD:
+        remove(p)
+
+# Miniaturas do histórico da área de transferência que já não existem nele
+clip = os.path.join(HOME, ".cache/quickshell-clip")
+if os.path.isdir(clip):
+    ids = set(l.split("\t", 1)[0] for l in subprocess.run(["cliphist", "list"], capture_output=True, text=True).stdout.splitlines())
+    for f in os.listdir(clip):
+        if f.rsplit(".", 1)[0] not in ids:
+            remove(os.path.join(clip, f))
+
+mb = freed / 1024 / 1024
+print(f"{'liberaria' if DRY else 'liberado'}: {mb:.1f} MB")
+if not DRY and freed > 1024 * 1024:
+    subprocess.run(["qs", "ipc", "call", "island", "cleaned", str(int(freed))], capture_output=True)

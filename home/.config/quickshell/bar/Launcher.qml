@@ -1,0 +1,433 @@
+// Lançador e busca universal que nascem da ilha (SUPER + Space).
+// Sem busca: os apps mais usados. Digitando, junta numa lista só:
+//   - contas ("15% de 320", "(3+4)*2") e conversões ("10 km em mi", "30 c to f")
+//     → Enter copia o resultado
+//   - apps
+//   - ações do sistema (bloquear, gravar tela, foco, emojis…) e páginas das
+//     Configurações
+//   - arquivos e pastas da pasta pessoal (fd)
+//   - pesquisar na web (e, se for um endereço, criar web app)
+// ↑/↓ escolhem, Enter abre, Esc fecha. O "+" abre o criador de web apps.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "../services"
+
+Item {
+    id: root
+    signal closeRequested()
+    signal webAppRequested(string url)
+    signal panelRequested(string name)     // abre outro painel da ilha (clipOpen, emojiOpen…)
+    function looksLikeUrl(q) { return /^(https?:\/\/)?[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(q.trim()) }
+    property bool active: false
+
+    readonly property string font: ShellState.uiFont
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string scripts: home + "/.config/hypr/scripts/"
+    readonly property int rowH: 44
+    readonly property int maxRows: query.trim() === "" ? 3 : 5
+
+    width: 400
+    implicitWidth: width
+    implicitHeight: col.implicitHeight
+
+    // ---------- Uso (ordena os mais abertos primeiro) ----------
+    FileView {
+        id: usageFile
+        path: Quickshell.statePath("launcher-usage.json")
+        blockLoading: true
+        printErrors: false
+    }
+    property var usage: ({})
+    Component.onCompleted: { try { usage = JSON.parse(usageFile.text() || "{}") } catch (e) { usage = {} } }
+
+    // ---------- Busca ----------
+    property string query: ""
+    property int current: 0
+
+    onActiveChanged: {
+        if (active) {
+            search.text = ""
+            query = ""
+            files = []
+            lastMouse = Qt.point(-1, -1)
+            current = 0
+            focusLater.restart()
+        }
+    }
+    Timer { id: focusLater; interval: 60; onTriggered: search.forceActiveFocus() }
+
+    function score(name, extra, q) {
+        name = (name || "").toLowerCase()
+        if (q === "") return 0
+        if (name.startsWith(q)) return 100
+        if (name.split(/[\s\-_.]+/).some(w => w.startsWith(q))) return 80
+        if (name.includes(q)) return 60
+        if ((extra || "").toLowerCase().includes(q)) return 40
+        // Letras na ordem, não necessariamente juntas ("ff" → Firefox)
+        let i = 0
+        for (const c of name) if (c === q[i]) i++
+        return i === q.length ? 20 : -1
+    }
+
+    // ---------- Apps ----------
+    readonly property var apps: {
+        const q = query.trim().toLowerCase()
+        const out = []
+        for (const e of DesktopEntries.applications.values) {
+            if (e.noDisplay) continue
+            const s = score(e.name, [e.genericName, e.comment, (e.keywords || []).join(" "), e.id].join(" "), q)
+            if (s < 0) continue
+            out.push({ e: e, s: s + Math.min(10, (usage[e.id] || 0)) })
+        }
+        out.sort((a, b) => (b.s - a.s) || a.e.name.localeCompare(b.e.name))
+        return out.map(x => ({
+            kind: "app", title: x.e.name, sub: x.e.genericName || x.e.comment || "",
+            icon: x.e.icon, entry: x.e
+        }))
+    }
+
+    // ---------- Contas e conversões ----------
+    function fmtNum(n) {
+        if (!isFinite(n)) return ""
+        const r = Math.round(n * 1e6) / 1e6
+        return r.toLocaleString(I18n.locale, "f", r % 1 === 0 ? 0 : Math.min(6, (String(r).split(".")[1] || "").length))
+    }
+    readonly property var units: ({
+        // comprimento (base: metro), massa (grama), volume (litro)
+        km: ["len", 1000], m: ["len", 1], cm: ["len", 0.01], mm: ["len", 0.001],
+        mi: ["len", 1609.344], ft: ["len", 0.3048], "in": ["len", 0.0254], yd: ["len", 0.9144],
+        kg: ["mass", 1000], g: ["mass", 1], mg: ["mass", 0.001], lb: ["mass", 453.59237], oz: ["mass", 28.349523125],
+        l: ["vol", 1], ml: ["vol", 0.001], gal: ["vol", 3.785411784],
+        c: ["temp"], f: ["temp"], k: ["temp"]
+    })
+    function convert(v, a, b) {
+        const ua = units[a], ub = units[b]
+        if (!ua || !ub || ua[0] !== ub[0]) return NaN
+        if (ua[0] !== "temp") return v * ua[1] / ub[1]
+        const c = a === "c" ? v : a === "f" ? (v - 32) * 5 / 9 : v - 273.15
+        return b === "c" ? c : b === "f" ? c * 9 / 5 + 32 : c + 273.15
+    }
+    readonly property var calc: {
+        let q = query.trim().toLowerCase()
+        if (q === "" || !/\d/.test(q)) return null
+        const num = s => parseFloat(s.replace(",", "."))
+        // Conversão: "10 km em mi" / "30 °c to f"
+        let m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*°?\s*([a-z]+)\s+(?:em|para|to|in)\s+°?\s*([a-z]+)$/)
+        if (m && units[m[2]] && units[m[3]]) {
+            const r = convert(num(m[1]), m[2], m[3])
+            if (isFinite(r)) return { value: fmtNum(r), text: fmtNum(r) + " " + (({ c: "°C", f: "°F", k: "K" })[m[3]] ?? m[3]) }
+        }
+        // Porcentagem: "15% de 320" / "15% of 320"
+        m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*%\s*(?:de|of)\s*(-?\d+(?:[.,]\d+)?)$/)
+        if (m) {
+            const r = num(m[1]) / 100 * num(m[2])
+            return { value: fmtNum(r), text: fmtNum(r) }
+        }
+        // Expressão: só números, operadores e parênteses (seguro para avaliar)
+        let expr = q.replace(/×|x/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/(\d),(\d)/g, "$1.$2")
+        if (!/^[\d\s+\-*/().%]+$/.test(expr) || !/\d\s*[+\-*/%^]|\*\*/.test(expr)) return null
+        try {
+            const r = Function('"use strict"; return (' + expr + ")")()
+            if (typeof r === "number" && isFinite(r)) return { value: fmtNum(r), text: fmtNum(r) }
+        } catch (e) {}
+        return null
+    }
+
+    // ---------- Ações e páginas das Configurações ----------
+    function ipc(args) { return () => Quickshell.execDetached(["qs", "ipc", "call"].concat(args)) }
+    readonly property var actions: [
+        { title: I18n.t("Bloquear a tela"), keys: "lock bloquear tela", glyph: "󰌾", run: () => Quickshell.execDetached([scripts + "lock-screen"]) },
+        { title: I18n.t("Suspender"), keys: "sleep suspend suspender dormir", glyph: "󰒲", run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
+        { title: I18n.t("Menu de energia"), keys: "power shutdown restart logout desligar reiniciar sair energia", glyph: "󰐥", panel: "powerOpen" },
+        { title: I18n.t("Captura de tela"), keys: "screenshot print captura tela", glyph: "󰹑", run: () => Quickshell.execDetached(["sh", "-c", "sleep 0.4; " + scripts + "screenshot.sh area"]) },
+        { title: Recorder.recording ? I18n.t("Parar gravação") : I18n.t("Gravar a tela"), keys: "record gravar video tela screen", glyph: "󰑊", run: () => Recorder.toggle(false) },
+        { title: I18n.t("Histórico da área de transferência"), keys: "clipboard copiar colar historico", glyph: "󰅌", panel: "clipOpen" },
+        { title: I18n.t("Emojis"), keys: "emoji emojis", glyph: "󰞅", panel: "emojiOpen" },
+        { title: I18n.t("Guia de atalhos"), keys: "shortcuts keybinds atalhos teclas teclado ajuda help", glyph: "󰌌", run: () => Quickshell.execDetached(["qs", "ipc", "call", "keybinds", "toggle"]) },
+        { title: I18n.t("Monitor do sistema"), keys: "system monitor task manager cpu memoria processos travado encerrar", glyph: "󰍛", panel: "sysOpen" },
+        { title: I18n.t("Timer e cronômetro"), keys: "timer cronometro stopwatch alarme", glyph: "󰔟", panel: "open" },
+        { title: I18n.t("Estilo e cores"), keys: "style color cor cores tema wallpaper", glyph: "󰏘", panel: "styleOpen" },
+        { title: I18n.t("Novo wallpaper"), keys: "wallpaper papel parede wallhaven", glyph: "󰋩", run: () => Quickshell.execDetached([scripts + "wallhaven.sh"]) },
+        { title: I18n.t("Foco: ") + I18n.t("Trabalho"), keys: "focus foco trabalho work", glyph: "󰃖", run: () => Focus.set("work") },
+        { title: I18n.t("Foco: ") + I18n.t("Pomodoro"), keys: "focus foco pomodoro tomate estudar", glyph: "󱎫", run: () => Focus.set("pomodoro") },
+        { title: I18n.t("Foco: ") + I18n.t("Aula"), keys: "focus foco aula class", glyph: "󰑴", run: () => Focus.set("class") },
+        { title: I18n.t("Foco: ") + I18n.t("Dormir"), keys: "focus foco dormir sleep", glyph: "󰒲", run: () => Focus.set("sleep") },
+        { title: I18n.t("Foco desligado"), keys: "focus foco desligar off", glyph: "󰂚", run: () => Focus.set("off") },
+        { title: I18n.t("Luz noturna"), keys: "night light luz noturna", glyph: "󰖔", run: () => Night.cycle() },
+        { title: I18n.t("Atualizar o sistema"), keys: "update atualizar sistema upgrade", glyph: "󰚰", run: () => Updates.run() }
+    ]
+    readonly property var settingsPages: [
+        { id: "connections", title: I18n.t("Conexões"), keys: "wifi bluetooth internet rede impressora network", glyph: "󰌘" },
+        { id: "look", title: I18n.t("Aparência"), keys: "appearance tema bordas sombra blur animacoes", glyph: "󰏘" },
+        { id: "fonts", title: I18n.t("Fontes"), keys: "fonts fonte letra", glyph: "󰛖" },
+        { id: "input", title: I18n.t("Teclado, mouse e touchpad"), keys: "keyboard mouse touchpad cursor layout", glyph: "󰌌" },
+        { id: "monitors", title: I18n.t("Monitores"), keys: "displays monitor tela resolucao escala", glyph: "󰍹" },
+        { id: "apps", title: "Apps", keys: "desinstalar uninstall aplicativos programas", glyph: "󰀻" },
+        { id: "storage", title: I18n.t("Armazenamento"), keys: "storage disco espaço limpar", glyph: "󰋊" },
+        { id: "language", title: I18n.t("Idioma e região"), keys: "language idioma regiao locale", glyph: "󰗊" },
+        { id: "time", title: I18n.t("Data e hora"), keys: "date time data hora fuso", glyph: "󰥔" },
+        { id: "binds", title: I18n.t("Atalhos de teclado"), keys: "shortcuts keybinds atalhos teclas", glyph: "󰌓" },
+        { id: "about", title: I18n.t("Sobre"), keys: "about sobre sistema orbe versao", glyph: "󰋼" }
+    ]
+
+    // ---------- Arquivos (fd, com um pequeno atraso enquanto digita) ----------
+    property var files: []
+    onQueryChanged: {
+        files = []
+        if (query.trim().length >= 2) fileDelay.restart()
+    }
+    Timer { id: fileDelay; interval: 220; onTriggered: { finder.running = false; finder.running = true } }
+    Process {
+        id: finder
+        command: ["fd", "--max-results", "6", "--ignore-case", "--max-depth", "6", "--", root.query.trim(), root.home]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.files = text.split("\n").filter(l => l).map(p => {
+                    const dir = p.endsWith("/")
+                    const clean = p.replace(/\/$/, "")
+                    return {
+                        kind: "file", dir: dir, path: clean,
+                        title: clean.split("/").pop(),
+                        sub: clean.slice(0, clean.lastIndexOf("/")).replace(root.home, "~"),
+                        glyph: dir ? "󰉋" : "󰈔"
+                    }
+                })
+            }
+        }
+    }
+
+    // ---------- Lista final ----------
+    readonly property var items: {
+        const q = query.trim().toLowerCase()
+        if (q === "") return apps
+        const out = []
+        if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
+        for (const a of apps.slice(0, 6)) out.push(a)
+        const acts = actions.map(a => ({ a: a, s: score(a.title, a.keys, q) })).filter(x => x.s >= 40)
+        acts.sort((x, y) => y.s - x.s)
+        for (const x of acts.slice(0, 4)) out.push(Object.assign({ kind: "action", sub: "" }, x.a))
+        const pages = settingsPages.map(p => ({ p: p, s: score(p.title, p.keys, q) })).filter(x => x.s >= 40)
+        pages.sort((x, y) => y.s - x.s)
+        for (const x of pages.slice(0, 3)) out.push({ kind: "setting", title: x.p.title, sub: I18n.t("Configurações"), glyph: x.p.glyph, page: x.p.id })
+        for (const f of files) out.push(f)
+        if (looksLikeUrl(q)) out.push({ kind: "webapp", title: I18n.t("Criar web app: ") + query.trim(), sub: "", glyph: "󰖟" })
+        out.push({ kind: "web", title: I18n.t("Pesquisar na web: ") + query.trim(), sub: "", glyph: "󰖟" })
+        return out
+    }
+    onItemsChanged: current = Math.min(current, Math.max(0, items.length - 1))
+    onCalcChanged: current = 0
+
+    function tag(it) {
+        return ({ calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
+                  file: it.dir ? I18n.t("Pasta") : I18n.t("Arquivo"), web: "Web", webapp: "Web app" })[it.kind] ?? ""
+    }
+
+    // Posição do mouse relativa ao lançador: só seleciona pelo mouse quando
+    // ele se move de verdade (a ilha crescendo passa as linhas por baixo de
+    // um cursor parado, e isso não deve mudar a seleção)
+    property point lastMouse: Qt.point(-1, -1)
+
+    function enter() { activate(items[current]) }
+
+    function activate(it) {
+        if (!it) return
+        switch (it.kind) {
+        case "app": {
+            const e = it.entry
+            const u = Object.assign({}, usage); u[e.id] = (u[e.id] || 0) + 1; usage = u
+            usageFile.setText(JSON.stringify(u))
+            if (e.runInTerminal) Quickshell.execDetached(["kitty", "-e"].concat(e.command))
+            else e.execute()
+            break
+        }
+        case "calc":
+            Quickshell.execDetached(["wl-copy", "--", it.value])
+            break
+        case "action":
+            if (it.panel) { root.panelRequested(it.panel); return }
+            it.run()
+            break
+        case "setting":
+            Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", it.page])
+            break
+        case "file":
+            if (it.dir) Quickshell.execDetached(["qs", "ipc", "call", "files", "open", it.path])
+            else Quickshell.execDetached(["xdg-open", it.path])
+            break
+        case "webapp":
+            root.webAppRequested(query.trim())
+            return
+        case "web":
+            Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(query.trim())])
+            break
+        }
+        closeRequested()
+    }
+
+    // ---------- Layout ----------
+    ColumnLayout {
+        id: col
+        width: parent.width
+        spacing: 10
+
+        // Campo de busca
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 44
+            radius: 22
+            color: "#0d0d0d"
+
+            Text {
+                id: glass
+                x: 16; anchors.verticalCenter: parent.verticalCenter
+                text: "󰍉"
+                color: "#8a8a8a"
+                font.family: root.iconFont; font.pixelSize: 18
+            }
+            TextInput {
+                id: search
+                anchors.left: glass.right; anchors.leftMargin: 10
+                anchors.right: addBtn.left; anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                color: "#ffffff"
+                selectionColor: "#3a3a3c"
+                font.family: root.font; font.pixelSize: 15
+                clip: true
+                onTextChanged: root.query = text
+
+                Keys.onDownPressed: root.current = Math.min(root.items.length - 1, root.current + 1)
+                Keys.onUpPressed: root.current = Math.max(0, root.current - 1)
+                Keys.onTabPressed: root.current = (root.current + 1) % Math.max(1, root.items.length)
+                Keys.onReturnPressed: root.enter()
+                Keys.onEnterPressed: root.enter()
+                Keys.onEscapePressed: root.closeRequested()
+
+                Text {
+                    visible: search.text === ""
+                    text: I18n.t("Buscar apps, arquivos, ajustes…")
+                    color: "#6b6b6b"
+                    font: search.font
+                }
+            }
+
+            // Criar web app
+            Rectangle {
+                id: addBtn
+                anchors.right: parent.right; anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32; height: 32; radius: 16
+                color: addArea.containsMouse ? "#2c2c2e" : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰐕"
+                    color: addArea.containsMouse ? "#ffffff" : "#8a8a8a"
+                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                }
+                MouseArea {
+                    id: addArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.webAppRequested(root.query.trim())
+                }
+            }
+        }
+
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(root.items.length, root.maxRows) * root.rowH
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            visible: root.items.length > 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.items
+            currentIndex: root.current
+            highlightMoveDuration: 120
+            highlightFollowsCurrentItem: true
+            // Seleção: só um contorno na cor de destaque
+            highlight: Rectangle { radius: 14; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
+
+            delegate: Item {
+                id: row
+                required property var modelData
+                required property int index
+                readonly property bool sel: index === root.current
+                width: list.width
+                height: root.rowH
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPositionChanged: m => {
+                        const p = mapToItem(root, m.x, m.y)
+                        if (p.x !== root.lastMouse.x || p.y !== root.lastMouse.y) {
+                            if (root.lastMouse.x >= 0) root.current = row.index
+                            root.lastMouse = p
+                        }
+                    }
+                    onClicked: root.activate(row.modelData)
+                }
+                // Ícone do app, ou símbolo num círculo para os outros tipos
+                Item {
+                    id: icon
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28
+                    Image {
+                        anchors.fill: parent
+                        visible: row.modelData.kind === "app"
+                        source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : ""
+                        sourceSize: Qt.size(56, 56)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: row.modelData.kind !== "app"
+                        radius: 14
+                        color: row.modelData.kind === "calc" ? ShellState.accent : "#1c1c1e"
+                        Text {
+                            anchors.centerIn: parent
+                            text: row.modelData.glyph ?? ""
+                            color: row.modelData.kind === "calc" ? ShellState.onAccent : "#c7c7c7"
+                            font.family: root.iconFont; font.pixelSize: 15
+                        }
+                    }
+                }
+                Column {
+                    anchors.left: icon.right; anchors.leftMargin: 12
+                    anchors.right: tagText.left; anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: row.modelData.title
+                        color: "#ffffff"
+                        font.family: root.font
+                        font.pixelSize: row.modelData.kind === "calc" ? 16 : 13
+                        font.bold: row.sel || row.modelData.kind === "calc"
+                    }
+                    Text {
+                        width: parent.width; elide: Text.ElideMiddle
+                        visible: text !== "" && (row.sel || row.modelData.kind === "file")
+                        text: row.modelData.sub ?? ""
+                        color: "#8a8a8a"
+                        font.family: root.font; font.pixelSize: 11
+                    }
+                }
+                Text {
+                    id: tagText
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.tag(row.modelData)
+                    color: "#6b6b6b"
+                    font.family: root.font; font.pixelSize: 11
+                }
+            }
+        }
+    }
+}

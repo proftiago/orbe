@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Orbe
+Description=Orbe · Fast OS: o anel gira em volta do ponto enquanto o sistema carrega
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/orbe
+ScriptFile=/usr/share/plymouth/themes/orbe/orbe.script

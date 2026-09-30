@@ -1,0 +1,53 @@
+-- Regras de janelas e camadas
+hl.window_rule({
+    name  = "suppress-maximize-events",
+    match = { class = ".*" },
+    suppress_event = "maximize",
+})
+
+hl.window_rule({
+    name  = "fix-xwayland-drags",
+    match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
+    no_focus = true,
+})
+
+-- App de Configurações (Quickshell): flutuante, centralizado
+hl.window_rule({
+    name  = "settings-app",
+    match = { class = "^org\\.quickshell$", title = "^(Settings|Configurações)$" },   -- título segue o idioma
+    float = true,
+    center = true,
+    size = "980 700",
+})
+
+-- App Arquivos (Quickshell): flutuante, centralizado
+hl.window_rule({
+    name  = "files-app",
+    match = { class = "^org\\.quickshell$", title = "^(Files|Arquivos)$" },   -- título segue o idioma
+    float = true,
+    center = true,
+    size = "1180 740",
+})
+
+-- Janelas que devem abrir flutuando
+hl.window_rule({
+    name  = "float-utilities",
+    match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol|nm-connection-editor|hyprpolkitagent)$" },
+    float = true,
+})
+
+-- Blur atrás do rofi
+hl.layer_rule({ name = "blur-rofi",   match = { namespace = "^rofi$" },        blur = true, ignore_alpha = 0.5 })
+
+-- Picture-in-picture (Chrome, Firefox, Meet): janelinha flutuante no canto
+-- inferior direito, por cima de tudo e em todos os workspaces
+hl.window_rule({
+    name  = "picture-in-picture",
+    match = { title = "^(Picture[ -]in[ -][Pp]icture|Imagem em imagem)$" },
+    float = true,
+    pin = true,
+    keep_aspect_ratio = true,
+    size = "480 270",
+    move = "monitor_w-window_w-24 monitor_h-window_h-24",
+    no_initial_focus = true,
+})

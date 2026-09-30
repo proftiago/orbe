@@ -1,0 +1,5 @@
+google-chrome
+howdy-next
+mactahoe-icon-theme-git
+pamtester
+timeshift-autosnap

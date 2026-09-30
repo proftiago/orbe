@@ -1,0 +1,360 @@
+// Conteúdo da ilha durante uma atividade passageira (Island.activity):
+// volume, brilho, carregador, bateria fraca, notificação, captura, timer.
+import QtQuick
+import Quickshell
+import Quickshell.Widgets
+import "../services"
+
+Item {
+    id: root
+    property var act: null
+    readonly property string kind: act?.kind ?? ""
+
+    implicitWidth: loader.item?.implicitWidth ?? 0
+    implicitHeight: 34
+
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property color green: "#34c759"
+    readonly property color red: "#ff453a"
+
+    Loader {
+        id: loader
+        anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: root.kind === "volume" || root.kind === "brightness" ? levelView
+                       : root.kind === "charging" || root.kind === "lowBattery" ? batteryView
+                       : root.kind === "notif" ? notifView
+                       : root.kind === "shot" ? shotView
+                       : root.kind === "timerDone" ? timerView
+                       : root.kind === "updates" || root.kind === "updated" ? updatesView
+                       : root.kind === "recorded" ? recordedView
+                       : root.kind === "focus" ? focusView
+                       : root.kind === "event" ? eventView
+                       : root.kind === "rain" ? rainView
+                       : root.kind === "cleaned" ? cleanedView
+                       : root.kind === "pomodoro" ? pomodoroView
+                       : root.kind === "device" ? deviceView
+                       : root.kind === "sent" || root.kind === "dropHint" ? sendView : null
+    }
+
+    component Glyph: Text {
+        font.family: root.iconFont
+        anchors.verticalCenter: parent?.verticalCenter
+    }
+    component Label: Text {
+        font.family: ShellState.uiFont
+        font.pixelSize: 13
+        color: "#ffffff"
+        anchors.verticalCenter: parent?.verticalCenter
+    }
+
+    // ---- Volume / brilho: ícone, barra e número ----
+    Component {
+        id: levelView
+        Row {
+            id: lv
+            spacing: 12
+            readonly property real v: Math.max(0, Math.min(1, root.act?.value ?? 0))
+            readonly property bool muted: root.act?.muted ?? false
+            Glyph {
+                width: 20
+                horizontalAlignment: Text.AlignHCenter
+                text: root.kind === "brightness"
+                    ? (lv.v > 0.66 ? "󰃠" : lv.v > 0.33 ? "󰃟" : "󰃞")
+                    : lv.muted ? "󰝟" : lv.v > 0.6 ? "󰕾" : lv.v > 0.2 ? "󰖀" : "󰕿"
+                color: "#ffffff"
+                font.pixelSize: 17
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 150; height: 5; radius: 2.5
+                color: "#2c2c2e"
+                Rectangle {
+                    width: parent.width * lv.v
+                    height: parent.height; radius: 2.5
+                    color: lv.muted ? "#6b6b6b" : ShellState.accent
+                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                }
+            }
+            Label {
+                width: 28
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(lv.v * 100)
+                color: lv.muted ? "#6b6b6b" : "#ffffff"
+            }
+        }
+    }
+
+    // ---- Carregador / bateria fraca ----
+    Component {
+        id: batteryView
+        Row {
+            id: bv
+            readonly property bool low: root.kind === "lowBattery"
+            readonly property color tint: low ? root.red : root.green
+            readonly property real pct: Island.batPct
+            Row {
+                spacing: 6
+                anchors.verticalCenter: parent.verticalCenter
+                Glyph { text: bv.low ? "󰂃" : "󱐋"; color: bv.tint; font.pixelSize: 15 }
+                Label { text: bv.low ? I18n.t("Bateria fraca") : I18n.t("Carregando"); color: bv.tint }
+            }
+            Item { width: 70; height: 1 }
+            Row {
+                spacing: 8
+                anchors.verticalCenter: parent.verticalCenter
+                Label { text: Math.round(bv.pct * 100) + "%" }
+                // Bateria desenhada: enche ao aparecer
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Rectangle {
+                        id: shell
+                        width: 26; height: 13; radius: 4
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: "#80ffffff"
+                        Rectangle {
+                            x: 2.5; y: 2.5
+                            height: shell.height - 5
+                            radius: 2
+                            color: bv.tint
+                            width: 0
+                            Component.onCompleted: width = (shell.width - 5) * Math.max(0.08, bv.pct)
+                            Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 2; height: 5; radius: 1; color: "#80ffffff" }
+                }
+            }
+        }
+    }
+
+    // ---- Notificação nova: ícone do app, nome e resumo ----
+    Component {
+        id: notifView
+        Row {
+            spacing: 9
+            IconImage {
+                anchors.verticalCenter: parent.verticalCenter
+                implicitSize: 20
+                visible: status === Image.Ready
+                source: {
+                    const i = root.act?.icon ?? ""
+                    return i === "" ? "" : i.startsWith("/") ? "file://" + i : i.includes("://") ? i : Quickshell.iconPath(i, true)
+                }
+            }
+            Label { text: root.act?.app ?? ""; font.weight: Font.DemiBold }
+            Label {
+                width: Math.min(implicitWidth, 220)
+                elide: Text.ElideRight
+                text: root.act?.summary ?? ""
+                color: "#a0a0a0"
+            }
+        }
+    }
+
+    // ---- Captura de tela ----
+    Component {
+        id: shotView
+        Row {
+            spacing: 9
+            Glyph { text: "󰄀"; color: "#ffffff"; font.pixelSize: 16 }
+            Label { text: I18n.t("Captura salva") }
+            ClippingRectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 34; height: 22; radius: 5
+                color: "#2c2c2e"
+                Image {
+                    anchors.fill: parent
+                    source: root.act?.path ? "file://" + root.act.path : ""
+                    sourceSize.width: 68
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+        }
+    }
+
+    // ---- Atualizações encontradas / sistema atualizado ----
+    Component {
+        id: updatesView
+        Row {
+            spacing: 9
+            readonly property bool done: root.kind === "updated"
+            Glyph { text: parent.done ? "󰄬" : "󰚰"; color: parent.done ? root.green : ShellState.accent; font.pixelSize: 16 }
+            Label {
+                text: parent.done ? I18n.t("Sistema atualizado")
+                    : (root.act?.count ?? 0) + " " + ((root.act?.count ?? 0) === 1 ? I18n.t("atualização") : I18n.t("atualizações"))
+                font.weight: Font.DemiBold
+            }
+            Label { visible: !parent.done; text: I18n.t("toque para atualizar"); color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+
+    // ---- Compromisso chegando ----
+    Component {
+        id: eventView
+        Row {
+            spacing: 9
+            readonly property int mins: root.act?.minutes ?? 0
+            Glyph { text: "󰃭"; color: mins > 0 ? ShellState.accent : root.green; font.pixelSize: 16 }
+            Label {
+                width: Math.min(implicitWidth, 240)
+                elide: Text.ElideRight
+                text: root.act?.title ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                text: parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
+                color: parent.mins > 0 ? "#8a8a8a" : root.green
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Celular / fone conectou (ou bateria baixa) ----
+    Component {
+        id: deviceView
+        Row {
+            spacing: 9
+            readonly property string k: root.act?.dev ?? ""
+            readonly property int bat: root.act?.battery ?? -1
+            readonly property bool low: root.act?.low ?? false
+            Glyph {
+                text: parent.k === "phone" ? "󰄜" : /speaker/.test(parent.k) ? "󰓃" : /headset|headphone|audio/.test(parent.k) ? "󰋋" : "󰂯"
+                color: parent.low ? root.red : "#ffffff"
+                font.pixelSize: 16
+            }
+            Label {
+                width: Math.min(implicitWidth, 200)
+                elide: Text.ElideRight
+                text: root.act?.name ?? ""
+                font.weight: Font.DemiBold
+            }
+            // Bateria: número + pilha que enche
+            Row {
+                visible: parent.bat >= 0
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Label {
+                    text: parent.parent.bat + "%"
+                    color: parent.parent.low ? root.red : parent.parent.bat > 20 ? root.green : root.red
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 22; height: 11; radius: 3.5
+                    color: "transparent"
+                    border.width: 1.4; border.color: "#80ffffff"
+                    Rectangle {
+                        x: 2; y: 2
+                        height: parent.height - 4; radius: 1.5
+                        width: (parent.width - 4) * Math.max(0.08, parent.parent.parent.bat / 100)
+                        color: parent.parent.parent.bat > 20 ? root.green : root.red
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Arquivos para o celular ----
+    Component {
+        id: sendView
+        Row {
+            spacing: 9
+            readonly property bool hint: root.kind === "dropHint"
+            Glyph { text: parent.hint ? "󰄜" : "󰄬"; color: parent.hint ? ShellState.accent : root.green; font.pixelSize: 16 }
+            Label {
+                text: parent.hint ? I18n.t("Solte para enviar ao ") + (root.act?.name ?? "")
+                                  : I18n.t("Enviado para ") + (root.act?.name ?? "")
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    // ---- Pomodoro: troca de fase ----
+    Component {
+        id: pomodoroView
+        Row {
+            spacing: 9
+            readonly property bool rest: root.act?.phase === "break"
+            Glyph { text: parent.rest ? "󰅶" : "󱎫"; color: parent.rest ? root.green : ShellState.accent; font.pixelSize: 16 }
+            Label { text: parent.rest ? I18n.t("Hora da pausa") : I18n.t("De volta ao foco"); font.weight: Font.DemiBold }
+            Label { text: (root.act?.minutes ?? 0) + " min"; color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+
+    // ---- Limpeza semanal ----
+    Component {
+        id: cleanedView
+        Row {
+            spacing: 9
+            readonly property real mb: (root.act?.bytes ?? 0) / 1048576
+            Glyph { text: "󰃢"; color: root.green; font.pixelSize: 16 }
+            Label {
+                text: I18n.t("Liberados") + " " + (mb >= 1024 ? (mb / 1024).toLocaleString(I18n.locale, "f", 1) + " GB" : Math.round(mb) + " MB")
+                font.weight: Font.DemiBold
+            }
+            Label { text: I18n.t("limpeza semanal"); color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+
+    // ---- Chuva chegando ----
+    Component {
+        id: rainView
+        Row {
+            spacing: 9
+            Glyph { text: "󰖗"; color: "#64d2ff"; font.pixelSize: 16 }
+            Label { text: (root.act?.desc ?? "") + " " + I18n.t("às") + " " + (root.act?.time ?? ""); font.weight: Font.DemiBold }
+            Label { text: (root.act?.prob ?? 0) + "%"; color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+
+    // ---- Modo de foco ligado/desligado ----
+    Component {
+        id: focusView
+        Row {
+            spacing: 9
+            readonly property bool on: (root.act?.mode ?? "off") !== "off"
+            Glyph {
+                text: parent.on ? (Focus.modes[root.act.mode]?.glyph ?? "") : "󰂚"
+                color: parent.on ? ShellState.accent : "#8a8a8a"
+                font.pixelSize: 16
+            }
+            Label {
+                text: parent.on ? I18n.t("Foco: ") + (Focus.modes[root.act.mode]?.name ?? "") : I18n.t("Foco desligado")
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    // ---- Gravação de tela salva ----
+    Component {
+        id: recordedView
+        Row {
+            spacing: 9
+            Glyph { text: "󰕧"; color: "#ffffff"; font.pixelSize: 16 }
+            Label { text: I18n.t("Gravação salva"); font.weight: Font.DemiBold }
+            Label { text: I18n.t("toque para abrir"); color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+
+    // ---- Timer acabou (fica até clicar) ----
+    Component {
+        id: timerView
+        Row {
+            spacing: 10
+            Glyph {
+                text: "󱎫"
+                color: ShellState.accent
+                font.pixelSize: 16
+                SequentialAnimation on opacity {
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.3; duration: 500 }
+                    NumberAnimation { to: 1; duration: 500 }
+                }
+            }
+            Label { text: I18n.t("Tempo esgotado"); font.weight: Font.DemiBold }
+            Label { text: I18n.t("clique para parar"); color: "#8a8a8a"; font.pixelSize: 12 }
+        }
+    }
+}

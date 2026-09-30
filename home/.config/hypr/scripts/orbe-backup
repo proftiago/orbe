@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Backup do Orbe: copia a configuração do sistema para o repositório ~/Orbe,
+# registra no git e envia para o GitHub (repositório privado). Roda sozinho
+# todo dia (orbe-backup.timer) e só cria um commit quando algo mudou.
+#
+#   orbe-backup           copia, registra e envia
+#   orbe-backup --no-push só copia e registra
+#
+# Fica de fora de propósito: ~/.config/orbe/config.json (link secreto da
+# agenda), o rosto cadastrado no Howdy, caches e wallpapers baixados.
+set -euo pipefail
+REPO="$HOME/Orbe"
+H="$REPO/home"
+mkdir -p "$H" "$REPO/packages" "$REPO/system"
+
+sync() {  # sync <caminho relativo à home>
+    local src="$HOME/$1"
+    [ -e "$src" ] || return 0
+    mkdir -p "$(dirname "$H/$1")"
+    rsync -a --delete --exclude '__pycache__' --exclude '*.bak' --exclude '*.part' "$src" "$(dirname "$H/$1")/"
+}
+
+# Configuração do Orbe
+for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/qt6ct \
+         .config/fastfetch .config/gtk-3.0/settings.ini .config/gtk-4.0/settings.ini \
+         .config/systemd/user/orbe-clean.service .config/systemd/user/orbe-clean.timer \
+         .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer \
+         .local/share/orbe .local/share/fonts .local/share/icons/WhiteSur-cursors \
+         .local/share/applications/files.desktop .local/share/applications/hypr-settings.desktop \
+         .local/share/applications/mimeapps.list; do
+    sync "$p"
+done
+# Web apps criados pelo Orbe (atalhos .desktop e ícones)
+mkdir -p "$H/.local/share/applications"
+for f in "$HOME"/.local/share/applications/*.desktop; do
+    if grep -q "launch-webapp" "$f" 2>/dev/null; then cp -p "$f" "$H/.local/share/applications/"; fi
+done
+sync .local/share/icons/hicolor
+
+# Preferências do shell (cor, botões do menu rápido, foco, luz noturna…)
+mkdir -p "$H/.local/state/quickshell"
+for f in "$HOME"/.local/state/quickshell/by-shell/*/*.json; do
+    if [ -e "$f" ]; then cp -p "$f" "$H/.local/state/quickshell/"; fi
+done
+# Configuração do clima/agenda sem o link secreto
+if [ -f "$HOME/.config/orbe/config.json" ]; then
+    mkdir -p "$H/.config/orbe"
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); c.pop("calendars",None); print(json.dumps(c,ensure_ascii=False,indent=1))' \
+        "$HOME/.config/orbe/config.json" > "$H/.config/orbe/config.json"
+fi
+
+# Pacotes instalados explicitamente (oficiais e AUR)
+pacman -Qqen > "$REPO/packages/pacman.txt"
+pacman -Qqem > "$REPO/packages/aur.txt"
+
+# Mudanças de sistema (só para referência; o install.sh aplica as que importam)
+for f in /etc/pam.d/sudo /etc/pam.d/hyprlock /etc/pam.d/greetd /etc/greetd/config.toml \
+         /etc/udev/rules.d/99-orbe-battery.rules /etc/timeshift-autosnap.conf \
+         /etc/systemd/system/paccache.service.d/orbe.conf; do
+    if [ -r "$f" ]; then mkdir -p "$REPO/system$(dirname "$f")"; cp -p "$f" "$REPO/system$f"; fi
+done
+
+cd "$REPO"
+git add -A
+if git diff --cached --quiet; then
+    echo "Nada mudou desde o último backup."
+else
+    git commit -q -m "Backup $(date '+%Y-%m-%d %H:%M')"
+    echo "Backup registrado: $(git rev-parse --short HEAD)"
+fi
+if [ "${1:-}" != "--no-push" ] && git remote get-url origin >/dev/null 2>&1; then
+    git push -q origin HEAD 2>&1 && echo "Enviado para o GitHub."
+fi

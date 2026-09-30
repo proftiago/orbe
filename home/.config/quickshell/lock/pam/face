@@ -1,0 +1,3 @@
+#%PAM-1.0
+# Só o reconhecimento facial (Howdy); a senha usa o serviço "login"
+auth    required    pam_howdy.so

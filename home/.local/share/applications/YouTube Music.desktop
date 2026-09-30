@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=YouTube Music
+Comment=Web app — music.youtube.com
+Exec=/home/tiago/.config/hypr/scripts/launch-webapp "https://music.youtube.com"
+Terminal=false
+Type=Application
+Icon=youtube-music
+StartupNotify=true
+StartupWMClass=chrome-music.youtube.com__-Default
+Categories=Network;WebBrowser;
+X-WebApp-URL=https://music.youtube.com

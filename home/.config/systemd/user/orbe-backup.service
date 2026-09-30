@@ -1,0 +1,7 @@
+[Unit]
+Description=Orbe: backup diário da configuração no GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/orbe-backup

@@ -1,0 +1,14 @@
+SettingsApp 1.0 SettingsApp.qml
+OptionRow 1.0 OptionRow.qml
+MonitorsPage 1.0 MonitorsPage.qml
+BindsPage 1.0 BindsPage.qml
+Card 1.0 Card.qml
+PillButton 1.0 PillButton.qml
+Job 1.0 Job.qml
+ConnectionsPage 1.0 ConnectionsPage.qml
+TimePage 1.0 TimePage.qml
+AppsPage 1.0 AppsPage.qml
+StoragePage 1.0 StoragePage.qml
+LanguagePage 1.0 LanguagePage.qml
+FontsPage 1.0 FontsPage.qml
+AboutPage 1.0 AboutPage.qml

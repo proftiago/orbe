@@ -1,0 +1,6 @@
+[Unit]
+Description=Orbe: snapshots agendados do Timeshift (diário/semanal)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/timeshift --check --scripted

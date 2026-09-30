@@ -1,0 +1,193 @@
+// Estado compartilhado entre barra, notificações e OSD, e a cor de destaque
+// do sistema (estilo Android/Material You): monocromático, uma cor básica ou
+// uma cor extraída do wallpaper. A escolha fica salva em
+// ~/.local/state/quickshell/.../theme.json.
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    property bool dnd: false          // Não perturbe: notificações vão direto para a central
+    property bool caffeine: false     // Impede a tela de bloquear/apagar
+    property bool quickSettingsOpen: false
+
+    // ---------- Preferências ----------
+    property bool clock24: true        // relógio de 24 h (ilha e calendário)
+    property string uiFont: "Rubik"    // fonte de toda a interface (Configurações › Fontes)
+    property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds })) }
+    function setSounds(on) { sounds = on; savePrefs() }
+    function setClock24(on) { clock24 = on; savePrefs() }
+    function setUiFont(f) { uiFont = f; savePrefs() }
+    FileView {
+        id: prefsFile
+        path: Quickshell.statePath("prefs.json")
+        blockLoading: true
+        printErrors: false
+    }
+
+    // ---------- Botões do menu rápido (editáveis com o lápis) ----------
+    // Lista na ordem em que aparecem: { id, big } (big = 2 colunas com texto)
+    readonly property var defaultTiles: [
+        { id: "wifi", big: true }, { id: "bluetooth", big: true },
+        { id: "dnd", big: true }, { id: "mic", big: true },
+        { id: "power", big: true }, { id: "caffeine", big: true },
+        { id: "night", big: true }
+    ]
+    property var qsTiles: defaultTiles
+    function saveTiles(list) {
+        qsTiles = list
+        tilesFile.setText(JSON.stringify(list))
+    }
+    FileView {
+        id: tilesFile
+        path: Quickshell.statePath("quicksettings.json")
+        blockLoading: true
+        printErrors: false
+    }
+
+    // ---------- Cor de destaque ----------
+    readonly property string wallpaperPath: Quickshell.env("HOME") + "/Pictures/wallpapers/current"
+
+    // Cada opção: { primary, secondary, tertiary } (as três cores da bolinha)
+    readonly property var basicPalettes: [
+        { name: I18n.t("Monocromático"), primary: "#ffffff", secondary: "#8a8a8a", tertiary: "#3a3a3c" },
+        tone(214, 0.90, I18n.t("Azul")),
+        tone(142, 0.55, I18n.t("Verde")),
+        tone(268, 0.70, I18n.t("Roxo")),
+        tone(24,  0.90, I18n.t("Laranja"))
+    ]
+    property var wallpaperPalettes: []
+
+    // Escolha atual: { mode: "basic" | "wallpaper", index }
+    property var choice: ({ mode: "basic", index: 0 })
+    readonly property var palette: (choice.mode === "wallpaper" ? wallpaperPalettes[choice.index] : basicPalettes[choice.index])
+                                   ?? basicPalettes[0]
+    readonly property color accent: palette.primary
+    readonly property bool mono: choice.mode === "basic" && choice.index === 0
+    // Texto/ícone sobre a cor de destaque: preto em cores claras, branco nas escuras
+    readonly property color onAccent: luminance(accent) > 0.45 ? "#000000" : "#ffffff"
+
+    // Leva a cor de destaque para o resto do sistema: apps GTK/Qt, kitty e a
+    // cor das pastas (hypr/scripts/apply-theme; não faz nada se não mudou)
+    onAccentChanged: themeSync.restart()
+    Timer {
+        id: themeSync
+        interval: 800
+        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/apply-theme",
+                                              root.accent.toString().slice(0, 7)])
+    }
+
+    function choose(mode, index) {
+        choice = { mode: mode, index: index }
+        themeFile.setText(JSON.stringify(choice))
+    }
+
+    FileView {
+        id: themeFile
+        path: Quickshell.statePath("theme.json")
+        blockLoading: true
+        printErrors: false
+    }
+    Component.onCompleted: {
+        try { const c = JSON.parse(themeFile.text() || "{}"); if (c.mode) choice = c } catch (e) {}
+        try { const t = JSON.parse(tilesFile.text() || "null"); if (Array.isArray(t)) qsTiles = t } catch (e) {}
+        try {
+            const pr = JSON.parse(prefsFile.text() || "{}")
+            if (pr.clock24 !== undefined) clock24 = pr.clock24
+            if (pr.uiFont) uiFont = pr.uiFont
+            if (pr.sounds !== undefined) sounds = pr.sounds
+        } catch (e) {}
+        refreshPalette()
+        themeSync.restart()
+    }
+
+    // ---------- Paleta do wallpaper ----------
+    // `qs ipc call theme refresh` (o wallhaven.sh chama ao trocar o wallpaper)
+    IpcHandler {
+        target: "theme"
+        function refresh(): void { root.refreshPalette() }
+    }
+    property int wallpaperVersion: 0     // muda a cada wallpaper novo (recarrega a prévia)
+    function refreshPalette() {
+        if (!extractor.running) extractor.running = true
+        if (!recentLister.running) recentLister.running = true
+    }
+
+    // ---------- Wallpapers recentes (os 5 últimos baixados) ----------
+    readonly property string wallhavenDir: Quickshell.env("HOME") + "/Pictures/wallpapers/wallhaven"
+    property var recentWallpapers: []    // caminhos, do mais novo para o mais antigo
+    property string currentWallpaper: "" // caminho real do wallpaper aplicado
+
+    Process {
+        id: recentLister
+        command: ["sh", "-c", "readlink -f \"$1\"; ls -1t \"$2\"/wallhaven-* 2>/dev/null | head -5",
+                  "sh", root.wallpaperPath, root.wallhavenDir]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                root.currentWallpaper = l[0] || ""
+                root.recentWallpapers = l.slice(1).filter(x => x !== "")
+            }
+        }
+    }
+
+    // Aplica um wallpaper já baixado (mesmo caminho que o wallhaven.sh usa)
+    function setWallpaper(path) {
+        if (!path || applier.running) return
+        currentWallpaper = path
+        applier.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/set-wallpaper", path]
+        applier.running = true
+    }
+    Process { id: applier; onExited: root.refreshPalette() }
+
+    Process {
+        id: extractor
+        command: ["magick", root.wallpaperPath, "-resize", "96x96", "-colors", "16",
+                  "-format", "%c", "histogram:info:-"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const cols = []
+                for (const line of text.split("\n")) {
+                    const m = line.match(/^\s*(\d+):.*?#([0-9A-Fa-f]{6})/)
+                    if (m) cols.push({ count: parseInt(m[1]), c: Qt.color("#" + m[2]) })
+                }
+                root.wallpaperPalettes = root.buildPalettes(cols)
+                root.wallpaperVersion++
+            }
+        }
+    }
+
+    // Escolhe até 4 matizes vivas e distintas (peso: quantidade × saturação) e
+    // ajusta cada uma para ficar legível sobre o preto
+    function buildPalettes(cols) {
+        const cand = cols
+            .map(x => ({ h: x.c.hslHue, s: x.c.hslSaturation, l: x.c.hslLightness, w: x.count }))
+            .filter(x => x.h >= 0 && x.s > 0.15 && x.l > 0.12 && x.l < 0.92)
+            .sort((a, b) => b.w * (0.3 + b.s) - a.w * (0.3 + a.s))
+        const hues = []
+        for (const c of cand) {
+            if (hues.length >= 4) break
+            if (hues.every(h => Math.min(Math.abs(h.h - c.h), 1 - Math.abs(h.h - c.h)) > 0.08)) hues.push(c)
+        }
+        // Wallpaper com poucas cores: completa com variações da principal
+        const base = hues[0] ?? { h: 0.6, s: 0.5 }
+        while (hues.length < 4) hues.push({ h: (base.h + 0.25 * hues.length) % 1, s: base.s })
+        return hues.map(c => tone(c.h * 360, Math.max(0.45, Math.min(0.85, c.s)), ""))
+    }
+
+    // Cor de destaque + tons da bolinha a partir de matiz (graus) e saturação
+    function tone(hueDeg, sat, name) {
+        const h = ((hueDeg % 360) + 360) % 360 / 360
+        return {
+            name: name,
+            primary:   Qt.hsla(h, sat, 0.70, 1).toString(),
+            secondary: Qt.hsla(h, sat * 0.45, 0.50, 1).toString(),
+            tertiary:  Qt.hsla((h + 0.17) % 1, sat * 0.7, 0.62, 1).toString()
+        }
+    }
+    function luminance(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+}

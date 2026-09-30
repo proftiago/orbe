@@ -1,0 +1,219 @@
+// Central de notificações: histórico, da mais nova para a mais antiga.
+// Com `embedded`, vira uma seção sem fundo próprio (usada no menu rápido).
+// Clique numa notificação: abre o app (ação padrão) e apaga. "×" apaga uma;
+// "Limpar tudo" apaga todas.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Notifications
+import "../services"
+
+Rectangle {
+    id: root
+    signal closeRequested()
+    property bool active: false
+    property bool embedded: false
+    readonly property int pad: embedded ? 0 : 16
+
+    readonly property string font: ShellState.uiFont
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+
+    width: 340
+    implicitHeight: col.implicitHeight + pad * 2
+    radius: 28
+    color: embedded ? "transparent" : "#000000"
+
+    // Atualiza o "há X min" a cada 30s
+    property real now: Date.now()
+    Timer { interval: 30000; repeat: true; running: root.active; triggeredOnStart: true; onTriggered: root.now = Date.now() }
+    function ago(id) {
+        const t = Notifs.times[id]
+        if (!t) return ""
+        const m = Math.floor((root.now - t) / 60000)
+        if (m < 1) return I18n.t("agora")
+        if (m < 60) return m + " min"
+        const h = Math.floor(m / 60)
+        if (h < 24) return h + " h"
+        return Math.floor(h / 24) + " d"
+    }
+
+    function iconFor(n) {
+        let src = n?.image || n?.appIcon || ""
+        if (src.startsWith("image://icon/")) src = src.slice("image://icon/".length)
+        if (src === "") return ""
+        if (src.startsWith("/")) return "file://" + src
+        if (src.includes("://")) return src
+        return Quickshell.iconPath(src, "dialog-information")
+    }
+
+    ColumnLayout {
+        id: col
+        x: root.pad; y: root.pad
+        width: parent.width - root.pad * 2
+        spacing: 10
+
+        // Cabeçalho
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("Notificações")
+                color: "#ffffff"
+                font.family: root.font; font.pixelSize: root.embedded ? 14 : 16; font.bold: true
+            }
+            Text {
+                visible: ShellState.dnd
+                text: I18n.t("󰂛 Não perturbe")
+                color: "#8a8a8a"
+                font.family: root.font; font.pixelSize: 11
+            }
+            Rectangle {
+                visible: Notifs.count > 0
+                implicitWidth: clearText.implicitWidth + 24
+                implicitHeight: 28
+                radius: 14
+                color: clearArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Text {
+                    id: clearText
+                    anchors.centerIn: parent
+                    text: I18n.t("Limpar tudo")
+                    color: "#ffffff"
+                    font.family: root.font; font.pixelSize: 11; font.bold: true
+                }
+                MouseArea { id: clearArea; anchors.fill: parent; hoverEnabled: true; onClicked: Notifs.clearAll() }
+            }
+        }
+
+        // Vazio
+        Column {
+            Layout.fillWidth: true
+            Layout.topMargin: root.embedded ? 2 : 14; Layout.bottomMargin: root.embedded ? 4 : 14
+            visible: Notifs.count === 0
+            spacing: 6
+            Text {
+                visible: !root.embedded
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "󰌵"
+                color: "#3a3a3c"
+                font.family: root.iconFont; font.pixelSize: 30
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: I18n.t("Nenhuma notificação")
+                color: "#8a8a8a"
+                font.family: root.font; font.pixelSize: 12
+            }
+        }
+
+        // Lista (rola se passar da altura máxima)
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight, root.embedded ? 300 : 420)
+            visible: Notifs.count > 0
+            clip: true
+            spacing: 6
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            verticalLayoutDirection: ListView.BottomToTop   // mais nova em cima
+            model: Notifs.list
+
+            remove: Transition {
+                NumberAnimation { property: "opacity"; to: 0; duration: 150 }
+            }
+            displaced: Transition {
+                NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
+            }
+
+            delegate: Rectangle {
+                id: item
+                required property var modelData
+                readonly property var n: modelData
+                readonly property bool low: n.urgency === NotificationUrgency.Low
+                readonly property string icon: root.iconFor(n)
+
+                width: list.width
+                height: body.implicitHeight + 24
+                radius: 18
+                color: area.containsMouse ? "#262626" : "#1c1c1e"
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: {
+                        const def = item.n.actions?.find(a => a.identifier === "default")
+                        if (def) { def.invoke(); root.closeRequested() }
+                        item.n.dismiss()
+                    }
+                }
+
+                Image {
+                    id: img
+                    x: 12; y: 12
+                    visible: item.icon !== "" && status === Image.Ready
+                    source: item.icon
+                    width: visible ? 36 : 0; height: 36
+                    sourceSize: Qt.size(72, 72)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+
+                Column {
+                    id: body
+                    x: 12 + (img.visible ? img.width + 12 : 0)
+                    y: 12
+                    width: parent.width - x - 40
+                    spacing: 2
+
+                    Row {
+                        width: parent.width
+                        spacing: 6
+                        Text {
+                            width: Math.min(implicitWidth, parent.width - when.implicitWidth - 6)
+                            elide: Text.ElideRight
+                            text: item.n.summary
+                            color: item.low ? "#a0a0a0" : "#ffffff"
+                            font.family: root.font; font.pixelSize: 13; font.bold: true
+                        }
+                        Text {
+                            id: when
+                            text: root.ago(item.n.id)
+                            color: "#6b6b6b"
+                            font.family: root.font; font.pixelSize: 11
+                            anchors.baseline: parent.children[0].baseline
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        visible: text !== ""
+                        text: item.n.body
+                        textFormat: Text.StyledText
+                        color: item.low ? "#8a8a8a" : "#c7c7c7"
+                        font.family: root.font; font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                    }
+                }
+
+                // Apagar esta
+                Text {
+                    anchors.right: parent.right; anchors.rightMargin: 10
+                    y: 8
+                    width: 24; height: 24
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: "󰅖"
+                    color: xArea.containsMouse ? "#ffffff" : "#6b6b6b"
+                    font.family: root.iconFont; font.pixelSize: 16
+                    opacity: area.containsMouse || xArea.containsMouse ? 1 : 0.6
+                    MouseArea { id: xArea; anchors.fill: parent; hoverEnabled: true; onClicked: item.n.dismiss() }
+                }
+            }
+        }
+    }
+}

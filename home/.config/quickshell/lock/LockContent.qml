@@ -1,0 +1,529 @@
+// Visual da tela de bloqueio (um por monitor; também usado na prévia).
+// Ilha no topo = Face ID (cresce enquanto procura o rosto, vira ✓ ao
+// reconhecer); relógio grande; senha numa pílula preta; player embaixo.
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import "../services"
+
+Item {
+    id: content
+    required property var lock
+    property var screenRef: null
+    property bool preview: false
+    signal closeRequested()
+
+    readonly property bool leaving: lock.unlocking
+    property bool shown: false
+    Component.onCompleted: { shown = true; input.forceActiveFocus() }
+
+    readonly property color accent: ShellState.accent
+    readonly property color green: "#34c759"
+    readonly property color red: "#ff453a"
+    readonly property string glyphs: "JetBrainsMono Nerd Font"
+
+    // ---------- Fundo: wallpaper desfocado e escurecido ----------
+    Image {
+        id: wall
+        anchors.fill: parent
+        source: "file://" + ShellState.wallpaperPath
+        fillMode: Image.PreserveAspectCrop
+        sourceSize.width: 1920
+        cache: false
+        asynchronous: true
+        visible: false
+    }
+    MultiEffect {
+        anchors.fill: parent
+        source: wall
+        blurEnabled: true
+        blur: 1.0
+        blurMax: 64
+        brightness: -0.18
+        saturation: 0.15
+        opacity: content.shown ? 1 : 0
+        scale: content.shown ? 1 : 1.06
+        Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+    }
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#66000000" }
+            GradientStop { position: 0.45; color: "#1a000000" }
+            GradientStop { position: 1.0; color: "#99000000" }
+        }
+    }
+
+    // Mexer o mouse tenta o rosto de novo; clicar devolve o foco à senha
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        onPositionChanged: content.lock.poke()
+        onClicked: input.forceActiveFocus()
+    }
+
+    // ---------- Tudo que sai na animação de desbloqueio ----------
+    Item {
+        id: stage
+        anchors.fill: parent
+        opacity: content.shown && !content.leaving ? 1 : 0
+        property real shift: !content.shown ? 30 : content.leaving ? -40 : 0
+        transform: Translate { y: stage.shift }
+        Behavior on opacity { NumberAnimation { duration: content.leaving ? 380 : 550; easing.type: Easing.OutCubic } }
+        Behavior on shift { NumberAnimation { duration: content.leaving ? 420 : 700; easing.type: Easing.OutCubic } }
+
+        // ---------- Ilha / Face ID ----------
+        Rectangle {
+            id: island
+            readonly property string mode: content.lock.faceState
+            readonly property bool big: false   // o aviso do rosto fica embaixo da senha (discreto, estilo macOS)
+            property bool showFail: false
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 6
+            width: big ? 76 : failRow.visible ? failRow.implicitWidth + 36 : 58
+            height: big ? 76 : 34
+            radius: Math.min(height / 2, 24)
+            color: "#000000"
+            property real shake: 0
+            transform: Translate { x: island.shake }
+
+            Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+            Behavior on height { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+
+            onModeChanged: {
+                if (false) { showFail = true; failHide.restart(); islandShake.restart() }
+                else showFail = false
+            }
+            Timer { id: failHide; interval: 2600; onTriggered: island.showFail = false }
+            SequentialAnimation {
+                id: islandShake
+                NumberAnimation { target: island; property: "shake"; to: 10; duration: 60 }
+                NumberAnimation { target: island; property: "shake"; to: -8; duration: 80 }
+                NumberAnimation { target: island; property: "shake"; to: 5; duration: 70 }
+                NumberAnimation { target: island; property: "shake"; to: 0; duration: 90; easing.type: Easing.OutCubic }
+            }
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#80000000"
+                shadowBlur: 1.0
+                blurMax: 24
+                shadowVerticalOffset: 8
+            }
+
+            // Face ID grande
+            FaceIcon {
+                id: face
+                anchors.centerIn: parent
+                width: 32; height: 32
+                mode: island.mode
+                tint: island.mode === "success" ? content.green : content.accent
+                opacity: island.big ? 1 : 0
+                scale: island.big ? 1 : 0.4
+                Behavior on opacity { NumberAnimation { duration: 260 } }
+                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+
+                // "respira" enquanto procura
+                SequentialAnimation on lineWidth {
+                    running: island.mode === "scanning"
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 2.4; duration: 650; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1.7; duration: 650; easing.type: Easing.InOutSine }
+                }
+                onLineWidthChanged: requestPaint()
+            }
+
+            // Ilha pequena: cadeado (+ aviso quando o rosto falha)
+            Row {
+                id: failRow
+                anchors.centerIn: parent
+                spacing: 8
+                visible: island.showFail && !island.big
+                opacity: island.big ? 0 : 1
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: String.fromCodePoint(0xF033E)
+                    font.family: content.glyphs
+                    font.pixelSize: 15
+                    color: content.red
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.t("Rosto não reconhecido")
+                    font.family: ShellState.uiFont
+                    font.pixelSize: 13
+                    color: "#ffffff"
+                }
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: !failRow.visible
+                opacity: island.big ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                text: String.fromCodePoint(island.mode === "success" ? 0xF033F : 0xF033E)
+                font.family: content.glyphs
+                font.pixelSize: 15
+                color: "#ffffff"
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (content.preview) {   // prévia: percorre os estados
+                        const order = ["idle", "scanning", "success", "failed"]
+                        content.lock.faceState = order[(order.indexOf(content.lock.faceState) + 1) % order.length]
+                    } else {
+                        content.lock.startFace()
+                    }
+                    input.forceActiveFocus()
+                }
+            }
+        }
+
+        // ---------- Data e hora ----------
+        SystemClock { id: clock; precision: SystemClock.Minutes }
+        Column {
+            id: clockBox
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.2
+            spacing: -6
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: {
+                    const s = clock.date.toLocaleDateString(I18n.locale,
+                        I18n.isPortuguese ? "dddd, d 'de' MMMM" : "dddd, MMMM d")
+                    return s.charAt(0).toUpperCase() + s.slice(1)
+                }
+                font.family: ShellState.uiFont
+                font.pixelSize: 20
+                font.weight: Font.Medium
+                color: "#e6ffffff"
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: ShellState.clock24 ? clock.date.toLocaleString(I18n.locale, "HH:mm")
+                    : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(I18n.locale, ":mm")   // 12 h sem AM/PM
+                font.family: ShellState.uiFont
+                font.pixelSize: Math.round(content.height * 0.14)
+                font.weight: Font.Light
+                font.letterSpacing: -2
+                color: "#ffffff"
+            }
+        }
+
+        // Widgets embaixo do relógio (como no iPhone): clima e próximo compromisso
+        Row {
+            id: widgets
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: clockBox.bottom
+            anchors.topMargin: 10
+            spacing: 10
+            readonly property var next: {
+                const now = clock.date.getTime()
+                return Info.events.find(e => !e.allDay && e.end > now && e.start < now + 864e5) ?? null
+            }
+            component Chip: Rectangle {
+                id: chip
+                property string glyph
+                property color glyphColor: "#ffffff"
+                property string text
+                height: 34
+                width: chipRow.implicitWidth + 28
+                radius: 17
+                color: "#66000000"
+                Row {
+                    id: chipRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chip.glyph
+                        color: chip.glyphColor
+                        font.family: content.glyphs; font.pixelSize: 15
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, 300)
+                        elide: Text.ElideRight
+                        text: chip.text
+                        color: "#ffffff"
+                        font.family: ShellState.uiFont; font.pixelSize: 14
+                    }
+                }
+            }
+            Chip {
+                visible: Info.weather !== null
+                glyph: Info.weather ? Info.glyph(Info.weather.code, Info.weather.day) : ""
+                glyphColor: content.accent
+                text: Info.weather ? Info.weather.temp + "° · " + Info.weather.desc : ""
+            }
+            Chip {
+                visible: widgets.next !== null
+                glyph: "󰃭"
+                glyphColor: widgets.next && clock.date.getTime() >= widgets.next.start ? content.green : content.accent
+                text: {
+                    const e = widgets.next
+                    if (!e) return ""
+                    const now = clock.date.getTime()
+                    if (now >= e.start) return e.title + " · " + I18n.t("agora")
+                    const d = new Date(e.start)
+                    const time = d.toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
+                    const tomorrow = d.getDate() !== clock.date.getDate()
+                    return e.title + " · " + (tomorrow ? I18n.t("amanhã") + " " : "") + time
+                }
+            }
+        }
+
+        // ---------- Senha ----------
+        Rectangle {
+            id: field
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.62
+            width: 300; height: 52
+            radius: height / 2
+            color: "#e6000000"
+            property real shake: 0
+            transform: Translate { x: field.shake }
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#80000000"
+                shadowBlur: 1.0
+                blurMax: 24
+                shadowVerticalOffset: 8
+            }
+
+            Connections {
+                target: content.lock
+                function onPassFailedChanged() { if (content.lock.passFailed) fieldShake.restart() }
+            }
+            SequentialAnimation {
+                id: fieldShake
+                NumberAnimation { target: field; property: "shake"; to: 14; duration: 55 }
+                NumberAnimation { target: field; property: "shake"; to: -11; duration: 75 }
+                NumberAnimation { target: field; property: "shake"; to: 7; duration: 70 }
+                NumberAnimation { target: field; property: "shake"; to: -3; duration: 60 }
+                NumberAnimation { target: field; property: "shake"; to: 0; duration: 80; easing.type: Easing.OutCubic }
+            }
+
+            TextInput {
+                id: input
+                width: 1; height: 1
+                opacity: 0
+                focus: true
+                echoMode: TextInput.Password
+                onTextChanged: {
+                    if (text !== content.lock.password) content.lock.password = text
+                    if (text.length) content.lock.passFailed = false
+                    content.lock.poke()
+                }
+                onAccepted: content.lock.submit()
+                Keys.onPressed: content.lock.poke()
+                Keys.onEscapePressed: {
+                    if (content.preview && !text.length) content.closeRequested()
+                    text = ""
+                }
+            }
+            Connections {
+                target: content.lock
+                function onPasswordChanged() { if (input.text !== content.lock.password) input.text = content.lock.password }
+            }
+
+            // Bolinhas da senha
+            Row {
+                id: dots
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -12
+                spacing: 7
+                opacity: content.lock.checking ? 0.45 : 1
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Repeater {
+                    model: Math.min(content.lock.password.length, 18)
+                    Rectangle {
+                        width: 9; height: 9; radius: 4.5
+                        color: ShellState.mono ? "#ffffff" : content.accent
+                        scale: 0
+                        Component.onCompleted: scale = 1
+                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    }
+                }
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: content.lock.password.length === 0
+                text: content.lock.passFailed ? I18n.t("Senha incorreta") : I18n.t("Digite a senha")
+                font.family: ShellState.uiFont
+                font.pixelSize: 14
+                color: content.lock.passFailed ? content.red : "#80ffffff"
+            }
+
+            // Botão de enviar
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 7
+                anchors.verticalCenter: parent.verticalCenter
+                width: 38; height: 38; radius: 19
+                color: content.accent
+                opacity: content.lock.password.length ? 1 : 0
+                scale: content.lock.password.length ? 1 : 0.6
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Text {
+                    anchors.centerIn: parent
+                    text: String.fromCodePoint(0xF0054)   // seta para a direita
+                    font.family: content.glyphs
+                    font.pixelSize: 18
+                    color: ShellState.onAccent
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: content.lock.submit()
+                }
+            }
+        }
+
+
+        // Aviso do rosto embaixo da senha, discreto como o "Touch ID" do macOS
+        Row {
+            id: faceHint
+            readonly property string mode: content.lock.faceState
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: field.bottom
+            anchors.topMargin: 16
+            spacing: 7
+            opacity: mode === "idle" ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            FaceIcon {
+                id: hintIcon
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15; height: 15
+                lineWidth: 1.4
+                mode: faceHint.mode
+                tint: faceHint.mode === "success" ? "#34c759" : faceHint.mode === "failed" ? "#99ffffff" : content.accent
+                SequentialAnimation on opacity {
+                    running: faceHint.mode === "scanning"
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 800; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutSine }
+                    onRunningChanged: if (!running) hintIcon.opacity = 1
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: faceHint.mode === "success" ? I18n.t("Reconhecido")
+                    : faceHint.mode === "failed" ? I18n.t("Rosto não reconhecido · mexa o mouse para tentar de novo")
+                    : I18n.t("Olhe para a câmera ou digite a senha")
+                font.family: ShellState.uiFont
+                font.pixelSize: 12
+                color: "#b3ffffff"
+            }
+            TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: content.lock.startFace() }
+        }
+
+        // ---------- Tocando agora ----------
+        Rectangle {
+            id: media
+            readonly property var player: Media.player
+            visible: player !== null && (player.trackTitle ?? "") !== ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 40
+            width: Math.min(mediaRow.implicitWidth + 20, 420)
+            height: 52
+            radius: height / 2
+            color: "#e6000000"
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#80000000"
+                shadowBlur: 1.0
+                blurMax: 24
+                shadowVerticalOffset: 8
+            }
+
+            Row {
+                id: mediaRow
+                anchors.verticalCenter: parent.verticalCenter
+                x: 10
+                spacing: 12
+                Rectangle {
+                    width: 34; height: 34; radius: 17
+                    color: "#222222"
+                    clip: true
+                    Image {
+                        anchors.fill: parent
+                        source: media.player?.trackArtUrl ?? ""
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: 68
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: artMask
+                        }
+                    }
+                    Rectangle { id: artMask; anchors.fill: parent; radius: 17; visible: false; layer.enabled: true }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(Math.max(title.implicitWidth, artist.implicitWidth), 290)
+                    Text {
+                        id: title
+                        width: parent.width
+                        text: media.player?.trackTitle ?? ""
+                        elide: Text.ElideRight
+                        font.family: ShellState.uiFont
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        color: "#ffffff"
+                    }
+                    Text {
+                        id: artist
+                        width: parent.width
+                        text: media.player?.trackArtist ?? ""
+                        visible: text !== ""
+                        elide: Text.ElideRight
+                        font.family: ShellState.uiFont
+                        font.pixelSize: 11
+                        color: "#99ffffff"
+                    }
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 34; height: 34; radius: 17
+                    color: playArea.containsMouse ? "#26ffffff" : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: String.fromCodePoint(Media.playing ? 0xF03E4 : 0xF040A)
+                        font.family: content.glyphs
+                        font.pixelSize: 18
+                        color: "#ffffff"
+                    }
+                    MouseArea {
+                        id: playArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { media.player?.togglePlaying(); input.forceActiveFocus() }
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: content.preview
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 16
+            text: I18n.t("Pré-visualização · Esc para sair")
+            font.family: ShellState.uiFont
+            font.pixelSize: 11
+            color: "#66ffffff"
+        }
+    }
+}

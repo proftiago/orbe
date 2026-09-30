@@ -1,0 +1,12 @@
+#!/bin/sh
+# Aplica um wallpaper em todos os monitores com uma transição suave (awww) e
+# guarda como "atual" (o login e a tela de bloqueio usam esse link).
+# Uso: set-wallpaper <arquivo>
+file=$1
+current="$(xdg-user-dir PICTURES)/wallpapers/current"
+[ -f "$file" ] || { echo "arquivo não encontrado: $file" >&2; exit 1; }
+ln -sf "$file" "$current"
+"$(dirname "$0")/greeter-sync" >/dev/null 2>&1 &   # tela de login usa o mesmo wallpaper
+pgrep -x awww-daemon >/dev/null || { awww-daemon >/dev/null 2>&1 & sleep 0.5; }
+exec awww img "$file" --resize crop \
+    --transition-type fade --transition-duration 0.9 --transition-fps 60

@@ -1,0 +1,6 @@
+[Unit]
+Description=Orbe: limpeza semanal da pasta pessoal
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/orbe-clean

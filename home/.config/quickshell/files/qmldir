@@ -1,0 +1,14 @@
+FilesApp 1.0 FilesApp.qml
+FilesWindow 1.0 FilesWindow.qml
+Sidebar 1.0 Sidebar.qml
+FileIcon 1.0 FileIcon.qml
+ItemMouse 1.0 ItemMouse.qml
+FolderDrop 1.0 FolderDrop.qml
+IconsView 1.0 IconsView.qml
+ListModeView 1.0 ListModeView.qml
+ColumnsView 1.0 ColumnsView.qml
+GalleryView 1.0 GalleryView.qml
+PreviewPane 1.0 PreviewPane.qml
+QuickLook 1.0 QuickLook.qml
+ContextMenu 1.0 ContextMenu.qml
+Dialogs 1.0 Dialogs.qml

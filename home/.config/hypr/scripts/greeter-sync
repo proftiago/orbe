@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Leva para a tela de login o que ela precisa da sua sessão.
+
+A tela de login roda como o usuário "greeter" e não enxerga a sua home, então
+este script copia para /var/lib/hypr-greeter (criada pelo install.sh do
+greeter): o wallpaper atual (reduzido), a cor de destaque, a fonte da
+interface, o formato do relógio e o seu nome. Roda sozinho ao trocar o
+wallpaper (set-wallpaper) e a cor (apply-theme).
+
+    greeter-sync [pasta]   (pasta de destino; padrão /var/lib/hypr-greeter)
+"""
+import glob
+import json
+import os
+import pwd
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+dest = sys.argv[1] if len(sys.argv) > 1 else "/var/lib/hypr-greeter"
+if not os.access(dest, os.W_OK):
+    sys.exit(0)   # greeter ainda não instalado: nada a fazer
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+# Preferências do Quickshell (fonte, relógio 24 h)
+prefs = {}
+for p in glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/prefs.json")):
+    try:
+        prefs = json.load(open(p))
+        break
+    except (OSError, ValueError):
+        pass
+font = prefs.get("uiFont", "Rubik")
+
+# Cor de destaque (a mesma que o apply-theme aplicou)
+try:
+    accent = "#" + open(os.path.join(HOME, ".cache/apply-theme.last")).read().strip()
+except OSError:
+    accent = "#8ab4f8"
+
+# Wallpaper: reduzido para 1920 px (o greeter desfoca por cima)
+pics = run("xdg-user-dir", "PICTURES") or os.path.join(HOME, "Pictures")
+wall = os.path.realpath(os.path.join(pics, "wallpapers/current"))
+if os.path.isfile(wall):
+    tmp = os.path.join(dest, "wallpaper.tmp.jpg")
+    if subprocess.run(["magick", wall, "-resize", "1920x1920>", "-quality", "88", tmp]).returncode == 0:
+        os.replace(tmp, os.path.join(dest, "wallpaper.jpg"))
+
+# Arquivos da fonte da interface (o greeter carrega com FontLoader)
+fontdir = os.path.join(dest, "fonts")
+shutil.rmtree(fontdir, ignore_errors=True)
+os.makedirs(fontdir)
+files = []
+for f in run("fc-list", f":family={font}", "file").splitlines():
+    f = f.rstrip(":").strip()
+    if f and os.path.isfile(f):
+        name = os.path.basename(f)
+        if name not in files:
+            shutil.copy(f, os.path.join(fontdir, name))
+            files.append(name)
+
+user = pwd.getpwuid(os.getuid())
+cfg = {
+    "user": user.pw_name,
+    "name": (user.pw_gecos.split(",")[0] or user.pw_name),
+    "accent": accent,
+    "clock24": prefs.get("clock24", True),
+    "font": font,
+    "fontFiles": files,
+}
+tmp = os.path.join(dest, "theme.tmp.json")
+json.dump(cfg, open(tmp, "w"), ensure_ascii=False)
+os.replace(tmp, os.path.join(dest, "theme.json"))
+for root, dirs, fs in os.walk(dest):
+    for n in dirs + fs:
+        os.chmod(os.path.join(root, n), 0o755 if n in dirs else 0o644)

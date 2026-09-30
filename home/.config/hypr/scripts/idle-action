@@ -1,0 +1,20 @@
+#!/bin/sh
+# Ações do hypridle. Com a tela bloqueada ela fica acesa até desbloquear:
+# não escurece, não apaga e só suspende se estiver na bateria.
+locked() {
+    pid=$(qs list 2>/dev/null | awk -v d="wayland/$WAYLAND_DISPLAY" \
+        '/Process ID:/ { p = $3 } /Display connection:/ { if ($3 == d) print p }' | tail -n1)
+    [ -n "$pid" ] && [ "$(qs ipc --pid "$pid" call lock isLocked 2>/dev/null)" = true ] && return 0
+    # hyprlock de reserva, só desta sessão
+    for p in $(pgrep -x hyprlock); do
+        tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" && return 0
+    done
+    return 1
+}
+on_ac() { [ "$(cat /sys/class/power_supply/ADP0/online 2>/dev/null)" = 1 ]; }
+
+case "$1" in
+    dim)        if locked; then brightnessctl -q -s; else brightnessctl -q -s set 10; fi ;;
+    screen-off) locked || hyprctl dispatch 'hl.dsp.dpms({action = "off"})' ;;
+    suspend)    locked && on_ac && exit 0; systemctl suspend ;;
+esac

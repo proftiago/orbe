@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bloqueia a sessão com a tela do Quickshell (lock/Lock.qml).
+# Se o Quickshell desta sessão não estiver rodando, cai no hyprlock.
+pid=$(qs list 2>/dev/null | awk -v d="wayland/$WAYLAND_DISPLAY" \
+    '/Process ID:/ { p = $3 } /Display connection:/ { if ($3 == d) print p }' | tail -n1)
+# Se o hypridle tinha escurecido a tela, volta o brilho: a tela de bloqueio fica acesa
+[ "$(brightnessctl -q get)" = 10 ] && brightnessctl -q -r
+
+if [ -n "$pid" ] && qs ipc --pid "$pid" show 2>/dev/null | grep -q 'target lock'; then
+    exec qs ipc --pid "$pid" call lock lock
+fi
+pidof hyprlock >/dev/null || exec hyprlock

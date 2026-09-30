@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Celulares do KDE Connect para a ilha (JSON numa linha).
+
+    orbe-phone        → [{id, name, type, paired, reachable, battery, charging}]
+
+Lê pelo D-Bus do kdeconnectd (a bateria vem do plugin "battery" do celular).
+"""
+import json
+import subprocess
+
+BUS = "org.kde.kdeconnect"
+BASE = "/modules/kdeconnect"
+
+
+def call(*args):
+    r = subprocess.run(["busctl", "--user", "--json=short", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    try:
+        return json.loads(r.stdout)["data"]
+    except (ValueError, KeyError):
+        return None
+
+
+def prop(path, iface, name):
+    r = subprocess.run(["busctl", "--user", "--json=short", "get-property", BUS, path, iface, name],
+                       capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout)["data"] if r.returncode == 0 else None
+    except ValueError:
+        return None
+
+
+ids = call("call", BUS, BASE, "org.kde.kdeconnect.daemon", "devices", "bb", "false", "false")
+out = []
+for dev in (ids[0] if ids else []):
+    path = f"{BASE}/devices/{dev}"
+    iface = "org.kde.kdeconnect.device"
+    battery = prop(f"{path}/battery", "org.kde.kdeconnect.device.battery", "charge")
+    out.append({
+        "id": dev,
+        "name": prop(path, iface, "name") or dev,
+        "type": prop(path, iface, "type") or "phone",
+        "paired": bool(prop(path, iface, "isPaired")),
+        "reachable": bool(prop(path, iface, "isReachable")),
+        "battery": battery if isinstance(battery, int) and battery >= 0 else -1,
+        "charging": bool(prop(f"{path}/battery", "org.kde.kdeconnect.device.battery", "isCharging")),
+    })
+print(json.dumps(out, ensure_ascii=False))
