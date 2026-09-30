@@ -171,7 +171,9 @@ def calendar():
     if not urls:
         return {"events": [], "configured": False}
     today = dt.datetime.now(LOCAL).replace(hour=0, minute=0, second=0, microsecond=0)
-    lo, hi = today - dt.timedelta(days=1), today + dt.timedelta(days=15)
+    # Desde a segunda-feira desta semana (o resumo da semana conta as aulas)
+    lo = min(today - dt.timedelta(days=1), today - dt.timedelta(days=today.weekday()))
+    hi = today + dt.timedelta(days=15)
     out, overrides = [], {}
     events = []
     for url in urls:

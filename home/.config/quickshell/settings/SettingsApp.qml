@@ -283,6 +283,7 @@ Scope {
                             { id: "language", title: I18n.t("Idioma e região"), icon: "󰗊" },
                             { id: "time", title: I18n.t("Data e hora"), icon: "󰥔" },
                             { id: "binds", title: I18n.t("Atalhos de teclado"), icon: "󰌓" },
+                            { id: "screentime", title: I18n.t("Tempo de uso"), icon: "󱎫" },
                             { id: "about", title: I18n.t("Sobre"), icon: "󰋼" }
                         ]
                         delegate: Rectangle {
@@ -359,7 +360,7 @@ Scope {
                             text: app.query ? I18n.t("Resultados para “") + app.query + "”"
                                 : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
                                      binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
-                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre") })[app.page]
+                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso") })[app.page]
                             color: "#ffffff"
                             font.family: app.font; font.pixelSize: 30; font.bold: true
                         }
@@ -503,6 +504,12 @@ Scope {
                             active: app.open && !app.query && app.page === "time"
                             visible: active
                             sourceComponent: TimePage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "screentime"
+                            visible: active
+                            sourceComponent: ScreenTimePage { app: appRef }
                         }
                         Loader {
                             Layout.fillWidth: true

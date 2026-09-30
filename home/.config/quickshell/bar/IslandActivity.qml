@@ -36,7 +36,8 @@ Item {
                        : root.kind === "sent" || root.kind === "dropHint" ? sendView
                        : root.kind === "greeting" ? greetingView
                        : root.kind === "nowplaying" ? playingView
-                       : root.kind === "health" ? healthView : null
+                       : root.kind === "health" ? healthView
+                       : root.kind === "weekly" ? weeklyView : null
     }
 
     component Glyph: Text {
@@ -235,6 +236,27 @@ Item {
                     } else if (Info.calendarConfigured) {
                         parts.push(I18n.t("agenda livre hoje"))
                     }
+                    return parts.join(" · ")
+                }
+            }
+        }
+    }
+
+    // ---- Resumo da semana (sexta à tarde) ----
+    Component {
+        id: weeklyView
+        Row {
+            spacing: 9
+            Glyph { text: "󱎫"; color: ShellState.accent; font.pixelSize: 16 }
+            Label { text: I18n.t("Esta semana"); font.weight: Font.DemiBold }
+            Label {
+                color: "#a0a0a0"
+                text: {
+                    const a = root.act ?? {}
+                    const parts = []
+                    if (a.events > 0) parts.push(a.events + " " + (a.events === 1 ? I18n.t("compromisso") : I18n.t("compromissos")))
+                    parts.push(ScreenTime.fmt(a.secs ?? 0) + " " + I18n.t("no computador"))
+                    if (a.top) parts.push(I18n.t("mais usado:") + " " + a.top)
                     return parts.join(" · ")
                 }
             }

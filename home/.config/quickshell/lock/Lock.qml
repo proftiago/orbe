@@ -28,6 +28,7 @@ Scope {
         password = ""; passFailed = false; checking = false; unlocking = false
         faceState = "idle"
         locked = true
+        ShellState.locked = true
         Island.play("service-logout")
         faceDelay.restart()   // dá tempo da tela aparecer antes de ligar a câmera
     }
@@ -49,6 +50,8 @@ Scope {
         interval: 450
         onTriggered: {
             root.locked = false
+            ShellState.locked = false
+            ScreenTime.unlocked()
             root.unlocking = false
             root.password = ""
             root.faceState = "idle"

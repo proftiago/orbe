@@ -194,6 +194,7 @@ Item {
         { id: "language", title: I18n.t("Idioma e região"), keys: "language idioma regiao locale", glyph: "󰗊" },
         { id: "time", title: I18n.t("Data e hora"), keys: "date time data hora fuso", glyph: "󰥔" },
         { id: "binds", title: I18n.t("Atalhos de teclado"), keys: "shortcuts keybinds atalhos teclas", glyph: "󰌓" },
+        { id: "screentime", title: I18n.t("Tempo de uso"), keys: "screen time tempo uso apps horas", glyph: "󱎫" },
         { id: "about", title: I18n.t("Sobre"), keys: "about sobre sistema orbe versao", glyph: "󰋼" }
     ]
 

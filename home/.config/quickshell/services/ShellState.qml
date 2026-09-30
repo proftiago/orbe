@@ -13,6 +13,7 @@ Singleton {
     property bool dnd: false          // Não perturbe: notificações vão direto para a central
     property bool caffeine: false     // Impede a tela de bloquear/apagar
     property bool quickSettingsOpen: false
+    property bool locked: false       // tela de bloqueio ativa (lock/Lock.qml)
 
     // ---------- Preferências ----------
     property bool clock24: true        // relógio de 24 h (ilha e calendário)

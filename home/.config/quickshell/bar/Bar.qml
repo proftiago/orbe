@@ -721,6 +721,7 @@ PanelWindow {
         case "updates":   Updates.run(); break
         case "recorded":  Quickshell.execDetached(["xdg-open", a.path]); break
         case "focus":     qsOpen = true; break
+        case "weekly":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "screentime"]); break
         case "health":
             if (!a.running) Quickshell.execDetached(["kitty", "--title", "Orbe · " + I18n.t("Checagem"), "sh", "-c",
                 "cat ~/.cache/orbe/health.txt; echo; read -r -p '" + I18n.t("Enter fecha") + "' _"])
