@@ -19,9 +19,11 @@ Item {
 
     width: 340
     implicitWidth: width
-    implicitHeight: col.implicitHeight
+    // Não passa da altura do monitor: o conteúdo rola por dentro
+    property real maxHeight: 10000
+    implicitHeight: Math.min(col.implicitHeight, maxHeight)
 
-    onActiveChanged: if (active) { ShellState.refreshPalette(); ShellState.refreshLive() }
+    onActiveChanged: if (active) { ShellState.refreshPalette(); ShellState.refreshLive(); scroller.contentY = 0 }
 
     // Bolinha do Android: metade de cima na cor principal, embaixo dois tons
     component Swatch: Item {
@@ -69,9 +71,17 @@ Item {
         font.pixelSize: 12
     }
 
+    Flickable {
+        id: scroller
+        anchors.fill: parent
+        contentHeight: col.implicitHeight
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+
     ColumnLayout {
         id: col
-        width: parent.width
+        width: scroller.width
         spacing: 10
 
         Text {
@@ -462,5 +472,6 @@ Item {
             Layout.bottomMargin: 2
             text: ShellState.choice.mode === "wallpaper" ? I18n.t("Cor do wallpaper") : (ShellState.palette.name || "")
         }
+    }
     }
 }

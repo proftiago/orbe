@@ -28,6 +28,8 @@ PanelWindow {
     readonly property int topGap: 6
     readonly property int islandHeight: 34
     readonly property int shadowPad: 20   // espaço para a sombra não ser cortada
+    // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
+    readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
 
     // Ilha fechada: as bolinhas ficam presas a essa posição, e a ilha aberta
     // cresce por cima delas
@@ -137,9 +139,9 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
-    implicitHeight: topGap + Math.max(420, qs.implicitHeight, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
+    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
                                       launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40,
-                                      webapp.implicitHeight + 36) + shadowPad
+                                      webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
     WlrLayershell.namespace: "quickshell"
     // O lançador abre pelo teclado e precisa dele na hora: Exclusive. Os outros
@@ -443,6 +445,7 @@ PanelWindow {
                 shown: bar.styleOpen
                 StylePanel {
                     id: style
+                    maxHeight: bar.maxPanel - 36
                     active: bar.styleOpen
                     onCloseRequested: bar.styleOpen = false
                 }
@@ -586,6 +589,7 @@ PanelWindow {
                 shown: bar.qsOpen
                 QuickSettings {
                     id: qs
+                    maxHeight: bar.maxPanel
                     active: bar.qsOpen
                     height: implicitHeight
                     onCloseRequested: bar.qsOpen = false

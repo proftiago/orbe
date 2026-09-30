@@ -26,6 +26,7 @@ Rectangle {
 
     width: 360
     implicitHeight: content.implicitHeight + 32
+    property real maxHeight: 10000   // altura máxima no monitor (vem da barra)
     radius: ShellState.panelRadius
     color: ShellState.panel
 
@@ -631,9 +632,12 @@ Rectangle {
         // Notificações
         Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: "#1c1c1e"; visible: !root.editing }
         NotificationCenter {
+            id: notifCenter
             visible: !root.editing
             Layout.fillWidth: true
             embedded: true
+            // A lista cabe no que sobra da altura do monitor (mínimo de ~2 notificações)
+            maxListHeight: Math.max(140, Math.min(300, root.maxHeight - (root.implicitHeight - height) - 90))
             active: root.active
             onCloseRequested: root.closeRequested()
         }

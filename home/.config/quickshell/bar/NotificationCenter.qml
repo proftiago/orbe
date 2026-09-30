@@ -13,6 +13,7 @@ Rectangle {
     signal closeRequested()
     property bool active: false
     property bool embedded: false
+    property real maxListHeight: embedded ? 300 : 420   // o menu rápido diminui em telas baixas
     readonly property int pad: embedded ? 0 : 16
 
     readonly property string font: ShellState.uiFont
@@ -111,7 +112,7 @@ Rectangle {
         ListView {
             id: list
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, root.embedded ? 300 : 420)
+            Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
             visible: Notifs.count > 0
             clip: true
             spacing: 6
