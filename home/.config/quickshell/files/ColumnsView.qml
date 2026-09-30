@@ -83,11 +83,19 @@ ListView {
                 opacity: e.hidden ? 0.5 : 1
                 FileIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 20; e: it.e; rounded: false }
                 Text {
+                    id: colName
                     x: 36; anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 36 - 24
+                    width: Math.min(implicitWidth, parent.width - 36 - 24 - (colTags.visible ? colTags.width + 6 : 0))
                     elide: Text.ElideMiddle
                     text: it.e.name
                     color: it.fg; font.family: cv.fm.font; font.pixelSize: 13
+                }
+                TagDots {
+                    id: colTags
+                    anchors.left: colName.right; anchors.leftMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    tags: it.e.tags ?? []
+                    ring: "transparent"
                 }
                 Text {
                     visible: it.e.dir

@@ -76,6 +76,7 @@ Scope {
             for (const q of queue) daemon.write(q)
             queue = []
             request("places", {}, r => fm.places = r)
+            fm.refreshTags()
             request("volumes", {}, r => fm.volumes = r)
             break
         case "changed": if (watched.includes(m.path)) refreshSoon.restart(); break
@@ -119,6 +120,15 @@ Scope {
     // ---------- Lugares ----------
     property var places: ({ home: "", places: [] })
     property var volumes: []
+    // Etiquetas coloridas: quantos arquivos em cada cor (barra lateral)
+    readonly property var tagNames: ["red", "orange", "yellow", "green", "blue", "purple", "gray"]
+    property var tagCounts: ({})
+    function refreshTags() { request("tag_counts", {}, r => fm.tagCounts = r) }
+    // Marca/desmarca os selecionados (se todos já têm a cor, tira)
+    function toggleTag(entries, tag) {
+        const all = entries.length && entries.every(e => (e.tags ?? []).includes(tag))
+        request("tag", { paths: entries.map(e => e.path), tag: tag, on: !all }, () => { fm.reload(); fm.refreshTags() })
+    }
     function toggleFavorite(p) {
         favorites = favorites.includes(p) ? favorites.filter(x => x !== p) : favorites.concat([p])
         savePrefs()
@@ -447,9 +457,15 @@ Scope {
         if (d.toDateString() === y.toDateString()) return I18n.t("Ontem, ") + d.toLocaleTimeString(loc, "HH:mm")
         return d.toLocaleDateString(loc, d.getFullYear() === now.getFullYear() ? I18n.t("d 'de' MMM") : I18n.t("d 'de' MMM 'de' yyyy"))
     }
+    function tagLabel(t) {
+        return I18n.t(({ red: "Vermelho", orange: "Laranja", yellow: "Amarelo", green: "Verde",
+                         blue: "Azul", purple: "Roxo", gray: "Cinza" })[t] ?? t)
+    }
     function kind(e) { return e.dir ? I18n.t("Pasta") : (e.desc || I18n.t("Arquivo")) }
     readonly property var crumbs: {
         if (listing.trash || path.startsWith("trash:")) return [{ name: I18n.t("Lixeira"), path: "trash:///" }]
+        // Etiqueta: "Etiquetas › Vermelho"
+        if (path.startsWith("tag:")) return [{ name: I18n.t("Etiquetas"), path: path }, { name: tagLabel(path.slice(4)), path: path }]
         const out = []
         const base = path === home || path.startsWith(home + "/") ? home : "/"
         out.push({ name: base === home ? I18n.t("Início") : I18n.t("Computador"), path: base })

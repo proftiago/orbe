@@ -73,11 +73,19 @@ Item {
 
             FileIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 22; e: row.e; rounded: false }
             Text {
+                id: rowName
                 x: 48; anchors.verticalCenter: parent.verticalCenter
-                width: lv.wName - 56
+                width: Math.min(implicitWidth, lv.wName - 56 - (rowTags.visible ? rowTags.width + 8 : 0))
                 elide: Text.ElideMiddle
                 text: row.e.name
                 color: row.fg; font.family: lv.fm.font; font.pixelSize: 13
+            }
+            TagDots {
+                id: rowTags
+                anchors.left: rowName.right; anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                tags: row.e.tags ?? []
+                ring: "transparent"
             }
             Text {
                 x: lv.wName + 8; anchors.verticalCenter: parent.verticalCenter

@@ -82,6 +82,46 @@ Item {
             id: col
             x: 6; y: 6
             width: parent.width - 12
+            // Etiquetas coloridas (como no Finder): toque marca/desmarca
+            Item {
+                id: tagRow
+                visible: cm.target !== null && !cm.fm.listing.trash
+                width: col.width
+                height: visible ? 40 : 0
+                readonly property var targets: cm.fm.selectedList.length ? cm.fm.selectedList : (cm.target ? [cm.target] : [])
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Repeater {
+                        model: cm.fm.tagNames
+                        Rectangle {
+                            required property string modelData
+                            readonly property bool on: tagRow.targets.length > 0 && tagRow.targets.every(e => (e.tags ?? []).includes(modelData))
+                            width: 22; height: 22; radius: 11
+                            color: tagDots.palette[modelData]
+                            scale: tArea.containsMouse ? 1.15 : 1
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            border.width: on ? 2 : 0
+                            border.color: "#ffffff"
+                            Text {
+                                anchors.centerIn: parent
+                                visible: parent.on
+                                text: "󰄬"
+                                color: "#ffffff"
+                                font.family: cm.fm.iconFont; font.pixelSize: 12
+                            }
+                            MouseArea {
+                                id: tArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { cm.fm.toggleTag(tagRow.targets, parent.modelData); cm.close() }
+                            }
+                        }
+                    }
+                }
+                TagDots { id: tagDots; visible: false }   // só para usar a paleta
+            }
             Repeater {
                 model: cm.items
                 Item {

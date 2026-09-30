@@ -202,6 +202,7 @@ qt6-5compat
 qt6-wayland
 qt6ct
 quickshell
+rclone
 realtime-privileges
 rebuild-detector
 reflector

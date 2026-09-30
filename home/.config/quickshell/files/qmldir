@@ -12,3 +12,4 @@ PreviewPane 1.0 PreviewPane.qml
 QuickLook 1.0 QuickLook.qml
 ContextMenu 1.0 ContextMenu.qml
 Dialogs 1.0 Dialogs.qml
+TagDots 1.0 TagDots.qml

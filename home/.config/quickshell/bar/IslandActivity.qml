@@ -37,7 +37,8 @@ Item {
                        : root.kind === "greeting" ? greetingView
                        : root.kind === "nowplaying" ? playingView
                        : root.kind === "health" ? healthView
-                       : root.kind === "weekly" ? weeklyView : null
+                       : root.kind === "weekly" ? weeklyView
+                       : root.kind === "game" ? gameView : null
     }
 
     component Glyph: Text {
@@ -238,6 +239,25 @@ Item {
                     }
                     return parts.join(" · ")
                 }
+            }
+        }
+    }
+
+    // ---- Saiu do modo jogo: quanto tempo jogou ----
+    Component {
+        id: gameView
+        Row {
+            spacing: 9
+            Glyph { text: "󰊴"; color: ShellState.accent; font.pixelSize: 16 }
+            Label {
+                width: Math.min(implicitWidth, 200)
+                elide: Text.ElideRight
+                text: root.act?.name ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                text: ScreenTime.fmt((root.act?.played ?? 0) / 1000) + " " + I18n.t("jogando")
+                color: "#8a8a8a"; font.pixelSize: 12
             }
         }
     }

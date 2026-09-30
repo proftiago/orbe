@@ -30,11 +30,21 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             spacing: 4
-            Text {
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(implicitWidth, stage.width); elide: Text.ElideMiddle
-                text: gal.e?.name ?? ""
-                color: "#ffffff"; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
+                spacing: 8
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, stage.width - 60); elide: Text.ElideMiddle
+                    text: gal.e?.name ?? ""
+                    color: "#ffffff"; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
+                }
+                TagDots {
+                    anchors.verticalCenter: parent.verticalCenter
+                    tags: gal.e?.tags ?? []
+                    size: 11
+                    ring: "transparent"
+                }
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter

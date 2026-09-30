@@ -132,6 +132,106 @@ def make_thumb(path, ctype, uri, mtime):
 
 
 # ---------------------------------------------------------------------------
+# Etiquetas coloridas (como no macOS): guardadas no próprio arquivo, no
+# atributo padrão user.xdg.tags (o mesmo do Dolphin), e num índice para a
+# barra lateral listar "todos os vermelhos" sem varrer o disco.
+# ---------------------------------------------------------------------------
+TAGS = ["red", "orange", "yellow", "green", "blue", "purple", "gray"]
+TAG_INDEX = os.path.join(HOME, ".local/share/orbe/tags.json")
+_tag_lock = threading.Lock()
+
+
+def get_tags(path):
+    try:
+        raw = os.getxattr(path, "user.xdg.tags").decode()
+    except OSError:
+        return []
+    return [t for t in raw.split(",") if t in TAGS]
+
+
+def _index():
+    try:
+        return json.load(open(TAG_INDEX))
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_index(idx):
+    os.makedirs(os.path.dirname(TAG_INDEX), exist_ok=True)
+    json.dump(idx, open(TAG_INDEX, "w"))
+
+
+def cmd_tag(paths, tag, on=True):
+    if tag not in TAGS:
+        raise Fail(_("Etiqueta desconhecida"))
+    with _tag_lock:
+        idx = _index()
+        for p in paths:
+            tags = [t for t in get_tags(p) if t != tag] + ([tag] if on else [])
+            tags = [t for t in TAGS if t in tags]          # ordem fixa
+            try:
+                if tags:
+                    os.setxattr(p, "user.xdg.tags", ",".join(tags).encode())
+                else:
+                    os.removexattr(p, "user.xdg.tags")
+            except OSError as e:
+                if tags or e.errno != 61:                  # 61 = já não tinha
+                    raise Fail(_("Não foi possível marcar “{}”").format(os.path.basename(p)))
+            if tags:
+                idx[p] = tags
+            else:
+                idx.pop(p, None)
+        _save_index(idx)
+    return True
+
+
+def _tag_moved(src, dst):
+    """Arquivo renomeado/movido pelo app: o índice acompanha (a etiqueta vai no arquivo)."""
+    with _tag_lock:
+        idx = _index()
+        changed = False
+        for p in list(idx):
+            if p == src or p.startswith(src.rstrip("/") + "/"):
+                idx[dst + p[len(src):]] = idx.pop(p)
+                changed = True
+        if changed:
+            _save_index(idx)
+
+
+def cmd_tag_counts():
+    """Quantos arquivos em cada cor (confere no arquivo; o que sumiu sai do índice)."""
+    with _tag_lock:
+        idx = _index()
+        counts = {t: 0 for t in TAGS}
+        for p in list(idx):
+            tags = get_tags(p) if os.path.lexists(p) else []
+            if tags:
+                idx[p] = tags
+                for t in tags:
+                    counts[t] += 1
+            else:
+                idx.pop(p)
+        _save_index(idx)
+    return counts
+
+
+def list_tag(tag):
+    entries = []
+    for p in _index():
+        if os.path.lexists(p) and tag in get_tags(p):
+            f = gfile(p)
+            try:
+                info = f.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None)
+            except GLib.Error:
+                continue
+            entries.append(entry(info, f.get_parent()))
+    return {"path": "tag:" + tag, "uri": "tag:" + tag, "entries": entries, "parent": None,
+            "writable": False, "trash": False, "tag": tag,
+            "name": _({"red": "Vermelho", "orange": "Laranja", "yellow": "Amarelo", "green": "Verde",
+                       "blue": "Azul", "purple": "Roxo", "gray": "Cinza"}[tag])}
+
+
+# ---------------------------------------------------------------------------
 # Listagem
 # ---------------------------------------------------------------------------
 def entry(info, parent, trash=False):
@@ -149,6 +249,7 @@ def entry(info, parent, trash=False):
         "hidden": info.get_is_hidden() or name.startswith("."), "link": info.get_is_symlink(),
         "image": ctype.startswith("image/") and ctype not in ("image/x-xcf",),
         "thumb": None,
+        "tags": get_tags(path) if child.get_path() else [],
     }
     if trash:
         e["origPath"] = info.get_attribute_byte_string("trash::orig-path") or ""
@@ -161,6 +262,8 @@ def entry(info, parent, trash=False):
 
 
 def cmd_list(path, hidden=False):
+    if path.startswith("tag:"):
+        return list_tag(path[4:])
     f = gfile(path)
     try:
         info = f.query_info("standard::type,access::can-write,standard::display-name", 0, None)
@@ -252,6 +355,7 @@ def cmd_rename(path, name):
     if os.path.lexists(dest):
         raise Fail(_("Já existe “{}” aqui").format(name))
     os.rename(path, dest)
+    _tag_moved(path, dest)
     return dest
 
 
@@ -343,6 +447,9 @@ def cmd_transfer(sources, dest, move=False):
             if move:
                 shutil.rmtree(s) if os.path.isdir(s) and not os.path.islink(s) else os.unlink(s)
             moved.append([s, target])
+        if move:
+            for src, dst in moved:
+                _tag_moved(src, dst)
         return {"pairs": moved, "move": move}
     return start_job(work, _("Movendo" if move else "Copiando"))
 
@@ -681,6 +788,10 @@ def cmd_places():
         r = subprocess.run(["xdg-user-dir", key], capture_output=True, text=True).stdout.strip()
         if r and r != HOME and os.path.isdir(r):
             dirs.append({"name": _(label), "path": r, "icon": icon})
+    # Google Drive montado pelo rclone (orbe-gdrive.service)
+    gdrive = os.path.join(HOME, "Google Drive")
+    if os.path.ismount(gdrive):
+        dirs.append({"name": "Google Drive", "path": gdrive, "icon": "folder-gdrive"})
     return {"home": HOME, "places": dirs}
 
 
@@ -693,6 +804,7 @@ COMMANDS = {
     "search": cmd_search, "stat_many": cmd_stat_many, "volumes": lambda: volumes(),
     "mount": cmd_mount, "eject": cmd_eject, "compress": cmd_compress, "extract": cmd_extract,
     "clip_set": cmd_clip_set, "clip_get": cmd_clip_get, "places": cmd_places, "peek": cmd_peek,
+    "tag": cmd_tag, "tag_counts": cmd_tag_counts,
 }
 
 

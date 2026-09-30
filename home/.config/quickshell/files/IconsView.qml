@@ -40,11 +40,18 @@ GridView {
                  : mouse.containsMouse ? "#0f0f0f" : "transparent"
         }
         FileIcon {
+            id: cellIcon
             anchors.horizontalCenter: parent.horizontalCenter
             y: 10
             size: gv.fm.iconSize
             e: cell.e
             opacity: cell.isCut || cell.e.hidden ? 0.45 : 1
+        }
+        TagDots {
+            anchors.right: cellIcon.right
+            anchors.bottom: cellIcon.bottom
+            tags: cell.e.tags ?? []
+            size: 11
         }
         // Nome: pílula na cor de destaque quando selecionado
         Rectangle {

@@ -349,6 +349,15 @@ PanelWindow {
                     label: Island.fmt(Island.swElapsed)
                     paused: !Island.swRunning
                 }
+                // Modo jogo ligado (aparece se o jogo sair da tela cheia)
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: GameMode.active
+                    text: "󰊴"
+                    color: ShellState.mono ? "#ffffff" : ShellState.accent
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 14
+                }
                 // Modo de foco ligado: só o ícone, discreto
                 // Música tocando: 4 barrinhas que seguem o som (services/Music)
                 Row {

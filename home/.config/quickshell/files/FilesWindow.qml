@@ -118,7 +118,9 @@ Item {
                         required property int index
                         readonly property bool sel: index === w.fm.cur
                         readonly property string title: modelData.path === w.fm.home ? I18n.t("Início")
-                            : modelData.path.startsWith("trash") ? I18n.t("Lixeira") : (modelData.path.split("/").filter(x => x).pop() || "/")
+                            : modelData.path.startsWith("trash") ? I18n.t("Lixeira")
+                            : modelData.path.startsWith("tag:") ? w.fm.tagLabel(modelData.path.slice(4))
+                            : (modelData.path.split("/").filter(x => x).pop() || "/")
                         width: Math.min(220, tabText.implicitWidth + 60); height: 34; radius: 17
                         color: sel ? "#1c1c1e" : tabArea.containsMouse ? "#121212" : "transparent"
                         Text {

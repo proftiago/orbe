@@ -113,6 +113,49 @@ Rectangle {
                 }
             }
 
+            // Etiquetas coloridas: clique mostra todos os arquivos daquela cor
+            Header { text: I18n.t("ETIQUETAS") }
+            Repeater {
+                model: bar.fm.tagNames
+                Rectangle {
+                    id: tg
+                    required property string modelData
+                    readonly property string target: "tag:" + modelData
+                    readonly property bool sel: bar.fm.path === target && !bar.fm.searching
+                    width: col.width
+                    height: 34; radius: 17
+                    color: sel ? ShellState.accent : tgArea.containsMouse ? "#121212" : "transparent"
+                    Rectangle {
+                        x: 18; anchors.verticalCenter: parent.verticalCenter
+                        width: 12; height: 12; radius: 6
+                        color: tagPalette.palette[tg.modelData]
+                    }
+                    Text {
+                        x: 46; anchors.verticalCenter: parent.verticalCenter
+                        text: I18n.t(({ red: "Vermelho", orange: "Laranja", yellow: "Amarelo", green: "Verde",
+                                        blue: "Azul", purple: "Roxo", gray: "Cinza" })[tg.modelData])
+                        color: tg.sel ? ShellState.onAccent : "#ffffff"
+                        font.family: bar.fm.font; font.pixelSize: 13; font.bold: tg.sel
+                    }
+                    Text {
+                        anchors.right: parent.right; anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: (bar.fm.tagCounts[tg.modelData] ?? 0) > 0
+                        text: bar.fm.tagCounts[tg.modelData] ?? ""
+                        color: tg.sel ? ShellState.onAccent : "#6b6b6b"
+                        font.family: bar.fm.font; font.pixelSize: 11
+                    }
+                    MouseArea {
+                        id: tgArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.fm.navigate(tg.target)
+                    }
+                }
+            }
+            TagDots { id: tagPalette; visible: false }
+
             Header { text: I18n.t("LOCAIS") }
             Place { label: I18n.t("Lixeira"); icon: "user-trash"; target: "trash:///"; sel: bar.fm.listing.trash; onClicked: bar.fm.navigate(target) }
             Place { label: I18n.t("Computador"); icon: "drive-harddisk"; target: "/"; onClicked: bar.fm.navigate(target) }

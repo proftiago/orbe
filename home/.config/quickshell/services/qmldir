@@ -15,3 +15,4 @@ singleton Devices 1.0 Devices.qml
 singleton Music 1.0 Music.qml
 singleton Health 1.0 Health.qml
 singleton ScreenTime 1.0 ScreenTime.qml
+singleton GameMode 1.0 GameMode.qml
