@@ -12,6 +12,12 @@ hl.bind(mod .. " + period",    hl.dsp.exec_cmd("qs ipc call island emoji"))   --
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs ipc call island system"))   -- monitor do sistema na ilha
 hl.bind(mod .. " + K",        hl.dsp.exec_cmd("qs ipc call keybinds toggle"))   -- guia de atalhos
 
+-- Aula
+hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)
+hl.bind(mod .. " + Z",     hl.dsp.exec_cmd("qs ipc call zoom toggle"))   -- lupa
+hl.bind(mod .. " + equal", hl.dsp.exec_cmd("qs ipc call zoom zoomIn"), { repeating = true })   -- aproximar a lupa
+hl.bind(mod .. " + minus", hl.dsp.exec_cmd("qs ipc call zoom zoomOut"), { repeating = true })   -- afastar a lupa
+
 -- Janelas
 hl.bind(mod .. " + W",     hl.dsp.window.close())
 hl.bind(mod .. " + V",     hl.dsp.window.float({ action = "toggle" }))

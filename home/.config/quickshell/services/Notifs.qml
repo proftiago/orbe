@@ -54,6 +54,7 @@ Singleton {
         hidden = h
     }
     function dismissGroup(key) { for (const n of list.values.slice()) if (appKey(n) === key) n.dismiss() }
+    function hideAllPopups() { for (const n of list.values) hidePopup(n) }
     function clearAll() { for (const n of list.values.slice()) n.dismiss() }
 
     // `qs ipc call notifs clear` apaga todas
@@ -75,8 +76,10 @@ Singleton {
             n.tracked = true
             const t = Object.assign({}, root.times); t[n.id] = Date.now(); root.times = t
 
+            // Tela compartilhada: nada aparece (nem as críticas), vai quieta para a central
+            if (ScreenShare.active) root.hidePopup(n)
             // Não perturbe: vai direto para a central (menos as críticas)
-            if (ShellState.dnd && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
+            else if (ShellState.dnd && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
             // A ilha "respira" e mostra o app
             else {
                 if (n.urgency !== NotificationUrgency.Low) Island.play("message")

@@ -338,6 +338,26 @@ PanelWindow {
                     label: Island.fmt(Recorder.elapsed)
                     tint: "#ff453a"
                 }
+                // Compromisso acontecendo: quanto falta (laranja nos últimos 5 min)
+                LiveChip {
+                    visible: Info.current !== null && !Island.timerActive && Focus.mode !== "pomodoro"
+                    glyph: "󰃭"
+                    label: Info.currentLeft > 60 ? Math.floor(Info.currentLeft / 60) + " h " + (Info.currentLeft % 60) : Info.currentLeft + " min"
+                    tint: Info.currentLeft <= 5 ? "#ff9f0a" : (ShellState.mono ? "#ffffff" : ShellState.accent)
+                }
+                // Lupa ligada
+                LiveChip {
+                    visible: Zoom.active
+                    glyph: "󰍉"
+                    label: Zoom.factor.toLocaleString(I18n.locale, "f", Zoom.factor % 1 ? 1 : 0) + "×"
+                }
+                // Tela compartilhada (o que é pessoal está escondido)
+                LiveChip {
+                    visible: ScreenShare.active
+                    glyph: "󰍹"
+                    label: ""
+                    tint: "#0a84ff"
+                }
                 LiveChip {
                     visible: Updates.updating
                     glyph: "󰚰"
@@ -735,7 +755,8 @@ PanelWindow {
             if (!a.running) ShellState.launch(["kitty", "--title", "Orbe · " + I18n.t("Checagem"), "sh", "-c",
                 "cat ~/.cache/orbe/health.txt; echo; read -r -p '" + I18n.t("Enter fecha") + "' _"])
             break
-        case "event":     open = true; break
+        case "event":     if (a.link && !a.ending) Info.openLink(a.link); else open = true; break
+        case "sharing":   break
         case "rain":      open = true; break
         case "updated":   break
         default:          open = true
@@ -760,6 +781,7 @@ PanelWindow {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: text !== ""
             text: parent.label
             color: parent.tint
             font.family: Theme.font

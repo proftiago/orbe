@@ -742,5 +742,20 @@
  "na tomada": "plugged in",
  "desde que saiu da tomada": "since unplugged",
  "última vez na bateria": "last time on battery",
- "Tela e sistema": "Display & system"
+ "Tela e sistema": "Display & system",
+ "Compromisso": "Event",
+ "termina em": "ends in",
+ "Entrar": "Join",
+ "Tela compartilhada": "Screen shared",
+ "Compartilhamento encerrado": "Sharing ended",
+ "notificações e agenda ocultas": "notifications and calendar hidden",
+ "Tela privada": "Private screen",
+ "Automático no Meet": "Automatic in Meet",
+ "notificação oculta": "hidden notification",
+ "notificações ocultas": "hidden notifications",
+ "Mostrar": "Show",
+ "caneta na tela (de novo: parar de desenhar)": "draw on screen (again: stop drawing)",
+ "lupa": "magnifier",
+ "aproximar a lupa": "zoom in",
+ "afastar a lupa": "zoom out"
 }

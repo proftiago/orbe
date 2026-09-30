@@ -29,6 +29,7 @@ Item {
                        : root.kind === "recorded" ? recordedView
                        : root.kind === "focus" ? focusView
                        : root.kind === "event" ? eventView
+                       : root.kind === "sharing" ? sharingView
                        : root.kind === "rain" ? rainView
                        : root.kind === "cleaned" ? cleanedView
                        : root.kind === "pomodoro" ? pomodoroView
@@ -202,16 +203,54 @@ Item {
         Row {
             spacing: 9
             readonly property int mins: root.act?.minutes ?? 0
-            Glyph { text: "󰃭"; color: mins > 0 ? ShellState.accent : root.green; font.pixelSize: 16 }
+            readonly property int ending: root.act?.ending ?? 0
+            readonly property bool hasLink: (root.act?.link ?? "") !== "" && ending === 0
+            Glyph { text: "󰃭"; color: parent.ending > 0 ? "#ff9f0a" : parent.mins > 0 ? ShellState.accent : root.green; font.pixelSize: 16 }
             Label {
-                width: Math.min(implicitWidth, 240)
+                width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
-                text: root.act?.title ?? ""
+                // Compartilhando a tela: sem o nome do compromisso
+                text: ScreenShare.active ? I18n.t("Compromisso") : (root.act?.title ?? "")
                 font.weight: Font.DemiBold
             }
             Label {
-                text: parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
-                color: parent.mins > 0 ? ShellState.textDim : root.green
+                text: parent.ending > 0 ? I18n.t("termina em") + " " + parent.ending + " min"
+                    : parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
+                color: parent.ending > 0 ? "#ff9f0a" : parent.mins > 0 ? ShellState.textDim : root.green
+                font.pixelSize: 12
+            }
+            // Link da reunião: um toque na ilha entra
+            Rectangle {
+                visible: parent.hasLink
+                anchors.verticalCenter: parent.verticalCenter
+                width: joinText.implicitWidth + 20; height: 24; radius: 12
+                color: root.green
+                Label {
+                    id: joinText
+                    anchors.centerIn: parent
+                    text: I18n.t("Entrar")
+                    color: "#000000"
+                    font.pixelSize: 11; font.bold: true
+                }
+            }
+        }
+    }
+
+    // ---- Compartilhando a tela: o que fica escondido ----
+    Component {
+        id: sharingView
+        Row {
+            spacing: 9
+            readonly property bool on: root.act?.on ?? false
+            Glyph { text: parent.on ? "󰍹" : "󰶐"; color: parent.on ? "#0a84ff" : "#ffffff"; font.pixelSize: 16 }
+            Label {
+                text: parent.on ? I18n.t("Tela compartilhada") : I18n.t("Compartilhamento encerrado")
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: parent.on
+                text: I18n.t("notificações e agenda ocultas")
+                color: ShellState.textDim
                 font.pixelSize: 12
             }
         }

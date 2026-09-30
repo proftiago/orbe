@@ -27,6 +27,10 @@ Rectangle {
 
     // Atualiza o "há X min" a cada 30s
     property real now: Date.now()
+    // Tela compartilhada: a lista fica escondida até um toque em "Mostrar"
+    property bool reveal: false
+    readonly property bool masked: ScreenShare.active && !reveal
+    Connections { target: ScreenShare; function onActiveChanged() { root.reveal = false } }
     Timer { interval: 30000; repeat: true; running: root.active; triggeredOnStart: true; onTriggered: root.now = Date.now() }
     function ago(id) {
         const t = Notifs.times[id]
@@ -109,12 +113,43 @@ Rectangle {
             }
         }
 
+        // Escondidas enquanto a tela é compartilhada
+        Rectangle {
+            Layout.fillWidth: true
+            visible: Notifs.count > 0 && root.masked
+            implicitHeight: 48; radius: 20
+            color: "#1c1c1e"
+            Text {
+                x: 16; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - showPill.width - 40
+                text: "󰍹  " + Notifs.count + " " + (Notifs.count === 1 ? I18n.t("notificação oculta") : I18n.t("notificações ocultas"))
+                elide: Text.ElideRight
+                color: "#ffffff"
+                font.family: root.font; font.pixelSize: 12
+            }
+            Rectangle {
+                id: showPill
+                anchors.right: parent.right; anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: showText.implicitWidth + 22; height: 28; radius: 14
+                color: showArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+                Text {
+                    id: showText
+                    anchors.centerIn: parent
+                    text: I18n.t("Mostrar")
+                    color: "#ffffff"
+                    font.family: root.font; font.pixelSize: 11; font.bold: true
+                }
+                MouseArea { id: showArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.reveal = true }
+            }
+        }
+
         // Lista em pilhas por app (rola se passar da altura máxima)
         ListView {
             id: list
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight, root.maxListHeight)
-            visible: Notifs.count > 0
+            visible: Notifs.count > 0 && !root.masked
             clip: true
             spacing: 8
             interactive: contentHeight > height

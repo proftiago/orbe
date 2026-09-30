@@ -252,7 +252,7 @@ Column {
                     anchors.left: evTime.right; anchors.leftMargin: 10
                     anchors.right: parent.right; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    text: parent.modelData.title
+                    text: ScreenShare.active ? I18n.t("Compromisso") : parent.modelData.title
                     elide: Text.ElideRight
                     color: "#ffffff"
                     font.family: Theme.font; font.pixelSize: 13

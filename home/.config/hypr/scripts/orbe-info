@@ -161,7 +161,21 @@ def parse_ics(text):
                 ev["exdates"] += [parse_dt(v, params)[0] for v in value.split(",")]
             elif name in ("SUMMARY", "LOCATION", "RRULE", "UID", "STATUS"):
                 ev[name] = value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()
+            elif name in ("X-GOOGLE-CONFERENCE", "DESCRIPTION"):
+                ev[name] = value
     return events
+
+
+MEETING = re.compile(r"https://(?:meet\.google\.com/[a-z]+-[a-z]+-[a-z]+|[\w.-]*zoom\.us/j/[\w?=.&-]+|teams\.microsoft\.com/l/meetup-join/[^\s\\<>\"]+)")
+
+
+def meeting_link(e):
+    """Link da reunião (Meet, Zoom ou Teams): campo da conferência, local ou descrição."""
+    for field in ("X-GOOGLE-CONFERENCE", "LOCATION", "DESCRIPTION"):
+        m = MEETING.search(e.get(field, ""))
+        if m:
+            return m.group(0)
+    return ""
 
 
 def calendar():
@@ -204,6 +218,7 @@ def calendar():
             out.append({
                 "title": e.get("SUMMARY", _("(sem título)")),
                 "location": e.get("LOCATION", ""),
+                "link": meeting_link(e),
                 "start": int(s.timestamp() * 1000),
                 "end": int((s + length).timestamp() * 1000),
                 "allDay": all_day,

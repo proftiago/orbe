@@ -111,17 +111,30 @@ Singleton {
                 if (e.allDay) continue
                 const mins = Math.round((e.start - now) / 60000)
                 const key = e.start + "|" + e.title
+                const left = Math.round((e.end - now) / 60000)
                 if (mins <= 10 && mins > 1 && !root.warned[key + "|soon"]) {
                     root.mark(key + "|soon")
-                    Island.show("event", { title: e.title, minutes: mins }, 8000)
+                    Island.show("event", { title: e.title, minutes: mins, link: e.link ?? "" }, 10000)
                     Island.play("message")
                 } else if (mins <= 1 && mins >= -2 && !root.warned[key + "|now"]) {
                     root.mark(key + "|now")
-                    Island.show("event", { title: e.title, minutes: 0 }, 8000)
+                    Island.show("event", { title: e.title, minutes: 0, link: e.link ?? "" }, 10000)
+                } else if (mins < 0 && left <= 5 && left > 0 && e.end - e.start > 15 * 60000 && !root.warned[key + "|end"]) {
+                    // Aula acabando: aviso discreto, sem som
+                    root.mark(key + "|end")
+                    Island.show("event", { title: e.title, ending: left }, 6000)
                 }
             }
         }
     }
+    // Compromisso acontecendo agora (a contagem ao lado da hora)
+    property real nowTick: Date.now()
+    Timer { interval: 20000; repeat: true; running: true; onTriggered: root.nowTick = Date.now() }
+    readonly property var current: events.find(e => !e.allDay && e.start <= nowTick && e.end > nowTick
+                                                && e.end - e.start <= 4 * 3600000) ?? null
+    readonly property int currentLeft: current ? Math.ceil((current.end - nowTick) / 60000) : 0
+    function openLink(link) { if (link) ShellState.launch(["xdg-open", link]) }
+
     function mark(k) { const w = Object.assign({}, warned); w[k] = true; warned = w }
 
     // Glifo do clima (Nerd Font) pelo código WMO

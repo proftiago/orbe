@@ -16,3 +16,5 @@ singleton Music 1.0 Music.qml
 singleton Health 1.0 Health.qml
 singleton ScreenTime 1.0 ScreenTime.qml
 singleton GameMode 1.0 GameMode.qml
+singleton ScreenShare 1.0 ScreenShare.qml
+singleton Zoom 1.0 Zoom.qml
