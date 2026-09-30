@@ -159,6 +159,7 @@ micro
 mkinitcpio
 modemmanager
 mousetweaks
+mpvpaper
 mtools
 nano
 nano-syntax-highlighting

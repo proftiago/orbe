@@ -128,7 +128,7 @@ Scope {
             width: Math.min(parent.width - 80, 860)
             height: Math.min(parent.height - 80, 660)
             radius: 28
-            color: "#000000"
+            color: ShellState.panel
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.96
             Behavior on opacity { NumberAnimation { duration: 200 } }

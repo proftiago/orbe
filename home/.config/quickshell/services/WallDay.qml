@@ -47,7 +47,7 @@ Singleton {
 
         // ---------- Wallpaper do dia ----------
         const d = today()
-        if (daily && lastDaily !== d && new Date().getHours() >= 6 && !fetcher.running) {
+        if (daily && lastDaily !== d && new Date().getHours() >= 6 && !fetcher.running && !ShellState.liveActive) {
             fetcher.day = d
             fetcher.running = true
         }

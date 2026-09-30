@@ -18,7 +18,28 @@ Singleton {
     property bool clock24: true        // relógio de 24 h (ilha e calendário)
     property string uiFont: "Rubik"    // fonte de toda a interface (Configurações › Fontes)
     property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds })) }
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style })) }
+
+    // ---------- Estilos do Orbe (painel de estilo) ----------
+    // Mudam de uma vez a ilha, os menus e as janelas (cantos, espaços, transparência)
+    readonly property var styles: ({
+        black: { name: I18n.t("Preto puro"), panel: "#000000", radius: 28, rounding: 20, gapsIn: 8,  gapsOut: 16, active: 1.0,  inactive: 0.95 },
+        glass: { name: I18n.t("Vidro"),      panel: "#8c0b0b0f", radius: 28, rounding: 20, gapsIn: 8,  gapsOut: 16, active: 0.88, inactive: 0.8 },
+        soft:  { name: I18n.t("Suave"),      panel: "#1d1d22", radius: 34, rounding: 28, gapsIn: 12, gapsOut: 24, active: 1.0,  inactive: 0.95 }
+    })
+    property string style: "black"
+    readonly property var styleSpec: styles[style] ?? styles.black
+    readonly property color panel: styleSpec.panel          // fundo da ilha, bolinhas e menus
+    readonly property int panelRadius: styleSpec.radius     // cantos dos menus
+    function setStyle(s) {
+        if (!(s in styles)) return
+        style = s
+        savePrefs()
+        const st = styles[s]
+        Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/hypr/scripts/hyprsettings.py", "set-many",
+            JSON.stringify({ "decoration:rounding": st.rounding, "general:gaps_in": st.gapsIn, "general:gaps_out": st.gapsOut,
+                             "decoration:active_opacity": st.active, "decoration:inactive_opacity": st.inactive })])
+    }
     function setSounds(on) { sounds = on; savePrefs() }
     function setClock24(on) { clock24 = on; savePrefs() }
     function setUiFont(f) { uiFont = f; savePrefs() }
@@ -100,6 +121,7 @@ Singleton {
             if (pr.clock24 !== undefined) clock24 = pr.clock24
             if (pr.uiFont) uiFont = pr.uiFont
             if (pr.sounds !== undefined) sounds = pr.sounds
+            if (pr.style && pr.style in styles) style = pr.style
         } catch (e) {}
         refreshPalette()
         themeSync.restart()
@@ -110,8 +132,48 @@ Singleton {
     IpcHandler {
         target: "theme"
         function refresh(): void { root.refreshPalette() }
+        // qs ipc call theme setStyle black | glass | soft
+        function setStyle(name: string): void { root.setStyle(name) }
     }
     property int wallpaperVersion: 0     // muda a cada wallpaper novo (recarrega a prévia)
+
+    // ---------- Wallpaper animado (hypr/scripts/live-wallpaper) ----------
+    readonly property string liveScript: Quickshell.env("HOME") + "/.config/hypr/scripts/live-wallpaper"
+    property var liveVideos: []          // [{ file, name, thumb }] de ~/Videos/Wallpapers
+    property string liveFile: ""         // vídeo ligado agora ("" = imagem normal)
+    readonly property bool liveActive: liveFile !== ""
+    FileView {
+        id: liveState
+        path: Quickshell.env("HOME") + "/.config/orbe/live.json"
+        watchChanges: true
+        printErrors: false
+        onLoaded: { try { root.liveFile = JSON.parse(text()).file ?? "" } catch (e) { root.liveFile = "" } }
+        onFileChanged: reload()
+        onLoadFailed: root.liveFile = ""
+    }
+    function refreshLive() { if (!liveLister.running) liveLister.running = true }
+    Process {
+        id: liveLister
+        command: ["sh", "-c", `"$1" thumbs; d="$(xdg-user-dir VIDEOS)/Wallpapers"
+            for v in "$d"/*.mp4 "$d"/*.webm "$d"/*.mkv "$d"/*.mov "$d"/*.gif; do [ -f "$v" ] && echo "$v"; done`, "sh", root.liveScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const thumbs = Quickshell.env("HOME") + "/.cache/orbe/live-thumbs/"
+                root.liveVideos = text.split("\n").filter(l => l).map(f => {
+                    const base = f.split("/").pop().replace(/\.[^.]+$/, "")
+                    return { file: f, name: base, thumb: thumbs + base + ".jpg" }
+                })
+            }
+        }
+    }
+    function setLive(file) {
+        liveFile = file
+        Quickshell.execDetached([liveScript, file])
+    }
+    function stopLive() {
+        liveFile = ""
+        Quickshell.execDetached([liveScript, "off"])
+    }
     function refreshPalette() {
         if (!extractor.running) extractor.running = true
         if (!recentLister.running) recentLister.running = true
@@ -139,7 +201,9 @@ Singleton {
     function setWallpaper(path) {
         if (!path || applier.running) return
         currentWallpaper = path
-        applier.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/set-wallpaper", path]
+        // Escolher uma imagem desliga o wallpaper animado
+        applier.command = ["sh", "-c", '"$1/live-wallpaper" off; "$1/set-wallpaper" "$2"',
+                           "sh", Quickshell.env("HOME") + "/.config/hypr/scripts", path]
         applier.running = true
     }
     Process { id: applier; onExited: root.refreshPalette() }

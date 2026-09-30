@@ -58,7 +58,7 @@ Scope {
             x: root.shown ? win.pad : win.width + 10
             Behavior on x { NumberAnimation { duration: 380; easing.type: root.shown ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.8 } }
             radius: 18
-            color: "#000000"
+            color: ShellState.panel
 
             layer.enabled: true
             layer.effect: MultiEffect {

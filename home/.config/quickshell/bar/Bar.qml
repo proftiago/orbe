@@ -248,8 +248,8 @@ PanelWindow {
               : bar.styleOpen ? style.implicitHeight + 36
               : bar.launcherOpen ? launcher.implicitHeight + 32
               : bar.open ? calendar.implicitHeight + 32 : bar.islandHeight
-        radius: Math.min(height / 2, 28)
-        color: "#000000"
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        color: ShellState.panel
 
         Behavior on width {
             NumberAnimation {
@@ -508,8 +508,8 @@ PanelWindow {
         width:  bar.qsOpen ? qs.width : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
         height: bar.qsOpen ? qs.implicitHeight : bar.wifiOpen ? wifi.implicitHeight
               : bar.btOpen ? bt.implicitHeight : ball.height
-        radius: Math.min(height / 2, 28)
-        color: "#000000"
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        color: ShellState.panel
 
         Behavior on width {
             NumberAnimation {
@@ -604,8 +604,8 @@ PanelWindow {
         y: bar.topGap
         width:  bar.mediaOpen ? mediaPanel.width : mediaBall.width
         height: bar.mediaOpen ? mediaPanel.implicitHeight : mediaBall.height
-        radius: Math.min(height / 2, 28)
-        color: "#000000"
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        color: ShellState.panel
 
         Behavior on width {
             NumberAnimation {

@@ -17,8 +17,8 @@ Rectangle {
 
     width: 320
     implicitHeight: col.implicitHeight + 32
-    radius: 28
-    color: "#000000"
+    radius: ShellState.panelRadius
+    color: ShellState.panel
 
     property bool radioOn: true
     property bool scanning: false

@@ -14,7 +14,7 @@ Rectangle {
     implicitWidth: 34
     implicitHeight: 34
     radius: width / 2
-    color: "#000000"
+    color: ShellState.panel
 
     // ---- Wi-Fi (nmcli a cada 5s) ----
     property bool online: false
@@ -115,7 +115,7 @@ Rectangle {
         x: root.width - width - 1; y: 1
         color: ShellState.accent
         border.width: 2
-        border.color: "#000000"
+        border.color: ShellState.panel
         scale: Notifs.count > 0 ? 1 : 0
         Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
     }

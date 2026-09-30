@@ -19,8 +19,8 @@ Rectangle {
 
     width: 320
     implicitHeight: col.implicitHeight + 32
-    radius: 28
-    color: "#000000"
+    radius: ShellState.panelRadius
+    color: ShellState.panel
 
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool enabled_: adapter?.enabled ?? false

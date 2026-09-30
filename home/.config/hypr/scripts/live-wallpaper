@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Wallpaper animado (vídeo em loop, sem som) em todos os monitores.
+#
+#   live-wallpaper <vídeo>   liga com esse vídeo
+#   live-wallpaper off       desliga (volta a imagem normal)
+#   live-wallpaper restore   religa o último (usado ao entrar na sessão)
+#   live-wallpaper thumbs    gera as miniaturas dos vídeos da pasta
+#
+# Os vídeos ficam em ~/Videos/Wallpapers. O primeiro quadro vira o wallpaper
+# "de verdade" (cores do Orbe, tela de bloqueio e login). O vídeo pausa sozinho
+# quando alguma janela cobre a tela e na bateria (o Quickshell congela o player).
+set -euo pipefail
+DIR="$(xdg-user-dir VIDEOS)/Wallpapers"
+STATE="$HOME/.config/orbe/live.json"
+THUMBS="$HOME/.cache/orbe/live-thumbs"
+FRAMES="$(xdg-user-dir PICTURES)/wallpapers/live"
+mkdir -p "$DIR" "$THUMBS" "$FRAMES" "$(dirname "$STATE")"
+
+stop() { pkill -x mpvpaper 2>/dev/null || true; }
+
+start() {
+    local file=$1
+    stop
+    # Primeiro quadro: vira o wallpaper estático (cores, bloqueio, login)
+    local frame="$FRAMES/$(basename "${file%.*}").jpg"
+    [ -s "$frame" ] || ffmpeg -loglevel error -y -ss 0.5 -i "$file" -frames:v 1 -q:v 3 "$frame"
+    "$(dirname "$0")/set-wallpaper" "$frame" >/dev/null 2>&1 || true
+    qs ipc call theme refresh >/dev/null 2>&1 || true
+    mpvpaper -f -p -a FULL -o "no-audio loop hwdec=auto panscan=1.0 keepaspect=yes" '*' "$file"
+    printf '{"file": "%s"}\n' "$file" > "$STATE"
+}
+
+case "${1:-}" in
+    off)
+        stop
+        rm -f "$STATE"
+        ;;
+    restore)
+        [ -f "$STATE" ] || exit 0
+        file=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["file"])' "$STATE")
+        [ -f "$file" ] && start "$file"
+        ;;
+    thumbs)
+        for v in "$DIR"/*.{mp4,webm,mkv,mov,gif}; do
+            [ -f "$v" ] || continue
+            t="$THUMBS/$(basename "${v%.*}").jpg"
+            [ -s "$t" ] || ffmpeg -loglevel error -y -ss 0.5 -i "$v" -frames:v 1 -vf scale=240:-1 -q:v 4 "$t"
+        done
+        ;;
+    "")
+        sed -n '2,12p' "$0"; exit 1
+        ;;
+    *)
+        [ -f "$1" ] || { echo "vídeo não encontrado: $1" >&2; exit 1; }
+        start "$(realpath "$1")"
+        ;;
+esac

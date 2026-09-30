@@ -10,7 +10,7 @@ Rectangle {
     implicitWidth: 34
     implicitHeight: 34
     radius: width / 2
-    color: "#000000"
+    color: ShellState.panel
 
     readonly property bool has: Media.player !== null
 

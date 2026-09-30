@@ -84,7 +84,7 @@ Item {
             width: big ? 76 : failRow.visible ? failRow.implicitWidth + 36 : 58
             height: big ? 76 : 34
             radius: Math.min(height / 2, 24)
-            color: "#000000"
+            color: ShellState.panel
             property real shake: 0
             transform: Translate { x: island.shake }
 

@@ -663,5 +663,11 @@
  "Se o celular sair da rede e o computador estiver parado há 1 minuto, a tela bloqueia": "If your phone leaves the network and the computer has been idle for 1 minute, the screen locks",
  "Tocar o celular": "Ring phone",
  "Gerenciar": "Manage",
- "Parear um celular": "Pair a phone"
+ "Parear um celular": "Pair a phone",
+ "Preto puro": "Pure black",
+ "Vidro": "Glass",
+ "Suave": "Soft",
+ "Animados": "Live",
+ "Parar animação": "Stop animation",
+ "Coloque vídeos em ~/Videos/Wallpapers": "Put videos in ~/Videos/Wallpapers"
 }

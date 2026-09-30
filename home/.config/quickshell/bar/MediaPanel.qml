@@ -19,8 +19,8 @@ Rectangle {
 
     width: 400
     implicitHeight: col.implicitHeight + 40
-    radius: 28
-    color: "#000000"
+    radius: ShellState.panelRadius
+    color: ShellState.panel
 
     // Atualiza a posição na hora de abrir (e o Media segue atualizando)
     onActiveChanged: if (active) p?.positionChanged()

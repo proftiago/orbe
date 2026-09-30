@@ -20,7 +20,7 @@ Rectangle {
 
     width: 340
     implicitHeight: col.implicitHeight + pad * 2
-    radius: 28
+    radius: ShellState.panelRadius
     color: embedded ? "transparent" : "#000000"
 
     // Atualiza o "há X min" a cada 30s

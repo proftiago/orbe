@@ -51,3 +51,12 @@ hl.window_rule({
     move = "monitor_w-window_w-24 monitor_h-window_h-24",
     no_initial_focus = true,
 })
+
+-- Estilo "Vidro" do Orbe: blur atrás da ilha, menus, notificações e janelas
+-- flutuantes do shell (nos outros estilos os painéis são opacos e o blur não aparece)
+hl.layer_rule({
+    name  = "blur-orbe-panels",
+    match = { namespace = "^(quickshell|notifications|orbe-keybinds|screenshot-preview)$" },
+    blur = true,
+    ignore_alpha = 0.3,
+})

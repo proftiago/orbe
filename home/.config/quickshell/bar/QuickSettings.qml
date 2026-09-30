@@ -26,8 +26,8 @@ Rectangle {
 
     width: 360
     implicitHeight: content.implicitHeight + 32
-    radius: 28
-    color: "#000000"
+    radius: ShellState.panelRadius
+    color: ShellState.panel
 
     function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
     // Fecha o menu antes de rodar (para prints e apps não pegarem o menu)

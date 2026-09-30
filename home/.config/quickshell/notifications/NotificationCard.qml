@@ -44,7 +44,7 @@ Item {
         width: parent.width
         height: content.implicitHeight + 28
         radius: 16
-        color: "#000000"
+        color: ShellState.panel
 
         // Mesma sombra de flutuação das janelas e do OSD
         layer.enabled: true

@@ -21,7 +21,7 @@ Item {
     implicitWidth: width
     implicitHeight: col.implicitHeight
 
-    onActiveChanged: if (active) ShellState.refreshPalette()
+    onActiveChanged: if (active) { ShellState.refreshPalette(); ShellState.refreshLive() }
 
     // Bolinha do Android: metade de cima na cor principal, embaixo dois tons
     component Swatch: Item {
@@ -79,6 +79,93 @@ Item {
             text: I18n.t("Estilo e cores")
             color: "#ffffff"
             font.family: root.font; font.pixelSize: 16; font.bold: true
+        }
+
+        // Estilos do Orbe: miniatura de cada um (ilha + janela sobre o wallpaper)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Repeater {
+                model: ["black", "glass", "soft"]
+                Column {
+                    id: styleCard
+                    required property string modelData
+                    readonly property var spec: ShellState.styles[modelData]
+                    readonly property bool current: ShellState.style === modelData
+                    Layout.preferredWidth: (col.width - 20) / 3
+                    spacing: 6
+                    Item {
+                        width: parent.width
+                        height: width * 0.62
+                        // Anel na cor de destaque no estilo atual
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 16
+                            color: "transparent"
+                            border.width: 2
+                            border.color: ShellState.accent
+                            opacity: styleCard.current ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                        }
+                        ClippingRectangle {
+                            id: mini
+                            anchors.fill: parent
+                            anchors.margins: styleCard.current ? 4 : 0
+                            radius: styleCard.current ? 12 : 16
+                            color: "#1c1c1e"
+                            scale: styleArea.pressed ? 0.94 : styleArea.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: 140 } }
+                            Image {
+                                anchors.fill: parent
+                                source: "file://" + ShellState.wallpaperPath + "?v=" + ShellState.wallpaperVersion
+                                cache: false
+                                fillMode: Image.PreserveAspectCrop
+                                sourceSize: Qt.size(240, 150)
+                                asynchronous: true
+                            }
+                            // Ilha
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 4
+                                width: parent.width * 0.28; height: 7
+                                radius: 3.5
+                                color: styleCard.spec.panel
+                            }
+                            // Janela (cantos e espaço de cada estilo)
+                            Rectangle {
+                                readonly property real gap: styleCard.spec.gapsOut / 3
+                                x: gap; y: 15
+                                width: parent.width - 2 * gap
+                                height: parent.height - 15 - gap
+                                radius: styleCard.spec.rounding / 3.5
+                                color: styleCard.spec.panel
+                                opacity: styleCard.spec.active < 1 ? 0.85 : 1
+                                // Menu aberto por cima
+                                Rectangle {
+                                    anchors.right: parent.right; anchors.top: parent.top
+                                    anchors.margins: 5
+                                    width: parent.width * 0.4; height: parent.height * 0.55
+                                    radius: styleCard.spec.radius / 5
+                                    color: Qt.lighter(styleCard.spec.panel, 1.9)
+                                    opacity: 0.9
+                                }
+                            }
+                        }
+                        MouseArea {
+                            id: styleArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ShellState.setStyle(styleCard.modelData)
+                        }
+                    }
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: styleCard.spec.name
+                        color: styleCard.current ? "#ffffff" : "#8a8a8a"
+                    }
+                }
+            }
         }
 
         // Prévia do wallpaper com o botão de trocar por cima
@@ -186,6 +273,98 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: ShellState.setWallpaper(thumb.modelData)
+                    }
+                }
+            }
+        }
+
+        // Wallpapers animados (vídeos de ~/Videos/Wallpapers)
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            Label { Layout.leftMargin: 4; text: I18n.t("Animados") }
+            Item { Layout.fillWidth: true }
+            // Parar: volta a imagem normal
+            Rectangle {
+                visible: ShellState.liveActive
+                implicitWidth: stopRow.implicitWidth + 20
+                implicitHeight: 26
+                radius: 13
+                color: stopArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                Row {
+                    id: stopRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏤"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Parar animação"); color: "#ffffff"; font.family: root.font; font.pixelSize: 11 }
+                }
+                MouseArea {
+                    id: stopArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.stopLive()
+                }
+            }
+        }
+        Text {
+            Layout.leftMargin: 4
+            visible: ShellState.liveVideos.length === 0
+            text: I18n.t("Coloque vídeos em ~/Videos/Wallpapers")
+            color: "#6b6b6b"
+            font.family: root.font; font.pixelSize: 12
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: ShellState.liveVideos.length > 0
+            spacing: 8
+            Repeater {
+                model: ShellState.liveVideos.slice(0, 5)
+                Item {
+                    id: vthumb
+                    required property var modelData
+                    readonly property bool current: modelData.file === ShellState.liveFile
+                    Layout.preferredWidth: (col.width - 4 * 8) / 5
+                    Layout.preferredHeight: Layout.preferredWidth
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 16
+                        color: "transparent"
+                        border.width: 2
+                        border.color: ShellState.accent
+                        opacity: vthumb.current ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                    }
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        anchors.margins: vthumb.current ? 4 : 0
+                        radius: vthumb.current ? 12 : 16
+                        color: "#1c1c1e"
+                        scale: vArea.pressed ? 0.92 : vArea.containsMouse ? 1.04 : 1
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        Image {
+                            anchors.fill: parent
+                            source: "file://" + vthumb.modelData.thumb
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(160, 160)
+                            asynchronous: true
+                            cache: false
+                        }
+                        // Selo de "vídeo"
+                        Rectangle {
+                            anchors.left: parent.left; anchors.bottom: parent.bottom
+                            anchors.margins: 5
+                            width: 18; height: 18; radius: 9
+                            color: "#99000000"
+                            Text { anchors.centerIn: parent; text: "󰐊"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                        }
+                    }
+                    MouseArea {
+                        id: vArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellState.setLive(vthumb.modelData.file)
                     }
                 }
             }

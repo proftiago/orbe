@@ -31,6 +31,7 @@ Singleton {
     Component.onCompleted: {
         try { autoPower = JSON.parse(powerPref.text() || "{}").auto ?? true } catch (e) {}
         applyAuto()
+        liveFreezeLater.start()
     }
     function setAutoPower(on) {
         autoPower = on
@@ -39,13 +40,17 @@ Singleton {
         else setBlur(true)
     }
     readonly property bool onBattery: UPower.onBattery
-    onOnBatteryChanged: applyAuto()
+    onOnBatteryChanged: { applyAuto(); freezeLive() }
+    // Wallpaper animado congela na bateria (volta na tomada), mesmo sem o modo automático
+    function freezeLive() { Quickshell.execDetached(["pkill", onBattery ? "-STOP" : "-CONT", "-x", "mpvpaper"]) }
     function applyAuto() {
         if (!autoPower) return
         PowerProfiles.profile = onBattery ? PowerProfile.PowerSaver
             : (PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.Balanced)
         setBlur(!onBattery)
     }
+    // O vídeo pode começar depois do shell (ao entrar na sessão)
+    Timer { id: liveFreezeLater; interval: 8000; onTriggered: if (root.onBattery) root.freezeLive() }
     function setBlur(on) {
         Quickshell.execDetached(["hyprctl", "dispatch",
             `(function() hl.config({ decoration = { blur = { enabled = ${on} } } }) return hl.dsp.exec_cmd("true") end)()`])
