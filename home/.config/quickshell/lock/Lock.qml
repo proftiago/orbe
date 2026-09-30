@@ -21,6 +21,7 @@ Scope {
     property bool passFailed: false
     property string faceState: "idle"     // idle | scanning | failed | success
     property real lastFaceEnd: 0
+    property bool standbyDemo: false      // prévia do StandBy (qs ipc call lock previewStandby)
 
     function lockNow() {
         if (locked) return
@@ -36,10 +37,13 @@ Scope {
         if (unlocking) return
         unlocking = true
         Island.play("service-login")
+        greetLater.start()
         if (faceCtx.active) faceCtx.abort()
         if (passCtx.active) passCtx.abort()
         unlockTimer.restart()
     }
+    // Primeiro desbloqueio do dia: "Bom dia" na ilha (depois que a tela sumir)
+    Timer { id: greetLater; interval: 1200; onTriggered: Info.greet(false) }
     Timer {
         id: unlockTimer
         interval: 450
@@ -161,5 +165,7 @@ Scope {
         function isLocked(): bool { return root.locked }
         // Só na prévia: mostra um estado do rosto (idle | scanning | failed | success)
         function previewFace(state: string): void { if (previewWin.visible) root.faceState = state }
+        // Só na prévia: mostra/esconde o StandBy
+        function previewStandby(): void { root.standbyDemo = !root.standbyDemo }
     }
 }

@@ -33,7 +33,9 @@ Item {
                        : root.kind === "cleaned" ? cleanedView
                        : root.kind === "pomodoro" ? pomodoroView
                        : root.kind === "device" ? deviceView
-                       : root.kind === "sent" || root.kind === "dropHint" ? sendView : null
+                       : root.kind === "sent" || root.kind === "dropHint" ? sendView
+                       : root.kind === "greeting" ? greetingView
+                       : root.kind === "nowplaying" ? playingView : null
     }
 
     component Glyph: Text {
@@ -207,6 +209,66 @@ Item {
             Label {
                 text: parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
                 color: parent.mins > 0 ? "#8a8a8a" : root.green
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- "Bom dia, Tiago · 24° · 3 compromissos, o 1º às 8:00" ----
+    Component {
+        id: greetingView
+        Row {
+            spacing: 9
+            Glyph { visible: text !== ""; text: root.act?.glyph ?? ""; color: ShellState.accent; font.pixelSize: 16 }
+            Label { text: (root.act?.hello ?? "") + ((root.act?.name ?? "") ? ", " + root.act.name : ""); font.weight: Font.DemiBold }
+            Label {
+                color: "#a0a0a0"
+                text: {
+                    const a = root.act ?? {}
+                    const parts = []
+                    if (a.temp !== undefined && a.temp !== null) parts.push(a.temp + "°")
+                    if (a.count > 0) {
+                        const t = a.first.toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
+                        parts.push(a.count + " " + (a.count === 1 ? I18n.t("compromisso hoje") : I18n.t("compromissos hoje"))
+                                   + ", " + I18n.t("o 1º às") + " " + t)
+                    } else if (Info.calendarConfigured) {
+                        parts.push(I18n.t("agenda livre hoje"))
+                    }
+                    return parts.join(" · ")
+                }
+            }
+        }
+    }
+
+    // ---- Música nova tocando: capa, título e artista ----
+    Component {
+        id: playingView
+        Row {
+            spacing: 9
+            ClippingRectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 22; height: 22; radius: 6
+                color: "#2c2c2e"
+                Image {
+                    anchors.fill: parent
+                    source: root.act?.art ?? ""
+                    sourceSize.width: 44
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+            Label {
+                width: Math.min(implicitWidth, 220)
+                elide: Text.ElideRight
+                text: root.act?.title ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: text !== ""
+                width: Math.min(implicitWidth, 140)
+                elide: Text.ElideRight
+                text: root.act?.artist ?? ""
+                color: "#a0a0a0"
                 font.pixelSize: 12
             }
         }

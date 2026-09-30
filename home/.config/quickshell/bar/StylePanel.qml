@@ -377,7 +377,8 @@ Item {
             Repeater {
                 model: [
                     { glyph: "󰖔", text: I18n.t("Escurecer à noite"), on: WallDay.dim, toggle: () => WallDay.setDim(!WallDay.dim) },
-                    { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) }
+                    { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) },
+                    { glyph: "󰋩", text: I18n.t("Profundidade"), on: WallDay.depth, toggle: () => WallDay.setDepth(!WallDay.depth) }
                 ]
                 Rectangle {
                     required property var modelData

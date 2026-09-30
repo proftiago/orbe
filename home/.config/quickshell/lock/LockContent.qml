@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import "../services"
 
 Item {
@@ -22,6 +23,27 @@ Item {
     readonly property color red: "#ff453a"
     readonly property string glyphs: "JetBrainsMono Nerd Font"
 
+    // ---------- StandBy (como o iPhone de lado carregando) ----------
+    // Bloqueado, na tomada e 1 minuto sem mexer: relógio grande, agenda e clima.
+    // À noite fica vermelho-escuro. Mexer o mouse ou uma tecla volta ao normal.
+    property bool idleLong: false
+    readonly property bool standby: (content.preview && content.lock.standbyDemo)
+                                    || (!content.preview && !Laptop.onBattery && idleLong)
+    function wake() { idleLong = false; standbyTimer.restart() }
+    Timer { id: standbyTimer; interval: 60000; running: !content.preview; onTriggered: content.idleLong = true }
+    readonly property bool nightTint: Night.active || clock.date.getHours() >= 22 || clock.date.getHours() < 6
+
+    // ---------- Efeito profundidade (hypr/scripts/orbe-depth) ----------
+    // Se o wallpaper tem um assunto bem definido, o relógio fica atrás dele
+    // (como no iOS) e o wallpaper aparece nítido. Senão, o fundo desfocado de sempre.
+    property var depth: null
+    readonly property bool depthOn: WallDay.depth && depth !== null && depth.good === true
+    Process {
+        running: true
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-depth"]
+        stdout: StdioCollector { onStreamFinished: { try { content.depth = JSON.parse(text) } catch (e) {} } }
+    }
+
     // ---------- Fundo: wallpaper desfocado e escurecido ----------
     Image {
         id: wall
@@ -37,10 +59,11 @@ Item {
         anchors.fill: parent
         source: wall
         blurEnabled: true
-        blur: 1.0
+        blur: content.depthOn ? 0 : 1.0
         blurMax: 64
-        brightness: -0.18
-        saturation: 0.15
+        brightness: content.depthOn ? -0.08 : -0.18
+        saturation: content.depthOn ? 0 : 0.15
+        Behavior on blur { NumberAnimation { duration: 400 } }
         opacity: content.shown ? 1 : 0
         scale: content.shown ? 1 : 1.06
         Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
@@ -59,7 +82,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        onPositionChanged: content.lock.poke()
+        onPositionChanged: { content.lock.poke(); content.wake() }
         onClicked: input.forceActiveFocus()
     }
 
@@ -76,6 +99,7 @@ Item {
         // ---------- Ilha / Face ID ----------
         Rectangle {
             id: island
+            z: 3   // por cima do recorte do efeito profundidade
             readonly property string mode: content.lock.faceState
             readonly property bool big: false   // o aviso do rosto fica embaixo da senha (discreto, estilo macOS)
             property bool showFail: false
@@ -188,7 +212,8 @@ Item {
         Column {
             id: clockBox
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.2
+            // No efeito profundidade, a altura que deixa o assunto cobrindo parte das horas
+            y: content.depthOn ? parent.height * content.depth.clockY - 22 : parent.height * 0.2
             spacing: -6
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -214,9 +239,25 @@ Item {
             }
         }
 
+        // Recorte do assunto por cima do relógio (alinhado com o fundo)
+        Image {
+            z: 1
+            anchors.fill: parent
+            visible: content.depthOn
+            source: content.depthOn ? "file://" + content.depth.cutout : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize.width: 1920
+            asynchronous: true
+            cache: false
+            scale: content.shown ? 1 : 1.06
+            Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+            transform: Translate { y: -stage.shift }   // não acompanha a animação do resto
+        }
+
         // Widgets embaixo do relógio (como no iPhone): clima e próximo compromisso
         Row {
             id: widgets
+            z: 2
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: clockBox.bottom
             anchors.topMargin: 10
@@ -280,6 +321,7 @@ Item {
         // ---------- Senha ----------
         Rectangle {
             id: field
+            z: 2
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.62
             width: 300; height: 52
@@ -322,7 +364,7 @@ Item {
                     content.lock.poke()
                 }
                 onAccepted: content.lock.submit()
-                Keys.onPressed: content.lock.poke()
+                Keys.onPressed: { content.lock.poke(); content.wake() }
                 Keys.onEscapePressed: {
                     if (content.preview && !text.length) content.closeRequested()
                     text = ""
@@ -391,6 +433,7 @@ Item {
         // Aviso do rosto embaixo da senha, discreto como o "Touch ID" do macOS
         Row {
             id: faceHint
+            z: 2
             readonly property string mode: content.lock.faceState
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: field.bottom
@@ -428,6 +471,7 @@ Item {
         // ---------- Tocando agora ----------
         Rectangle {
             id: media
+            z: 2
             readonly property var player: Media.player
             visible: player !== null && (player.trackTitle ?? "") !== ""
             anchors.horizontalCenter: parent.horizontalCenter
@@ -524,6 +568,106 @@ Item {
             font.family: ShellState.uiFont
             font.pixelSize: 11
             color: "#66ffffff"
+        }
+    }
+
+    // ---------- StandBy ----------
+    Rectangle {
+        id: standbyView
+        anchors.fill: parent
+        z: 50
+        color: "#000000"
+        opacity: content.standby ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
+        readonly property color ink: content.nightTint ? "#b3261e" : "#ffffff"
+        readonly property color soft: content.nightTint ? "#7a1c16" : "#8a8a8a"
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onPositionChanged: content.wake(); onClicked: content.wake() }
+
+        Row {
+            anchors.centerIn: parent
+            spacing: parent.width * 0.06
+            // Relógio grande
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    text: ShellState.clock24 ? clock.date.toLocaleString(I18n.locale, "HH:mm")
+                        : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(I18n.locale, ":mm")
+                    color: standbyView.ink
+                    font.family: ShellState.uiFont
+                    font.pixelSize: Math.round(content.height * 0.3)
+                    font.weight: Font.Light
+                    font.letterSpacing: -4
+                }
+                Text {
+                    leftPadding: 10
+                    text: {
+                        const s = clock.date.toLocaleDateString(I18n.locale, I18n.isPortuguese ? "dddd, d 'de' MMMM" : "dddd, MMMM d")
+                        return s.charAt(0).toUpperCase() + s.slice(1)
+                    }
+                    color: standbyView.soft
+                    font.family: ShellState.uiFont
+                    font.pixelSize: Math.round(content.height * 0.035)
+                }
+            }
+            // Clima e próximos compromissos
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: content.width * 0.3
+                spacing: content.height * 0.025
+                Row {
+                    visible: Info.weather !== null
+                    spacing: 14
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Info.weather ? Info.glyph(Info.weather.code, Info.weather.day) : ""
+                        color: content.nightTint ? standbyView.ink : content.accent
+                        font.family: content.glyphs; font.pixelSize: Math.round(content.height * 0.07)
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            text: Info.weather ? Info.weather.temp + "°" : ""
+                            color: standbyView.ink
+                            font.family: ShellState.uiFont; font.pixelSize: Math.round(content.height * 0.055)
+                        }
+                        Text {
+                            text: Info.weather ? Info.weather.desc + " · ↑" + Info.weather.max + "° ↓" + Info.weather.min + "°" : ""
+                            color: standbyView.soft
+                            font.family: ShellState.uiFont; font.pixelSize: Math.round(content.height * 0.022)
+                        }
+                    }
+                }
+                Repeater {
+                    model: {
+                        const now = clock.date.getTime()
+                        return Info.events.filter(e => !e.allDay && e.end > now).slice(0, 3)
+                    }
+                    Row {
+                        required property var modelData
+                        spacing: 12
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 4; height: content.height * 0.04; radius: 2
+                            color: clock.date.getTime() >= parent.modelData.start ? content.green : (content.nightTint ? standbyView.ink : content.accent)
+                        }
+                        Column {
+                            Text {
+                                text: new Date(parent.parent.modelData.start).toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
+                                color: standbyView.soft
+                                font.family: ShellState.uiFont; font.pixelSize: Math.round(content.height * 0.02)
+                            }
+                            Text {
+                                width: content.width * 0.27
+                                elide: Text.ElideRight
+                                text: parent.parent.modelData.title
+                                color: standbyView.ink
+                                font.family: ShellState.uiFont; font.pixelSize: Math.round(content.height * 0.03)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

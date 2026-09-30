@@ -13,6 +13,7 @@ Singleton {
 
     property bool dim: true
     property bool daily: true
+    property bool depth: true         // efeito profundidade na tela de bloqueio
     property string lastDaily: ""
     readonly property real maxDim: 0.32      // o quanto escurece no meio da noite
 
@@ -27,11 +28,13 @@ Singleton {
             const p = JSON.parse(prefFile.text() || "{}")
             if (p.dim !== undefined) dim = p.dim
             if (p.daily !== undefined) daily = p.daily
+            if (p.depth !== undefined) depth = p.depth
             lastDaily = p.lastDaily ?? ""
         } catch (e) {}
         tick()
     }
-    function save() { prefFile.setText(JSON.stringify({ dim: dim, daily: daily, lastDaily: lastDaily })) }
+    function save() { prefFile.setText(JSON.stringify({ dim: dim, daily: daily, depth: depth, lastDaily: lastDaily })) }
+    function setDepth(on) { depth = on; save() }
     function setDim(on) { dim = on; save(); tick() }
     function setDaily(on) { daily = on; if (on) lastDaily = today(); save() }
 

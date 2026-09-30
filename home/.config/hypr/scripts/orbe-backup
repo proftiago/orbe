@@ -17,7 +17,7 @@ sync() {  # sync <caminho relativo à home>
     local src="$HOME/$1"
     [ -e "$src" ] || return 0
     mkdir -p "$(dirname "$H/$1")"
-    rsync -a --delete --exclude '__pycache__' --exclude '*.bak' --exclude '*.part' "$src" "$(dirname "$H/$1")/"
+    rsync -a --delete --exclude '__pycache__' --exclude '*.bak' --exclude '*.part' --exclude 'depth-venv' "$src" "$(dirname "$H/$1")/"
 }
 
 # Configuração do Orbe

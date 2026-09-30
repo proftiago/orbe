@@ -12,3 +12,4 @@ singleton Info 1.0 Info.qml
 singleton WallDay 1.0 WallDay.qml
 singleton Lyrics 1.0 Lyrics.qml
 singleton Devices 1.0 Devices.qml
+singleton Music 1.0 Music.qml

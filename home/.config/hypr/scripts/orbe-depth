@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Efeito profundidade (como no iOS): recorta o assunto do wallpaper (pessoa,
+# personagem, montanha…) para a tela de bloqueio desenhar o relógio atrás dele.
+#
+#   orbe-depth [imagem]   (padrão: o wallpaper atual)
+#
+# Saída (JSON numa linha): {"cutout": "<png>", "coverage": 0.23, "good": true}
+#   coverage = quanto do lugar do relógio o assunto cobre (0..1); a tela de
+#   bloqueio só usa o efeito quando vale a pena (nem vazio, nem tudo coberto)
+#   e quando o recorte é bom ("good": um assunto só, bem definido).
+# Roda local (rembg, modelo isnet-general-use; na 1ª vez baixa ~170 MB) e
+# guarda o resultado em ~/.cache/orbe/depth para não recortar de novo.
+set -euo pipefail
+img=$(readlink -f "${1:-$(xdg-user-dir PICTURES)/wallpapers/current}")
+[ -f "$img" ] || { echo '{"cutout": "", "coverage": 0}'; exit 0; }
+cache="$HOME/.cache/orbe/depth"
+mkdir -p "$cache"
+key=$(head -c 2000000 "$img" | sha1sum | cut -c1-16)
+out="$cache/$key.png"
+meta="$cache/$key.json"
+if [ ! -s "$meta" ]; then
+    "$HOME/.local/share/orbe/depth-venv/bin/python" - "$img" "$out" "$meta" <<'PY'
+import json, sys
+from PIL import Image
+from rembg import new_session, remove
+
+src, out, meta = sys.argv[1:4]
+im = Image.open(src).convert("RGB")
+im.thumbnail((1920, 1920))                     # mais rápido e do tamanho da tela
+cut = remove(im, session=new_session("isnet-general-use"), post_process_mask=True)
+cut.save(out)
+# Onde o relógio fica na tela de bloqueio: faixa central, entre 18% e 38% da altura
+a = cut.getchannel("A")
+w, h = a.size
+def cover(top):   # quanto o assunto cobre o relógio posto nessa altura (fração da tela)
+    box = a.crop((int(w * 0.3), int(h * top), int(w * 0.7), int(h * (top + 0.2))))
+    hist = box.histogram()
+    return sum(hist[128:]) / max(1, sum(hist))
+# Altura do relógio: a que deixa o assunto cobrindo só uma parte (como no iOS)
+tops = [0.18, 0.14, 0.10, 0.06]
+covers = [cover(t) for t in tops]
+best = min(range(len(tops)), key=lambda i: abs(covers[i] - 0.3) + (0 if 0.08 <= covers[i] <= 0.5 else 1))
+clock_y, covered = tops[best], covers[best]
+# Qualidade do recorte: um assunto só, bem definido (não pedacinhos espalhados)
+import numpy as np
+from scipy import ndimage
+m = np.array(a) > 128
+area = float(m.mean())
+lab, n = ndimage.label(m)
+solid = float(np.bincount(lab.ravel())[1:].max() / m.sum()) if n else 0.0
+good = 0.03 <= area <= 0.65 and solid >= 0.8 and 0.08 <= covered <= 0.5
+json.dump({"cutout": out, "coverage": round(covered, 3), "clockY": clock_y, "area": round(area, 3),
+           "solid": round(solid, 3), "good": good}, open(meta, "w"))
+PY
+fi
+cat "$meta"

@@ -7,6 +7,7 @@ current="$(xdg-user-dir PICTURES)/wallpapers/current"
 [ -f "$file" ] || { echo "arquivo não encontrado: $file" >&2; exit 1; }
 ln -sf "$file" "$current"
 "$(dirname "$0")/greeter-sync" >/dev/null 2>&1 &   # tela de login usa o mesmo wallpaper
+nice -n 10 "$(dirname "$0")/orbe-depth" "$file" >/dev/null 2>&1 &   # recorte do efeito profundidade
 pgrep -x awww-daemon >/dev/null || { awww-daemon >/dev/null 2>&1 & sleep 0.5; }
 exec awww img "$file" --resize crop \
     --transition-type fade --transition-duration 0.9 --transition-fps 60

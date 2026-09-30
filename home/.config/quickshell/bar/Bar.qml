@@ -348,6 +348,25 @@ PanelWindow {
                     paused: !Island.swRunning
                 }
                 // Modo de foco ligado: só o ícone, discreto
+                // Música tocando: 4 barrinhas que seguem o som (services/Music)
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Music.playing
+                    spacing: 2
+                    height: 14
+                    Repeater {
+                        model: 4
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 3
+                            radius: 1.5
+                            height: 3 + 11 * (Music.levels[index] ?? 0)
+                            color: ShellState.mono ? "#ffffff" : ShellState.accent
+                            Behavior on height { NumberAnimation { duration: 90 } }
+                        }
+                    }
+                }
                 // Pomodoro: fase e tempo (verde na pausa)
                 LiveChip {
                     visible: Focus.mode === "pomodoro"
