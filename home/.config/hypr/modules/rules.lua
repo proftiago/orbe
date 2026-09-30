@@ -17,7 +17,7 @@ hl.window_rule({
     match = { class = "^org\\.quickshell$", title = "^(Settings|Configurações)$" },   -- título segue o idioma
     float = true,
     center = true,
-    size = "980 monitor_h*0.84",   -- altura proporcional à tela (cabe no notebook e no monitor)
+    size = "monitor_w*0.6 monitor_h*0.84",   -- proporcional ao monitor onde abre (820×646 no notebook, 1152×908 no externo)
 })
 
 -- App Arquivos (Quickshell): flutuante, centralizado
@@ -26,7 +26,7 @@ hl.window_rule({
     match = { class = "^org\\.quickshell$", title = "^(Files|Arquivos)$" },   -- título segue o idioma
     float = true,
     center = true,
-    size = "1180 740",
+    size = "monitor_w*0.7 monitor_h*0.82",   -- proporcional ao monitor onde abre (956×630 no notebook, 1344×886 no externo)
 })
 
 -- Janelas que devem abrir flutuando
