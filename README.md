@@ -22,18 +22,20 @@ Quickshell, com a ilha no topo como centro de tudo.
 
 ## Apps do Orbe
 
-Feitos para o sistema, com o mesmo visual (preto, cantos redondos, cor de destaque).
+Feitos para o sistema, com o mesmo visual (preto, cantos redondos, cor de destaque). O nome segue o
+idioma do sistema (Orbe Arquivos / Orbe Files). As janelas abrem no tamanho do monitor onde estão e
+o layout se ajusta ao espaço (barras laterais mais estreitas e painéis que somem em janelas pequenas).
 
 | App | Atalho | O que faz |
 |---|---|---|
-| **Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
-| **Configurações** | ilha › menu rápido | Aparência, fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
-| **Notas** | Super + N | Editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
-| **Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
-| **Editor de captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |
-| **Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |
-| **Boas-vindas** | primeiro login | Idioma, Wi-Fi, rosto, Google Drive e aparência num computador novo |
-| **Web apps** | busca › colar um site | Qualquer site vira app (ex.: YouTube Music) |
+| **Orbe Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
+| **Orbe Configurações** | ilha › menu rápido | Aparência, fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
+| **Orbe Notas** | Super + N | Editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
+| **Orbe Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
+| **Orbe Captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |
+| **Orbe Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |
+| **Orbe Boas-vindas** | primeiro login | Idioma, Wi-Fi, rosto, Google Drive e aparência num computador novo |
+| **Orbe Web Apps** | busca › colar um site | Qualquer site vira app (ex.: YouTube Music) |
 
 ### Na ilha
 

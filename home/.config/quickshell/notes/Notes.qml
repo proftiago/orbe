@@ -43,6 +43,10 @@ Scope {
     property var hiddenMask: []
     property var folded: ({})              // "nível|texto" dos títulos recolhidos
     property bool focusMode: false
+    // Janela estreita: a lista de notas vira um painel que abre pelo botão
+    readonly property bool narrow: win.width < 800
+    property bool listShown: false
+    onNarrowChanged: listShown = false
     property bool outlineOn: false
     property bool menuOpen: moreMenu.visible || moveMenu.visible || iconMenu.visible || spellPop.visible || tplMenu.visible
     property string toast: ""
@@ -176,6 +180,7 @@ Scope {
         printErrors: false
     }
     function select(p, line) {
+        if (narrow) listShown = false
         if (p !== current) {
             flush(); dropIfEmpty()
             editIndex = -1; clearSel()
@@ -745,9 +750,10 @@ Scope {
     FloatingWindow {
         id: win
         visible: root.shown
-        title: I18n.t("Notas")
+        title: I18n.t("Orbe Notas")
         implicitWidth: 1100
         implicitHeight: 700
+        minimumSize: Qt.size(560, 420)
         color: "#000000"
         onVisibleChanged: if (!visible && root.shown) root.close()
 
@@ -768,9 +774,9 @@ Scope {
 
             // ============ Esquerda: busca, pastas, etiquetas, notas ============
             ColumnLayout {
-                visible: !root.focusMode
-                Layout.preferredWidth: 310
-                Layout.maximumWidth: 310
+                visible: !root.focusMode && (!root.narrow || root.listShown)
+                Layout.preferredWidth: win.width >= 1000 ? 310 : 250
+                Layout.maximumWidth: win.width >= 1000 ? 310 : 250
                 Layout.fillWidth: false
                 Layout.fillHeight: true
                 Layout.margins: 16
@@ -1004,7 +1010,7 @@ Scope {
                     }
                 }
             }
-            Rectangle { visible: !root.focusMode; Layout.fillHeight: true; implicitWidth: 1; color: "#141414" }
+            Rectangle { visible: !root.focusMode && (!root.narrow || root.listShown); Layout.fillHeight: true; implicitWidth: 1; color: "#141414" }
 
             // ============ Editor ============
             Item {
@@ -1017,6 +1023,8 @@ Scope {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                     anchors.margins: 14
                     spacing: 4
+                    // Janela estreita: mostra/esconde a lista de notas
+                    IconBtn { visible: root.narrow && !root.focusMode; glyph: "󰍜"; active: root.listShown; onClicked: root.listShown = !root.listShown }
                     Text {
                         Layout.fillWidth: true
                         leftPadding: 12
@@ -1131,7 +1139,7 @@ Scope {
 
                     // Sumário
                     Rectangle {
-                        visible: root.outlineOn
+                        visible: root.outlineOn && win.width >= 980     // sumário só se couber
                         Layout.preferredWidth: 220
                         Layout.fillHeight: true
                         Layout.rightMargin: 12

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Settings
-Name[pt_BR]=Configurações
+Name=Orbe Settings
+Name[pt_BR]=Orbe Configurações
 GenericName=Hyprland Settings
 GenericName[pt_BR]=Configurações do Hyprland
 Comment=Appearance, keyboard and mouse, displays and shortcuts
@@ -10,4 +10,4 @@ Exec=qs ipc call settings open
 Icon=orbe-settings
 Terminal=false
 Categories=Settings;
-Keywords=config;configurações;settings;hyprland;monitor;teclado;mouse;atalhos;
+Keywords=orbe;config;configurações;settings;hyprland;monitor;teclado;mouse;atalhos;

@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Keyboard Shortcuts
-Name[pt_BR]=Atalhos de teclado
+Name=Orbe Shortcuts
+Name[pt_BR]=Orbe Atalhos
 Comment=All Orbe keyboard shortcuts, with search
 Comment[pt_BR]=Todos os atalhos do Orbe, com busca
 Exec=qs ipc call keybinds toggle
 Icon=orbe-keybinds
 Categories=Settings;Utility;
-Keywords=shortcuts;keybinds;keys;atalhos;teclas;
+Keywords=orbe;shortcuts;keybinds;keys;atalhos;teclas;

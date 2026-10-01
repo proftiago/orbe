@@ -90,18 +90,18 @@ ColumnLayout {
         Grid {
             id: appGrid
             Layout.fillWidth: true
-            columns: 3
+            columns: width > 620 ? 3 : 2
             columnSpacing: 10
             rowSpacing: 10
             readonly property real cell: (width - columnSpacing * (columns - 1)) / columns
             Repeater {
                 model: [
-                    { name: I18n.t("Arquivos"), icon: "orbe-files", keys: "Super + E", ipc: ["files", "toggle"] },
-                    { name: I18n.t("Notas"), icon: "notes", keys: "Super + N", ipc: ["notes", "toggle"] },
-                    { name: I18n.t("Atalhos"), icon: "orbe-keybinds", keys: "Super + K", ipc: ["keybinds", "toggle"] },
-                    { name: I18n.t("Cofre"), icon: "folder-locked", keys: I18n.t("nos Arquivos"), ipc: ["vault", "open"] },
-                    { name: I18n.t("Web apps"), icon: "applications-internet", keys: I18n.t("na busca"), ipc: ["island", "webapps", ""] },
-                    { name: I18n.t("Boas-vindas"), icon: "help-about", keys: I18n.t("1º login"), ipc: ["welcome", "open"] }
+                    { name: I18n.t("Orbe Arquivos"), icon: "orbe-files", keys: "Super + E", ipc: ["files", "toggle"] },
+                    { name: I18n.t("Orbe Notas"), icon: "notes", keys: "Super + N", ipc: ["notes", "toggle"] },
+                    { name: I18n.t("Orbe Atalhos"), icon: "orbe-keybinds", keys: "Super + K", ipc: ["keybinds", "toggle"] },
+                    { name: I18n.t("Orbe Cofre"), icon: "folder-locked", keys: I18n.t("nos Arquivos"), ipc: ["vault", "open"] },
+                    { name: I18n.t("Orbe Web Apps"), icon: "applications-internet", keys: I18n.t("na busca"), ipc: ["island", "webapps", ""] },
+                    { name: I18n.t("Orbe Boas-vindas"), icon: "help-about", keys: I18n.t("1º login"), ipc: ["welcome", "open"] }
                 ]
                 Rectangle {
                     required property var modelData

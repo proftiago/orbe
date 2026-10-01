@@ -82,7 +82,7 @@ Scope {
     FloatingWindow {
         id: win
         visible: root.shown
-        title: I18n.t("Boas-vindas")
+        title: I18n.t("Orbe Boas-vindas")
         implicitWidth: 560
         implicitHeight: 520
         color: "#000000"

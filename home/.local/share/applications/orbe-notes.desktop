@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Notes
-Name[pt_BR]=Notas
+Name=Orbe Notes
+Name[pt_BR]=Orbe Notas
 GenericName=Quick notes
 GenericName[pt_BR]=Notas rápidas
 Comment=Write notes that save themselves (Super+N)
@@ -10,5 +10,5 @@ Exec=qs ipc call notes toggle
 Icon=notes
 Terminal=false
 Categories=Utility;TextEditor;
-Keywords=notas;anotações;anotacoes;notes;bloco;lembrete;memo;
+Keywords=orbe;notas;anotações;anotacoes;notes;bloco;lembrete;memo;
 StartupNotify=false

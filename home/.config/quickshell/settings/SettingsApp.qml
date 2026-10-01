@@ -200,7 +200,7 @@ Scope {
         id: win
         visible: app.open
         onVisibleChanged: if (!visible) { app.open = false; if (bindsLoader.item) bindsLoader.item.stopCapture() }
-        title: I18n.t("Configurações")
+        title: I18n.t("Orbe Configurações")
         implicitWidth: 980
         implicitHeight: 700
         minimumSize: Qt.size(760, 520)
@@ -221,9 +221,9 @@ Scope {
 
                 // ---- Barra lateral ----
                 ColumnLayout {
-                    // Largura fixa: sem isso a coluna herda o fillWidth dos filhos
-                    Layout.preferredWidth: 280
-                    Layout.maximumWidth: 280
+                    // Largura fixa (menor em janela estreita): sem isso a coluna herda o fillWidth dos filhos
+                    Layout.preferredWidth: win.width >= 960 ? 280 : 220
+                    Layout.maximumWidth: win.width >= 960 ? 280 : 220
                     Layout.fillWidth: false
                     Layout.fillHeight: true
                     Layout.margins: 20

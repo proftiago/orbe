@@ -119,7 +119,7 @@ Scope {
     FloatingWindow {
         id: win
         visible: root.shown
-        title: I18n.t("Editar captura")
+        title: I18n.t("Orbe Captura")
         implicitWidth: 1100
         implicitHeight: 720
         color: "#000000"

@@ -90,8 +90,9 @@ Item {
 
         // ================= Barra lateral =================
         Sidebar {
-            Layout.preferredWidth: 230
-            Layout.maximumWidth: 230
+            // Mais estreita quando a janela é pequena (monitor do notebook)
+            Layout.preferredWidth: w.width >= 1000 ? 230 : 190
+            Layout.maximumWidth: w.width >= 1000 ? 230 : 190
             Layout.fillWidth: false
             Layout.fillHeight: true
             fm: w.fm
@@ -302,7 +303,7 @@ Item {
                 }
 
                 PreviewPane {
-                    visible: w.fm.showPreview && w.fm.viewMode !== "gallery"
+                    visible: w.fm.showPreview && w.fm.viewMode !== "gallery" && w.width >= 1000   // sem espaço, some
                     Layout.preferredWidth: 280
                     Layout.maximumWidth: 280
                     Layout.fillWidth: false

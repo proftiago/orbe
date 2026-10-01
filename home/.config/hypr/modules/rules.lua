@@ -14,7 +14,7 @@ hl.window_rule({
 -- App de Configurações (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "settings-app",
-    match = { class = "^org\\.quickshell$", title = "^(Settings|Configurações)$" },   -- título segue o idioma
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Settings|Configurações)$" },   -- título segue o idioma
     float = true,
     center = true,
     size = "monitor_w*0.6 monitor_h*0.84",   -- proporcional ao monitor onde abre (820×646 no notebook, 1152×908 no externo)
@@ -23,7 +23,7 @@ hl.window_rule({
 -- Boas-vindas do Orbe (primeiro login)
 hl.window_rule({
     name  = "welcome-app",
-    match = { class = "^org\\.quickshell$", title = "^(Welcome|Boas-vindas)$" },   -- título segue o idioma
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Welcome|Boas-vindas)$" },   -- título segue o idioma
     float = true,
     center = true,
     size = "560 520",
@@ -32,14 +32,14 @@ hl.window_rule({
 -- Cofre e editor de captura (Quickshell): flutuantes, no centro
 hl.window_rule({
     name  = "vault-dialog",
-    match = { class = "^org\\.quickshell$", title = "^(Vault|Cofre)$" },   -- título segue o idioma
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Vault|Cofre)$" },   -- título segue o idioma
     float = true,
     center = true,
     size = "420 440",
 })
 hl.window_rule({
     name  = "shot-editor",
-    match = { class = "^org\\.quickshell$", title = "^(Edit screenshot|Editar captura)$" },
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Capture|Captura)$" },
     float = true,
     center = true,
     size = "monitor_w*0.82 monitor_h*0.86",
@@ -47,7 +47,7 @@ hl.window_rule({
 
 hl.window_rule({
     name  = "notes-app",
-    match = { class = "^org\\.quickshell$", title = "^(Notes|Notas)$" },
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Notes|Notas)$" },
     float = true,
     center = true,
     size = "monitor_w*0.72 monitor_h*0.78",
@@ -56,7 +56,7 @@ hl.window_rule({
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",
-    match = { class = "^org\\.quickshell$", title = "^(Files|Arquivos)$" },   -- título segue o idioma
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Files|Arquivos)$" },   -- título segue o idioma
     float = true,
     center = true,
     size = "monitor_w*0.7 monitor_h*0.82",   -- proporcional ao monitor onde abre (956×630 no notebook, 1344×886 no externo)

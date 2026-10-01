@@ -66,7 +66,7 @@ Scope {
 
     FloatingWindow {
         visible: Privacy.dialogShown
-        title: I18n.t("Cofre")
+        title: I18n.t("Orbe Cofre")
         implicitWidth: 420
         implicitHeight: 440
         color: "#000000"

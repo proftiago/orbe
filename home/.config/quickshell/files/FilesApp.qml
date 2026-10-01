@@ -480,7 +480,7 @@ Scope {
         id: win
         visible: fm.open
         onVisibleChanged: if (!visible) fm.open = false
-        title: I18n.t("Arquivos")
+        title: I18n.t("Orbe Arquivos")
         implicitWidth: 1180
         implicitHeight: 740
         minimumSize: Qt.size(760, 480)

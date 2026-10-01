@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Files
-Name[pt_BR]=Arquivos
+Name=Orbe Files
+Name[pt_BR]=Orbe Arquivos
 GenericName=File Manager
 GenericName[pt_BR]=Gerenciador de arquivos
 Comment=Browse and organize your files
@@ -11,5 +11,5 @@ Icon=orbe-files
 Terminal=false
 Categories=System;FileTools;FileManager;
 MimeType=inode/directory;
-Keywords=arquivos;pastas;files;folder;explorer;nautilus;finder;
+Keywords=orbe;arquivos;pastas;files;folder;explorer;nautilus;finder;
 StartupNotify=false
