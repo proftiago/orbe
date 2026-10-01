@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Motor do Orbe Fotos.
+
+    orbe-photos list                 JSON {photos: [{path, name, album, mtime, size, thumb}], albums: [...]}
+                                     (Imagens, Capturas, Downloads, Área de trabalho; o Drive à parte)
+    orbe-photos drive                JSON das fotos do Google Drive (só quando pedir: baixa sob demanda)
+    orbe-photos thumbs               gera as miniaturas que faltam (imprime quantas a cada 20)
+    orbe-photos info FOTO            JSON {w, h, size, date, camera, iso, exposure, focal}
+    orbe-photos edit FOTO OPS [SAIDA]  aplica as edições (JSON: [{op: rotate|flip|flop|bright|
+                                     contrast|auto|crop, …}]) e imprime o caminho salvo
+    orbe-photos fav FOTO             marca/desmarca favorita (lista em ~/Pictures/.orbe-favoritas.json)
+"""
+import concurrent.futures
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+HOME = os.path.expanduser("~")
+THUMBS = os.path.join(HOME, ".cache/orbe/thumbs")
+EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp", ".tif", ".tiff")
+
+
+def xdg(name, fallback):
+    try:
+        p = subprocess.run(["xdg-user-dir", name], capture_output=True, text=True).stdout.strip()
+        return p if p and p != HOME else os.path.join(HOME, fallback)
+    except OSError:
+        return os.path.join(HOME, fallback)
+
+
+PICTURES = xdg("PICTURES", "Pictures")
+FAVS = os.path.join(PICTURES, ".orbe-favoritas.json")
+SOURCES = [(PICTURES, None), (xdg("DOWNLOAD", "Downloads"), _("Downloads")), (xdg("DESKTOP", "Desktop"), _("Área de trabalho"))]
+SKIP = {".cache", "node_modules", ".anexos", ".git"}
+
+
+def thumb_of(path, mtime):
+    h = hashlib.md5(f"{path}|{int(mtime)}".encode()).hexdigest()
+    return os.path.join(THUMBS, h + ".jpg")
+
+
+def favs():
+    try:
+        return set(json.load(open(FAVS)))
+    except (OSError, ValueError):
+        return set()
+
+
+def scan(base, album_name=None, depth=6, limit=5000):
+    out = []
+    base_depth = base.rstrip("/").count("/")
+    for root, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP]
+        if root.count("/") - base_depth >= depth:
+            dirs[:] = []
+        album = album_name or (_("Imagens") if root == base else os.path.relpath(root, base).split("/")[0])
+        for f in files:
+            if f.lower().endswith(EXT) and not f.startswith("."):
+                p = os.path.join(root, f)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                out.append({"path": p, "name": f, "album": album, "mtime": int(st.st_mtime), "size": st.st_size,
+                            "thumb": thumb_of(p, st.st_mtime)})
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def albums_of(photos):
+    al = {}
+    for p in photos:
+        a = al.setdefault(p["album"], {"name": p["album"], "count": 0, "cover": p["thumb"], "coverPath": p["path"], "mtime": 0})
+        a["count"] += 1
+        if p["mtime"] > a["mtime"]:
+            a["mtime"], a["cover"], a["coverPath"] = p["mtime"], p["thumb"], p["path"]
+    return sorted(al.values(), key=lambda a: -a["mtime"])
+
+
+def listing():
+    photos = []
+    for base, name in SOURCES:
+        if os.path.isdir(base):
+            photos += scan(base, name, depth=1 if name else 6)
+    f = favs()
+    for p in photos:
+        p["fav"] = p["path"] in f
+    photos.sort(key=lambda p: -p["mtime"])
+    return {"photos": photos, "albums": albums_of(photos), "drive": os.path.ismount(os.path.join(HOME, "Google Drive"))}
+
+
+def make_thumb(p):
+    t = thumb_of(p["path"], p["mtime"])
+    if os.path.exists(t):
+        return False
+    path = p["path"] + ("[0]" if p["path"].lower().endswith(".gif") else "")
+    subprocess.run(["magick", path, "-auto-orient", "-thumbnail", "420x420^", "-quality", "82", t],
+                   capture_output=True, timeout=60)
+    return True
+
+
+def thumbs(photos=None):
+    os.makedirs(THUMBS, exist_ok=True)
+    photos = photos or listing()["photos"]
+    todo = [p for p in photos if not os.path.exists(p["thumb"])]
+    done = 0
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for _r in ex.map(make_thumb, todo):
+            done += 1
+            if done % 20 == 0 or done == len(todo):
+                print(done, len(todo), flush=True)
+
+
+def info(path):
+    fmt = "%w|%h|%[EXIF:DateTimeOriginal]|%[EXIF:Model]|%[EXIF:ISOSpeedRatings]|%[EXIF:ExposureTime]|%[EXIF:FocalLength]"
+    r = subprocess.run(["magick", "identify", "-format", fmt, path + "[0]"], capture_output=True, text=True).stdout.split("|")
+    r += [""] * (7 - len(r))
+    st = os.stat(path)
+    focal = r[6]
+    if "/" in focal:
+        a, b = focal.split("/")
+        focal = f"{round(int(a) / max(1, int(b)))} mm"
+    return {"w": r[0], "h": r[1], "date": r[2] or time.strftime("%Y:%m:%d %H:%M:%S", time.localtime(st.st_mtime)),
+            "camera": r[3], "iso": r[4], "exposure": r[5], "focal": focal, "size": st.st_size}
+
+
+def edit(path, ops, out=None):
+    """Aplica as operações em sequência; o recorte é em frações da imagem já girada."""
+    import tempfile
+    tmp = tempfile.mktemp(suffix=".miff")
+    run = lambda *x: subprocess.run(["magick", *x], capture_output=True, text=True)
+    r = run(path + ("[0]" if path.lower().endswith(".gif") else ""), "-auto-orient", tmp)
+    if r.returncode != 0:
+        sys.exit(r.stderr.strip()[-300:])
+    for o in ops:
+        k = o.get("op")
+        if k == "rotate":
+            args = ["-rotate", str(int(o.get("deg", 90)))]
+        elif k == "flip":
+            args = ["-flip"]
+        elif k == "flop":
+            args = ["-flop"]
+        elif k == "auto":
+            args = ["-auto-level", "-modulate", "100,112"]
+        elif k == "bright":
+            args = ["-modulate", str(100 + int(o.get("v", 0)))]
+        elif k == "contrast":
+            args = ["-brightness-contrast", f"0x{int(o.get('v', 0))}"]
+        elif k == "crop":
+            w0, h0 = (int(v) for v in run("identify", "-format", "%w %h", tmp).stdout.split())
+            x, y, w, h = (float(o[c]) for c in ("x", "y", "w", "h"))
+            args = ["-crop", f"{max(1, round(w * w0))}x{max(1, round(h * h0))}+{round(x * w0)}+{round(y * h0)}", "+repage"]
+        else:
+            continue
+        run(tmp, *args, tmp)
+    if not out:
+        base, ext = os.path.splitext(path)
+        if ext.lower() == ".gif":
+            ext = ".png"
+        out, n = f"{base} ({_('editada')}){ext}", 2
+        while os.path.exists(out):
+            out = f"{base} ({_('editada')} {n}){ext}"
+            n += 1
+    r = run(tmp, "-quality", "92", out)
+    os.remove(tmp)
+    if r.returncode != 0:
+        sys.exit(r.stderr.strip()[-300:])
+    return out
+
+
+def fav(path):
+    f = favs()
+    f.symmetric_difference_update({path})
+    os.makedirs(os.path.dirname(FAVS), exist_ok=True)
+    json.dump(sorted(f), open(FAVS, "w"), ensure_ascii=False, indent=1)
+
+
+def main():
+    cmd, a = (sys.argv[1] if len(sys.argv) > 1 else "list"), sys.argv[2:]
+    if cmd == "list":
+        print(json.dumps(listing(), ensure_ascii=False))
+    elif cmd == "drive":
+        d = os.path.join(HOME, "Google Drive")
+        photos = scan(d, "Google Drive", depth=4, limit=800) if os.path.ismount(d) else []
+        f = favs()
+        for p in photos:
+            p["fav"] = p["path"] in f
+        photos.sort(key=lambda p: -p["mtime"])
+        print(json.dumps({"photos": photos}, ensure_ascii=False))
+    elif cmd == "thumbs":
+        if a and a[0] == "drive":
+            d = os.path.join(HOME, "Google Drive")
+            thumbs(scan(d, "Google Drive", depth=4, limit=800))
+        else:
+            thumbs()
+    elif cmd == "info" and a:
+        print(json.dumps(info(a[0]), ensure_ascii=False))
+    elif cmd == "edit" and len(a) >= 2:
+        print(edit(a[0], json.loads(a[1]), a[2] if len(a) > 2 else None))
+    elif cmd == "fav" and a:
+        fav(a[0])
+
+
+if __name__ == "__main__":
+    main()

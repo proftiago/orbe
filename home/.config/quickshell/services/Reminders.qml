@@ -22,10 +22,12 @@ Singleton {
     Component.onCompleted: { try { list = JSON.parse(file.text() || "[]") } catch (e) {} }
     function save() { file.setText(JSON.stringify(list)) }
 
-    function add(text, at) {
-        list = list.concat([{ id: Date.now(), text: text, at: at }]).sort((a, b) => a.at - b.at)
+    function add(text, at, quiet) {
+        const id = Date.now() + Math.floor(Math.random() * 1000)
+        list = list.concat([{ id: id, text: text, at: at }]).sort((a, b) => a.at - b.at)
         save()
-        Island.show("reminder", { text: text, at: at, scheduled: true }, 3500)
+        if (!quiet) Island.show("reminder", { text: text, at: at, scheduled: true }, 3500)
+        return id
     }
     function remove(id) { list = list.filter(r => r.id !== id); save() }
 

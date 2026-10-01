@@ -179,7 +179,7 @@ def meeting_link(e):
     return ""
 
 
-def calendar():
+def calendar(lo=None, hi=None):
     from dateutil.rrule import rrulestr
 
     urls = load_conf().get("calendars", [])
@@ -187,12 +187,15 @@ def calendar():
         return {"events": [], "configured": False}
     today = dt.datetime.now(LOCAL).replace(hour=0, minute=0, second=0, microsecond=0)
     # Desde a segunda-feira desta semana (o resumo da semana conta as aulas)
-    lo = min(today - dt.timedelta(days=1), today - dt.timedelta(days=today.weekday()))
-    hi = today + dt.timedelta(days=15)
+    if lo is None:
+        lo = min(today - dt.timedelta(days=1), today - dt.timedelta(days=today.weekday()))
+        hi = today + dt.timedelta(days=15)
     out, overrides = [], {}
     events = []
-    for url in urls:
-        events += parse_ics(fetch(url.replace("webcal://", "https://")))
+    for k, url in enumerate(urls):
+        for ev in parse_ics(fetch(url.replace("webcal://", "https://"))):
+            ev["_cal"] = k
+            events.append(ev)
     # Ocorrências editadas de eventos que se repetem (RECURRENCE-ID)
     for e in events:
         if "RECURRENCE-ID" in e:
@@ -220,6 +223,8 @@ def calendar():
                 "title": e.get("SUMMARY", _("(sem título)")),
                 "location": e.get("LOCATION", ""),
                 "link": meeting_link(e),
+                "desc": re.sub(r"<[^>]+>", " ", e.get("DESCRIPTION", "")).replace("\\n", "\n").replace("\\,", ",").strip()[:600],
+                "cal": e.get("_cal", 0),
                 "start": int(s.timestamp() * 1000),
                 "end": int((s + length).timestamp() * 1000),
                 "allDay": all_day,
@@ -243,6 +248,11 @@ def main():
         cached("weather.json", weather)
     elif cmd == "calendar":
         cached("calendar.json", calendar)
+    elif cmd == "calendar-range" and len(args) == 2:
+        # Agenda em janela (Orbe Agenda): de/até em AAAA-MM-DD
+        lo = dt.datetime.strptime(args[0], "%Y-%m-%d").replace(tzinfo=LOCAL)
+        hi = dt.datetime.strptime(args[1], "%Y-%m-%d").replace(tzinfo=LOCAL)
+        cached("calendar-" + args[0] + ".json", lambda: calendar(lo, hi))
     elif cmd == "rates":
         # Uma busca a cada 6 h basta (a cotação muda uma vez por dia útil)
         path = os.path.join(CACHE, "rates.json")

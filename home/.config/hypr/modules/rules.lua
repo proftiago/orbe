@@ -85,6 +85,30 @@ hl.window_rule({
     size = "monitor_w*0.62 monitor_h*0.88",
 })
 
+hl.window_rule({
+    name  = "agenda-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Calendar|Agenda)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.76 monitor_h*0.84",
+})
+
+hl.window_rule({
+    name  = "tasks-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Tasks|Tarefas)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.66 monitor_h*0.76",
+})
+
+hl.window_rule({
+    name  = "photos-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Photos|Fotos)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.76 monitor_h*0.84",
+})
+
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",

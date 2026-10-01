@@ -40,6 +40,9 @@ o layout se ajusta ao espaço (barras laterais mais estreitas e painéis que som
 | **Orbe Música** | busca › "música" | Player em janela: capa, controles, volume, letra sincronizada e visualizador |
 | **Orbe Loja** | busca › "loja" | Destaques por categoria; busca no repositório, AUR e Flathub; instalados; atualizações |
 | **Orbe Leitor** | abre os PDFs | Caneta, marca-texto, texto e comentários gravados dentro do PDF; cópia "-corrigido" |
+| **Orbe Tarefas** | busca › "tarefas" | Tarefas escritas do jeito que se fala ("amanhã 15h !! #Aulas"); hoje, 7 dias, listas; hora vira lembrete na ilha |
+| **Orbe Agenda** | busca › "agenda" | Google Agenda por semana (grade de horas), mês ou lista; detalhes e botão Entrar |
+| **Orbe Fotos** | busca › "fotos" | Galeria por mês, álbuns, favoritas e Google Drive; girar, recortar, brilho, contraste; wallpaper e celular |
 
 ### Na ilha
 

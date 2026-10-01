@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Tasks
+Name[pt_BR]=Orbe Tarefas
+GenericName=To-do list
+GenericName[pt_BR]=Lista de tarefas
+Comment=Tasks with dates, priorities and reminders
+Comment[pt_BR]=Tarefas com datas, prioridades e lembretes
+Exec=qs ipc call tasks toggle
+Icon=view-task
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=orbe;tarefas;tasks;todo;afazeres;lista;lembrete;
+StartupNotify=false

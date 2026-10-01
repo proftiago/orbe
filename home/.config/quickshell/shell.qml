@@ -19,6 +19,9 @@ import "monitor"
 import "music"
 import "store"
 import "reader"
+import "agenda"
+import "tasks"
+import "photos"
 import "wallpaper"
 import "services"
 
@@ -54,4 +57,7 @@ ShellRoot {
     MusicApp {}
     Store {}
     Reader {}
+    Agenda {}
+    Tasks {}
+    Photos {}
 }
