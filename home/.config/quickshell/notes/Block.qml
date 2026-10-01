@@ -75,7 +75,18 @@ Item {
             onTextChanged: if (text !== row.t) n.edited(row.index, text)
             Keys.onPressed: e => n.keyIn(e, ed, row.index)
             onActiveFocusChanged: if (!activeFocus && n.editIndex === row.index && !n.menuOpen) leaveLater.restart()
-            Timer { id: leaveLater; interval: 180; onTriggered: if (!ed.activeFocus && n.editIndex === row.index && !n.menuOpen) n.editIndex = -1 }
+            // Só sai da edição se o foco foi para outro lugar das Notas (trocar de janela não conta)
+            // (se o foco não foi para lugar nenhum, por exemplo ao abrir a janela, volta para a linha)
+            Timer {
+                id: leaveLater
+                interval: 180
+                onTriggered: {
+                    if (ed.activeFocus || n.editIndex !== row.index || n.menuOpen || !ed.Window.window?.active) return
+                    const other = ed.Window.activeFocusItem
+                    if (other && other !== ed) n.editIndex = -1
+                    else ed.forceActiveFocus()
+                }
+            }
         }
     }
 

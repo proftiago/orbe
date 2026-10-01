@@ -81,6 +81,7 @@ Singleton {
         // qs ipc call reminders add "ligar para o Leo" 20   (minutos)
         function add(text: string, minutes: int): void { root.add(text, Date.now() + minutes * 60000) }
         function list(): string { return JSON.stringify(root.list) }
+        function remove(id: string): void { root.remove(Number(id)) }
     }
 
     // Confere a cada 10 s (também pega os que venceram com o computador desligado)

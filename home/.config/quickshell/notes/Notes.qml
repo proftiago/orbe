@@ -57,14 +57,22 @@ Scope {
         target: "notes"
         function toggle(): void { root.shown ? root.close() : root.open() }
         function quick(): void { quickNote.toggle() }
+        function focusMode(): void { root.focusMode = !root.focusMode }
+        function outline(): void { root.outlineOn = !root.outlineOn }
         // Testes
-        function openPath(path: string, line: int): void { root.shown = true; root.relist(); root.select(path, line) }
+        function openPath(path: string, line: int): void { root.shown = true; root.relist(); root.select(path, line); focusLater.restart() }
+        function debug(): string {
+            const e = root.editor
+            return JSON.stringify({ edit: root.editIndex, selA: root.selA, selB: root.selB,
+                                    cur: e ? [e.cursorRectangle.y, e.cursorRectangle.height, e.height, e.bottomPadding, e.cursorPosition, e.length] : null })
+        }
     }
 
     // =================================================================
     // Abrir / fechar
     function open() {
         shown = true
+        focusLater.restart()
         relist(() => {
             if (current) return
             const first = shownNotes[0]
@@ -79,6 +87,8 @@ Scope {
         if (recorder.running || whisper.running) stopDictation()
     }
     function say(t) { toast = t; toastTimer.restart() }
+    // A janela acabou de abrir: devolve o foco à linha em edição
+    Timer { id: focusLater; interval: 200; onTriggered: if (root.editor) root.editor.forceActiveFocus() }
     Timer { id: toastTimer; interval: 2600; onTriggered: root.toast = "" }
 
     // =================================================================
@@ -137,6 +147,8 @@ Scope {
     // =================================================================
     // Lista
     function plain(s) { return (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
+    // Título para ligar notas: sem as #etiquetas
+    function bare(s) { return plain((s ?? "").replace(/(^|\s)#\S+/g, "").trim()) }
     readonly property var allTags: {
         const s = {}
         for (const n of notes) for (const t of n.tags) s[t] = (s[t] || 0) + 1
@@ -267,7 +279,8 @@ Scope {
         codeMask = code; tableMask = table; hiddenMask = hide
     }
     function isFolded(i) {
-        const h = blocks.count > i ? blocks.get(i).t.match(/^(#{1,3})\s+(.*)$/) : null
+        const b = i >= 0 && i < blocks.count ? blocks.get(i) : null
+        const h = b && b.t !== undefined ? b.t.match(/^(#{1,3})\s+(.*)$/) : null
         return !!h && !!folded[h[1].length + "|" + h[2]]
     }
     function foldToggle(i) {
@@ -344,11 +357,11 @@ Scope {
             const m = ed.text.match(listRe)
             if (m && pos === m[0].length) { e.accepted = true; ed.text = m[1] + ed.text.slice(pos); ed.cursorPosition = m[1].length }
         } else if ((e.key === Qt.Key_Up || e.key === Qt.Key_Down) && shift && !ctrl) {
-            const atEdge = e.key === Qt.Key_Up ? ed.cursorRectangle.y < 4 : ed.cursorRectangle.y + ed.cursorRectangle.height > ed.height - 4
+            const atEdge = e.key === Qt.Key_Up ? ed.cursorRectangle.y < 4 : ed.cursorRectangle.y + ed.cursorRectangle.height >= ed.height - ed.bottomPadding - 4
             if (atEdge) { e.accepted = true; startSel(i, e.key === Qt.Key_Up ? -1 : 1) }
         } else if (e.key === Qt.Key_Up && i > 0 && ed.cursorRectangle.y < 4) {
             e.accepted = true; edit(prevVisible(i), pos)
-        } else if (e.key === Qt.Key_Down && i < blocks.count - 1 && ed.cursorRectangle.y + ed.cursorRectangle.height > ed.height - 4) {
+        } else if (e.key === Qt.Key_Down && i < blocks.count - 1 && ed.cursorRectangle.y + ed.cursorRectangle.height >= ed.height - ed.bottomPadding - 4) {
             e.accepted = true; edit(nextVisible(i), pos)
         } else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
             e.accepted = true
@@ -635,7 +648,7 @@ Scope {
         if (link.startsWith("tag:")) { query = "#" + link.slice(4); search.text = query; return }
         if (link.startsWith("note:")) {
             const name = link.slice(5)
-            const n = notes.find(x => plain(x.title) === plain(name) || plain(x.name) === plain(name))
+            const n = notes.find(x => bare(x.title) === bare(name) || plain(x.name) === plain(name))
             if (n) { select(n.path); return }
             // Ainda não existe: cria com esse título
             flush(); dropIfEmpty()
@@ -649,7 +662,7 @@ Scope {
     readonly property var backlinks: {
         const c = currentNote
         if (!c) return []
-        return notes.filter(n => n.path !== c.path && n.links.some(l => plain(l) === plain(c.title) || plain(l) === plain(c.name)))
+        return notes.filter(n => n.path !== c.path && n.links.some(l => bare(l) === bare(c.title) || plain(l) === plain(c.name)))
     }
     // Sumário: títulos da nota
     property int outlineVersion: 0
@@ -746,7 +759,6 @@ Scope {
         // Recebe o teclado quando nenhuma linha está em edição (seleção, Esc, desfazer)
         Item {
             id: keyCatcher
-            focus: true
             Keys.onPressed: e => root.selKey(e)
         }
 
@@ -1054,6 +1066,9 @@ Scope {
                             width: Math.min(parent.width - 40, root.focusMode ? 780 : 9999)
                             clip: true
                             model: blocks
+                            // Sem "item atual": senão a lista passa o foco para a 1ª linha e tira da linha em edição
+                            currentIndex: -1
+                            keyNavigationEnabled: false
                             spacing: 2
                             boundsBehavior: Flickable.StopAtBounds
                             cacheBuffer: 3000
