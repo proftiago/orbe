@@ -44,6 +44,27 @@ notify() { notify-send -a Wallhaven "$@" || true; }
 
 mkdir -p "$dir"
 
+# Efeito profundidade ligado (Estilo) e sem tema pedido: testa até 3 imagens e
+# fica com a primeira em que o personagem passa atrás do relógio sem esconder a
+# hora (como o wallpaper do dia). Cada teste leva uns segundos.
+depth_on=$(jq -r '.depth // true' "$HOME"/.local/state/quickshell/by-shell/*/wallday.json 2>/dev/null | head -1)
+if [[ -z "${WALLHAVEN_NO_APPLY:-}" && -z "${1:-}${WALLHAVEN_QUERY:-}" && "$depth_on" != "false" && -x "$(dirname "$0")/orbe-depth" ]]; then
+    best=""
+    for _ in 1 2 3; do
+        f=$(WALLHAVEN_NO_APPLY=1 "$0" 2>/dev/null | tail -n1)
+        [[ -f "$f" ]] || continue
+        [[ -n "$best" && "$best" != "$f" ]] && rm -f "$best"
+        best=$f
+        "$(dirname "$0")/orbe-depth" "$f" 2>/dev/null | grep -q '"good": true' && break
+    done
+    [[ -n "$best" ]] || exit 1
+    "$(dirname "$0")/set-wallpaper" "$best"
+    ls -1t "$dir"/wallhaven-* 2>/dev/null | tail -n +"$((keep + 1))" | xargs -r rm -f
+    qs ipc call theme refresh >/dev/null 2>&1 || true
+    notify -i "$best" "$(msg "Papel de parede aplicado" "Wallpaper applied")" "$(basename "$best")"
+    exit 0
+fi
+
 # Resolução mínima = resolução do monitor em foco
 res=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | "\(.width)x\(.height)"')
 [[ -z "$res" || "$res" == "nullxnull" ]] && res="1920x1080"
