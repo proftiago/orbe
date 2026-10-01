@@ -3,6 +3,8 @@
 // limpezas de sistema pedem a senha (pkexec).
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import "../services"
 
 ColumnLayout {
@@ -101,5 +103,151 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // ---- Backup dos seus arquivos no Google Drive (hypr/scripts/orbe-files-backup) ----
+    property var bk: null
+    readonly property string bkScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-files-backup"
+    Process {
+        id: bkStatus
+        command: [page.bkScript, "status"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: { try { page.bk = JSON.parse(text) } catch (e) {} } }
+    }
+    Process {
+        id: bkSet
+        stdout: StdioCollector { onStreamFinished: { try { page.bk = JSON.parse(text) } catch (e) {} } }
+    }
+    function bkChange(patch) {
+        bkSet.command = [bkScript, "set", JSON.stringify(patch)]
+        bkSet.running = true
+    }
+    Process {
+        id: bkRun
+        command: ["systemctl", "--user", "start", "orbe-daily.service"]
+        onExited: bkStatus.running = true
+    }
+    function folderLabel(f) {
+        return ({ Documents: I18n.t("Documentos"), Desktop: I18n.t("Área de trabalho"), Pictures: I18n.t("Imagens"),
+                  Videos: I18n.t("Vídeos"), Music: I18n.t("Músicas"), Projects: I18n.t("Projetos") })[f] ?? f
+    }
+    function when(t) {
+        if (!t) return I18n.t("ainda não feito")
+        const d = new Date(t * 1000), today = new Date()
+        const time = d.toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
+        return (d.toDateString() === today.toDateString() ? I18n.t("hoje") : d.toLocaleDateString(I18n.locale, "d MMM")) + ", " + time
+    }
+
+    Card {
+        title: I18n.t("Backup no Google Drive")
+        visible: page.bk !== null
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    text: I18n.t("Copiar meus arquivos todo dia")
+                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: bkRun.running ? I18n.t("Fazendo backup…")
+                        : (page.bk?.ok === false ? "󰀦 " + I18n.t("Último backup com erro") : I18n.t("Último backup") + ": " + page.when(page.bk?.last))
+                          + "  ·  Drive/" + (page.bk?.dest ?? "")
+                    color: page.bk?.ok === false ? "#ff9f0a" : ShellState.textDim
+                    wrapMode: Text.WordWrap
+                    font.family: ShellState.uiFont; font.pixelSize: 12
+                }
+            }
+            Toggle_ { on: page.bk?.enabled ?? false; onToggled: page.bkChange({ enabled: !page.bk.enabled }) }
+        }
+        Flow {
+            visible: page.bk?.enabled ?? false
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: (page.bk?.available ?? []).concat(Privacy.vaultExists ? ["__vault"] : [])
+                Rectangle {
+                    required property string modelData
+                    readonly property bool isVault: modelData === "__vault"
+                    readonly property bool sel: isVault ? (page.bk?.vault ?? false) : (page.bk?.folders ?? []).includes(modelData)
+                    width: fText.implicitWidth + 28; height: 32; radius: 16
+                    color: sel ? ShellState.accent : fArea.containsMouse ? "#262626" : "#1c1c1e"
+                    Text {
+                        id: fText
+                        anchors.centerIn: parent
+                        text: (parent.sel ? "󰄬 " : "") + (parent.isVault ? I18n.t("Cofre") : page.folderLabel(parent.modelData))
+                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        font.family: ShellState.uiFont; font.pixelSize: 12
+                    }
+                    MouseArea {
+                        id: fArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (parent.isVault) { page.bkChange({ vault: !page.bk.vault }); return }
+                            const f = (page.bk.folders ?? []).slice()
+                            const i = f.indexOf(parent.modelData)
+                            if (i >= 0) f.splice(i, 1); else f.push(parent.modelData)
+                            page.bkChange({ folders: f })
+                        }
+                    }
+                }
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: page.bk?.enabled ?? false
+            text: I18n.t("O que você apagar ou mudar aqui continua guardado no Drive por 30 dias, na pasta de versões. O cofre vai criptografado.")
+            color: ShellState.textFaint
+            wrapMode: Text.WordWrap
+            font.family: ShellState.uiFont; font.pixelSize: 12
+        }
+        RowLayout {
+            visible: page.bk?.enabled ?? false
+            spacing: 8
+            PillButton { label: I18n.t("Fazer agora"); icon: "󰁯"; primary: true; busy: bkRun.running; enabled: !bkRun.running; onActivated: bkRun.running = true }
+            PillButton {
+                label: I18n.t("Abrir no Drive")
+                icon: "󰊶"
+                onActivated: Quickshell.execDetached(["qs", "ipc", "call", "files", "open", Quickshell.env("HOME") + "/Google Drive/" + (page.bk?.dest ?? "")])
+            }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text { text: I18n.t("Arrumar a pasta Downloads"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("Todo dia, o que tem mais de 1 dia vai para pastas por tipo (Documentos, Imagens, Instaladores…). Instaladores com mais de 30 dias vão para a lixeira.")
+                    color: ShellState.textDim
+                    wrapMode: Text.WordWrap
+                    font.family: ShellState.uiFont; font.pixelSize: 12
+                }
+            }
+            Toggle_ { on: page.bk?.downloads ?? true; onToggled: page.bkChange({ downloads: !(page.bk?.downloads ?? true) }) }
+        }
+    }
+
+    component Toggle_: Rectangle {
+        property bool on: false
+        signal toggled()
+        implicitWidth: 48; implicitHeight: 28; radius: 14
+        color: on ? ShellState.accent : "#2c2c2e"
+        Behavior on color { ColorAnimation { duration: 150 } }
+        Rectangle {
+            width: 22; height: 22; radius: 11; y: 3
+            x: parent.on ? parent.width - width - 3 : 3
+            color: parent.on ? ShellState.onAccent : "#ffffff"
+            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }
     }
 }

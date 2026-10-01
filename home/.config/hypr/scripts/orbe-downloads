@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Arruma a pasta Downloads (roda todo dia pelo orbe-daily).
+
+Arquivos soltos em Downloads com mais de 1 dia vão para uma pasta pelo tipo
+(Documentos, Imagens, Vídeos, Áudio, Compactados, Instaladores). Os de hoje
+ficam onde estão, para você achar o que acabou de baixar. Instaladores com
+mais de 30 dias vão para a lixeira (dá para recuperar).
+
+    orbe-downloads            arruma
+    orbe-downloads --dry-run  só mostra o que faria
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+DRY = "--dry-run" in sys.argv
+try:
+    DL = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
+except OSError:
+    DL = ""
+DL = DL or os.path.expanduser("~/Downloads")
+
+KINDS = {
+    "Documentos": ("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp", "epub"),
+    "Imagens": ("jpg", "jpeg", "png", "gif", "webp", "svg", "heic", "avif", "bmp", "tif", "tiff"),
+    "Vídeos": ("mp4", "mkv", "webm", "mov", "avi", "m4v"),
+    "Áudio": ("mp3", "m4a", "ogg", "opus", "wav", "flac", "aac"),
+    "Compactados": ("zip", "rar", "7z", "gz", "xz", "zst", "bz2", "tar", "tgz"),
+    "Instaladores": ("exe", "msi", "deb", "rpm", "appimage", "iso", "dmg", "apk", "flatpakref"),
+}
+PARTIAL = (".part", ".crdownload", ".tmp", ".download")
+
+
+def kind_of(name):
+    low = name.lower()
+    if low.endswith(".pkg.tar.zst"):
+        return "Instaladores"
+    ext = low.rsplit(".", 1)[-1] if "." in low else ""
+    return next((k for k, exts in KINDS.items() if ext in exts), None)
+
+
+def free_name(folder, name):
+    base, dot, ext = name.rpartition(".")
+    if not dot:
+        base, ext = name, ""
+    path, n = os.path.join(folder, name), 2
+    while os.path.exists(path):
+        path = os.path.join(folder, f"{base} ({n}){'.' + ext if ext else ''}")
+        n += 1
+    return path
+
+
+def main():
+    if not os.path.isdir(DL):
+        return
+    # Desligado em Configurações › Armazenamento
+    try:
+        if not json.load(open(os.path.expanduser("~/.config/orbe/files-backup.json"))).get("downloads", True):
+            return
+    except (OSError, ValueError):
+        pass
+    now = time.time()
+    moved = trashed = 0
+    for name in os.listdir(DL):
+        src = os.path.join(DL, name)
+        if not os.path.isfile(src) or name.startswith(".") or name.lower().endswith(PARTIAL):
+            continue
+        if now - os.path.getmtime(src) < 86400:
+            continue
+        kind = kind_of(name)
+        if not kind:
+            continue
+        folder = os.path.join(DL, _(kind))
+        dest = free_name(folder, name)
+        print(f"{name} → {_(kind)}/")
+        if not DRY:
+            os.makedirs(folder, exist_ok=True)
+            os.rename(src, dest)
+        moved += 1
+    # Instaladores velhos
+    inst = os.path.join(DL, _("Instaladores"))
+    if os.path.isdir(inst):
+        for name in os.listdir(inst):
+            p = os.path.join(inst, name)
+            if os.path.isfile(p) and now - os.path.getmtime(p) > 30 * 86400:
+                print(f"{_('Instaladores')}/{name} → " + _("lixeira"))
+                if not DRY:
+                    subprocess.run(["gio", "trash", p])
+                trashed += 1
+    print(_("{} arrumados, {} para a lixeira").format(moved, trashed))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
 
 Singleton {
     id: root
@@ -119,6 +120,18 @@ Singleton {
             }, 4000)
         }
     }
+    // ---------- Saída de som ----------
+    // Trocou a saída (HDMI, USB…): a ilha mostra para onde o som foi. Bluetooth
+    // já aparece no aviso de conexão acima. O volume de cada saída o próprio
+    // PipeWire lembra.
+    readonly property var sink: Pipewire.defaultAudioSink
+    onSinkChanged: if (ready && sink && !sink.name.startsWith("bluez_")) sinkLater.restart()
+    Timer {
+        id: sinkLater
+        interval: 800
+        onTriggered: if (root.sink) Island.show("device", { name: root.sink.description || root.sink.name, dev: "speaker" }, 3000)
+    }
+
     // Fones conectados agora (para o menu rápido)
     readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
 }

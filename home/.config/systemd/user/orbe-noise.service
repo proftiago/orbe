@@ -1,0 +1,8 @@
+[Unit]
+Description=Orbe: microfone sem ruído (RNNoise)
+After=pipewire.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %h/.config/pipewire/orbe-noise.conf
+Restart=on-failure

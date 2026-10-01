@@ -115,6 +115,35 @@ def check_drive():
         add("drive", "Google Drive", "error", _("Desconectado"), _("Reconectar"))
 
 
+def check_files_backup():
+    _c, remotes, _e = run("rclone", "listremotes")
+    if "gdrive:" not in remotes.split():
+        return
+    # A chave compartilhada do rclone para o Google Drive vai deixar de funcionar em 2026
+    _c, conf, _e = run("rclone", "config", "show", "gdrive")
+    if not any(l.startswith("client_id") and l.split("=", 1)[1].strip() for l in conf.splitlines()):
+        add("drive-key", _("Conexão com o Google Drive"), "warn",
+            _("Usa a chave compartilhada do rclone, que o Google vai desativar em 2026. Crie uma chave própria: rclone.org/drive/#making-your-own-client-id"), "")
+    try:
+        conf = json.load(open(os.path.join(HOME, ".config/orbe/files-backup.json")))
+    except (OSError, ValueError):
+        conf = {"enabled": True}
+    if not conf.get("enabled", True):
+        return
+    try:
+        st = json.load(open(os.path.join(HOME, ".local/state/orbe/files-backup.json")))
+    except (OSError, ValueError):
+        st = {}
+    age = time.time() - st.get("time", 0)
+    if st.get("ok") is False:
+        add("files", _("Backup dos arquivos"), "error", _("O último backup deu erro: {}").format(st.get("error") or "?"), _("Tentar de novo"))
+    elif age > 3 * 86400:
+        add("files", _("Backup dos arquivos"), "warn",
+            _("Último backup {}").format(ago(age)) if st.get("time") else _("Ainda não feito"), _("Fazer agora"))
+    else:
+        add("files", _("Backup dos arquivos"), "ok", _("Último backup {}").format(ago(age)))
+
+
 def check_backup():
     if not os.path.isdir(os.path.join(REPO, ".git")):
         add("backup", _("Backup no GitHub"), "warn", _("Pasta ~/Orbe não encontrada"), "")
@@ -179,6 +208,8 @@ def fix(id_):
         run(os.path.join(SCRIPTS, "orbe-clean"), timeout=300)
     elif id_ == "drive":
         run("systemctl", "--user", "restart", "orbe-gdrive.service", timeout=40)
+    elif id_ == "files":
+        run("systemctl", "--user", "start", "orbe-daily.service", timeout=6 * 3600)
     elif id_ == "backup":
         run(os.path.join(SCRIPTS, "orbe-backup"), timeout=300)
     elif id_ == "update":
@@ -226,7 +257,7 @@ if __name__ == "__main__":
         apply_update()
     else:
         for f in (check_shell, check_hyprland, check_kernel, check_disk, check_drive,
-                  check_backup, check_snapshots, check_services):
+                  check_backup, check_files_backup, check_snapshots, check_services):
             try:
                 f()
             except Exception as e:  # noqa: BLE001 — uma checagem quebrada não derruba as outras

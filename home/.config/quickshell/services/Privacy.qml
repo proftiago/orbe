@@ -17,6 +17,11 @@ Singleton {
 
     // ---------- Câmera e microfone ----------
     readonly property bool inUse: Island.camOn || Island.micOn
+    // A webcam volta ao padrão ao desligar: reaplica os ajustes (Configurações › Câmera)
+    Connections {
+        target: Island
+        function onCamOnChanged() { if (Island.camOn) Quickshell.execDetached([root.scripts + "orbe-webcam", "apply"]) }
+    }
     onInUseChanged: sampler.go()           // começou ou terminou (a última amostra fecha o registro)
     Timer { interval: 5000; repeat: true; running: root.inUse; onTriggered: sampler.go() }
     Process {

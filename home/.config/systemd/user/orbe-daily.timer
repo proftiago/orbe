@@ -1,0 +1,10 @@
+[Unit]
+Description=Orbe: tarefas de todo dia (Downloads e backup dos arquivos)
+
+[Timer]
+OnCalendar=*-*-* 13:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

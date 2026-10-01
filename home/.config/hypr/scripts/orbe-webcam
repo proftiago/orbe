@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Ajustes da webcam (Configurações › Câmera): brilho, contraste, foco…
+
+A webcam volta ao padrão de fábrica toda vez que desliga, então os ajustes
+ficam em ~/.config/orbe/webcam.json (por nome da câmera) e a ilha os aplica de
+novo assim que a câmera liga (Island.camOn).
+
+    orbe-webcam list                 JSON com as câmeras e seus controles
+    orbe-webcam set CAM CTRL VALOR   muda e guarda
+    orbe-webcam reset CAM            volta ao padrão de fábrica
+    orbe-webcam apply                aplica o que está guardado
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+CONF = os.path.expanduser("~/.config/orbe/webcam.json")
+# Os que valem a pena mostrar, na ordem da tela
+WANTED = ["brightness", "contrast", "saturation", "sharpness", "gain", "backlight_compensation",
+          "white_balance_automatic", "white_balance_temperature", "auto_exposure", "exposure_time_absolute",
+          "focus_automatic_continuous", "focus_absolute", "power_line_frequency"]
+
+
+def sh(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout
+
+
+def cameras():
+    """[(nome, /dev/videoN de captura)]"""
+    out, name = [], None
+    for line in sh("v4l2-ctl", "--list-devices").splitlines():
+        if line and not line.startswith(("\t", " ")):
+            name = line.split(":")[0].strip()
+        elif name and line.strip().startswith("/dev/video"):
+            out.append((name, line.strip()))
+            name = None              # só o primeiro nó (o segundo é de metadados)
+    return out
+
+
+def controls(dev):
+    ctrls, cur = {}, None
+    for line in sh("v4l2-ctl", "-d", dev, "--list-ctrls-menus").splitlines():
+        m = re.match(r"\s*(\w+) 0x\w+ \((\w+)\)\s*:\s*(.*)", line)
+        if m:
+            name, kind, rest = m.groups()
+            if name not in WANTED:
+                cur = None
+                continue
+            kv = dict(re.findall(r"(\w+)=(-?\w+)", rest))
+            cur = {"name": name, "type": kind, "value": int(kv.get("value", 0)),
+                   "default": int(kv.get("default", 0)), "min": int(kv.get("min", 0)),
+                   "max": int(kv.get("max", 1)), "step": int(kv.get("step", 1)),
+                   "inactive": "inactive" in rest, "menu": []}
+            ctrls[name] = cur
+            continue
+        m = re.match(r"\s+(\d+): (.+)", line)
+        if m and cur and cur["type"] == "menu":
+            cur["menu"].append({"value": int(m.group(1)), "label": m.group(2).strip()})
+    return [ctrls[n] for n in WANTED if n in ctrls]
+
+
+def load():
+    try:
+        return json.load(open(CONF))
+    except (OSError, ValueError):
+        return {}
+
+
+def save(c):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    json.dump(c, open(CONF, "w"), indent=1)
+
+
+def apply_one(dev, saved):
+    # Automáticos primeiro (com eles ligados, o valor manual é ignorado)
+    order = sorted(saved, key=lambda k: 0 if k.endswith(("automatic", "auto_exposure", "continuous")) else 1)
+    for k in order:
+        subprocess.run(["v4l2-ctl", "-d", dev, "-c", f"{k}={saved[k]}"], capture_output=True)
+
+
+def main():
+    cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "list"), sys.argv[2:]
+    cams = cameras()
+    conf = load()
+    if cmd == "list":
+        print(json.dumps([{"name": n, "device": d, "custom": bool(conf.get(n)), "controls": controls(d)} for n, d in cams],
+                         ensure_ascii=False))
+    elif cmd == "set" and len(args) == 3:
+        name, ctrl, value = args
+        dev = dict(cams).get(name)
+        if dev:
+            conf.setdefault(name, {})[ctrl] = int(value)
+            save(conf)
+            subprocess.run(["v4l2-ctl", "-d", dev, "-c", f"{ctrl}={int(value)}"], capture_output=True)
+    elif cmd == "reset" and args:
+        name = args[0]
+        dev = dict(cams).get(name)
+        conf.pop(name, None)
+        save(conf)
+        if dev:
+            apply_one(dev, {c["name"]: c["default"] for c in controls(dev)})
+    elif cmd == "apply":
+        for name, dev in cams:
+            if conf.get(name):
+                apply_one(dev, conf[name])
+
+
+if __name__ == "__main__":
+    main()

@@ -17,14 +17,14 @@ sync() {  # sync <caminho relativo à home>
     local src="$HOME/$1"
     [ -e "$src" ] || return 0
     mkdir -p "$(dirname "$H/$1")"
-    rsync -a --delete --exclude '__pycache__' --exclude '*.bak' --exclude '*.part' --exclude 'depth-venv' "$src" "$(dirname "$H/$1")/"
+    rsync -a --delete --exclude '__pycache__' --exclude '*.bak' --exclude '*.part' --exclude 'depth-venv' --exclude 'vault' "$src" "$(dirname "$H/$1")/"
 }
 
 # Configuração do Orbe
 for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/qt6ct \
          .config/fastfetch .config/gtk-3.0/settings.ini .config/gtk-4.0/settings.ini \
          .config/systemd/user/orbe-clean.service .config/systemd/user/orbe-clean.timer \
-         .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service \
+         .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service .config/systemd/user/orbe-noise.service .config/systemd/user/orbe-daily.service .config/systemd/user/orbe-daily.timer \
          .local/share/orbe .local/share/fonts .local/share/icons/WhiteSur-cursors \
          .local/share/applications/files.desktop .local/share/applications/hypr-settings.desktop \
          .local/share/applications/orbe-keybinds.desktop \
@@ -50,7 +50,7 @@ if [ -f "$HOME/.config/orbe/config.json" ]; then
         "$HOME/.config/orbe/config.json" > "$H/.config/orbe/config.json"
 fi
 # Tamanho da interface e wallpaper de cada monitor
-for f in ui.json wallpapers.json; do
+for f in ui.json wallpapers.json snippets.json webcam.json files-backup.json; do
     if [ -f "$HOME/.config/orbe/$f" ]; then mkdir -p "$H/.config/orbe"; cp -p "$HOME/.config/orbe/$f" "$H/.config/orbe/"; fi
 done
 

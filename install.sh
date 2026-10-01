@@ -50,7 +50,7 @@ if ask "Copiar a configuração do Orbe para $HOME?"; then
     fc-cache -f >/dev/null
     xdg-mime default files.desktop inode/directory || true
     systemctl --user daemon-reload
-    systemctl --user enable --now orbe-clean.timer orbe-backup.timer 2>/dev/null || true
+    systemctl --user enable --now orbe-clean.timer orbe-backup.timer orbe-daily.timer 2>/dev/null || true
     [ -d "$backup" ] && echo "Arquivos antigos guardados em $backup"
 fi
 

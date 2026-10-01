@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Backup dos seus arquivos no Google Drive (roda todo dia pelo orbe-daily).
+
+Copia as pastas escolhidas (Configurações › Armazenamento) para
+Drive/Orbe/<computador>/. O que foi apagado ou mudou aqui não some de lá na
+hora: a versão anterior vai para Drive/Orbe/<computador> (versões)/<data>/ e
+fica 30 dias. O cofre vai como está (criptografado).
+
+    orbe-files-backup          faz o backup
+    orbe-files-backup status   JSON com o último resultado e as pastas
+    orbe-files-backup set JSON muda as escolhas ({"enabled", "folders", "vault", "downloads"})
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(HOME, ".config/orbe/files-backup.json")
+STATE = os.path.join(HOME, ".local/state/orbe/files-backup.json")
+LOG = os.path.join(HOME, ".cache/orbe/files-backup.log")
+HOST = socket.gethostname()
+DEST = f"gdrive:Orbe/{HOST}"
+VERSIONS = f"gdrive:Orbe/{HOST} (versões)"
+VAULT = os.path.join(HOME, ".local/share/orbe/vault")
+DEFAULT = {"enabled": True, "folders": ["Documents", "Desktop", "Pictures", "Videos", "Music", "Projects"], "vault": True,
+           "downloads": True}      # downloads: o orbe-downloads arruma a pasta Downloads
+# Coisas que se baixam de novo ou mudam o tempo todo
+EXCLUDE = ["Pictures/wallpapers/**", "Videos/Wallpapers/**", "**/.cache/**", "**/node_modules/**",
+           "**/*.part", "**/*.crdownload", "**/.~lock.*"]
+
+
+def load(path, default):
+    try:
+        with open(path) as f:
+            return {**default, **json.load(f)}
+    except (OSError, ValueError):
+        return dict(default)
+
+
+def save(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def rclone(*args, timeout=6 * 3600):
+    with open(LOG, "a") as log:
+        log.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} rclone {' '.join(args)}\n")
+        log.flush()
+        return subprocess.run(["rclone", *args], stdout=log, stderr=log, timeout=timeout).returncode
+
+
+def backup():
+    conf = load(CONF, DEFAULT)
+    if not conf["enabled"]:
+        return
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    if "gdrive:" not in subprocess.run(["rclone", "listremotes"], capture_output=True, text=True).stdout.split():
+        save(STATE, {"time": int(time.time()), "ok": False, "error": "no-drive"})
+        return 1
+    stamp = time.strftime("%Y-%m-%d")
+    errors = []
+    sources = [(os.path.join(HOME, f), f) for f in conf["folders"] if os.path.isdir(os.path.join(HOME, f))]
+    if conf.get("vault") and os.path.isdir(VAULT):
+        sources.append((VAULT, "Cofre (criptografado)"))
+    for src, name in sources:
+        excl = []
+        for e in EXCLUDE:
+            if e.startswith(name + "/"):
+                excl += ["--exclude", e[len(name) + 1:]]
+            elif e.startswith("**"):
+                excl += ["--exclude", e]
+        code = rclone("sync", src, f"{DEST}/{name}", "--backup-dir", f"{VERSIONS}/{stamp}/{name}",
+                      "--fast-list", "--transfers", "4", "--skip-links", *excl)
+        if code != 0:
+            errors.append(name)
+    # Versões com mais de 30 dias saem
+    rclone("delete", VERSIONS, "--min-age", "30d", "--rmdirs", "--retries", "1", timeout=1800)
+    save(STATE, {"time": int(time.time()), "ok": not errors, "error": ", ".join(errors),
+                 "folders": [n for _s, n in sources]})
+    return 1 if errors else 0
+
+
+def status():
+    conf = load(CONF, DEFAULT)
+    st = load(STATE, {})
+    print(json.dumps({**conf, "last": st.get("time", 0), "ok": st.get("ok", None), "error": st.get("error", ""),
+                      "dest": f"Orbe/{HOST}", "available": [f for f in DEFAULT["folders"] if os.path.isdir(os.path.join(HOME, f))],
+                      "running": subprocess.run(["systemctl", "--user", "is-active", "orbe-daily.service"],
+                                                capture_output=True, text=True).stdout.strip() == "activating"},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "backup"
+    if cmd == "status":
+        status()
+    elif cmd == "set" and len(sys.argv) > 2:
+        conf = load(CONF, DEFAULT)
+        conf.update({k: v for k, v in json.loads(sys.argv[2]).items() if k in DEFAULT})
+        save(CONF, conf)
+        status()
+    else:
+        sys.exit(backup() or 0)

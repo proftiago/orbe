@@ -147,6 +147,7 @@ Singleton {
     // (ignora quem só grava o som do computador, como o gravador de tela)
     readonly property bool micOn: Pipewire.nodes.values.some(n => n.type === PwNodeType.AudioInStream
                                                                  && !n.name.startsWith("bluez_capture_internal")
+                                                                 && n.name !== "orbe_noise_capture"     // o filtro sem ruído não conta
                                                                  && !/wf-recorder/i.test(n.name + " " + (n.properties["application.name"] ?? "")))
     // Câmera: o kernel acorda a webcam (USB) só enquanto alguém a usa; vale
     // também para o Howdy, que roda como root

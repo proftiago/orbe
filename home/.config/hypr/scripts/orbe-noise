@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Microfone sem ruído: um filtro (RNNoise) entre o microfone e os apps.
+
+Ligar cria o microfone "Orbe · sem ruído" a partir do microfone padrão do
+momento e o deixa como padrão (Meet, Zoom e gravações já usam). Desligar volta
+para o microfone de antes. O filtro roda num processo do PipeWire à parte
+(orbe-noise.service), então ligar/desligar não interrompe o som.
+
+    orbe-noise on | off | toggle
+    orbe-noise restore     liga de novo se estava ligado (ao entrar na sessão)
+    orbe-noise status      JSON {"on", "mic"}
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+STATE = os.path.expanduser("~/.local/state/orbe/noise.json")
+CONF = os.path.expanduser("~/.config/pipewire/orbe-noise.conf")
+NODE = "orbe_noise_source"
+PLUGIN = "/usr/lib/ladspa/librnnoise_ladspa.so"
+
+
+def sh(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def default_source():
+    for line in sh("wpctl", "inspect", "@DEFAULT_AUDIO_SOURCE@").splitlines():
+        line = line.strip().lstrip("*").strip()
+        if line.startswith("node.name ="):
+            return line.split("=", 1)[1].strip().strip('"')
+    return ""
+
+
+def node_id(name):
+    for o in json.loads(sh("pw-dump") or "[]"):
+        if o.get("type") == "PipeWire:Interface:Node" and o.get("info", {}).get("props", {}).get("node.name") == name:
+            return str(o["id"])
+    return ""
+
+
+def is_on():
+    return sh("systemctl", "--user", "is-active", "orbe-noise.service") == "active"
+
+
+def write_conf(mic):
+    name = _("Orbe · sem ruído")
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF, "w") as f:
+        f.write(f"""# Gerado pelo orbe-noise: microfone sem ruído (RNNoise)
+context.spa-libs = {{
+  audio.convert.* = audioconvert/libspa-audioconvert
+  support.*       = support/libspa-support
+}}
+context.modules = [
+  {{ name = libpipewire-module-rt flags = [ ifexists nofail ] }}
+  {{ name = libpipewire-module-protocol-native }}
+  {{ name = libpipewire-module-client-node }}
+  {{ name = libpipewire-module-adapter }}
+  {{ name = libpipewire-module-filter-chain
+    args = {{
+      node.description = "{name}"
+      media.name       = "{name}"
+      filter.graph = {{
+        nodes = [ {{ type = ladspa name = rnnoise plugin = {PLUGIN} label = noise_suppressor_mono
+                    control = {{ "VAD Threshold (%)" = 50.0 "VAD Grace Period (ms)" = 200 "Retroactive VAD Grace (ms)" = 0 }} }} ]
+      }}
+      audio.rate = 48000
+      audio.position = [ MONO ]
+      capture.props  = {{ node.name = "orbe_noise_capture" node.passive = true target.object = "{mic}" }}
+      playback.props = {{ node.name = "{NODE}" node.description = "{name}" media.class = Audio/Source }}
+    }}
+  }}
+]
+""")
+
+
+def save(st):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(st, open(STATE, "w"))
+
+
+def load():
+    try:
+        return json.load(open(STATE))
+    except (OSError, ValueError):
+        return {}
+
+
+def on():
+    if is_on():
+        return
+    mic = default_source()
+    if not mic or mic == NODE:
+        return
+    write_conf(mic)
+    save({"mic": mic, "want": True})
+    sh("systemctl", "--user", "start", "orbe-noise.service")
+    for _ in range(20):                  # espera o microfone novo aparecer
+        nid = node_id(NODE)
+        if nid:
+            sh("wpctl", "set-default", nid)
+            return
+        time.sleep(0.2)
+
+
+def off():
+    st = load()
+    save({"mic": st.get("mic", ""), "want": False})
+    sh("systemctl", "--user", "stop", "orbe-noise.service")
+    nid = node_id(st.get("mic", ""))
+    if nid:
+        sh("wpctl", "set-default", nid)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if cmd == "on":
+        on()
+    elif cmd == "off":
+        off()
+    elif cmd == "restore":
+        if load().get("want") and not is_on():
+            on()
+    elif cmd == "toggle":
+        off() if is_on() else on()
+    print(json.dumps({"on": is_on(), "mic": load().get("mic", "")}))

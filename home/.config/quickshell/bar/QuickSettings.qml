@@ -112,7 +112,7 @@ Rectangle {
     // ---------- Registro dos botões ----------
     // Todos os botões possíveis; ShellState.qsTiles guarda quais aparecem
     readonly property var allTiles: ["wifi", "bluetooth", "dnd", "mic", "power", "caffeine", "night",
-                                     "airplane", "dark", "sound", "chimes", "phone", "focus", "battery", "updates", "screenshot", "wallpaper", "record", "picker", "private"]
+                                     "airplane", "dark", "sound", "chimes", "phone", "focus", "battery", "updates", "screenshot", "wallpaper", "record", "picker", "private", "noise"]
     readonly property bool btOn: adapter?.enabled ?? false
     readonly property int profile: PowerProfiles.profile
     readonly property string videosDir: Quickshell.env("HOME") + "/Videos"
@@ -139,13 +139,14 @@ Rectangle {
         case "record":     return "󰑊"
         case "picker":     return "󰎃"
         case "private":    return ScreenShare.active ? "󰍹" : "󰶐"
+        case "noise":      return Noise.on ? "󰍬" : "󰍭"
         }
         return "?"
     }
     function tileLabel(id) {
         return ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", dnd: I18n.t("Não perturbe"), mic: I18n.t("Microfone"), power: I18n.t("Energia"),
                   caffeine: I18n.t("Cafeína"), night: I18n.t("Luz noturna"), airplane: I18n.t("Modo avião"), dark: I18n.t("Modo escuro"),
-                  sound: I18n.t("Som"), chimes: I18n.t("Sons do sistema"), battery: I18n.t("Bateria"), updates: I18n.t("Atualizações"), focus: I18n.t("Foco"), phone: Devices.phone?.name ?? I18n.t("Celular"), screenshot: I18n.t("Captura de tela"), wallpaper: I18n.t("Novo wallpaper"), private: I18n.t("Tela privada"),
+                  sound: I18n.t("Som"), chimes: I18n.t("Sons do sistema"), battery: I18n.t("Bateria"), updates: I18n.t("Atualizações"), focus: I18n.t("Foco"), phone: Devices.phone?.name ?? I18n.t("Celular"), screenshot: I18n.t("Captura de tela"), wallpaper: I18n.t("Novo wallpaper"), private: I18n.t("Tela privada"), noise: I18n.t("Sem ruído"),
                   record: I18n.t("Gravar tela"), picker: I18n.t("Conta-gotas") })[id] ?? id
     }
     function tileSub(id) {
@@ -170,11 +171,12 @@ Rectangle {
                                 : Updates.count + " " + I18n.t("disponíveis")
         case "airplane":   return airplaneOn ? I18n.t("Ligado") : I18n.t("Desligado")
         case "dark":       return darkOn ? I18n.t("Ligado") : I18n.t("Desligado")
-        case "sound":      return (sink?.audio?.muted ?? false) ? I18n.t("Mudo") : I18n.t("Ligado")
+        case "sound":      return (sink?.audio?.muted ?? false) ? I18n.t("Mudo") : (sink?.description || I18n.t("Ligado"))
         case "chimes":     return ShellState.sounds ? I18n.t("Ligado") : I18n.t("Desligado")
         case "screenshot": return I18n.t("Selecionar área")
         case "wallpaper":  return I18n.t("Baixar do Wallhaven")
         case "record":     return !hasRecorder ? I18n.t("Instale o wf-recorder") : Recorder.recording ? I18n.t("Gravando — toque para parar") : I18n.t("Tela inteira")
+        case "noise":      return Noise.on ? I18n.t("Microfone filtrado") : I18n.t("Desligado")
         case "private":    return ScreenShare.casting ? I18n.t("Tela compartilhada") : ScreenShare.manual ? I18n.t("Ligado") : I18n.t("Automático no Meet")
         case "picker":     return !hasPicker ? I18n.t("Instale o hyprpicker") : I18n.t("Copia a cor")
         }
@@ -199,6 +201,7 @@ Rectangle {
         case "chimes":    return ShellState.sounds
         case "record":    return Recorder.recording
         case "private":   return ScreenShare.active
+        case "noise":     return Noise.on
         }
         return false
     }
@@ -212,6 +215,7 @@ Rectangle {
         case "caffeine":  ShellState.caffeine = !ShellState.caffeine; break
         case "chimes":    ShellState.setSounds(!ShellState.sounds); break
         case "private":   ScreenShare.toggle(); break
+        case "noise":     Noise.toggle(); break
         case "power":
             // Ciclo: automático (tomada/bateria) → equilibrado → desempenho → economia → automático
             if (Laptop.autoPower) { Laptop.setAutoPower(false); PowerProfiles.profile = PowerProfile.Balanced }

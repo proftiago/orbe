@@ -62,6 +62,8 @@ def mic_users():
         if o.get("source") in monitors:
             continue          # escuta o som do computador, não o microfone
         p = o.get("properties", {})
+        if p.get("node.name") == "orbe_noise_capture":
+            continue          # o filtro do microfone sem ruído (o app que grava aparece à parte)
         name = p.get("application.name") or p.get("application.process.binary") or "?"
         users.add(app_name(name))
     return users

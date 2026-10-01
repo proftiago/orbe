@@ -170,6 +170,7 @@ networkmanager
 networkmanager-openvpn
 nfs-utils
 nilfs-utils
+noise-suppression-for-voice
 noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
