@@ -945,5 +945,16 @@
  "Escondido": "Hidden",
  "Mostrar na busca": "Show in search",
  "Esconder da busca": "Hide from search",
- "App inválido": "Invalid app"
+ "App inválido": "Invalid app",
+ "Aulas": "Classes",
+ "Nova nota (Ctrl+N)": "New note (Ctrl+N)",
+ "Buscar nas notas": "Search notes",
+ "Todas": "All",
+ "Fixadas": "Pinned",
+ "Nota da aula de agora": "Note for the current class",
+ "Nota de": "Note for",
+ "Nenhuma nota aqui": "No notes here",
+ "Fixar no topo": "Pin to top",
+ "Mover para pasta": "Move to folder",
+ "Sem pasta": "No folder"
 }

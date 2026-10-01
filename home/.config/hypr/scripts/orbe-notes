@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
-"""Notas rápidas (SUPER + N): arquivos .md em ~/Documents/Notes (ou Notas,
-seguindo o idioma), que o backup diário leva para o Google Drive.
+"""Notas do Orbe (SUPER + N): arquivos .md em ~/Documents/Notes (ou Notas,
+seguindo o idioma), com pastas, notas fixadas e anexos. O backup diário leva
+tudo para o Google Drive.
 
-    orbe-notes list    JSON [{path, title, preview, mtime}] (mais recente primeiro)
-    orbe-notes new     cria uma nota vazia e imprime o caminho
-    orbe-notes dir     imprime a pasta
+    orbe-notes list              JSON {dir, folders, notes: [{path, folder, title,
+                                 preview, text, mtime, done, total, pinned}]}
+    orbe-notes new [PASTA]       cria uma nota vazia (na pasta) e imprime o caminho
+    orbe-notes mkdir NOME        cria uma pasta
+    orbe-notes move NOTA PASTA   move a nota ("" = fora das pastas); imprime o caminho novo
+    orbe-notes pin NOTA          fixa/desafixa no topo
+    orbe-notes student AULA      nota do aluno da aula (pasta Aulas): cria se precisar e
+                                 abre uma seção com a data de hoje; JSON {path, line}
+    orbe-notes attach NOTA       salva a imagem da área de transferência ao lado da nota;
+                                 imprime o caminho relativo para o ![](...)
+    orbe-notes dir               imprime a pasta
+Metadados (fixadas) em .orbe-notes.json dentro da pasta, para irem junto no backup.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -20,34 +31,140 @@ try:
 except OSError:
     DOCS = ""
 DIR = os.path.join(DOCS or os.path.expanduser("~/Documents"), _("Notas"))
+META = os.path.join(DIR, ".orbe-notes.json")
+CHECK = re.compile(r"^\s*- \[( |x|X)\] ")
+
+
+def meta():
+    try:
+        return json.load(open(META))
+    except (OSError, ValueError):
+        return {"pinned": []}
+
+
+def save_meta(m):
+    json.dump(m, open(META, "w"), ensure_ascii=False, indent=1)
+
+
+def rel(p):
+    return os.path.relpath(p, DIR)
+
+
+def plain(line):
+    """Linha sem marcação (para títulos e prévias)."""
+    line = re.sub(r"^\s*(#{1,6}\s+|>\s*|- \[[ xX]\]\s+|[-*]\s+|\d+\.\s+)", "", line)
+    line = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", line)
+    line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+    return re.sub(r"[*_~`]", "", line).strip()
 
 
 def notes():
     os.makedirs(DIR, exist_ok=True)
-    out = []
-    for name in os.listdir(DIR):
-        p = os.path.join(DIR, name)
-        if not name.endswith(".md") or not os.path.isfile(p):
-            continue
-        try:
-            text = open(p, encoding="utf-8", errors="replace").read(4000)
-        except OSError:
-            continue
-        lines = [l.strip().lstrip("#").strip() for l in text.splitlines() if l.strip()]
-        out.append({"path": p, "title": lines[0][:80] if lines else "",
-                    "preview": " ".join(lines[1:3])[:120], "mtime": int(os.path.getmtime(p))})
-    out.sort(key=lambda n: n["mtime"], reverse=True)
-    return out
+    pinned = set(meta().get("pinned", []))
+    out, folders = [], []
+    for root, dirs, files in os.walk(DIR):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        if root != DIR:
+            folders.append(rel(root))
+        for name in files:
+            if not name.endswith(".md"):
+                continue
+            p = os.path.join(root, name)
+            try:
+                text = open(p, encoding="utf-8", errors="replace").read(20000)
+            except OSError:
+                continue
+            lines = [plain(l) for l in text.splitlines()]
+            lines = [l for l in lines if l]
+            checks = [m.group(1) for m in (CHECK.match(l) for l in text.splitlines()) if m]
+            out.append({"path": p, "folder": "" if root == DIR else rel(root),
+                        "title": lines[0][:80] if lines else "", "preview": " ".join(lines[1:3])[:140],
+                        "text": text, "mtime": int(os.path.getmtime(p)),
+                        "done": sum(c in "xX" for c in checks), "total": len(checks),
+                        "pinned": rel(p) in pinned})
+    out.sort(key=lambda n: (not n["pinned"], -n["mtime"]))
+    return {"dir": DIR, "folders": folders, "notes": out}
 
 
-if __name__ == "__main__":
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+def new(folder=""):
+    d = os.path.join(DIR, folder) if folder else DIR
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md")
+    open(p, "a").close()
+    return p
+
+
+def safe_name(name):
+    return re.sub(r'[\\/:*?"<>|]', "", name).strip().strip(".")
+
+
+def student(event):
+    """'Aula Leo' → Aulas/Leo.md, com uma seção de hoje no fim."""
+    name = re.sub(r"^\s*(aula|aulas|class|lesson)\s+(de\s+|com\s+|with\s+)?", "", event, flags=re.I).strip() or event.strip()
+    name = safe_name(name)
+    d = os.path.join(DIR, _("Aulas"))
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, name + ".md")
+    text = open(p, encoding="utf-8").read() if os.path.exists(p) else f"# {name}\n"
+    today = time.strftime("%d/%m/%Y")
+    head = f"## {today}"
+    lines = text.rstrip("\n").split("\n")
+    if head not in lines:
+        lines += ["", head, ""]
+    else:
+        # Já tem a seção de hoje: abre no fim dela
+        i = lines.index(head)
+        j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+        lines.insert(j, "")
+    open(p, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    line = len(lines) - 1 if head not in text.split("\n") else next(
+        k for k in range(lines.index(head) + 1, len(lines)) if lines[k] == "")
+    return {"path": p, "line": line}
+
+
+def main():
+    cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "list"), sys.argv[2:]
     if cmd == "list":
         print(json.dumps(notes(), ensure_ascii=False))
     elif cmd == "new":
-        os.makedirs(DIR, exist_ok=True)
-        p = os.path.join(DIR, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md")
-        open(p, "a").close()
-        print(p)
+        print(new(args[0] if args else ""))
+    elif cmd == "mkdir" and args:
+        name = safe_name(args[0])
+        if name:
+            os.makedirs(os.path.join(DIR, name), exist_ok=True)
+        print(name)
+    elif cmd == "move" and len(args) == 2:
+        src, folder = args
+        dest_dir = os.path.join(DIR, folder) if folder else DIR
+        os.makedirs(dest_dir, exist_ok=True)
+        dest = os.path.join(dest_dir, os.path.basename(src))
+        n = 2
+        while os.path.exists(dest) and dest != src:
+            dest = os.path.join(dest_dir, os.path.basename(src)[:-3] + f" ({n}).md")
+            n += 1
+        os.rename(src, dest)
+        m = meta()
+        if rel(src) in m.get("pinned", []):
+            m["pinned"] = [x for x in m["pinned"] if x != rel(src)] + [rel(dest)]
+            save_meta(m)
+        print(dest)
+    elif cmd == "pin" and args:
+        m = meta()
+        r = rel(args[0])
+        m["pinned"] = [x for x in m.get("pinned", []) if x != r] if r in m.get("pinned", []) else m.get("pinned", []) + [r]
+        save_meta(m)
+    elif cmd == "student" and args:
+        print(json.dumps(student(" ".join(args)), ensure_ascii=False))
+    elif cmd == "attach" and args:
+        d = os.path.join(os.path.dirname(args[0]), ".anexos")
+        os.makedirs(d, exist_ok=True)
+        name = time.strftime("%Y-%m-%d_%H-%M-%S") + ".png"
+        with open(os.path.join(d, name), "wb") as f:
+            r = subprocess.run(["wl-paste", "--type", "image/png"], stdout=f)
+        print(f".anexos/{name}" if r.returncode == 0 else "")
     elif cmd == "dir":
         print(DIR)
+
+
+if __name__ == "__main__":
+    main()
