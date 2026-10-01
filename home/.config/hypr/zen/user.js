@@ -10,3 +10,4 @@ user_pref("zen.tabs.vertical.right-side", false);
 user_pref("widget.use-xdg-desktop-portal.file-picker", 1);          // janela de arquivos do sistema
 user_pref("media.hardware-video-decoding.enabled", true);           // vídeo pela placa (menos bateria)
 user_pref("browser.shell.checkDefaultBrowser", false);             // o padrão continua o Chrome (aulas)
+user_pref("zen.theme.disable-lightweight", false);              // deixa o Pywalfox colorir (cor do Orbe)

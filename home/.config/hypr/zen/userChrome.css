@@ -4,6 +4,9 @@
    da interface do Orbe e nada de bordas. */
 
 :root {
+  /* Cor de destaque do Orbe: vem do Pywalfox (muda na hora); antes dele, a do Zen */
+  --orbe-accent: var(--lwt-toolbar-field-highlight, var(--zen-primary-color));
+  --zen-primary-color: var(--orbe-accent) !important;
   --zen-border-radius: 18px !important;
   --zen-element-separation: 8px !important;
   font-family: "Rubik", "Inter", sans-serif !important;
@@ -48,8 +51,10 @@
 }
 #urlbar[focused] #urlbar-background {
   background-color: #1c1c1e !important;
-  outline: 2px solid var(--zen-primary-color) !important;
+  outline: 2px solid var(--orbe-accent) !important;
 }
+/* Texto selecionado e itens marcados na cor de destaque */
+::selection { background-color: color-mix(in srgb, var(--orbe-accent) 45%, transparent) !important; }
 .urlbarView-row { border-radius: 14px !important; }
 
 /* Abas em pílula; a ativa em cinza escuro, como as linhas selecionadas do Orbe */
@@ -58,8 +63,8 @@
   border: none !important;
 }
 .tabbrowser-tab[selected] .tab-background {
-  background-color: #1c1c1e !important;
-  box-shadow: none !important;
+  background-color: color-mix(in srgb, var(--orbe-accent) 18%, #141414) !important;
+  box-shadow: inset 3px 0 0 var(--orbe-accent) !important;   /* barrinha na cor de destaque */
 }
 .tabbrowser-tab:hover:not([selected]) .tab-background {
   background-color: #121212 !important;
