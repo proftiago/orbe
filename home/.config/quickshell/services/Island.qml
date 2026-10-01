@@ -152,6 +152,12 @@ Singleton {
     // Câmera: o kernel acorda a webcam (USB) só enquanto alguém a usa; vale
     // também para o Howdy, que roda como root
     property bool camOn: false
+    // A página Câmera lê/muda os ajustes (v4l2-ctl), o que acorda a webcam por
+    // ~2 s sem imagem: nesse tempo a bolinha verde não acende
+    property bool camQuiet: false
+    function quietCamera() { camQuiet = true; camQuietTimer.restart() }
+    Timer { id: camQuietTimer; interval: 4000; onTriggered: root.camQuiet = false }
+    readonly property bool camShown: camOn && !camQuiet
     Process {
         running: true
         command: ["sh", "-c", `

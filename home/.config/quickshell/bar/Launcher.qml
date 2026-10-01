@@ -71,10 +71,12 @@ Item {
     property string query: ""
     property int current: 0
 
+    property string pending: ""            // texto para já abrir buscando (qs ipc call island search …)
     onActiveChanged: {
         if (active) {
-            search.text = ""
-            query = ""
+            search.text = pending
+            query = pending
+            pending = ""
             files = []
             lastMouse = Qt.point(-1, -1)
             current = 0

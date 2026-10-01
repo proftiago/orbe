@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property var cam: cams.find(c => c.name === selected) ?? cams[0] ?? null
     property bool preview: false
 
-    function reload() { if (!lister.running) lister.running = true }
+    function reload() { if (!lister.running) { Island.quietCamera(); lister.running = true } }
     Component.onCompleted: reload()
     Process {
         id: lister
@@ -36,11 +36,13 @@ ColumnLayout {
     Process { id: setter; onExited: page.reload() }
     function set(ctrl, v) {
         if (!cam) return
+        Island.quietCamera()
         setter.command = [script, "set", cam.name, ctrl, String(Math.round(v))]
         setter.running = true
     }
     function reset() {
         if (!cam) return
+        Island.quietCamera()
         setter.command = [script, "reset", cam.name]
         setter.running = true
     }
@@ -95,15 +97,22 @@ ColumnLayout {
             radius: 18
             color: "#0d0d0d"
             clip: true
-            MediaDevices { id: devices }
-            CaptureSession {
-                camera: Camera {
-                    active: page.preview
-                    cameraDevice: devices.videoInputs.find(d => page.cam && d.description.includes(page.cam.name)) ?? devices.defaultVideoInput
+            // Só existe com a prévia ligada (senão a câmera acende à toa)
+            Loader {
+                anchors.fill: parent
+                active: page.preview
+                sourceComponent: Item {
+                    MediaDevices { id: devices }
+                    CaptureSession {
+                        camera: Camera {
+                            active: true
+                            cameraDevice: devices.videoInputs.find(d => page.cam && d.description.includes(page.cam.name)) ?? devices.defaultVideoInput
+                        }
+                        videoOutput: output
+                    }
+                    VideoOutput { id: output; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop }
                 }
-                videoOutput: output
             }
-            VideoOutput { id: output; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop }
         }
     }
 

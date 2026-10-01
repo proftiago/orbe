@@ -940,8 +940,9 @@ def about():
 def storage():
     disks = []
     for line in run("df", "-B1", "--output=target,size,used,avail", "-x", "tmpfs", "-x", "devtmpfs",
-                    "-x", "efivarfs", "-x", "overlay").stdout.splitlines()[1:]:
-        t, size, used, avail = line.split()
+                    "-x", "efivarfs", "-x", "overlay", "-x", "fuse.rclone", "-x", "fuse.gocryptfs").stdout.splitlines()[1:]:
+        # Pelo fim: o ponto de montagem pode ter espaço ("Google Drive")
+        t, size, used, avail = line.rsplit(None, 3)
         if t.startswith(("/run", "/sys", "/proc", "/dev")) or t in {d["mount"] for d in disks}:
             continue
         disks.append({"mount": t, "size": int(size), "used": int(used), "avail": int(avail),

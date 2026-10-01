@@ -31,10 +31,20 @@ Scope {
             root.path = file
             root.shown = true
         }
+        // Testes: desenha um exemplo de cada ferramenta e salva uma cópia
+        function demo(): void {
+            const w = root.lineW, c = "#ff453a"
+            root.strokes = [
+                { tool: "blur", color: c, width: w, pts: [110, 230, 420, 275] },
+                { tool: "rect", color: "#ffd60a", width: w, pts: [100, 140, 520, 290] },
+                { tool: "arrow", color: c, width: w, pts: [800, 450, 540, 240] },
+                { tool: "text", x: 560, y: 470, text: "Olhe aqui", color: "#ffffff", size: root.textSize }
+            ]
+        }
+        function copy(): void { root.save(false) }
     }
     function close() {
         shown = false
-        if (url) base.unloadImage(url)
         path = ""
     }
     function undo() { strokes = strokes.slice(0, -1) }
@@ -43,36 +53,19 @@ Scope {
     function save(overwrite) {
         commitText()
         const out = overwrite ? path : Quickshell.env("XDG_RUNTIME_DIR") + "/orbe-captura-editada.png"
-        if (!base.save(out)) return
-        Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", out])
-        Island.show("shot", { path: out }, 2200)
-        close()
+        // Imagem + borrões + desenhos, no tamanho real da captura (o Canvas.save()
+        // resolve o caminho contra o endereço da config do Quickshell e falha)
+        sheet.grabToImage(r => {
+            if (!r.saveToFile(out)) return
+            Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", out])
+            Island.show("shot", { path: out }, 2200)
+            root.close()
+        }, Qt.size(imgW, imgH))
     }
 
     Image { id: probe; source: root.url; visible: false; cache: false }
 
     // ---- Desenho ----
-    function pixelate(ctx, r) {
-        const x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y))
-        const w = Math.min(imgW - x, Math.round(r.w)), h = Math.min(imgH - y, Math.round(r.h))
-        if (w < 2 || h < 2) return
-        const block = Math.max(8, Math.round(imgH / 70))
-        const img = ctx.getImageData(x, y, w, h), d = img.data
-        for (let by = 0; by < h; by += block) {
-            for (let bx = 0; bx < w; bx += block) {
-                let r_ = 0, g = 0, b = 0, n = 0
-                const ex = Math.min(bx + block, w), ey = Math.min(by + block, h)
-                for (let yy = by; yy < ey; yy++) for (let xx = bx; xx < ex; xx++) {
-                    const i = (yy * w + xx) * 4; r_ += d[i]; g += d[i + 1]; b += d[i + 2]; n++
-                }
-                r_ /= n; g /= n; b /= n
-                for (let yy = by; yy < ey; yy++) for (let xx = bx; xx < ex; xx++) {
-                    const i = (yy * w + xx) * 4; d[i] = r_; d[i + 1] = g; d[i + 2] = b
-                }
-            }
-        }
-        ctx.putImageData(img, x, y)
-    }
     function rectOf(p) {
         return { x: Math.min(p[0], p[2]), y: Math.min(p[1], p[3]), w: Math.abs(p[2] - p[0]), h: Math.abs(p[3] - p[1]) }
     }
@@ -207,21 +200,37 @@ Scope {
                     x: (area.width - root.imgW * area.fit) / 2
                     y: (area.height - root.imgH * area.fit) / 2
 
+                    Image {
+                        id: shot
+                        anchors.fill: parent
+                        source: root.url
+                        cache: false
+                    }
+                    // Borrão: o pedaço da imagem reduzido e ampliado sem suavizar (mosaico)
+                    Repeater {
+                        model: root.strokes.filter(s => s.tool === "blur")
+                        ShaderEffectSource {
+                            required property var modelData
+                            readonly property var r: root.rectOf(modelData.pts)
+                            readonly property int block: Math.max(8, Math.round(root.imgH / 70))
+                            x: r.x; y: r.y; width: r.w; height: r.h
+                            sourceItem: shot
+                            sourceRect: Qt.rect(r.x, r.y, r.w, r.h)
+                            textureSize: Qt.size(Math.max(1, Math.round(r.w / block)), Math.max(1, Math.round(r.h / block)))
+                            smooth: false
+                            live: false
+                        }
+                    }
+                    // Setas, caneta, retângulos e textos
                     Canvas {
                         id: base
                         anchors.fill: parent
-                        renderStrategy: Canvas.Cooperative
-                        onImageLoaded: requestPaint()
                         onPaint: {
                             const ctx = getContext("2d")
                             ctx.clearRect(0, 0, width, height)
-                            if (!root.url || !isImageLoaded(root.url)) { loadImage(root.url); return }
-                            ctx.drawImage(root.url, 0, 0, width, height)
-                            for (const s of root.strokes) if (s.tool === "blur") root.pixelate(ctx, root.rectOf(s.pts))
                             for (const s of root.strokes) if (s.tool !== "blur") root.paintStroke(ctx, s, false)
                         }
                         Connections { target: root; function onStrokesChanged() { base.requestPaint() } }
-                        Connections { target: root; function onUrlChanged() { if (root.url) base.loadImage(root.url) } }
                     }
                     Canvas {
                         id: live

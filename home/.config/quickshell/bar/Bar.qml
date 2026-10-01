@@ -165,6 +165,8 @@ PanelWindow {
         enabled: bar.screen?.name === Hyprland.focusedMonitor?.name
         function toggle(): void { bar.open = !bar.open }
         function launcher(): void { bar.launcherOpen = !bar.launcherOpen }
+        // Abre a busca já com um texto (ex.: qs ipc call island search ":email")
+        function search(text: string): void { launcher.pending = text; bar.launcherOpen = false; bar.launcherOpen = true }
         function style(): void { bar.styleOpen = !bar.styleOpen }
         function webapps(query: string): void { if (bar.webappOpen) bar.webappOpen = false; else bar.openWebApp(query) }
         function quickSettings(): void { bar.qsOpen = !bar.qsOpen }
@@ -418,8 +420,8 @@ PanelWindow {
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
-                    visible: Island.camOn || Island.micOn
-                    Rectangle { visible: Island.camOn; width: 7; height: 7; radius: 3.5; color: "#34c759" }
+                    visible: Island.camShown || Island.micOn
+                    Rectangle { visible: Island.camShown; width: 7; height: 7; radius: 3.5; color: "#34c759" }
                     Rectangle { visible: Island.micOn; width: 7; height: 7; radius: 3.5; color: "#ff9f0a" }
                 }
             }
