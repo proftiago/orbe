@@ -63,7 +63,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | Trocar de janela | Alt + Tab |
 | Nota rápida | Super + Shift + N |
 | Visão geral das áreas de trabalho | Super + Tab |
-| Dock (também aparece encostando o mouse embaixo) | Super + Shift + D |
+| Barra de apps (ligar em Configurações › Aparência) | Super + Shift + D |
 | Copiar texto da tela (OCR) | Super + Shift + T |
 | Caneta na tela / lupa | Super + D / Super + Z |
 | Duplicar ou estender o monitor externo | Super + Shift + P |

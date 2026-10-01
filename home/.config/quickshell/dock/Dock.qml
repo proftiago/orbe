@@ -30,7 +30,7 @@ Scope {
 
     IpcHandler {
         target: "dock"
-        function toggle(): void { root.forced = !root.forced; if (root.forced) root.refresh() }
+        function toggle(): void { if (!ShellState.dock) return; root.forced = !root.forced; if (root.forced) root.refresh() }
     }
 
     // Janelas abertas (atualiza com os eventos do Hyprland)
@@ -87,7 +87,7 @@ Scope {
     function closeAll(it) { for (const w of it.wins) Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${w.address}" })`) }
 
     Variants {
-        model: Quickshell.screens
+        model: ShellState.dock ? Quickshell.screens : []
         Scope {
             id: perScreen
             required property var modelData

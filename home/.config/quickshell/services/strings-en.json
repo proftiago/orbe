@@ -1262,5 +1262,7 @@
  "Cortar": "Trim",
  "Cortando…": "Trimming…",
  "Salva como cópia cortada": "Saved as a trimmed copy",
- "Não deu para cortar": "Couldn't trim"
+ "Não deu para cortar": "Couldn't trim",
+ "Barra de apps": "App dock",
+ "Aparece ao encostar o mouse embaixo da tela (Super + Shift + D)": "Shows when the mouse touches the bottom of the screen (Super + Shift + D)"
 }
