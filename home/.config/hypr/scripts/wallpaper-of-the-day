@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Wallpaper do dia (services/WallDay chama uma vez por dia): prefere imagens com
-# um assunto em destaque, para o efeito profundidade da tela de bloqueio
+# Wallpaper do dia (services/WallDay chama uma vez por dia): animes e HQs, de
+# preferência com um personagem em destaque, para o efeito profundidade da tela de bloqueio
 # aparecer. Tenta até 4 temas; aplica o primeiro cujo recorte ficou bom (ou o
 # último baixado, para o dia não ficar sem wallpaper novo).
 set -uo pipefail
 here=$(dirname "$0")
-themes=(astronaut samurai portrait wolf tiger owl lion knight robot car motorcycle "cyberpunk city" deer fox)
+# Animes e HQs, com personagem em destaque (bom para o efeito profundidade)
+themes=("Spider-Man" "Batman" "Goku" "Naruto Uzumaki" "Monkey D. Luffy" "Studio Ghibli" "calvin and hobbes"
+        "Tanjiro Kamado" "Satoru Gojo" "Saitama" "Spike Spiegel" "Totoro" "Iron Man" "Superman" "samurai anime")
 last=""
 for i in 1 2 3 4; do
     theme=${themes[$RANDOM % ${#themes[@]}]}
-    file=$(WALLHAVEN_NO_APPLY=1 "$here/wallhaven.sh" "$theme" 2>/dev/null | tail -n1)
+    file=$(WALLHAVEN_NO_APPLY=1 WALLHAVEN_SORTING=favorites "$here/wallhaven.sh" "$theme" 2>/dev/null | tail -n1)
     [ -f "$file" ] || continue
     [ -n "$last" ] && [ "$last" != "$file" ] && rm -f "$last"     # descarta a tentativa anterior
     last=$file

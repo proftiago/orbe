@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # Baixa um papel de parede aleatório do Wallhaven e aplica (awww, com transição).
 # Uso: wallhaven.sh [termo de busca]
-#   Sem argumento, usa $WALLHAVEN_QUERY (ou nenhum filtro).
+#   Sem argumento, usa $WALLHAVEN_QUERY; sem ele, sorteia um tema de anime/HQ da
+#   lista abaixo e escolhe entre os mais favoritados do Wallhaven (bom para
+#   compartilhar a tela na aula: nada de imagem aleatória).
 #
 # Configuração (variáveis de ambiente opcionais):
 #   WALLHAVEN_QUERY       termo de busca, ex.: "nature" ou "landscape"
-#   WALLHAVEN_CATEGORIES  general/anime/people em bits (padrão 100 = só general)
+#   WALLHAVEN_CATEGORIES  general/anime/people em bits (padrão: 010 = anime, ou 110
+#                         com um tema de HQ, que no Wallhaven fica em "general")
 #   WALLHAVEN_PURITY      sfw/sketchy/nsfw em bits  (padrão 100 = só SFW)
 #   WALLHAVEN_API_KEY     necessária apenas para purity sketchy/nsfw
 #   WALLHAVEN_KEEP        quantos papéis de parede manter no disco (padrão 20)
 #   WALLHAVEN_NO_APPLY    só baixa e imprime o caminho (não aplica)
+#   WALLHAVEN_SORTING     random/favorites/toplist (padrão: favorites sem tema, random com tema)
 
 set -euo pipefail
 
@@ -17,7 +21,20 @@ pics="$(xdg-user-dir PICTURES)"
 dir="$pics/wallpapers/wallhaven"
 current="$pics/wallpapers/current"
 query="${1:-${WALLHAVEN_QUERY:-}}"
-categories="${WALLHAVEN_CATEGORIES:-100}"
+# Animes e HQs (gosto do Tiago): sem tema pedido, sorteia
+comics=("calvin and hobbes" "comics" "comic art" "Marvel Comics" "DC Comics" "Spider-Man" "Batman")
+anime=("Studio Ghibli" "One Piece" "Naruto" "Dragon Ball" "Demon Slayer" "Jujutsu Kaisen" "Attack on Titan"
+       "One-Punch Man" "Cowboy Bebop" "Your Name" "Makoto Shinkai" "landscape" "city" "scenery")
+sorting=random
+pick_anime=0
+if [[ -z "$query" ]]; then
+    n=$(( ${#comics[@]} + ${#anime[@]} )); k=$((RANDOM % n))
+    if [ $k -lt ${#comics[@]} ]; then query=${comics[$k]}; else query=${anime[$((k - ${#comics[@]}))]}; pick_anime=1; fi
+    sorting=favorites
+fi
+sorting="${WALLHAVEN_SORTING:-$sorting}"   # o wallpaper do dia pede "favorites" com tema
+# Temas de anime só na categoria anime; HQs ficam em "general" no Wallhaven
+if [ $pick_anime -eq 1 ]; then categories="${WALLHAVEN_CATEGORIES:-010}"; else categories="${WALLHAVEN_CATEGORIES:-110}"; fi
 purity="${WALLHAVEN_PURITY:-100}"
 keep="${WALLHAVEN_KEEP:-20}"
 
@@ -33,7 +50,7 @@ res=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | "\(.width)x\(.height
 
 api="https://wallhaven.cc/api/v1/search"
 args=(-G -s -f -m 15
-    --data-urlencode "sorting=random"
+    --data-urlencode "sorting=$sorting"
     --data-urlencode "categories=$categories"
     --data-urlencode "purity=$purity"
     --data-urlencode "atleast=$res"
@@ -41,7 +58,8 @@ args=(-G -s -f -m 15
 [[ -n "$query" ]] && args+=(--data-urlencode "q=$query")
 [[ -n "${WALLHAVEN_API_KEY:-}" ]] && args+=(--data-urlencode "apikey=$WALLHAVEN_API_KEY")
 
-url=$(curl "${args[@]}" "$api" | jq -r '.data[0].path // empty') || {
+# Dos mais favoritados, um ao acaso (a lista vem sempre na mesma ordem)
+url=$(curl "${args[@]}" "$api" | jq -r --argjson r "$RANDOM" '.data as $d | if ($d | length) > 0 then $d[$r % ($d | length)].path else empty end') || {
     notify -u critical "$(msg "Falha ao consultar o Wallhaven" "Couldn't reach Wallhaven")"; exit 1; }
 [[ -z "$url" ]] && { notify "$(msg "Nenhum papel de parede encontrado" "No wallpaper found")" "${query:-$(msg "sem filtro" "no filter")}"; exit 1; }
 
