@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Music
+Name[pt_BR]=Orbe Música
+GenericName=Music player
+GenericName[pt_BR]=Player de música
+Comment=What's playing, with synced lyrics and visualizer
+Comment[pt_BR]=O que está tocando, com letra sincronizada e visualizador
+Exec=qs ipc call music toggle
+Icon=multimedia-audio-player
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=orbe;musica;música;player;letra;lyrics;spotify;youtube;
+StartupNotify=false

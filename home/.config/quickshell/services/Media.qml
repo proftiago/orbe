@@ -14,8 +14,11 @@ Singleton {
     property var last: null
     onPlayingNowChanged: if (playingNow) last = playingNow
 
+    // Tocando agora › o último que tocou › algum com música carregada › o primeiro
+    // (o Chrome com o Meet aberto aparece como player vazio)
     readonly property var player: playingNow
         ?? (last && players.includes(last) ? last : null)
+        ?? players.find(p => (p.trackTitle ?? "") !== "")
         ?? players[0] ?? null
 
     readonly property bool playing: player?.isPlaying ?? false

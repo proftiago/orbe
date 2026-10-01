@@ -199,6 +199,7 @@ python
 python-defusedxml
 python-markdown
 python-packaging
+python-pymupdf
 python-pyqt5
 python-reportlab
 qbittorrent

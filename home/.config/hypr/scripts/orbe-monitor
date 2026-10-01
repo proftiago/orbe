@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Leituras do Orbe Monitor: uma linha JSON por segundo enquanto o app está
+aberto (CPU total e por núcleo, memória, swap, rede, disco, temperatura,
+bateria e os apps que mais usam, somando os processos de cada um).
+
+    orbe-monitor          fica rodando, uma linha por segundo
+    orbe-monitor once     uma leitura só
+"""
+import json
+import os
+import sys
+import time
+
+HZ = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+ME = os.getuid()
+BAT = "/sys/class/power_supply/BAT0"
+
+
+def read(p, d=""):
+    try:
+        with open(p) as f:
+            return f.read()
+    except OSError:
+        return d
+
+
+def cpu_times():
+    out = []
+    for l in read("/proc/stat").splitlines():
+        if l.startswith("cpu"):
+            v = [int(x) for x in l.split()[1:]]
+            out.append((sum(v), v[3] + v[4]))
+    return out          # [total, núcleo0, núcleo1, …]
+
+
+def net():
+    rx = tx = 0
+    for l in read("/proc/net/dev").splitlines()[2:]:
+        name, data = l.split(":", 1)
+        if name.strip() == "lo":
+            continue
+        f = data.split()
+        rx += int(f[0]); tx += int(f[8])
+    return rx, tx
+
+
+def disk():
+    r = w = 0
+    for l in read("/proc/diskstats").splitlines():
+        f = l.split()
+        if len(f) > 9 and (f[2].startswith(("nvme", "sd", "vd", "mmcblk")) and not f[2][-1].isdigit() or f[2].endswith("n1")):
+            r += int(f[5]); w += int(f[9])
+    return r * 512, w * 512
+
+
+GECKO = ("Isolated Web", "Web Content", "WebExtensions", "Privileged Con", "RDD Process", "Utility Proces",
+         "Socket Process", "GeckoMain", "forkserver", "Isolated Servi")
+
+
+def app_name(name, pid=None):
+    # Abas e ajudantes do Zen/Firefox: o nome vem do programa (zen-bin, firefox)
+    if pid and name.startswith(GECKO):
+        try:
+            exe = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
+            return "Zen" if exe.startswith("zen") else "Firefox" if exe.startswith("firefox") else name
+        except OSError:
+            return name
+    for base in ("chrome", "firefox", "code", "electron", "brave", "discord", "spotify", "zen"):
+        if name.lower().startswith(base):
+            return {"chrome": "Google Chrome", "firefox": "Firefox", "code": "VS Code", "zen": "Zen"}.get(base, base.title())
+    return "Orbe" if name == "qs" else name
+
+
+def procs():
+    out = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            st = os.stat(f"/proc/{pid}")
+            stat = read(f"/proc/{pid}/stat")
+            name = stat[stat.index("(") + 1:stat.rindex(")")]
+            f = stat[stat.rindex(")") + 2:].split()
+            out[pid] = (name, int(f[11]) + int(f[12]), int(f[21]) * PAGE, st.st_uid == ME)
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def temp():
+    best = 0
+    for z in os.listdir("/sys/class/thermal"):
+        if read(f"/sys/class/thermal/{z}/type").strip() in ("x86_pkg_temp", "cpu-thermal", "k10temp", "acpitz"):
+            try:
+                best = max(best, int(read(f"/sys/class/thermal/{z}/temp", "0")) / 1000)
+            except ValueError:
+                pass
+    return round(best)
+
+
+def mem():
+    m = dict((l.split(":")[0], int(l.split()[1]) * 1024) for l in read("/proc/meminfo").splitlines() if l.split())
+    return {"used": m.get("MemTotal", 0) - m.get("MemAvailable", 0), "total": m.get("MemTotal", 0),
+            "swapUsed": m.get("SwapTotal", 0) - m.get("SwapFree", 0), "swapTotal": m.get("SwapTotal", 0),
+            "cache": m.get("Cached", 0) + m.get("Buffers", 0)}
+
+
+def main():
+    once = len(sys.argv) > 1 and sys.argv[1] == "once"
+    c0, n0, d0, p0, t0 = cpu_times(), net(), disk(), procs(), time.time()
+    time.sleep(0.5 if once else 1)
+    while True:
+        c1, n1, d1, p1, t1 = cpu_times(), net(), disk(), procs(), time.time()
+        dt = max(0.1, t1 - t0)
+        usage = [round(100 * (1 - (b[1] - a[1]) / max(1, b[0] - a[0]))) for a, b in zip(c0, c1)]
+        total_ticks = max(1, c1[0][0] - c0[0][0])
+        apps = {}
+        for pid, (name, ticks, rss, mine) in p1.items():
+            if rss == 0:
+                continue        # tarefas do próprio kernel
+            used = ticks - p0.get(pid, (name, ticks, 0, mine))[1]
+            an = app_name(name, pid)
+            a = apps.setdefault(an, {"name": an, "cpu": 0.0, "mem": 0, "pids": [], "mine": mine, "count": 0})
+            a["cpu"] += 100 * used / total_ticks
+            a["mem"] += rss
+            a["count"] += 1
+            if mine:
+                a["pids"].append(int(pid))
+            a["mine"] = a["mine"] or mine
+        top = sorted(apps.values(), key=lambda a: (a["cpu"], a["mem"]), reverse=True)[:60]
+        for a in top:
+            a["cpu"] = round(a["cpu"], 1)
+        watts = int(read(f"{BAT}/power_now", "0") or 0) / 1e6
+        out = {"time": int(t1), "cpu": max(0, usage[0]), "cores": [max(0, u) for u in usage[1:]], "mem": mem(),
+               "rx": int((n1[0] - n0[0]) / dt), "tx": int((n1[1] - n0[1]) / dt),
+               "read": int((d1[0] - d0[0]) / dt), "write": int((d1[1] - d0[1]) / dt),
+               "temp": temp(), "watts": round(watts, 1),
+               "battery": int(read(f"{BAT}/capacity", "-1") or -1), "status": read(f"{BAT}/status").strip(),
+               "uptime": int(float(read("/proc/uptime", "0").split()[0])), "procs": len(p1), "apps": top}
+        print(json.dumps(out, ensure_ascii=False), flush=True)
+        if once:
+            return
+        c0, n0, d0, p0, t0 = c1, n1, d1, p1, t1
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

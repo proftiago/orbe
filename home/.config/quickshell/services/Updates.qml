@@ -49,7 +49,7 @@ Singleton {
     Process {
         id: runner
         command: ["kitty", "--title", "Orbe · " + I18n.t("Atualização"), "sh", "-c",
-                  "yay -Syu; s=$?; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh",
+                  "yay -Syu; s=$?; command -v flatpak >/dev/null && flatpak update -y; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh",
                   I18n.t("Pronto. Enter fecha esta janela.")]
         // Só avisa "atualizado" se o yay terminou sem erro (fechar no meio não conta)
         onExited: code => {

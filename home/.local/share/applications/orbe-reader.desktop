@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Reader
+Name[pt_BR]=Orbe Leitor
+GenericName=PDF reader
+GenericName[pt_BR]=Leitor de PDF
+Comment=Read PDFs and mark them up with pen, highlighter, text and comments
+Comment[pt_BR]=Leia PDFs e corrija com caneta, marca-texto, texto e comentários
+Exec=/home/tiago/.config/hypr/scripts/reader-open %f
+Icon=org.gnome.Papers
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/pdf;
+Keywords=orbe;pdf;leitor;reader;corrigir;anotar;redação;
+StartupNotify=false

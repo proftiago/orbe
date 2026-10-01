@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Store
+Name[pt_BR]=Orbe Loja
+GenericName=App store
+GenericName[pt_BR]=Loja de apps
+Comment=Find, install and update apps (repository, AUR and Flathub)
+Comment[pt_BR]=Encontre, instale e atualize apps (repositório, AUR e Flathub)
+Exec=qs ipc call store toggle
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=orbe;loja;store;apps;instalar;install;programas;atualizar;flatpak;aur;
+StartupNotify=false

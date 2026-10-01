@@ -25,7 +25,7 @@ Rectangle {
     // Atualiza a posição na hora de abrir (e o Media segue atualizando)
     onActiveChanged: if (active) p?.positionChanged()
     // A letra só acompanha a música com o player aberto
-    Binding { target: Lyrics; property: "active"; value: root.active }
+    Binding { target: Lyrics; property: "panelActive"; value: root.active }
 
     // ---- Fundo: capa do álbum ----
     ClippingRectangle {

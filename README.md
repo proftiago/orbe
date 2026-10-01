@@ -36,6 +36,10 @@ o layout se ajusta ao espaço (barras laterais mais estreitas e painéis que som
 | **Orbe Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |
 | **Orbe Boas-vindas** | primeiro login | Idioma, Wi-Fi, rosto, Google Drive e aparência num computador novo |
 | **Orbe Web Apps** | busca › colar um site | Qualquer site vira app (ex.: YouTube Music) |
+| **Orbe Monitor** | Ctrl + Shift + Esc › abrir | Gráficos de CPU, memória, rede, disco, temperatura e energia; apps com busca e encerrar |
+| **Orbe Música** | bolinha da esquerda › abrir | Player em janela: capa, controles, volume, letra sincronizada e visualizador |
+| **Orbe Loja** | busca › "loja" | Destaques por categoria; busca no repositório, AUR e Flathub; instalados; atualizações |
+| **Orbe Leitor** | abre os PDFs | Caneta, marca-texto, texto e comentários gravados dentro do PDF; cópia "-corrigido" |
 
 ### Na ilha
 

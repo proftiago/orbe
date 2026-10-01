@@ -1,0 +1,524 @@
+// Orbe Leitor: abre PDFs e corrige direto neles. Ferramentas: caneta,
+// marca-texto, texto escrito na página, comentário (balão), borracha e
+// mover/rolar. Cores do Orbe (vermelho, amarelo, verde, azul, preto). Zoom
+// (Ctrl + roda, Ctrl+=/Ctrl+-, "ajustar à largura"), sumário do PDF, busca de
+// páginas por número e recentes. "Salvar" grava as anotações dentro do PDF
+// (abrem em qualquer leitor); "Salvar cópia" guarda um "…-corrigido.pdf".
+// Motor: hypr/scripts/orbe-pdf (PyMuPDF).
+//   qs ipc call reader open ARQUIVO.pdf
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Pdf
+import Quickshell
+import Quickshell.Io
+import "../services"
+
+Scope {
+    id: root
+
+    property bool shown: false
+    property string path: ""
+    property var pages: []                 // [[w, h]] em pontos do PDF
+    property var outline: []
+    property string docTitle: ""
+    property var recent: []
+    property var annots: []                // { page, kind, color, width, strokes | rect, text }
+    property bool dirty: false
+    property string tool: "pen"            // pen | marker | text | note | eraser | hand
+    property color color: palette[0]
+    readonly property var palette: ["#ff453a", "#ffd60a", "#30d158", "#0a84ff", "#1c1c1e"]
+    property real zoom: 1.0
+    property bool fitWidth: true
+    property bool outlineOn: false
+    property string toast: ""
+    property var undoStack: []
+    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-pdf"
+
+    IpcHandler {
+        target: "reader"
+        function open(file: string): void { root.openFile(file) }
+        function toggle(): void { if (root.shown) root.close(); else { root.shown = true; root.loadRecent() } }
+        // Testes
+        function demo(): void { root.annots = root.annots.concat([
+            { page: 0, kind: "highlight", color: "#ffd60a", rect: [70, 145, 400, 165] },
+            { page: 0, kind: "ink", color: "#ff453a", width: 2, strokes: [[[72, 175], [200, 182], [300, 172]]] },
+            { page: 0, kind: "note", color: "#ff9f0a", rect: [420, 150, 440, 170], text: "Rever a concordância" },
+            { page: 0, kind: "text", color: "#0a84ff", size: 16, rect: [72, 220, 400, 250], text: "Muito bom! 9,5" }]); root.dirty = true }
+        function save(): void { root.save(false) }
+    }
+
+    function say(t) { toast = t; toastTimer.restart() }
+    Timer { id: toastTimer; interval: 2600; onTriggered: root.toast = "" }
+
+    // ---------- Abrir ----------
+    Process {
+        id: runner
+        property var then: null
+        stdout: StdioCollector { onStreamFinished: { const t = runner.then; runner.then = null; if (t) t(text.trim()) } }
+    }
+    function run(args, then) {
+        runner.then = then ?? null
+        runner.command = [script].concat(args)
+        runner.running = true
+    }
+    function openFile(file) {
+        if (!file) return
+        if (dirty && path && path !== file) save(false)
+        file = decodeURIComponent(file.replace(/^file:\/\//, ""))
+        shown = true
+        path = file
+        annots = []; undoStack = []; dirty = false; fitWidth = true
+        doc.source = "file://" + file
+        run(["info", file], r => {
+            try { const d = JSON.parse(r); pages = d.pages; outline = d.outline; docTitle = d.title } catch (e) { say(I18n.t("Não deu para abrir o PDF")); return }
+            run(["annots", file], a => { try { annots = JSON.parse(a) } catch (e) {} })
+            Quickshell.execDetached([script, "touch", file])
+        })
+    }
+    function loadRecent() { run(["recent"], r => { try { recent = JSON.parse(r) } catch (e) {} }) }
+    function close() {
+        if (dirty) save(false)
+        shown = false; path = ""; pages = []; annots = []; doc.source = ""
+    }
+    function save(copy) {
+        if (!path) return
+        const out = copy ? path.replace(/\.pdf$/i, "") + "-" + I18n.t("corrigido") + ".pdf" : ""
+        run(["save", path, JSON.stringify(annots)].concat(out ? [out] : []), p => {
+            if (!p) { say(I18n.t("Não deu para salvar")); return }
+            if (!copy) dirty = false
+            say(copy ? I18n.t("Cópia salva:") + " " + p.replace(/^.*\//, "") : I18n.t("Salvo no PDF"))
+        })
+    }
+    function pick() {
+        Quickshell.execDetached(["sh", "-c", 'f=$(zenity --file-selection --file-filter="PDF | *.pdf *.PDF" 2>/dev/null) && qs ipc call reader open "$f"'])
+    }
+
+    PdfDocument { id: doc }
+
+    // ---------- Anotações ----------
+    function add(a) { undoStack = undoStack.concat([annots]).slice(-100); annots = annots.concat([a]); dirty = true }
+    function undo() { if (!undoStack.length) return; annots = undoStack[undoStack.length - 1]; undoStack = undoStack.slice(0, -1); dirty = true }
+    function removeAt(page, x, y) {
+        const hit = annots.findIndex(a => a.page === page && hits(a, x, y))
+        if (hit < 0) return
+        undoStack = undoStack.concat([annots]).slice(-100)
+        annots = annots.filter((_, i) => i !== hit)
+        dirty = true
+    }
+    function hits(a, x, y) {
+        if (a.rect) return x >= a.rect[0] - 6 && x <= a.rect[2] + 6 && y >= a.rect[1] - 6 && y <= a.rect[3] + 6
+        if (a.strokes) return a.strokes.some(s => s.some(p => Math.abs(p[0] - x) < 8 && Math.abs(p[1] - y) < 8))
+        return false
+    }
+    function editNote(a) { noteEditor.target = a; noteEditor.text = a.text ?? ""; noteEditor.visible = true; noteInput.forceActiveFocus() }
+
+    readonly property real pageWidth: pages.length ? Math.max(...pages.map(p => p[0])) : 595
+    readonly property real scale: fitWidth ? Math.max(0.2, (viewer.width - 60) / pageWidth) : zoom
+    function setZoom(z) { fitWidth = false; zoom = Math.max(0.3, Math.min(4, z)) }
+
+    FloatingWindow {
+        id: win
+        visible: root.shown
+        title: I18n.t("Orbe Leitor")
+        implicitWidth: 1100
+        implicitHeight: 760
+        minimumSize: Qt.size(620, 460)
+        color: "#000000"
+        onVisibleChanged: if (!visible && root.shown) root.close()
+
+        Shortcut { sequence: "Ctrl+S"; onActivated: root.save(false) }
+        Shortcut { sequence: "Ctrl+Shift+S"; onActivated: root.save(true) }
+        Shortcut { sequence: "Ctrl+Z"; onActivated: root.undo() }
+        Shortcut { sequence: "Ctrl+O"; onActivated: root.pick() }
+        Shortcut { sequence: "Ctrl+="; onActivated: root.setZoom(root.scale * 1.15) }
+        Shortcut { sequence: "Ctrl+-"; onActivated: root.setZoom(root.scale / 1.15) }
+        Shortcut { sequence: "Ctrl+0"; onActivated: root.fitWidth = true }
+        Shortcut { sequence: "Escape"; onActivated: noteEditor.visible ? noteEditor.visible = false : root.close() }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // ---- Barra de cima ----
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.margins: 12
+                spacing: 6
+                IconBtn { glyph: "󰈔"; onClicked: root.pick() }
+                IconBtn { glyph: "󰙅"; active: root.outlineOn; visible: root.outline.length > 0; onClicked: root.outlineOn = !root.outlineOn }
+                Text {
+                    Layout.fillWidth: true
+                    leftPadding: 6
+                    elide: Text.ElideMiddle
+                    text: root.path ? root.path.replace(/^.*\//, "") + (root.dirty ? "  •" : "") : I18n.t("Orbe Leitor")
+                    color: "#ffffff"
+                    font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true
+                }
+                // Ferramentas
+                Rectangle {
+                    visible: root.path !== ""
+                    implicitWidth: tools.implicitWidth + 12; implicitHeight: 42; radius: 21
+                    color: "#121212"
+                    Row {
+                        id: tools
+                        anchors.centerIn: parent
+                        spacing: 2
+                        Repeater {
+                            model: [{ id: "hand", g: "󰹆" }, { id: "pen", g: "󰏪" }, { id: "marker", g: "󰸱" }, { id: "text", g: "󰊄" }, { id: "note", g: "󰆉" }, { id: "eraser", g: "󰇾" }]
+                            IconBtn { required property var modelData; glyph: modelData.g; selected: root.tool === modelData.id; onClicked: root.tool = modelData.id }
+                        }
+                        Item { width: 6; height: 1 }
+                        Repeater {
+                            model: root.palette
+                            Rectangle {
+                                required property color modelData
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 20; height: 20; radius: 10
+                                color: modelData
+                                border.width: Qt.colorEqual(root.color, modelData) ? 2.5 : (Qt.colorEqual(modelData, "#1c1c1e") ? 1 : 0)
+                                border.color: Qt.colorEqual(root.color, modelData) ? "#ffffff" : "#3a3a3c"
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.color = parent.modelData }
+                            }
+                        }
+                        Item { width: 4; height: 1 }
+                    }
+                }
+                IconBtn { glyph: "󰕌"; visible: root.path !== ""; enabled: root.undoStack.length > 0; onClicked: root.undo() }
+                // Zoom
+                Text {
+                    visible: root.path !== "" && win.width > 900
+                    text: Math.round(root.scale * 100) + "%"
+                    color: ShellState.textDim
+                    font.family: ShellState.uiFont; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.fitWidth = true }
+                }
+                Btn { visible: root.path !== ""; text: I18n.t("Salvar"); primary: root.dirty; onClicked: root.save(false) }
+                IconBtn { glyph: "󰆓"; visible: root.path !== "" && win.width > 760; onClicked: root.save(true) }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // Sumário do PDF
+                Rectangle {
+                    visible: root.outlineOn && root.outline.length > 0
+                    Layout.preferredWidth: 240
+                    Layout.fillHeight: true
+                    color: "#0b0b0b"
+                    ListView {
+                        anchors.fill: parent; anchors.margins: 12
+                        clip: true
+                        model: root.outline
+                        delegate: Text {
+                            required property var modelData
+                            width: ListView.view.width
+                            leftPadding: (modelData.level - 1) * 12
+                            topPadding: 6; bottomPadding: 6
+                            elide: Text.ElideRight
+                            text: modelData.title
+                            color: oArea.containsMouse ? ShellState.accent : "#ffffff"
+                            font.family: ShellState.uiFont; font.pixelSize: 13
+                            MouseArea { id: oArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: viewer.positionViewAtIndex(parent.modelData.page, ListView.Beginning) }
+                        }
+                    }
+                }
+
+                // ---- Páginas ----
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: viewer
+                        anchors.fill: parent
+                        visible: root.path !== ""
+                        clip: true
+                        spacing: 18
+                        topMargin: 10; bottomMargin: 40
+                        model: root.pages.length
+                        cacheBuffer: 1600
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: root.tool === "hand"
+                        // Ctrl + roda: zoom; sem Ctrl: rola (com qualquer ferramenta)
+                        WheelHandler {
+                            acceptedModifiers: Qt.ControlModifier
+                            onWheel: e => root.setZoom(root.scale * (e.angleDelta.y > 0 ? 1.1 : 1 / 1.1))
+                        }
+                        WheelHandler {
+                            acceptedModifiers: Qt.NoModifier
+                            enabled: root.tool !== "hand"
+                            onWheel: e => viewer.contentY = Math.max(viewer.originY - viewer.topMargin, Math.min(viewer.contentY - e.angleDelta.y, viewer.contentHeight + viewer.originY - viewer.height + viewer.bottomMargin))
+                        }
+                        delegate: Item {
+                            id: pg
+                            required property int index
+                            readonly property var size: root.pages[index] ?? [595, 842]
+                            width: viewer.width
+                            height: size[1] * root.scale
+
+                            Rectangle {
+                                id: paper
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: pg.size[0] * root.scale
+                                height: pg.size[1] * root.scale
+                                color: "#ffffff"
+                                PdfPageImage {
+                                    anchors.fill: parent
+                                    document: doc
+                                    currentFrame: pg.index
+                                    sourceSize.width: paper.width * 1.5
+                                    asynchronous: true
+                                    cache: false
+                                }
+                                // Anotações desta página
+                                Canvas {
+                                    id: ink
+                                    anchors.fill: parent
+                                    property var live: null
+                                    readonly property var mine: root.annots.filter(a => a.page === pg.index)
+                                    onMineChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        const s = root.scale
+                                        const draw = a => {
+                                            ctx.strokeStyle = a.color; ctx.fillStyle = a.color
+                                            ctx.lineCap = "round"; ctx.lineJoin = "round"
+                                            if (a.kind === "ink") {
+                                                ctx.globalAlpha = a.opacity ?? 1
+                                                ctx.lineWidth = (a.width ?? 2) * s
+                                                for (const st of a.strokes) {
+                                                    ctx.beginPath(); ctx.moveTo(st[0][0] * s, st[0][1] * s)
+                                                    for (let i = 1; i < st.length; i++) ctx.lineTo(st[i][0] * s, st[i][1] * s)
+                                                    ctx.stroke()
+                                                }
+                                            } else if (a.kind === "highlight") {
+                                                ctx.globalAlpha = 0.35
+                                                ctx.fillRect(a.rect[0] * s, a.rect[1] * s, (a.rect[2] - a.rect[0]) * s, (a.rect[3] - a.rect[1]) * s)
+                                            }
+                                            ctx.globalAlpha = 1
+                                        }
+                                        for (const a of mine) draw(a)
+                                        if (live) draw(live)
+                                    }
+                                }
+                                // Textos e comentários (itens de verdade: dá para clicar)
+                                Repeater {
+                                    model: root.annots.filter(a => a.page === pg.index && (a.kind === "text" || a.kind === "note"))
+                                    Item {
+                                        required property var modelData
+                                        x: modelData.rect[0] * root.scale
+                                        y: modelData.rect[1] * root.scale
+                                        width: modelData.kind === "note" ? 24 : (modelData.rect[2] - modelData.rect[0]) * root.scale
+                                        height: modelData.kind === "note" ? 24 : (modelData.rect[3] - modelData.rect[1]) * root.scale
+                                        Text {
+                                            visible: parent.modelData.kind === "text"
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: parent.modelData.text ?? ""
+                                            color: parent.modelData.color
+                                            font.family: "Helvetica"; font.pixelSize: (parent.modelData.size ?? 14) * root.scale
+                                        }
+                                        Rectangle {
+                                            visible: parent.modelData.kind === "note"
+                                            anchors.fill: parent
+                                            radius: 6
+                                            color: parent.modelData.color
+                                            Text { anchors.centerIn: parent; text: "󰆉"; color: "#000000"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                            // Balão com o comentário ao passar o mouse
+                                            Rectangle {
+                                                visible: noteHover.hovered && (parent.parent.modelData.text ?? "") !== ""
+                                                x: 28; y: -4
+                                                width: Math.min(260, tipText.implicitWidth + 20); height: tipText.implicitHeight + 14
+                                                radius: 10; color: "#1c1c1e"; z: 5
+                                                Text { id: tipText; x: 10; y: 7; width: Math.min(240, implicitWidth); wrapMode: Text.WordWrap; text: parent.parent.parent.modelData.text ?? ""; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                                            }
+                                            HoverHandler { id: noteHover }
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            enabled: root.tool !== "eraser"
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.editNote(parent.modelData)
+                                        }
+                                    }
+                                }
+                                // Desenhar / marcar / apagar
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: root.tool !== "hand"
+                                    cursorShape: root.tool === "text" ? Qt.IBeamCursor : root.tool === "eraser" ? Qt.PointingHandCursor : Qt.CrossCursor
+                                    property real sx: 0
+                                    property real sy: 0
+                                    function pt(m) { return [m.x / root.scale, m.y / root.scale] }
+                                    onPressed: m => {
+                                        const p = pt(m)
+                                        sx = p[0]; sy = p[1]
+                                        if (root.tool === "pen") ink.live = { kind: "ink", page: pg.index, color: root.color.toString(), width: 2, strokes: [[p]] }
+                                        else if (root.tool === "marker") ink.live = { kind: "highlight", page: pg.index, color: root.color.toString(), rect: [p[0], p[1], p[0], p[1]] }
+                                        else if (root.tool === "eraser") root.removeAt(pg.index, p[0], p[1])
+                                    }
+                                    onPositionChanged: m => {
+                                        if (!ink.live) { if (root.tool === "eraser" && pressed) { const p = pt(m); root.removeAt(pg.index, p[0], p[1]) } return }
+                                        const p = pt(m)
+                                        if (ink.live.kind === "ink") ink.live.strokes[0].push(p)
+                                        else ink.live.rect = [Math.min(sx, p[0]), Math.min(sy, p[1]), Math.max(sx, p[0]), Math.max(sy, p[1])]
+                                        ink.requestPaint()
+                                    }
+                                    onReleased: m => {
+                                        const p = pt(m)
+                                        if (ink.live) {
+                                            const a = ink.live
+                                            ink.live = null
+                                            if (a.kind === "ink" && a.strokes[0].length > 1) root.add(a)
+                                            else if (a.kind === "highlight" && a.rect[2] - a.rect[0] > 4) {
+                                                // Marca-texto: no mínimo uma linha de altura
+                                                if (a.rect[3] - a.rect[1] < 12) { const c = (a.rect[1] + a.rect[3]) / 2; a.rect[1] = c - 7; a.rect[3] = c + 7 }
+                                                root.add(a)
+                                            }
+                                            ink.requestPaint()
+                                        } else if (root.tool === "text") {
+                                            const a = { kind: "text", page: pg.index, color: root.color.toString(), size: 14, rect: [p[0], p[1] - 4, Math.min(pg.size[0] - 10, p[0] + 260), p[1] + 30], text: "" }
+                                            root.add(a); root.editNote(a)
+                                        } else if (root.tool === "note") {
+                                            const a = { kind: "note", page: pg.index, color: root.color.toString(), rect: [p[0] - 10, p[1] - 10, p[0] + 10, p[1] + 10], text: "" }
+                                            root.add(a); root.editNote(a)
+                                        }
+                                    }
+                                }
+                            }
+                            // Número da página
+                            Text {
+                                anchors.right: paper.left; anchors.rightMargin: 10
+                                anchors.bottom: paper.bottom
+                                visible: win.width > 900
+                                text: pg.index + 1
+                                color: ShellState.textFaint
+                                font.family: ShellState.uiFont; font.pixelSize: 11
+                            }
+                        }
+                    }
+                    // Página atual
+                    Rectangle {
+                        visible: root.path !== "" && root.pages.length > 1
+                        anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 16
+                        width: pageText.implicitWidth + 24; height: 30; radius: 15
+                        color: "#1c1c1e"
+                        Text {
+                            id: pageText
+                            anchors.centerIn: parent
+                            text: (viewer.indexAt(10, viewer.contentY + viewer.height / 3) + 1 || 1) + " / " + root.pages.length
+                            color: "#ffffff"
+                            font.family: ShellState.uiFont; font.pixelSize: 12
+                        }
+                    }
+
+                    // Sem PDF: abrir e recentes
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        visible: root.path === ""
+                        width: Math.min(460, parent.width - 40)
+                        spacing: 14
+                        Text { Layout.alignment: Qt.AlignHCenter; text: "󰈦"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 54 }
+                        Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Abra um PDF para ler e corrigir"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 18; font.bold: true }
+                        Btn { Layout.alignment: Qt.AlignHCenter; primary: true; text: I18n.t("Abrir PDF (Ctrl+O)"); onClicked: root.pick() }
+                        Text { visible: root.recent.length > 0; text: I18n.t("Recentes"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12; topPadding: 10 }
+                        Repeater {
+                            model: root.recent.slice(0, 6)
+                            Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 44; radius: 14
+                                color: rArea.containsMouse ? "#1c1c1e" : "#0d0d0d"
+                                Text { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28; elide: Text.ElideMiddle; text: "󰈦  " + parent.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                                MouseArea { id: rArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFile(parent.modelData.path) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Texto / comentário
+        Rectangle {
+            id: noteEditor
+            property var target: null
+            property alias text: noteInput.text
+            visible: false
+            anchors.centerIn: parent
+            width: Math.min(440, parent.width - 40); height: 200
+            radius: 22; color: "#121212"; z: 20
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 18
+                spacing: 10
+                Text { text: noteEditor.target?.kind === "note" ? I18n.t("Comentário") : I18n.t("Texto na página"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                Rectangle {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    radius: 14; color: "#1c1c1e"
+                    TextEdit {
+                        id: noteInput
+                        anchors.fill: parent; anchors.margins: 12
+                        wrapMode: TextEdit.Wrap
+                        color: "#ffffff"
+                        font.family: ShellState.uiFont; font.pixelSize: 14
+                        Keys.onReturnPressed: e => { if (!(e.modifiers & Qt.ShiftModifier)) { noteEditor.commit(); e.accepted = true } else e.accepted = false }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { Layout.fillWidth: true; text: I18n.t("Enter salva · Shift+Enter nova linha"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Btn { text: I18n.t("Apagar"); small: true; onClicked: { root.annots = root.annots.filter(a => a !== noteEditor.target); root.dirty = true; noteEditor.visible = false } }
+                    Btn { text: "OK"; small: true; primary: true; onClicked: noteEditor.commit() }
+                }
+            }
+            function commit() {
+                const t = noteInput.text.trim()
+                const tg = target
+                visible = false
+                if (!tg) return
+                if (!t) { root.annots = root.annots.filter(a => a !== tg); root.dirty = true; return }
+                // Ajusta a caixa do texto ao tamanho das linhas
+                const lines = t.split("\n").length
+                const copy = Object.assign({}, tg, { text: t })
+                if (copy.kind === "text") copy.rect = [tg.rect[0], tg.rect[1], tg.rect[2], tg.rect[1] + Math.max(24, lines * 20)]
+                root.annots = root.annots.map(a => a === tg ? copy : a)
+                root.dirty = true
+            }
+        }
+        Rectangle {
+            visible: root.toast !== ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+            width: tText.implicitWidth + 32; height: 36; radius: 18
+            color: "#1c1c1e"; z: 30
+            Text { id: tText; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+        }
+    }
+
+    component IconBtn: Rectangle {
+        id: ib
+        property string glyph
+        property bool active: false
+        property bool selected: false
+        signal clicked()
+        implicitWidth: 34; implicitHeight: 34; radius: 17
+        opacity: enabled ? 1 : 0.35
+        color: selected ? ShellState.accent : ibArea.containsMouse ? "#2c2c2e" : "transparent"
+        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.selected ? ShellState.onAccent : ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+        MouseArea { id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
+    }
+    component Btn: Rectangle {
+        id: b
+        property string text
+        property bool primary: false
+        property bool small: false
+        signal clicked()
+        implicitWidth: bText.implicitWidth + (small ? 24 : 32); implicitHeight: small ? 32 : 38; radius: height / 2
+        color: primary ? (bArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
+        Text { id: bText; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+        MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
+    }
+}

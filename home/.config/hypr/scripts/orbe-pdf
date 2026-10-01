@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Motor do Orbe Leitor: lê informações do PDF e grava as anotações dentro
+dele (como anotações de PDF de verdade: abrem em qualquer leitor).
+
+    orbe-pdf info ARQ                    JSON {pages: [[w, h], …], title, outline}
+    orbe-pdf annots ARQ                  JSON com as anotações que já existem
+    orbe-pdf save ARQ JSON [SAIDA]       grava as anotações (JSON da lista
+                                         {page, kind: ink|highlight|note|text, …}
+                                         em coordenadas de PDF) e imprime o caminho
+    orbe-pdf recent                      JSON com os PDFs abertos recentemente
+    orbe-pdf touch ARQ                   marca como aberto agora (recentes)
+"""
+import json
+import os
+import sys
+import time
+
+import pymupdf
+
+RECENT = os.path.expanduser("~/.local/state/orbe/pdf-recent.json")
+TAG = "orbe"                # marca das anotações feitas pelo Orbe (para trocar na próxima gravação)
+
+
+def info(path):
+    doc = pymupdf.open(path)
+    pages = [[p.rect.width, p.rect.height] for p in doc]
+    toc = [{"level": l, "title": t, "page": max(0, p - 1)} for l, t, p in doc.get_toc(simple=True)]
+    return {"pages": pages, "title": doc.metadata.get("title") or os.path.basename(path), "outline": toc}
+
+
+def hexrgb(c):
+    c = c.lstrip("#")[-6:]
+    return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def annots(path):
+    doc = pymupdf.open(path)
+    out = []
+    for i, page in enumerate(doc):
+        for a in page.annots() or []:
+            if a.info.get("subject") != TAG:
+                continue
+            kind = {pymupdf.PDF_ANNOT_INK: "ink", pymupdf.PDF_ANNOT_HIGHLIGHT: "highlight",
+                    pymupdf.PDF_ANNOT_TEXT: "note", pymupdf.PDF_ANNOT_FREE_TEXT: "text"}.get(a.type[0])
+            if not kind:
+                continue
+            col = a.colors.get("stroke") or a.colors.get("fill") or (1, 0, 0)
+            item = {"page": i, "kind": kind, "color": "#%02x%02x%02x" % tuple(int(x * 255) for x in col[:3]),
+                    "opacity": a.opacity if a.opacity >= 0 else 1, "width": a.border.get("width", 2) or 2}
+            r = a.rect
+            if kind == "ink":
+                item["strokes"] = [[[p[0], p[1]] for p in s] for s in a.vertices]
+            elif kind == "highlight":
+                item["rect"] = [r.x0, r.y0, r.x1, r.y1]
+                item["opacity"] = 0.35
+            else:
+                item["rect"] = [r.x0, r.y0, r.x1, r.y1]
+                item["text"] = a.info.get("content", "")
+                if kind == "text" and a.info.get("title", "").startswith("#"):
+                    item["color"] = a.info["title"]
+            out.append(item)
+    return out
+
+
+def save(path, items, out=None):
+    doc = pymupdf.open(path)
+    # Tira as anotações antigas do Orbe e grava as atuais
+    for page in doc:
+        for a in list(page.annots() or []):
+            if a.info.get("subject") == TAG:
+                page.delete_annot(a)
+    for it in items:
+        page = doc[it["page"]]
+        col = hexrgb(it.get("color", "#ff453a"))
+        if it["kind"] == "ink":
+            a = page.add_ink_annot(it["strokes"])
+            a.set_border(width=it.get("width", 2))
+        elif it["kind"] == "highlight":
+            x0, y0, x1, y1 = it["rect"]
+            # Marca-texto de verdade (o PDF desenha atrás do texto, sem borda)
+            r = pymupdf.Rect(x0, y0, x1, y1)
+            a = page.add_highlight_annot(quads=[r.quad])
+            a.set_colors(stroke=col)
+            a.set_info(subject=TAG)
+            a.update()
+            continue
+        elif it["kind"] == "note":
+            x0, y0 = it["rect"][:2]
+            a = page.add_text_annot(pymupdf.Point(x0, y0), it.get("text", ""), icon="Comment")
+        else:   # text: texto escrito na página
+            x0, y0, x1, y1 = it["rect"]
+            a = page.add_freetext_annot(pymupdf.Rect(x0, y0, x1, y1), it.get("text", ""), fontsize=it.get("size", 14),
+                                        text_color=col, fill_color=None, border_width=0)
+            # A cor do texto não volta pela leitura das cores: guarda junto
+            a.set_info(subject=TAG, content=it.get("text", ""), title=it.get("color", "#ff453a"))
+            a.update(text_color=col)
+            continue
+        a.set_colors(stroke=col)
+        if it.get("opacity", 1) < 1:
+            a.set_opacity(it["opacity"])
+        a.set_info(subject=TAG, content=it.get("text", ""))
+        a.update()
+    dest = out or path
+    if dest == path:
+        doc.saveIncr() if doc.can_save_incrementally() else doc.save(path + ".tmp", garbage=1, deflate=True)
+        if os.path.exists(path + ".tmp"):
+            doc.close()
+            os.replace(path + ".tmp", path)
+    else:
+        doc.save(dest, garbage=1, deflate=True)
+    return dest
+
+
+def recent():
+    try:
+        r = json.load(open(RECENT))
+    except (OSError, ValueError):
+        r = []
+    out = []
+    for e in r:
+        if os.path.exists(e["path"]):
+            e["name"] = os.path.basename(e["path"])
+            out.append(e)
+    return out[:20]
+
+
+def touch(path):
+    r = [e for e in recent() if e["path"] != path]
+    r.insert(0, {"path": path, "time": int(time.time())})
+    os.makedirs(os.path.dirname(RECENT), exist_ok=True)
+    json.dump([{"path": e["path"], "time": e["time"]} for e in r[:20]], open(RECENT, "w"))
+
+
+def main():
+    cmd, a = sys.argv[1], sys.argv[2:]
+    out = None
+    if cmd == "info":
+        out = info(a[0])
+    elif cmd == "annots":
+        out = annots(a[0])
+    elif cmd == "save":
+        items = json.loads(open(a[1]).read() if os.path.exists(a[1]) else a[1])
+        print(save(a[0], items, a[2] if len(a) > 2 else None))
+    elif cmd == "recent":
+        out = recent()
+    elif cmd == "touch":
+        touch(a[0])
+    if out is not None:
+        print(json.dumps(out, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

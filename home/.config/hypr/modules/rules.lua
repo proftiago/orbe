@@ -53,6 +53,38 @@ hl.window_rule({
     size = "monitor_w*0.72 monitor_h*0.78",
 })
 
+hl.window_rule({
+    name  = "monitor-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe Monitor$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.72 monitor_h*0.8",
+})
+
+hl.window_rule({
+    name  = "music-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Music|Música)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.66 monitor_h*0.76",
+})
+
+hl.window_rule({
+    name  = "store-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Store|Loja)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.72 monitor_h*0.8",
+})
+
+hl.window_rule({
+    name  = "reader-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Reader|Leitor)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.62 monitor_h*0.88",
+})
+
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",

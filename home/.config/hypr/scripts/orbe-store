@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Motor da Orbe Loja: busca apps no repositório do sistema (pacman), no AUR
+e no Flathub, mostra os destaques e os instalados, e instala/remove num
+terminal (para você ver o que acontece e confirmar a senha se precisar).
+
+    orbe-store featured            JSON com os destaques por categoria
+    orbe-store search TEXTO        JSON com os resultados (repo, AUR, Flathub)
+    orbe-store info FONTE ID       JSON com os detalhes
+    orbe-store installed           JSON com os apps instalados por você
+    orbe-store install FONTE ID    abre o terminal instalando
+    orbe-store remove FONTE ID     abre o terminal removendo
+FONTE: repo | aur | flatpak
+"""
+import concurrent.futures
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+FEATURED = [
+    (_("Para as aulas"), [
+        ("repo", "xournalpp", "Xournal++", "com.github.xournalpp.xournalpp", _("Escreva à mão e anote PDFs; ótimo com mesa digitalizadora")),
+        ("flatpak", "org.geogebra.GeoGebra", "GeoGebra", "org.geogebra.GeoGebra", _("Geometria, gráficos e álgebra interativos")),
+        ("repo", "anki", "Anki", "anki", _("Cartões de memória com repetição espaçada")),
+        ("repo", "obs-studio", "OBS Studio", "com.obsproject.Studio", _("Grave e transmita aulas com cenas e câmera")),
+        ("flatpak", "us.zoom.Zoom", "Zoom", "Zoom", _("Videochamadas do Zoom")),
+    ]),
+    (_("Escritório"), [
+        ("repo", "libreoffice-fresh", "LibreOffice", "libreoffice-startcenter", _("Textos, planilhas e apresentações (abre arquivos do Office)")),
+        ("flatpak", "org.onlyoffice.desktopeditors", "ONLYOFFICE", "org.onlyoffice.desktopeditors", _("Escritório com visual parecido com o Microsoft Office")),
+        ("repo", "obsidian", "Obsidian", "obsidian", _("Notas em Markdown ligadas entre si")),
+        ("repo", "thunderbird", "Thunderbird", "thunderbird", _("E-mail e agenda")),
+        ("repo", "calibre", "Calibre", "calibre-gui", _("Biblioteca e leitor de livros digitais")),
+    ]),
+    (_("Criação e arte"), [
+        ("repo", "gimp", "GIMP", "gimp", _("Edição de fotos e imagens")),
+        ("repo", "inkscape", "Inkscape", "org.inkscape.Inkscape", _("Desenho vetorial, cartazes e logos")),
+        ("repo", "krita", "Krita", "krita", _("Pintura e ilustração digital")),
+        ("repo", "kdenlive", "Kdenlive", "kdenlive", _("Edição de vídeo")),
+        ("repo", "audacity", "Audacity", "audacity", _("Gravação e edição de áudio")),
+    ]),
+    (_("Internet e conversa"), [
+        ("repo", "discord", "Discord", "discord", _("Conversa por voz, vídeo e texto")),
+        ("repo", "telegram-desktop", "Telegram", "telegram", _("Mensagens rápidas e grupos")),
+        ("repo", "spotify-launcher", "Spotify", "spotify", _("Música (aparece no Orbe Música)")),
+        ("repo", "bitwarden", "Bitwarden", "bitwarden", _("Gerenciador de senhas")),
+    ]),
+    (_("Mídia e utilidades"), [
+        ("repo", "vlc", "VLC", "vlc", _("Toca qualquer vídeo ou música")),
+        ("repo", "okular", "Okular", "okular", _("Leitor de PDF e documentos")),
+        ("repo", "flameshot", "Flameshot", "flameshot", _("Capturas de tela com anotações")),
+    ]),
+]
+
+
+def run(*cmd, timeout=40):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def installed_sets():
+    repo = set(run("pacman", "-Qq").split())
+    flat = set(run("flatpak", "list", "--app", "--columns=application").split())
+    return repo, flat
+
+
+def search_repo(q):
+    out, cur = [], None
+    for line in run("pacman", "-Ss", "--", q).splitlines():
+        if not line.startswith(" "):
+            m = re.match(r"(\S+)/(\S+) (\S+)", line)
+            if m and m.group(1) != "aur":
+                cur = {"source": "repo", "id": m.group(2), "name": m.group(2), "version": m.group(3), "repo": m.group(1), "desc": ""}
+                out.append(cur)
+        elif cur:
+            cur["desc"] = line.strip()
+    return out
+
+
+def search_aur(q):
+    try:
+        url = "https://aur.archlinux.org/rpc/v5/search/" + urllib.parse.quote(q) + "?by=name-desc"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "orbe-store"}), timeout=12) as r:
+            res = json.load(r).get("results", [])
+    except Exception:  # noqa: BLE001 — sem internet: sem AUR
+        return []
+    res.sort(key=lambda p: p.get("Popularity", 0), reverse=True)
+    return [{"source": "aur", "id": p["Name"], "name": p["Name"], "version": p.get("Version", ""),
+             "desc": p.get("Description") or "", "votes": p.get("NumVotes", 0)} for p in res[:25]]
+
+
+def search_flatpak(q):
+    out = []
+    for line in run("flatpak", "search", "--columns=name,description,application,version", "--", q).splitlines():
+        f = line.split("\t")
+        if len(f) >= 3 and "." in f[2]:
+            out.append({"source": "flatpak", "id": f[2], "name": f[0], "desc": f[1], "version": f[3] if len(f) > 3 else "",
+                        "icon": flatpak_icon(f[2])})
+    return out[:25]
+
+
+def flatpak_icon(app):
+    for base in ("/var/lib/flatpak/appstream/flathub/x86_64/active/icons/128x128",
+                 os.path.expanduser("~/.local/share/flatpak/appstream/flathub/x86_64/active/icons/128x128")):
+        p = os.path.join(base, app + ".png")
+        if os.path.exists(p):
+            return p
+    return ""
+
+
+def search(q):
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+        fr, fa, ff = ex.submit(search_repo, q), ex.submit(search_aur, q), ex.submit(search_flatpak, q)
+        repo, aur, flat = fr.result(), fa.result(), ff.result()
+    # Sem repetidos (o mesmo pacote em dois repositórios, o mesmo app em dois ramos)
+    def uniq(items):
+        seen, out = set(), []
+        for it in items:
+            if it["id"] not in seen:
+                seen.add(it["id"]); out.append(it)
+        return out
+    repo, flat = uniq(repo), uniq(flat)
+    aur = [a for a in aur if a["id"] not in {r["id"] for r in repo}]
+    inst_repo, inst_flat = installed_sets()
+    ql = q.lower()
+    for item in repo + aur:
+        item["installed"] = item["id"] in inst_repo
+        item.setdefault("icon", "")
+    for item in flat:
+        item["installed"] = item["id"] in inst_flat
+    # Nome parecido com a busca primeiro; bibliotecas (lib…, python-…) por último
+    def rank(it):
+        n = it["name"].lower()
+        return (0 if n == ql else 1 if n.startswith(ql) else 2 if ql in n else 3,
+                1 if re.match(r"^(lib|python-|perl-|ruby-|haskell-|ocaml-|r-|go-|rust-|nodejs-|lua)", n) else 0,
+                {"flatpak": 0, "repo": 1, "aur": 2}[it["source"]])
+    return sorted(repo + flat + aur, key=rank)[:80]
+
+
+def info(source, ident):
+    if source in ("repo", "aur"):
+        txt = run("pacman", "-Si", ident) if source == "repo" else run("yay", "-Si", "--aur", ident)
+        d = {}
+        for line in txt.splitlines():
+            if " : " in line:
+                k, v = line.split(" : ", 1)
+                d[k.strip()] = v.strip()
+        return {"name": ident, "desc": d.get("Description", ""), "version": d.get("Version", ""),
+                "url": d.get("URL", ""), "size": d.get("Installed Size", d.get("Download Size", "")),
+                "license": d.get("Licenses", ""), "depends": d.get("Depends On", "")}
+    txt = run("flatpak", "remote-info", "flathub", ident)
+    d = {}
+    for line in txt.splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            d[k.strip()] = v.strip()
+    return {"name": ident, "desc": txt.splitlines()[0] if txt else "", "version": d.get("Version", ""),
+            "size": d.get("Installed", d.get("Download", "")), "license": d.get("License", ""), "url": ""}
+
+
+def featured():
+    inst_repo, inst_flat = installed_sets()
+    out = []
+    for cat, apps in FEATURED:
+        items = []
+        for source, ident, name, icon, desc in apps:
+            items.append({"source": source, "id": ident, "name": name, "icon": icon if source == "repo" else (flatpak_icon(ident) or icon),
+                          "desc": desc, "installed": ident in (inst_flat if source == "flatpak" else inst_repo)})
+        out.append({"category": cat, "apps": items})
+    return out
+
+
+def installed():
+    """Apps que você instalou (pacotes explícitos com atalho de app e os Flatpak)."""
+    explicit = set(run("pacman", "-Qeq").split())
+    owners = {}
+    files = [os.path.join("/usr/share/applications", f) for f in os.listdir("/usr/share/applications") if f.endswith(".desktop")]
+    for line in run("pacman", "-Qo", *files).splitlines():
+        m = re.match(r"(\S+) is owned by (\S+)", line)
+        if m:
+            owners.setdefault(m.group(2), m.group(1))
+    out = []
+    foreign = set(run("pacman", "-Qqm").split())
+    for pkg, desktop in sorted(owners.items()):
+        if pkg not in explicit:
+            continue
+        name, icon, nodisplay = pkg, "", False
+        for line in open(desktop, errors="replace"):
+            if line.startswith("Name=") and name == pkg:
+                name = line.split("=", 1)[1].strip()
+            elif line.startswith("Icon="):
+                icon = icon or line.split("=", 1)[1].strip()
+            elif line.strip() == "NoDisplay=true":
+                nodisplay = True
+        if nodisplay:
+            continue
+        out.append({"source": "aur" if pkg in foreign else "repo", "id": pkg, "name": name, "icon": icon, "installed": True, "desc": ""})
+    for line in run("flatpak", "list", "--app", "--columns=name,application").splitlines():
+        f = line.split("\t")
+        if len(f) == 2:
+            out.append({"source": "flatpak", "id": f[1], "name": f[0], "icon": flatpak_icon(f[1]) or f[1], "installed": True, "desc": ""})
+    out.sort(key=lambda a: a["name"].lower())
+    return out
+
+
+def terminal(title, script):
+    subprocess.Popen(["kitty", "--title", "Orbe · " + title, "sh", "-c",
+                      script + "; s=$?; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh", _("Pronto. Enter fecha esta janela.")],
+                     start_new_session=True, env={k: v for k, v in os.environ.items() if k != "QT_SCALE_FACTOR"})
+
+
+def act(kind, source, ident):
+    if not re.match(r"^[A-Za-z0-9@._+-]+$", ident):
+        sys.exit("id inválido")
+    if kind == "install":
+        cmd = {"repo": f"sudo pacman -S --needed {ident}", "aur": f"yay -S --needed {ident}",
+               "flatpak": f"flatpak install -y flathub {ident}"}[source]
+        terminal(_("Instalando") + " " + ident, cmd)
+    else:
+        cmd = {"repo": f"sudo pacman -Rns {ident}", "aur": f"yay -Rns {ident}", "flatpak": f"flatpak uninstall -y {ident}"}[source]
+        terminal(_("Removendo") + " " + ident, cmd)
+
+
+def main():
+    cmd, a = (sys.argv[1] if len(sys.argv) > 1 else "featured"), sys.argv[2:]
+    if cmd == "featured":
+        out = featured()
+    elif cmd == "search" and a:
+        out = search(" ".join(a))
+    elif cmd == "info" and len(a) == 2:
+        out = info(a[0], a[1])
+    elif cmd == "installed":
+        out = installed()
+    elif cmd in ("install", "remove") and len(a) == 2:
+        act(cmd, a[0], a[1])
+        return
+    else:
+        sys.exit(__doc__)
+    print(json.dumps(out, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

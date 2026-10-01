@@ -27,7 +27,7 @@ for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/q
          .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service .config/systemd/user/orbe-noise.service .config/systemd/user/orbe-daily.service .config/systemd/user/orbe-daily.timer \
          .local/share/orbe .local/share/fonts .local/share/icons/WhiteSur-cursors \
          .local/share/applications/files.desktop .local/share/applications/hypr-settings.desktop \
-         .local/share/applications/orbe-keybinds.desktop .local/share/applications/orbe-notes.desktop \
+         .local/share/applications/orbe-keybinds.desktop .local/share/applications/orbe-notes.desktop .local/share/applications/orbe-monitor.desktop .local/share/applications/orbe-music.desktop .local/share/applications/orbe-store.desktop .local/share/applications/orbe-reader.desktop \
          .local/share/applications/mimeapps.list; do
     sync "$p"
 done

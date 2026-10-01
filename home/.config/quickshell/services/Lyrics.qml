@@ -9,7 +9,10 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property bool active: false          // o player está aberto (só então acompanha)
+    // Acompanha só com o player da ilha ou o Orbe Música abertos
+    property bool panelActive: false
+    property bool appActive: false
+    readonly property bool active: panelActive || appActive
     readonly property var player: Media.player
     readonly property string key: (player?.trackArtist ?? "") + "|" + (player?.trackTitle ?? "")
     onKeyChanged: fetchLater.restart()

@@ -15,6 +15,10 @@ import "annotate"
 import "welcome"
 import "privacy"
 import "notes"
+import "monitor"
+import "music"
+import "store"
+import "reader"
 import "wallpaper"
 import "services"
 
@@ -46,4 +50,8 @@ ShellRoot {
     Welcome {}
     VaultDialog {}
     Notes {}
+    Monitor {}
+    MusicApp {}
+    Store {}
+    Reader {}
 }
