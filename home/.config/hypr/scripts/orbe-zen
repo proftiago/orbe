@@ -17,7 +17,9 @@ import sys
 import urllib.request
 
 HOME = os.path.expanduser("~")
-ZEN = os.path.join(HOME, ".config/zen")
+# O Zen usa ~/.zen (aberto pelo Hyprland/busca); ~/.config/zen só se for o único
+ZEN = os.path.join(HOME, ".zen") if os.path.isdir(os.path.join(HOME, ".zen")) or not os.path.isdir(os.path.join(HOME, ".config/zen")) \
+    else os.path.join(HOME, ".config/zen")
 SRC = os.path.join(HOME, ".config/hypr/zen")
 XPI_ID = "pywalfox@frewacom.org"
 XPI_URL = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi"
@@ -26,8 +28,10 @@ XPI_URL = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.x
 def profile():
     ini = os.path.join(ZEN, "profiles.ini")
     if not os.path.exists(ini):
+        # Primeira vez: o Zen cria o perfil (sem abrir janela)
+        env = {k: v for k, v in os.environ.items() if k != "XDG_CONFIG_HOME"}
         subprocess.run(["timeout", "25", "zen-browser", "--headless", "--screenshot", "/dev/null", "about:blank"],
-                       capture_output=True)
+                       capture_output=True, env=env)
     c = configparser.RawConfigParser()
     c.read(ini)
     for s in c.sections():                   # o perfil que a instalação usa
@@ -52,7 +56,8 @@ def set_pref(path, key, value):
 def install():
     p = profile()
     os.makedirs(os.path.join(p, "chrome"), exist_ok=True)
-    shutil.copy(os.path.join(SRC, "userChrome.css"), os.path.join(p, "chrome", "userChrome.css"))
+    for css in ("userChrome.css", "userContent.css"):
+        shutil.copy(os.path.join(SRC, css), os.path.join(p, "chrome", css))
     # Preferências do Orbe por cima das do perfil (mantém a cor de destaque já gravada)
     accent = None
     up = os.path.join(p, "user.js")

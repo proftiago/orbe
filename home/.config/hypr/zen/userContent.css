@@ -1,0 +1,4 @@
+/* Orbe · nova aba e páginas internas do Zen em preto */
+@-moz-document url("about:newtab"), url("about:home"), url("about:blank"), url-prefix("about:") {
+  html, body { background-color: #000000 !important; }
+}
