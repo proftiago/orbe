@@ -192,8 +192,12 @@ def calendar(lo=None, hi=None):
         hi = today + dt.timedelta(days=15)
     out, overrides = [], {}
     events = []
+    names = []
     for k, url in enumerate(urls):
-        for ev in parse_ics(fetch(url.replace("webcal://", "https://"))):
+        raw = fetch(url.replace("webcal://", "https://"))
+        m = re.search(r"^X-WR-CALNAME:(.*)$", raw, re.M)
+        names.append(m.group(1).strip() if m else _("Agenda") + f" {k + 1}")
+        for ev in parse_ics(raw):
             ev["_cal"] = k
             events.append(ev)
     # Ocorrências editadas de eventos que se repetem (RECURRENCE-ID)
@@ -230,7 +234,7 @@ def calendar(lo=None, hi=None):
                 "allDay": all_day,
             })
     out.sort(key=lambda x: x["start"])
-    return {"events": out, "configured": True}
+    return {"events": out, "configured": True, "calendars": names}
 
 
 # ---------------------------------------------------------------- câmbio
