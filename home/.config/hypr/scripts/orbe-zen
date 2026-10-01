@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Tema Orbe no navegador Zen.
+
+    orbe-zen install      põe o tema no perfil padrão do Zen (cria o perfil se
+                          precisar): userChrome.css, preferências, Pywalfox
+    orbe-zen accent HEX   cor de destaque do Zen (vale na próxima abertura;
+                          na hora, quem muda as cores é o Pywalfox)
+
+Os arquivos do tema ficam em ~/.config/hypr/zen (vão para o backup).
+"""
+import configparser
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+HOME = os.path.expanduser("~")
+ZEN = os.path.join(HOME, ".config/zen")
+SRC = os.path.join(HOME, ".config/hypr/zen")
+XPI_ID = "pywalfox@frewacom.org"
+XPI_URL = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi"
+
+
+def profile():
+    ini = os.path.join(ZEN, "profiles.ini")
+    if not os.path.exists(ini):
+        subprocess.run(["timeout", "25", "zen-browser", "--headless", "--screenshot", "/dev/null", "about:blank"],
+                       capture_output=True)
+    c = configparser.RawConfigParser()
+    c.read(ini)
+    for s in c.sections():                   # o perfil que a instalação usa
+        if s.startswith("Install") and c.has_option(s, "Default"):
+            return os.path.join(ZEN, c.get(s, "Default"))
+    for s in c.sections():
+        if c.get(s, "Default", fallback="") == "1" and c.has_option(s, "Path"):
+            return os.path.join(ZEN, c.get(s, "Path"))
+    sys.exit("perfil do Zen não encontrado")
+
+
+def set_pref(path, key, value):
+    text = open(path).read() if os.path.exists(path) else ""
+    line = f'user_pref("{key}", {value});'
+    if re.search(rf'^user_pref\("{re.escape(key)}"', text, re.M):
+        text = re.sub(rf'^user_pref\("{re.escape(key)}".*$', line, text, flags=re.M)
+    else:
+        text = text.rstrip("\n") + "\n" + line + "\n"
+    open(path, "w").write(text)
+
+
+def install():
+    p = profile()
+    os.makedirs(os.path.join(p, "chrome"), exist_ok=True)
+    shutil.copy(os.path.join(SRC, "userChrome.css"), os.path.join(p, "chrome", "userChrome.css"))
+    # Preferências do Orbe por cima das do perfil (mantém a cor de destaque já gravada)
+    accent = None
+    up = os.path.join(p, "user.js")
+    if os.path.exists(up):
+        m = re.search(r'"zen.theme.accent-color", "(#[0-9a-fA-F]{6})"', open(up).read())
+        accent = m.group(1) if m else None
+    shutil.copy(os.path.join(SRC, "user.js"), up)
+    try:
+        accent = accent or "#" + open(os.path.join(HOME, ".cache/apply-theme.last")).read().strip().lstrip("#")
+        set_pref(up, "zen.theme.accent-color", f'"{accent}"')
+    except OSError:
+        pass
+    # Pywalfox: extensão no perfil + ponte com o sistema
+    ext = os.path.join(p, "extensions")
+    os.makedirs(ext, exist_ok=True)
+    xpi = os.path.join(ext, XPI_ID + ".xpi")
+    if not os.path.exists(xpi):
+        urllib.request.urlretrieve(XPI_URL, xpi)
+    subprocess.run(["pywalfox", "install"], capture_output=True)
+    for d in (os.path.join(HOME, ".zen/native-messaging-hosts"), os.path.join(ZEN, "native-messaging-hosts")):
+        os.makedirs(d, exist_ok=True)
+        src = os.path.join(HOME, ".mozilla/native-messaging-hosts/pywalfox.json")
+        if os.path.exists(src):
+            shutil.copy(src, d)
+    print(p)
+
+
+def accent(hexc):
+    up = os.path.join(profile(), "user.js")
+    if os.path.exists(up):
+        set_pref(up, "zen.theme.accent-color", f'"#{hexc.lstrip("#")}"')
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "install"
+    if cmd == "accent" and len(sys.argv) > 2:
+        accent(sys.argv[2])
+    else:
+        install()

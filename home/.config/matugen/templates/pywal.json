@@ -1,0 +1,27 @@
+{
+  "wallpaper": "",
+  "alpha": "100",
+  "special": {
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "cursor": "{{colors.primary.default.hex}}"
+  },
+  "colors": {
+    "color0": "#000000",
+    "color1": "{{colors.primary.default.hex}}",
+    "color2": "{{colors.primary.default.hex}}",
+    "color3": "{{colors.primary.default.hex}}",
+    "color4": "{{colors.primary.default.hex}}",
+    "color5": "{{colors.primary.default.hex}}",
+    "color6": "{{colors.primary.default.hex}}",
+    "color7": "#ffffff",
+    "color8": "#2c2c2e",
+    "color9": "{{colors.primary.default.hex}}",
+    "color10": "{{colors.primary.default.hex}}",
+    "color11": "{{colors.primary.default.hex}}",
+    "color12": "{{colors.primary.default.hex}}",
+    "color13": "{{colors.primary.default.hex}}",
+    "color14": "{{colors.primary.default.hex}}",
+    "color15": "#ffffff"
+  }
+}

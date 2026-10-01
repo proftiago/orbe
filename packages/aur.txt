@@ -2,4 +2,5 @@ google-chrome
 howdy-next
 mactahoe-icon-theme-git
 pamtester
+python-pywalfox
 timeshift-autosnap

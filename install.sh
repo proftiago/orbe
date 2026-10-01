@@ -51,6 +51,8 @@ if ask "Copiar a configuração do Orbe para $HOME?"; then
     xdg-mime default files.desktop inode/directory || true
     systemctl --user daemon-reload
     systemctl --user enable --now orbe-clean.timer orbe-backup.timer orbe-daily.timer 2>/dev/null || true
+    # Tema Orbe no navegador Zen (se ele estiver instalado)
+    command -v zen-browser >/dev/null && "$HOME/.config/hypr/scripts/orbe-zen" install >/dev/null 2>&1 || true
     [ -d "$backup" ] && echo "Arquivos antigos guardados em $backup"
 fi
 

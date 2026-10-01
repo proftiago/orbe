@@ -262,3 +262,4 @@ xdg-utils
 xfsprogs
 xl2tpd
 yay
+zen-browser-bin

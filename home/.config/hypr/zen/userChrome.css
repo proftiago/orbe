@@ -1,0 +1,53 @@
+/* Orbe · tema do navegador Zen (instalado pelo hypr/scripts/orbe-zen).
+   As cores vêm do Pywalfox (seguem a cor de destaque do Orbe); aqui fica a
+   forma: preto, cantos redondos, abas e barra de endereço em pílula, a fonte
+   da interface do Orbe e nada de bordas. */
+
+:root {
+  --zen-border-radius: 18px !important;
+  --zen-element-separation: 8px !important;
+  font-family: "Rubik", "Inter", sans-serif !important;
+}
+
+/* Fundo preto puro atrás das páginas (como a ilha) */
+#zen-main-app-wrapper, #navigator-toolbox, #zen-appcontent-wrapper, #browser {
+  background-color: #000000 !important;
+}
+
+/* Sem bordas nem sombras */
+#navigator-toolbox, #zen-sidebar-splitter, .browserContainer, #tabbrowser-tabbox {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Barra de endereço em pílula */
+#urlbar-background {
+  border-radius: 22px !important;
+  border: none !important;
+  background-color: #121212 !important;
+}
+#urlbar[focused] #urlbar-background {
+  background-color: #1c1c1e !important;
+  outline: 2px solid var(--zen-primary-color) !important;
+}
+.urlbarView-row { border-radius: 14px !important; }
+
+/* Abas em pílula; a ativa em cinza escuro, como as linhas selecionadas do Orbe */
+.tabbrowser-tab .tab-background {
+  border-radius: 14px !important;
+  border: none !important;
+}
+.tabbrowser-tab[selected] .tab-background {
+  background-color: #1c1c1e !important;
+  box-shadow: none !important;
+}
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+  background-color: #121212 !important;
+}
+.tab-label { font-weight: 500 !important; }
+
+/* Menus e painéis arredondados */
+menupopup, panel, .panel-arrowcontent {
+  --panel-border-radius: 16px !important;
+  --arrowpanel-border-radius: 16px !important;
+}

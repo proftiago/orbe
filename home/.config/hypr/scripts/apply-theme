@@ -4,7 +4,8 @@
     apply-theme '#4a90e2'   (o Quickshell chama ao trocar a cor no painel de estilo)
     apply-theme --force ... (refaz mesmo se a cor não mudou)
 
-- matugen gera a paleta (~/.config/matugen) para GTK 3/4, kitty e Qt (qt6ct);
+- matugen gera a paleta (~/.config/matugen) para GTK 3/4, kitty, Qt (qt6ct) e
+  o navegador Zen (formato do pywal, aplicado pelo Pywalfox);
 - ícones MacTahoe na variante de cor mais próxima (tema MacTahoe-accent, que
   só herda da variante escolhida);
 - recarrega o que dá para recarregar sem fechar os apps.
@@ -169,6 +170,9 @@ def main():
     gset("icon-theme", ICON_THEME)
     # kitty relê a configuração (colors.conf) com SIGUSR1
     run("pkill", "-USR1", "-x", "kitty")
+    # Navegador Zen: o Pywalfox aplica a paleta (~/.cache/wal/colors.json) na hora
+    run("pywalfox", "update")
+    run(os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-zen"), "accent", hexc)
 
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     open(CACHE, "w").write(hexc)
