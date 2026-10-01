@@ -939,5 +939,11 @@
  "Notas": "Notes",
  "Nota nova": "New note",
  "Escreva aqui… a primeira linha vira o título": "Write here… the first line becomes the title",
- "Salvando…": "Saving…"
+ "Salvando…": "Saving…",
+ " escondido da busca": " hidden from search",
+ " de volta na busca": " back in search",
+ "Escondido": "Hidden",
+ "Mostrar na busca": "Show in search",
+ "Esconder da busca": "Hide from search",
+ "App inválido": "Invalid app"
 }

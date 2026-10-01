@@ -31,10 +31,13 @@ for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/q
          .local/share/applications/mimeapps.list; do
     sync "$p"
 done
-# Web apps criados pelo Orbe (atalhos .desktop e ícones)
+# Web apps criados pelo Orbe e apps escondidos da busca (Configurações › Apps)
 mkdir -p "$H/.local/share/applications"
+for f in "$H"/.local/share/applications/*.desktop; do      # tira os que deixaram de existir
+    if grep -qE "launch-webapp|^X-Orbe-Hidden=copy" "$f" 2>/dev/null; then rm -f "$f"; fi
+done
 for f in "$HOME"/.local/share/applications/*.desktop; do
-    if grep -q "launch-webapp" "$f" 2>/dev/null; then cp -p "$f" "$H/.local/share/applications/"; fi
+    if grep -qE "launch-webapp|^X-Orbe-Hidden=copy" "$f" 2>/dev/null; then cp -p "$f" "$H/.local/share/applications/"; fi
 done
 sync .local/share/icons/hicolor
 

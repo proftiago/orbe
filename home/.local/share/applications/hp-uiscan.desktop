@@ -1,0 +1,13 @@
+[Desktop Entry]
+NoDisplay=true
+X-Orbe-Hidden=copy
+Version=1.0
+Type=Application
+Terminal=false
+Name=HP Scan
+GenericName=Scanner
+Comment=HP Printer/Scanner Utility - Scan
+Exec=/usr/bin/hp-uiscan
+Icon=/usr/share/icons/Humanity/devices/48/printer.svg
+Categories=Graphics;Scanning;
+Keywords=scan;scanner;hp;hplip;printer;

@@ -782,31 +782,84 @@ PROTECTED = {"hyprland", "quickshell", "quickshell-git", "linux", "linux-cachyos
 PKG_RE = re.compile(r"^[a-z0-9@._+-]+$")
 
 
+USER_APPS = os.path.expanduser("~/.local/share/applications")
+SYSTEM_APP_DIRS = ("/usr/share/applications", "/usr/local/share/applications",
+                   "/var/lib/flatpak/exports/share/applications", os.path.expanduser("~/.local/share/flatpak/exports/share/applications"))
+HIDE_MARK = "X-Orbe-Hidden"     # escondido da busca pelo app de Configurações
+
+
+def desktop_info(path):
+    info, sect = {}, ""
+    for line in open(path, errors="replace"):
+        line = line.strip()
+        if line.startswith("["):
+            sect = line
+        elif sect == "[Desktop Entry]" and "=" in line:
+            k, _, v = line.partition("=")
+            info.setdefault(k, v)
+    return info
+
+
+def system_desktop(fid):
+    return next((os.path.join(d, fid) for d in SYSTEM_APP_DIRS if os.path.isfile(os.path.join(d, fid))), "")
+
+
+def app_hide(fid):
+    """Esconde da busca: uma cópia do .desktop do sistema com NoDisplay (os
+    nossos apps e web apps ganham a marca no próprio arquivo)."""
+    if "/" in fid or not fid.endswith(".desktop"):
+        fail(_("App inválido"))
+    user = os.path.join(USER_APPS, fid)
+    src = user if os.path.isfile(user) else system_desktop(fid)
+    if not src:
+        fail(_("App não encontrado"))
+    mode = "inplace" if src == user else "copy"
+    lines = [l for l in open(src, errors="replace").read().splitlines()
+             if not l.startswith(("NoDisplay=", HIDE_MARK + "="))]
+    i = next((k for k, l in enumerate(lines) if l.strip() == "[Desktop Entry]"), 0)
+    lines[i + 1:i + 1] = ["NoDisplay=true", f"{HIDE_MARK}={mode}"]
+    os.makedirs(USER_APPS, exist_ok=True)
+    with open(user, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def app_show(fid):
+    user = os.path.join(USER_APPS, fid)
+    if "/" in fid or not os.path.isfile(user):
+        return
+    mode = desktop_info(user).get(HIDE_MARK, "")
+    if mode == "copy":
+        os.remove(user)
+    elif mode == "inplace":
+        lines = [l for l in open(user).read().splitlines() if not l.startswith(("NoDisplay=", HIDE_MARK + "="))]
+        with open(user, "w") as f:
+            f.write("\n".join(lines) + "\n")
+
+
 def apps():
-    """Apps visíveis no lançador, com o pacote dono (pacman) ou atalho do usuário."""
+    """Apps do lançador, com o pacote dono (pacman) ou atalho do usuário.
+    Os escondidos pelo Orbe vêm com "hidden": true (para mostrar de novo)."""
     entries = {}
-    for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications"),
-              "/var/lib/flatpak/exports/share/applications", os.path.expanduser("~/.local/share/flatpak/exports/share/applications")):
+    for d in (SYSTEM_APP_DIRS[0], SYSTEM_APP_DIRS[1], USER_APPS) + SYSTEM_APP_DIRS[2:]:
         for f in glob.glob(os.path.join(d, "*.desktop")):
             entries[os.path.basename(f)] = f        # o do usuário sobrepõe o do sistema
     apps_, sys_files = [], []
     for fid, path in entries.items():
-        info = {}
         try:
-            sect = ""
-            for line in open(path, errors="replace"):
-                line = line.strip()
-                if line.startswith("["):
-                    sect = line
-                elif sect == "[Desktop Entry]" and "=" in line:
-                    k, _, v = line.partition("=")
-                    info.setdefault(k, v)
+            info = desktop_info(path)
         except OSError:
             continue
-        if info.get("NoDisplay") == "true" or info.get("Hidden") == "true" or info.get("Type", "Application") != "Application":
+        mark = info.get(HIDE_MARK, "")
+        hidden = bool(mark)
+        if mark == "copy":
+            path = system_desktop(fid) or path       # o pacote é o do original
+        if not hidden and (info.get("NoDisplay") == "true" or info.get("Hidden") == "true"):
+            continue
+        if info.get("Type", "Application") != "Application":
             continue
         a = {"id": fid, "file": path, "name": info.get("Name", fid), "icon": info.get("Icon", ""),
-             "comment": info.get("Comment", info.get("GenericName", "")), "kind": "system", "package": ""}
+             "comment": info.get("Comment", info.get("GenericName", "")), "kind": "system", "package": "",
+             "hidden": hidden}
         if path.startswith(os.path.expanduser("~")):
             a["kind"] = "webapp" if "launch-webapp" in info.get("Exec", "") else "user"
         elif "flatpak" in path:
@@ -1169,6 +1222,10 @@ if __name__ == "__main__":
         out({"ok": True})
     elif cmd == "apps":
         out(apps())
+    elif cmd in ("app-hide", "app-show") and a:
+        for fid in a:
+            (app_hide if cmd == "app-hide" else app_show)(fid)
+        out({"ok": True})
     elif cmd == "app-preview" and len(a) == 1:
         out(app_preview(a[0]))
     elif cmd == "app-remove" and len(a) == 1:

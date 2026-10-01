@@ -25,7 +25,15 @@ ColumnLayout {
     Job { id: actJob; app: page.app; onEnded: page.removing = false }
 
     function plain(t) { return (t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
+    // Os escondidos da busca vão para o fim, apagados
     readonly property var shown: list.filter(a => !filter || plain(a.name + " " + a.package + " " + a.comment).includes(plain(filter)))
+                                     .sort((x, y) => (x.hidden ? 1 : 0) - (y.hidden ? 1 : 0))
+    function setHidden(a, h) {
+        actJob.start([h ? "app-hide" : "app-show", a.id], () => {
+            page.app.showToast(a.name + (h ? I18n.t(" escondido da busca") : I18n.t(" de volta na busca")))
+            delayReload.restart()
+        })
+    }
 
     function toggle(a) {
         preview = null
@@ -87,6 +95,7 @@ ColumnLayout {
                     height: 60 + (open ? details.implicitHeight + 12 : 0)
                     color: open ? "#161616" : rowArea.containsMouse ? "#181818" : "transparent"
                     clip: true
+                    opacity: a.hidden && !open ? 0.45 : 1
                     Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                     Rectangle { visible: row.index > 0; x: 20; width: parent.width - 40; height: 1; color: "#1f1f1f" }
@@ -123,7 +132,7 @@ ColumnLayout {
                         id: badge
                         anchors.right: parent.right; anchors.rightMargin: 20
                         y: 30 - height / 2
-                        text: row.a.kind === "webapp" ? "Web app" : row.a.kind === "user" ? I18n.t("Atalho")
+                        text: row.a.hidden ? I18n.t("Escondido") : row.a.kind === "webapp" ? "Web app" : row.a.kind === "user" ? I18n.t("Atalho")
                             : row.a.kind === "flatpak" ? "Flatpak" : (row.a.size || "").replace("MiB", "MB").replace("KiB", "KB").replace("GiB", "GB")
                         color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
@@ -178,6 +187,12 @@ ColumnLayout {
                             PillButton {
                                 icon: "󰕄"; label: I18n.t("Abrir")
                                 onActivated: { const e = DesktopEntries.byId(row.a.id.replace(/\.desktop$/, "")); if (e) ShellState.launch(e.command, e.workingDirectory) }
+                            }
+                            PillButton {
+                                visible: page.preview === null
+                                icon: row.a.hidden ? "󰈈" : "󰈉"
+                                label: row.a.hidden ? I18n.t("Mostrar na busca") : I18n.t("Esconder da busca")
+                                onActivated: page.setHidden(row.a, !row.a.hidden)
                             }
                             PillButton {
                                 visible: !row.a.protected && page.preview === null && (row.a.kind !== "system" || row.a.package !== "")
