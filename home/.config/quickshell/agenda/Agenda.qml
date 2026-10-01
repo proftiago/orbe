@@ -312,7 +312,7 @@ Scope {
         minimumSize: Qt.size(620, 480)
         color: "#000000"
         onVisibleChanged: if (!visible) root.shown = false
-        readonly property bool wide: width >= 980
+        readonly property bool wide: width >= 1150       // lateral só com espaço (no notebook, some)
 
         Shortcut { sequence: "Escape"; onActivated: editor.visible ? editor.visible = false : root.selected ? root.selected = null : root.query ? search.text = "" : root.shown = false }
         Shortcut { sequence: "Left"; enabled: !editor.visible; onActivated: root.move(-1) }
@@ -327,6 +327,7 @@ Scope {
             // ================= Lateral =================
             ColumnLayout {
                 visible: win.wide
+                clip: true
                 Layout.preferredWidth: 250
                 Layout.maximumWidth: 250
                 Layout.fillWidth: false
@@ -454,12 +455,15 @@ Scope {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
+                    // Sem lateral: o "+ novo" fica aqui em cima
+                    Small { visible: !win.wide; glyph: "󰐕"; onClicked: { const s = new Date(root.anchor); s.setHours(new Date().getHours() + 1, 0, 0, 0); root.create(s.getTime(), s.getTime() + 3600000) } }
                     Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                         text: root.title.charAt(0).toUpperCase() + root.title.slice(1)
                         color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
                     }
                     Text { visible: root.loading; text: "󰔟"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                    Item { Layout.fillWidth: true }
                     Small { visible: !root.query; glyph: "󰅁"; onClicked: root.move(-1) }
                     Tab { visible: !root.query; text: I18n.t("Hoje"); onClicked: root.goTo(new Date()) }
                     Small { visible: !root.query; glyph: "󰅂"; onClicked: root.move(1) }
