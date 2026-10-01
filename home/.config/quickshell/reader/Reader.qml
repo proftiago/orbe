@@ -34,8 +34,11 @@ Scope {
     property var undoStack: []
     readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-pdf"
 
-    IpcHandler {
-        target: "reader"
+    // Comandos (`qs ipc call reader …`): o IpcHandler fica no shell.qml, que carrega
+    // este app só quando é aberto (common/AppSlot)
+    property alias ipc: ipcApi
+    QtObject {
+        id: ipcApi
         function open(file: string): void { root.openFile(file) }
         function toggle(): void { if (root.shown) root.close(); else { root.shown = true; root.loadRecent() } }
         // Testes

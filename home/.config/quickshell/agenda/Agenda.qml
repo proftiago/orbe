@@ -848,8 +848,8 @@ Scope {
                         }
                         Tab { visible: dCol.e?.source === "orbe"; text: I18n.t("Editar"); selected: true; onClicked: { const e = root.selected; root.selected = null; editor.open(Object.assign({}, e.ref)) } }
                         Tab { visible: dCol.e?.source === "orbe"; text: I18n.t("Duplicar"); onClicked: { const r = root.selected.ref; root.selected = null; editor.open(Object.assign({}, r, { id: 0, title: r.title })) } }
-                        Tab { visible: dCol.e?.source === "orbe" && (dCol.e?.ref.repeat ?? "none") !== "none"; text: I18n.t("Apagar só esta"); onClicked: { root.removeEvent(root.selected.ref, true, root.selected.start); root.selected = null } }
-                        Tab { visible: dCol.e?.source === "orbe"; text: (dCol.e?.ref.repeat ?? "none") !== "none" ? I18n.t("Apagar todas") : I18n.t("Apagar"); onClicked: { root.removeEvent(root.selected.ref, false); root.selected = null } }
+                        Tab { visible: dCol.e?.source === "orbe" && (dCol.e?.ref?.repeat ?? "none") !== "none"; text: I18n.t("Apagar só esta"); onClicked: { root.removeEvent(root.selected.ref, true, root.selected.start); root.selected = null } }
+                        Tab { visible: dCol.e?.source === "orbe"; text: (dCol.e?.ref?.repeat ?? "none") !== "none" ? I18n.t("Apagar todas") : I18n.t("Apagar"); onClicked: { root.removeEvent(root.selected.ref, false); root.selected = null } }
                         Tab { visible: dCol.e?.source === "google"; text: I18n.t("Abrir no Google Agenda"); onClicked: { ShellState.launch(["xdg-open", "https://calendar.google.com/calendar/r/day/" + new Date(root.selected.start).toLocaleDateString(Qt.locale("C"), "yyyy/M/d")]); root.selected = null } }
                         Tab { visible: dCol.e?.source === "task"; text: I18n.t("Abrir em Tarefas"); onClicked: { Quickshell.execDetached(["qs", "ipc", "call", "tasks", "view", "all"]); root.selected = null } }
                     }

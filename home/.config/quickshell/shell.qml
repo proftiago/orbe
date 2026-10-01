@@ -2,6 +2,7 @@
 // Cria em cada monitor a barra (ilha) e os pontinhos de workspace; e o OSD
 // de volume/brilho, os balões de notificação e os apps Configurações e Arquivos, e a tela de bloqueio.
 import Quickshell
+import Quickshell.Io
 import "bar"
 import "osd"
 import "notifications"
@@ -24,6 +25,7 @@ import "tasks"
 import "photos"
 import "wallpaper"
 import "services"
+import "common"
 
 ShellRoot {
     // Serviços que precisam rodar desde o início (luz noturna, atualizações, gravação)
@@ -32,6 +34,26 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         Bar {}
+    }
+    // `qs ipc call island …`: vai para a ilha do monitor em foco
+    IpcHandler {
+        target: "island"
+        function toggle(): void { Bars.focused()?.api.toggle() }
+        function launcher(): void { Bars.focused()?.api.launcher() }
+        function search(text: string): void { Bars.focused()?.api.search(text) }
+        function style(): void { Bars.focused()?.api.style() }
+        function webapps(query: string): void { Bars.focused()?.api.webapps(query) }
+        function quickSettings(): void { Bars.focused()?.api.quickSettings() }
+        function wifi(): void { Bars.focused()?.api.wifi() }
+        function bluetooth(): void { Bars.focused()?.api.bluetooth() }
+        function media(): void { Bars.focused()?.api.media() }
+        function power(): void { Bars.focused()?.api.power() }
+        function clipboard(): void { Bars.focused()?.api.clipboard() }
+        function emoji(): void { Bars.focused()?.api.emoji() }
+        function system(): void { Bars.focused()?.api.system() }
+        function cleaned(bytes: string): void { Bars.focused()?.api.cleaned(bytes) }
+        function switcher(step: int): void { Bars.focused()?.api.switcher(step) }
+        function switcherDone(commit: int): void { Bars.focused()?.api.switcherDone(commit) }
     }
     Variants {
         model: Quickshell.screens
@@ -53,11 +75,46 @@ ShellRoot {
     Welcome {}
     VaultDialog {}
     Notes {}
-    Monitor {}
-    MusicApp {}
-    Store {}
-    Reader {}
     Agenda {}
-    Tasks {}
-    Photos {}
+
+    // Apps carregados só quando abertos (e descarregados 1 min depois de fechados)
+    AppSlot { id: monitorApp; Monitor {} }
+    AppSlot { id: musicApp; MusicApp {} }
+    AppSlot { id: storeApp; Store {} }
+    AppSlot { id: readerApp; Reader {} }
+    AppSlot { id: photosApp; Photos {} }
+    AppSlot { id: tasksApp; Tasks {} }
+    IpcHandler {
+        target: "monitor"
+        function toggle(): void { monitorApp.get().ipc.toggle() }
+        function tab(name: string): void { monitorApp.get().ipc.tab(name) }
+    }
+    IpcHandler { target: "music"; function toggle(): void { musicApp.get().ipc.toggle() } }
+    IpcHandler {
+        target: "store"
+        function toggle(): void { storeApp.get().ipc.toggle() }
+        function search(text: string): void { storeApp.get().ipc.search(text) }
+    }
+    IpcHandler {
+        target: "reader"
+        function open(file: string): void { readerApp.get().ipc.open(file) }
+        function toggle(): void { readerApp.get().ipc.toggle() }
+        function demo(): void { readerApp.get().ipc.demo() }
+        function save(): void { readerApp.get().ipc.save() }
+    }
+    IpcHandler {
+        target: "photos"
+        function toggle(): void { photosApp.get().ipc.toggle() }
+        function open(file: string): void { photosApp.get().ipc.open(file) }
+        function view(v: string): void { photosApp.get().ipc.view(v) }
+        function viewer(i: int): void { photosApp.get().ipc.viewer(i) }
+        function editDemo(): void { photosApp.get().ipc.editDemo() }
+    }
+    IpcHandler {
+        target: "tasks"
+        function toggle(): void { tasksApp.get().ipc.toggle() }
+        function add(text: string): void { tasksApp.get().ipc.add(text) }
+        function list(): string { return tasksApp.get().ipc.list() }
+        function view(v: string): void { tasksApp.get().ipc.view(v) }
+    }
 }

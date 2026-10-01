@@ -159,10 +159,13 @@ PanelWindow {
         enabled: ShellState.caffeine
     }
 
-    // `qs ipc call island toggle` abre/fecha a ilha do monitor em foco
-    IpcHandler {
-        target: "island"
-        enabled: bar.screen?.name === Hyprland.focusedMonitor?.name
+    // Comandos da ilha (`qs ipc call island …`): o IpcHandler fica no shell.qml
+    // e chama os desta ilha quando o monitor dela está em foco (services/Bars)
+    property alias api: islandApi
+    Component.onCompleted: Bars.add(bar)
+    Component.onDestruction: Bars.remove(bar)
+    QtObject {
+        id: islandApi
         function toggle(): void { bar.open = !bar.open }
         function launcher(): void { bar.launcherOpen = !bar.launcherOpen }
         // Abre a busca já com um texto (ex.: qs ipc call island search ":email")

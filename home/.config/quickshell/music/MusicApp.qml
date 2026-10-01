@@ -21,8 +21,11 @@ Scope {
     readonly property var p: chosen && Media.players.includes(chosen) ? chosen : Media.player
     property var bars: []
 
-    IpcHandler {
-        target: "music"
+    // Comandos (`qs ipc call music …`): o IpcHandler fica no shell.qml, que carrega
+    // este app só quando é aberto (common/AppSlot)
+    property alias ipc: ipcApi
+    QtObject {
+        id: ipcApi
         function toggle(): void { root.shown = !root.shown }
     }
     Binding { target: Lyrics; property: "appActive"; value: root.shown }

@@ -1195,5 +1195,8 @@
  "Cor": "Color",
  "Local": "Location",
  "Link da reunião (Meet, Zoom…)": "Meeting link (Meet, Zoom…)",
- "Agenda": "Calendar"
+ "Agenda": "Calendar",
+ "O {} está recebendo as notificações no lugar do Orbe": "{} is receiving notifications instead of Orbe",
+ "Chegando na ilha": "Arriving on the island",
+ "Consertar": "Fix"
 }

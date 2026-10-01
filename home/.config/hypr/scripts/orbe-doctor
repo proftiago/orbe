@@ -73,6 +73,16 @@ def check_shell():
         add("shell", _("Ilha e menus"), "ok", _("Funcionando e vigiada"))
 
 
+def check_notifications():
+    """Outro programa (mako, dunst…) pode pegar as notificações no lugar da ilha."""
+    _c, out, _e = run("busctl", "--user", "status", "org.freedesktop.Notifications")
+    comm = next((l.split("=", 1)[1] for l in out.splitlines() if l.startswith("Comm=")), "")
+    if comm and comm != "qs":
+        add("notifs", _("Notificações"), "error", _("O {} está recebendo as notificações no lugar do Orbe").format(comm), _("Consertar"))
+    else:
+        add("notifs", _("Notificações"), "ok", _("Chegando na ilha"))
+
+
 def check_hyprland():
     _c, out, _e = run("hyprctl", "configerrors")
     out = out.strip()
@@ -204,6 +214,13 @@ def terminal(title, script):
 def fix(id_):
     if id_ == "shell":
         run("hyprctl", "dispatch", 'hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell --restart")')
+    elif id_ == "notifs":
+        _c, out, _e = run("busctl", "--user", "status", "org.freedesktop.Notifications")
+        comm = next((l.split("=", 1)[1] for l in out.splitlines() if l.startswith("Comm=")), "")
+        if comm and comm != "qs":
+            run("systemctl", "--user", "stop", comm + ".service")
+            run("systemctl", "--user", "mask", comm + ".service")
+            run("pkill", "-x", comm)
     elif id_ == "disk":
         run(os.path.join(SCRIPTS, "orbe-clean"), timeout=300)
     elif id_ == "drive":
@@ -256,7 +273,7 @@ if __name__ == "__main__":
     elif args[:1] == ["apply-update"]:
         apply_update()
     else:
-        for f in (check_shell, check_hyprland, check_kernel, check_disk, check_drive,
+        for f in (check_shell, check_notifications, check_hyprland, check_kernel, check_disk, check_drive,
                   check_backup, check_files_backup, check_snapshots, check_services):
             try:
                 f()

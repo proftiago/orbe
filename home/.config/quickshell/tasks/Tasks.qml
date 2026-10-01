@@ -21,8 +21,11 @@ Scope {
     property real now: Date.now()
     readonly property var prioColors: ["#3a3a3c", "#0a84ff", "#ff9f0a", "#ff453a"]
 
-    IpcHandler {
-        target: "tasks"
+    // Comandos (`qs ipc call tasks …`): o IpcHandler fica no shell.qml, que carrega
+    // este app só quando é aberto (common/AppSlot)
+    property alias ipc: ipcApi
+    QtObject {
+        id: ipcApi
         function toggle(): void { root.shown = !root.shown }
         function add(text: string): void { root.addFrom(text) }
         function list(): string { return JSON.stringify(root.tasks) }

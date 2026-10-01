@@ -24,8 +24,11 @@ Scope {
     property var detailInfo: null
     readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-store"
 
-    IpcHandler {
-        target: "store"
+    // Comandos (`qs ipc call store …`): o IpcHandler fica no shell.qml, que carrega
+    // este app só quando é aberto (common/AppSlot)
+    property alias ipc: ipcApi
+    QtObject {
+        id: ipcApi
         function toggle(): void { root.shown = !root.shown }
         function search(text: string): void { root.shown = true; search.text = text; root.doSearch() }
     }
