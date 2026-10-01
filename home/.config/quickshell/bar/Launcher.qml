@@ -216,6 +216,7 @@ Item {
         { title: I18n.t("Foco: ") + I18n.t("Trabalho"), keys: "focus foco trabalho work", glyph: "󰃖", run: () => Focus.set("work") },
         { title: I18n.t("Foco: ") + I18n.t("Pomodoro"), keys: "focus foco pomodoro tomate estudar", glyph: "󱎫", run: () => Focus.set("pomodoro") },
         { title: I18n.t("Foco: ") + I18n.t("Aula"), keys: "focus foco aula class", glyph: "󰑴", run: () => Focus.set("class") },
+        { title: Focus.autoClass ? I18n.t("Desligar o modo Aula automático nas chamadas") : I18n.t("Ligar o modo Aula automático nas chamadas"), keys: "focus foco aula automatico automático chamada meet class auto", glyph: "󰑴", run: () => Focus.setAutoClass(!Focus.autoClass) },
         { title: I18n.t("Foco: ") + I18n.t("Dormir"), keys: "focus foco dormir sleep", glyph: "󰒲", run: () => Focus.set("sleep") },
         { title: I18n.t("Foco desligado"), keys: "focus foco desligar off", glyph: "󰂚", run: () => Focus.set("off") },
         { title: I18n.t("Luz noturna"), keys: "night light luz noturna", glyph: "󰖔", run: () => Night.cycle() },

@@ -15,6 +15,9 @@ hl.bind(mod .. " + Tab",      hl.dsp.exec_cmd("qs ipc call overview toggle"))   
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("qs ipc call dock toggle"))   -- mostrar/esconder a barra de apps
 hl.bind(mod .. " + N",        hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- notas
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notes quick"))   -- nota rápida pela ilha
+hl.bind(mod .. " + A",        hl.dsp.exec_cmd("qs ipc call aulas toggle"))   -- Orbe Aulas: alunos e cobrança
+hl.bind(mod .. " + B",        hl.dsp.exec_cmd("qs ipc call quadro toggle"))   -- Orbe Quadro: quadro branco
+hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   -- Orbe Gravador: gravar a aula
 
 -- Aula
 hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)

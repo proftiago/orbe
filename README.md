@@ -44,9 +44,9 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | **Orbe Tarefas** | busca › "tarefas" | Tarefas escritas do jeito que se fala ("amanhã 15h !! #Aulas"); hoje, 7 dias, listas; hora vira lembrete na ilha |
 | **Orbe Agenda** | busca › "agenda" | Dia, semana, mês e lista; agenda local com repetição e lembretes; Google Agenda, tarefas e feriados; criar escrevendo ("Reunião sexta 15h") |
 | **Orbe Fotos** | busca › "fotos" | Galeria por mês, álbuns, favoritas e Google Drive; girar, recortar, brilho, contraste; wallpaper e celular |
-| **Orbe Aulas** | busca › "aulas" | Alunos e aulas do mês tirados da agenda; presença, valor por aula, total e mensagem de cobrança com Pix (copiar ou WhatsApp) |
-| **Orbe Quadro** | busca › "quadro" | Quadro branco, preto ou lousa; caneta, marca-texto, formas, texto; páginas; exporta PDF |
-| **Orbe Gravador** | busca › "gravador" | Grava a aula com microfone, som do computador e câmera no canto; pasta por aluno; cortar início/fim |
+| **Orbe Aulas** | Super + A | Alunos e aulas do mês tirados da agenda; presença, valor por aula, total e mensagem de cobrança com Pix (copiar ou WhatsApp) |
+| **Orbe Quadro** | Super + B | Quadro branco, preto ou lousa; caneta, marca-texto, formas, texto; páginas; exporta PDF |
+| **Orbe Gravador** | Super + R | Grava a aula com microfone, som do computador e câmera no canto; pasta por aluno; cortar início/fim |
 
 ### Na ilha
 

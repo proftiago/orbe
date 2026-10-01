@@ -12,6 +12,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 Singleton {
     id: root
@@ -42,9 +43,24 @@ Singleton {
             const st = JSON.parse(stateFile.text() || "{}")
             // Reinício do shell com um modo ligado: reaplica os efeitos
             if (st.mode && st.mode in modes) { saved = st.saved ?? null; mode = st.mode; applyEffects(mode) }
+            if (st.autoClass !== undefined) autoClass = st.autoClass
+            autoOn = st.autoOn ?? false
         } catch (e) {}
     }
-    function persist() { stateFile.setText(JSON.stringify({ mode: mode, saved: saved })) }
+    function persist() { stateFile.setText(JSON.stringify({ mode: mode, saved: saved, autoClass: autoClass, autoOn: autoOn })) }
+
+    // ---------- Modo Aula automático ----------
+    // Liga o modo Aula quando uma chamada usa o microfone (microfone em uso e
+    // uma janela do Meet/Zoom/Teams/Jitsi aberta, por 5 s) e desliga 1 min
+    // depois que o microfone para — só se foi ligado sozinho e ninguém mudou.
+    property bool autoClass: true
+    property bool autoOn: false
+    readonly property bool inCall: Island.micOn && Hyprland.toplevels.values.some(t => /meet\.google|google meet|zoom|teams|jitsi|whereby/i.test((t.title ?? "") + " " + (t.lastIpcObject?.class ?? "")))
+    onInCallChanged: { if (inCall) { callOff.stop(); callOn.restart() } else { callOn.stop(); if (autoOn) callOff.restart() } }
+    Timer { id: callOn; interval: 5000; onTriggered: if (root.autoClass && root.inCall && root.mode === "off") { root.set("class"); root.autoOn = true; root.persist() } }
+    Timer { id: callOff; interval: 60000; onTriggered: if (root.autoOn && !root.inCall) { root.autoOn = false; if (root.mode === "class") root.set("off"); root.persist() } }
+    onModeChanged: if (mode !== "class" && autoOn) { autoOn = false; persist() }
+    function setAutoClass(on) { autoClass = on; persist() }
 
     function set(m) {
         if (!(m in modes)) m = "off"
@@ -121,5 +137,7 @@ Singleton {
         target: "focus"
         function set(mode: string): void { root.set(mode) }
         function cycle(): void { root.cycle() }
+        function autoClass(on: bool): void { root.setAutoClass(on) }
+        function inCall(): bool { return root.inCall }
     }
 }

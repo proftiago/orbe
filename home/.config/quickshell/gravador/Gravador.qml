@@ -30,6 +30,15 @@ Scope {
     property string toast: ""
     readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-rec"
 
+    // Escolhas lembradas para a próxima gravação
+    FileView { id: optFile; path: Quickshell.statePath("gravador.json"); blockLoading: true; printErrors: false }
+    Component.onCompleted: { try { const o = JSON.parse(optFile.text() || "{}"); for (const k of ["mic", "system", "camera", "area"]) if (o[k] !== undefined) root[k] = o[k] } catch (e) {} }
+    function saveOpts() { optFile.setText(JSON.stringify({ mic: mic, system: system, camera: camera, area: area })) }
+    onMicChanged: saveOpts()
+    onSystemChanged: saveOpts()
+    onCameraChanged: saveOpts()
+    onAreaChanged: saveOpts()
+
     property alias ipc: ipcApi
     QtObject {
         id: ipcApi

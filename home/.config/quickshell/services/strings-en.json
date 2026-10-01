@@ -1264,5 +1264,9 @@
  "Salva como cópia cortada": "Saved as a trimmed copy",
  "Não deu para cortar": "Couldn't trim",
  "Barra de apps": "App dock",
- "Aparece ao encostar o mouse embaixo da tela (Super + Shift + D)": "Shows when the mouse touches the bottom of the screen (Super + Shift + D)"
+ "Aparece ao encostar o mouse embaixo da tela (Super + Shift + D)": "Shows when the mouse touches the bottom of the screen (Super + Shift + D)",
+ "Desligar o modo Aula automático nas chamadas": "Turn off automatic Class mode on calls",
+ "Ligar o modo Aula automático nas chamadas": "Turn on automatic Class mode on calls",
+ "Cobranças de": "Billing for",
+ "As aulas do mês estão somadas no Orbe Aulas, prontas para enviar.": "This month's classes are totalled in Orbe Classes, ready to send."
 }
