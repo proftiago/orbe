@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Notas rápidas (SUPER + N): arquivos .md em ~/Documents/Notes (ou Notas,
+seguindo o idioma), que o backup diário leva para o Google Drive.
+
+    orbe-notes list    JSON [{path, title, preview, mtime}] (mais recente primeiro)
+    orbe-notes new     cria uma nota vazia e imprime o caminho
+    orbe-notes dir     imprime a pasta
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+try:
+    DOCS = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True).stdout.strip()
+except OSError:
+    DOCS = ""
+DIR = os.path.join(DOCS or os.path.expanduser("~/Documents"), _("Notas"))
+
+
+def notes():
+    os.makedirs(DIR, exist_ok=True)
+    out = []
+    for name in os.listdir(DIR):
+        p = os.path.join(DIR, name)
+        if not name.endswith(".md") or not os.path.isfile(p):
+            continue
+        try:
+            text = open(p, encoding="utf-8", errors="replace").read(4000)
+        except OSError:
+            continue
+        lines = [l.strip().lstrip("#").strip() for l in text.splitlines() if l.strip()]
+        out.append({"path": p, "title": lines[0][:80] if lines else "",
+                    "preview": " ".join(lines[1:3])[:120], "mtime": int(os.path.getmtime(p))})
+    out.sort(key=lambda n: n["mtime"], reverse=True)
+    return out
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if cmd == "list":
+        print(json.dumps(notes(), ensure_ascii=False))
+    elif cmd == "new":
+        os.makedirs(DIR, exist_ok=True)
+        p = os.path.join(DIR, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md")
+        open(p, "a").close()
+        print(p)
+    elif cmd == "dir":
+        print(DIR)

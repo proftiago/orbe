@@ -14,12 +14,13 @@ import "keybinds"
 import "annotate"
 import "welcome"
 import "privacy"
+import "notes"
 import "wallpaper"
 import "services"
 
 ShellRoot {
     // Serviços que precisam rodar desde o início (luz noturna, atualizações, gravação)
-    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise]
+    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders]
 
     Variants {
         model: Quickshell.screens
@@ -44,4 +45,5 @@ ShellRoot {
     Annotate {}
     Welcome {}
     VaultDialog {}
+    Notes {}
 }

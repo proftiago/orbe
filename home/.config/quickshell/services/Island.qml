@@ -183,6 +183,7 @@ Singleton {
             try { d = JSON.parse(data || "{}") } catch (e) {}
             root.show(kind, d, 4000)
         }
+        function dismiss(): void { root.dismiss() }
     }
 
     // ---------- IPC ----------

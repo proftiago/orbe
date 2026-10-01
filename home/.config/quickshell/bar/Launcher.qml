@@ -275,6 +275,12 @@ Item {
                 .map(x => ({ kind: "snippet", title: ":" + x.key, sub: Snippets.expand(x.text).replace(/\n/g, " ↵ "), glyph: "󰅌", snip: x }))
                 .concat([{ kind: "setting", title: I18n.t("Editar textos rápidos"), sub: I18n.t("Configurações"), glyph: "󰏫", page: "snippets" }])
         }
+        // Lembrete: "lembrar em 20 min de …" vira um item; "lembretes" lista os marcados
+        const rem = Reminders.parse(query)
+        if (rem) return [{ kind: "reminder", title: rem.text, sub: I18n.t("Lembrar") + " " + Reminders.when(rem.at) + " · Enter", glyph: "󰀠", rem: rem }]
+        if (/^(lembr|remind)/.test(q))
+            return Reminders.list.map(r => ({ kind: "reminderOld", title: r.text, sub: Reminders.when(r.at) + " · " + I18n.t("Enter cancela"), glyph: "󰀠", rid: r.id }))
+                .concat([{ kind: "hint", title: I18n.t("Ex.: lembrar em 20 min de ligar para o Leo"), sub: I18n.t("ou: lembrar às 15h buscar o material"), glyph: "󰋗" }])
         const out = []
         if (exchange) out.push({ kind: "calc", title: "= " + exchange.text, sub: exchange.sub, glyph: "󰁰", value: exchange.value })
         else if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
@@ -295,7 +301,7 @@ Item {
     onExchangeChanged: current = 0
 
     function tag(it) {
-        return ({ snippet: I18n.t("Texto"), calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
+        return ({ reminder: I18n.t("Lembrete"), reminderOld: I18n.t("Lembrete"), snippet: I18n.t("Texto"), calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
                   file: it.dir ? I18n.t("Pasta") : I18n.t("Arquivo"), web: "Web", webapp: "Web app" })[it.kind] ?? ""
     }
 
@@ -323,6 +329,14 @@ Item {
         case "snippet":
             Snippets.type(it.snip)
             break
+        case "reminder":
+            Reminders.add(it.rem.text, it.rem.at)
+            break
+        case "reminderOld":
+            Reminders.remove(it.rid)
+            return
+        case "hint":
+            return
         case "action":
             if (it.panel) { root.panelRequested(it.panel); return }
             it.run()

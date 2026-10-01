@@ -45,6 +45,14 @@ hl.window_rule({
     size = "monitor_w*0.82 monitor_h*0.86",
 })
 
+hl.window_rule({
+    name  = "notes-app",
+    match = { class = "^org\\.quickshell$", title = "^(Notes|Notas)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.55 monitor_h*0.62",
+})
+
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",

@@ -21,3 +21,5 @@ singleton Zoom 1.0 Zoom.qml
 singleton Privacy 1.0 Privacy.qml
 singleton Snippets 1.0 Snippets.qml
 singleton Noise 1.0 Noise.qml
+singleton Display 1.0 Display.qml
+singleton Reminders 1.0 Reminders.qml

@@ -31,6 +31,8 @@ Item {
                        : root.kind === "event" ? eventView
                        : root.kind === "sharing" ? sharingView
                        : root.kind === "ocr" ? ocrView
+                       : root.kind === "display" ? displayView
+                       : root.kind === "reminder" ? reminderView
                        : root.kind === "doctor" || root.kind === "recovered" ? doctorView
                        : root.kind === "rain" ? rainView
                        : root.kind === "cleaned" ? cleanedView
@@ -262,6 +264,51 @@ Item {
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
                 text: (root.act?.detail ?? "") + ((root.act?.more ?? 0) > 0 ? " · +" + root.act.more : "")
+                color: ShellState.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Lembrete: marcado / chegou a hora ----
+    Component {
+        id: reminderView
+        Row {
+            spacing: 9
+            readonly property bool scheduled: root.act?.scheduled ?? false
+            Glyph { text: "󰀠"; color: parent.scheduled ? ShellState.accent : "#ff9f0a"; font.pixelSize: 16 }
+            Label {
+                width: Math.min(implicitWidth, 260)
+                elide: Text.ElideRight
+                text: root.act?.text ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: parent.scheduled
+                text: Reminders.when(root.act?.at ?? 0)
+                color: ShellState.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Monitor externo: conectou / duplicando / estendendo ----
+    Component {
+        id: displayView
+        Row {
+            spacing: 9
+            readonly property bool connected: root.act?.connected ?? false
+            readonly property bool mirror: root.act?.mirror ?? false
+            Glyph { text: parent.mirror ? "󰍺" : "󰍹"; color: ShellState.accent; font.pixelSize: 16 }
+            Label {
+                width: Math.min(implicitWidth, 220)
+                elide: Text.ElideRight
+                text: root.act?.name ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                text: parent.connected ? I18n.t("toque para duplicar a tela")
+                    : parent.mirror ? I18n.t("duplicando a tela") : I18n.t("estendendo a tela")
                 color: ShellState.textDim
                 font.pixelSize: 12
             }
