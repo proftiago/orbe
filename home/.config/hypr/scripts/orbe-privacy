@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Registro de uso da câmera e do microfone (Configurações › Privacidade).
+
+A ilha chama `orbe-privacy sample` a cada 5 s: vê quem está com a câmera
+(/dev/video*) e o microfone (gravações no PipeWire, menos as que só escutam o
+som do próprio computador, como o visualizador de música) e anota cada uso
+com início e fim. Guarda 30 dias em ~/.local/state/orbe/privacy.json.
+
+    orbe-privacy sample   registra e imprime JSON {"camera": [...], "mic": [...]}
+    orbe-privacy log      JSON {"log": [{"kind", "app", "start", "end"}]} (mais novo primeiro)
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+STATE = os.path.expanduser("~/.local/state/orbe/privacy.json")
+KEEP = 30 * 86400
+ME = os.getuid()
+
+
+def app_name(name):
+    for base in ("chrome", "firefox", "brave", "electron", "discord", "zoom", "teams", "slack"):
+        if name.lower().startswith(base):
+            return {"chrome": "Google Chrome", "firefox": "Firefox", "brave": "Brave", "zoom": "Zoom",
+                    "teams": "Teams", "slack": "Slack", "discord": "Discord"}.get(base, name)
+    return name
+
+
+def camera_users():
+    users = set()
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != ME:
+                continue
+            for fd in os.listdir(f"/proc/{pid}/fd"):
+                try:
+                    if os.readlink(f"/proc/{pid}/fd/{fd}").startswith("/dev/video"):
+                        users.add(app_name(open(f"/proc/{pid}/comm").read().strip()))
+                        break
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    return users
+
+
+def mic_users():
+    try:
+        outs = json.loads(subprocess.run(["pactl", "-f", "json", "list", "source-outputs"],
+                                         capture_output=True, text=True, timeout=5).stdout or "[]")
+        sources = json.loads(subprocess.run(["pactl", "-f", "json", "list", "sources", "short"],
+                                            capture_output=True, text=True, timeout=5).stdout or "[]")
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        return set()
+    monitors = {s.get("index") for s in sources if str(s.get("name", "")).endswith(".monitor")}
+    users = set()
+    for o in outs:
+        if o.get("source") in monitors:
+            continue          # escuta o som do computador, não o microfone
+        p = o.get("properties", {})
+        name = p.get("application.name") or p.get("application.process.binary") or "?"
+        users.add(app_name(name))
+    return users
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"open": {}, "log": []}
+
+
+def save(st):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".part"
+    with open(tmp, "w") as f:
+        json.dump(st, f, ensure_ascii=False)
+    os.replace(tmp, STATE)
+
+
+def sample():
+    now = int(time.time())
+    cur = {f"camera|{a}" for a in camera_users()} | {f"mic|{a}" for a in mic_users()}
+    st = load()
+    opened = st.get("open", {})
+    changed = False
+    # Começou agora
+    for k in cur - opened.keys():
+        opened[k] = now
+        changed = True
+    # Terminou: vira uma linha do registro
+    for k in list(opened.keys() - cur):
+        kind, app = k.split("|", 1)
+        st["log"].append({"kind": kind, "app": app, "start": opened.pop(k), "end": now})
+        changed = True
+    if changed:
+        st["log"] = [e for e in st["log"] if e["end"] > now - KEEP]
+        st["open"] = opened
+        save(st)
+    print(json.dumps({"camera": sorted(k.split("|", 1)[1] for k in cur if k.startswith("camera|")),
+                      "mic": sorted(k.split("|", 1)[1] for k in cur if k.startswith("mic|"))}, ensure_ascii=False))
+
+
+def log():
+    st = load()
+    now = int(time.time())
+    entries = st.get("log", []) + [{"kind": k.split("|", 1)[0], "app": k.split("|", 1)[1], "start": t, "end": 0}
+                                   for k, t in st.get("open", {}).items()]
+    entries.sort(key=lambda e: e["end"] or now, reverse=True)
+    print(json.dumps({"log": entries[:200]}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    {"sample": sample, "log": log}.get(sys.argv[1] if len(sys.argv) > 1 else "log", log)()

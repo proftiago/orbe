@@ -1,7 +1,8 @@
 // Miniatura da captura de tela no canto (estilo macOS). O screenshot.sh
 // chama `qs ipc call shot preview <arquivo>`. Some sozinha em alguns segundos
 // (parada enquanto o mouse está em cima). Clique abre; arraste leva o
-// arquivo para outro app; botões para copiar, apagar e fechar.
+// arquivo para outro app; botões para editar (ShotEditor), copiar o texto
+// da imagem (OCR), copiar, apagar e fechar.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -129,6 +130,8 @@ Scope {
                 spacing: 6
                 opacity: hover.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
+                ShotButton { glyph: "󰏫"; tip: I18n.t("Editar"); onClicked: { Quickshell.execDetached(["qs", "ipc", "call", "shotedit", "open", root.path]); root.close() } }
+                ShotButton { glyph: "󰊄"; tip: I18n.t("Copiar texto"); onClicked: { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-ocr", root.path]); root.close() } }
                 ShotButton { glyph: "󰆏"; tip: I18n.t("Copiar"); onClicked: { Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", root.path]); root.close() } }
                 ShotButton { glyph: "󰩹"; tip: I18n.t("Apagar"); onClicked: { ShellState.launch(["gio", "trash", root.path]); root.close() } }
                 ShotButton { glyph: "󰅖"; tip: I18n.t("Fechar"); onClicked: root.close() }

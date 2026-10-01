@@ -93,6 +93,7 @@ gnome-power-manager
 gnome-shell
 gnome-text-editor
 gnome-tweaks
+gocryptfs
 greetd
 grim
 gsfonts
@@ -223,6 +224,9 @@ sudo
 sushi
 sysfsutils
 system-config-printer
+tesseract
+tesseract-data-eng
+tesseract-data-por
 texinfo
 timeshift
 ttf-bitstream-vera

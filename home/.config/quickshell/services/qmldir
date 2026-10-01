@@ -18,3 +18,5 @@ singleton ScreenTime 1.0 ScreenTime.qml
 singleton GameMode 1.0 GameMode.qml
 singleton ScreenShare 1.0 ScreenShare.qml
 singleton Zoom 1.0 Zoom.qml
+singleton Privacy 1.0 Privacy.qml
+singleton Snippets 1.0 Snippets.qml

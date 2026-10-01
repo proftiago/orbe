@@ -30,6 +30,7 @@ Scope {
         locked = true
         ShellState.locked = true
         Island.play("service-logout")
+        Privacy.closeVault()   // o cofre fecha ao bloquear
         faceDelay.restart()   // dá tempo da tela aparecer antes de ligar a câmera
     }
 

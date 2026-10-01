@@ -79,6 +79,7 @@ Item {
             lastMouse = Qt.point(-1, -1)
             current = 0
             focusLater.restart()
+            if (!ratesProc.running) ratesProc.running = true
         }
     }
     Timer { id: focusLater; interval: 60; onTriggered: search.forceActiveFocus() }
@@ -134,6 +135,41 @@ Item {
         const c = a === "c" ? v : a === "f" ? (v - 32) * 5 / 9 : v - 273.15
         return b === "c" ? c : b === "f" ? c * 9 / 5 + 32 : c + 273.15
     }
+    // ---------- Câmbio: "100 dólares", "50 usd em brl", "R$ 200 em euro" ----------
+    property var rates: null               // { date, rates: { BRL: 5.2, ... } } (base dólar)
+    Process {
+        id: ratesProc
+        command: [root.scripts + "orbe-info", "rates"]
+        stdout: StdioCollector { onStreamFinished: { try { const r = JSON.parse(text); if (r.rates) root.rates = r } catch (e) {} } }
+    }
+    readonly property var currencies: ({
+        "usd": "USD", "dolar": "USD", "dolares": "USD", "dollar": "USD", "dollars": "USD", "us$": "USD", "$": "USD",
+        "brl": "BRL", "real": "BRL", "reais": "BRL", "r$": "BRL",
+        "eur": "EUR", "euro": "EUR", "euros": "EUR", "€": "EUR",
+        "gbp": "GBP", "libra": "GBP", "libras": "GBP", "pound": "GBP", "pounds": "GBP", "£": "GBP",
+        "jpy": "JPY", "iene": "JPY", "ienes": "JPY", "yen": "JPY",
+        "cad": "CAD", "aud": "AUD", "chf": "CHF", "cny": "CNY", "yuan": "CNY", "mxn": "MXN", "ars": "ARS"
+    })
+    readonly property var symbols: ({ USD: "US$", BRL: "R$", EUR: "€", GBP: "£", JPY: "¥" })
+    function money(v, cur) {
+        return (symbols[cur] ? symbols[cur] + " " : "") + v.toLocaleString(I18n.locale, "f", 2) + (symbols[cur] ? "" : " " + cur)
+    }
+    function currencyOf(w) { return currencies[(w || "").normalize("NFD").replace(/[̀-ͯ]/g, "")] }
+    readonly property var exchange: {
+        const q = query.trim().toLowerCase()
+        if (!rates || !/\d/.test(q)) return null
+        // [símbolo] número [moeda] [em|para|to|in moeda]
+        const m = q.match(/^(r\$|us\$|\$|€|£)?\s*(\d+(?:[.,]\d+)?)\s*([a-zà-ú$€£]+)?(?:\s+(?:em|para|to|in)\s+([a-zà-ú$€£]+))?$/)
+        if (!m) return null
+        const from = currencyOf(m[1]) ?? currencyOf(m[3])
+        if (!from || (m[1] && m[3] && currencyOf(m[3]) !== from)) return null
+        const to = m[4] ? currencyOf(m[4]) : (from === "BRL" ? "USD" : "BRL")
+        const r = rates.rates
+        if (!to || to === from || !r[from] || !r[to]) return null
+        const v = parseFloat(m[2].replace(",", ".")) / r[from] * r[to]
+        return { value: v.toFixed(2), text: money(v, to), sub: money(parseFloat(m[2].replace(",", ".")), from) + " · " + I18n.t("cotação de") + " " + rates.date }
+    }
+
     readonly property var calc: {
         let q = query.trim().toLowerCase()
         if (q === "" || !/\d/.test(q)) return null
@@ -228,8 +264,18 @@ Item {
     readonly property var items: {
         const q = query.trim().toLowerCase()
         if (q === "") return apps
+        // Textos rápidos: ":" + nome
+        if (q.startsWith(":")) {
+            const k = q.slice(1)
+            return Snippets.list.filter(x => x.key.toLowerCase().includes(k))
+                .sort((a, b) => a.key.toLowerCase().startsWith(k) === b.key.toLowerCase().startsWith(k) ? a.key.localeCompare(b.key)
+                                : a.key.toLowerCase().startsWith(k) ? -1 : 1)
+                .map(x => ({ kind: "snippet", title: ":" + x.key, sub: Snippets.expand(x.text).replace(/\n/g, " ↵ "), glyph: "󰅌", snip: x }))
+                .concat([{ kind: "setting", title: I18n.t("Editar textos rápidos"), sub: I18n.t("Configurações"), glyph: "󰏫", page: "snippets" }])
+        }
         const out = []
-        if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
+        if (exchange) out.push({ kind: "calc", title: "= " + exchange.text, sub: exchange.sub, glyph: "󰁰", value: exchange.value })
+        else if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
         for (const a of apps.slice(0, 6)) out.push(a)
         const acts = actions.map(a => ({ a: a, s: score(a.title, a.keys, q) })).filter(x => x.s >= 40)
         acts.sort((x, y) => y.s - x.s)
@@ -244,9 +290,10 @@ Item {
     }
     onItemsChanged: current = Math.min(current, Math.max(0, items.length - 1))
     onCalcChanged: current = 0
+    onExchangeChanged: current = 0
 
     function tag(it) {
-        return ({ calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
+        return ({ snippet: I18n.t("Texto"), calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
                   file: it.dir ? I18n.t("Pasta") : I18n.t("Arquivo"), web: "Web", webapp: "Web app" })[it.kind] ?? ""
     }
 
@@ -270,6 +317,9 @@ Item {
         }
         case "calc":
             Quickshell.execDetached(["wl-copy", "--", it.value])
+            break
+        case "snippet":
+            Snippets.type(it.snip)
             break
         case "action":
             if (it.panel) { root.panelRequested(it.panel); return }

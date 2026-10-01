@@ -40,6 +40,7 @@ hl.bind("Print",               hl.dsp.exec_cmd(scripts .. "screenshot.sh area"))
 hl.bind("SHIFT + Print",       hl.dsp.exec_cmd(scripts .. "screenshot.sh full"))
 hl.bind("CTRL + Print",        hl.dsp.exec_cmd("qs ipc call recorder toggle"))   -- gravar a tela (de novo para parar)
 hl.bind("CTRL + SHIFT + Print", hl.dsp.exec_cmd("qs ipc call recorder area"))   -- gravar uma área
+hl.bind(mod .. " + SHIFT + T",  hl.dsp.exec_cmd(scripts .. "orbe-ocr"))   -- copiar o texto de uma área da tela
 
 -- Foco: setas
 hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))

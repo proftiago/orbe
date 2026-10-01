@@ -29,6 +29,22 @@ hl.window_rule({
     size = "560 520",
 })
 
+-- Cofre e editor de captura (Quickshell): flutuantes, no centro
+hl.window_rule({
+    name  = "vault-dialog",
+    match = { class = "^org\\.quickshell$", title = "^(Vault|Cofre)$" },   -- título segue o idioma
+    float = true,
+    center = true,
+    size = "420 440",
+})
+hl.window_rule({
+    name  = "shot-editor",
+    match = { class = "^org\\.quickshell$", title = "^(Edit screenshot|Editar captura)$" },
+    float = true,
+    center = true,
+    size = "monitor_w*0.82 monitor_h*0.86",
+})
+
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",

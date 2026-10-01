@@ -1,0 +1,25 @@
+#!/bin/sh
+# Copia o texto de uma imagem (OCR, português e inglês).
+#   orbe-ocr           seleciona uma área da tela (SUPER + SHIFT + T)
+#   orbe-ocr ARQUIVO   lê o texto de uma imagem (botão da miniatura da captura)
+# O texto vai para a área de transferência e a ilha avisa.
+tmp=$(mktemp --suffix=.png)
+trap 'rm -f "$tmp"' EXIT
+if [ -n "$1" ]; then
+    img="$1"
+else
+    area=$(slurp) || exit 0
+    grim -g "$area" "$tmp" || exit 1
+    img="$tmp"
+fi
+# Imagem ampliada lê melhor letras pequenas da tela
+magick "$img" -resize 200% -colorspace Gray "$tmp.big.png" 2>/dev/null && img="$tmp.big.png"
+text=$(tesseract "$img" - -l por+eng --psm 6 2>/dev/null | sed -e 's/[[:space:]]*$//' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+rm -f "$tmp.big.png"
+if [ -z "$text" ]; then
+    qs ipc call activity preview ocr '{"chars":0}'
+    exit 1
+fi
+printf '%s' "$text" | wl-copy
+chars=$(printf '%s' "$text" | wc -m)
+qs ipc call activity preview ocr "{\"chars\":$chars}"

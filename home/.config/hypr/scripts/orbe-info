@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -227,12 +228,28 @@ def calendar():
     return {"events": out, "configured": True}
 
 
+# ---------------------------------------------------------------- câmbio
+def rates():
+    """Cotações do dia (Banco Central Europeu, via frankfurter.dev), base dólar."""
+    d = json.loads(fetch("https://api.frankfurter.dev/v1/latest?base=USD"))
+    r = d["rates"]
+    r["USD"] = 1.0
+    return {"date": d["date"], "rates": r}
+
+
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     if cmd == "weather":
         cached("weather.json", weather)
     elif cmd == "calendar":
         cached("calendar.json", calendar)
+    elif cmd == "rates":
+        # Uma busca a cada 6 h basta (a cotação muda uma vez por dia útil)
+        path = os.path.join(CACHE, "rates.json")
+        if os.path.exists(path) and time.time() - os.path.getmtime(path) < 6 * 3600:
+            print(open(path).read())
+        else:
+            cached("rates.json", rates)
     elif cmd == "set-calendar" and args:
         c = load_conf()
         c["calendars"] = [a for a in args if a.startswith(("https://", "webcal://"))]

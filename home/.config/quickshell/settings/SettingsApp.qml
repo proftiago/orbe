@@ -288,6 +288,8 @@ Scope {
                             { id: "time", title: I18n.t("Data e hora"), icon: "󰥔" },
                             { id: "binds", title: I18n.t("Atalhos de teclado"), icon: "󰌓" },
                             { id: "screentime", title: I18n.t("Tempo de uso"), icon: "󱎫" },
+                            { id: "privacy", title: I18n.t("Privacidade"), icon: "󰒃" },
+                            { id: "snippets", title: I18n.t("Textos rápidos"), icon: "󰅌" },
                             { id: "doctor", title: I18n.t("Diagnóstico"), icon: "󰓙" },
                             { id: "about", title: I18n.t("Sobre"), icon: "󰋼" }
                         ]
@@ -378,7 +380,7 @@ Scope {
                             text: app.query ? I18n.t("Resultados para “") + app.query + "”"
                                 : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
                                      binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
-                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico") })[app.page]
+                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), snippets: I18n.t("Textos rápidos") })[app.page]
                             color: "#ffffff"
                             font.family: app.font; font.pixelSize: 30; font.bold: true
                         }
@@ -601,6 +603,18 @@ Scope {
                             active: app.open && !app.query && app.page === "apps"
                             visible: active
                             sourceComponent: AppsPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "privacy"
+                            visible: active
+                            sourceComponent: PrivacyPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "snippets"
+                            visible: active
+                            sourceComponent: SnippetsPage { app: appRef }
                         }
                         Loader {
                             Layout.fillWidth: true

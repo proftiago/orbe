@@ -30,6 +30,7 @@ Item {
                        : root.kind === "focus" ? focusView
                        : root.kind === "event" ? eventView
                        : root.kind === "sharing" ? sharingView
+                       : root.kind === "ocr" ? ocrView
                        : root.kind === "doctor" || root.kind === "recovered" ? doctorView
                        : root.kind === "rain" ? rainView
                        : root.kind === "cleaned" ? cleanedView
@@ -261,6 +262,26 @@ Item {
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
                 text: (root.act?.detail ?? "") + ((root.act?.more ?? 0) > 0 ? " · +" + root.act.more : "")
+                color: ShellState.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Texto copiado de uma imagem (OCR) ----
+    Component {
+        id: ocrView
+        Row {
+            spacing: 9
+            readonly property int chars: root.act?.chars ?? 0
+            Glyph { text: parent.chars ? "󰊄" : "󰀦"; color: parent.chars ? root.green : "#ff9f0a"; font.pixelSize: 16 }
+            Label {
+                text: parent.chars ? I18n.t("Texto copiado") : I18n.t("Nenhum texto encontrado")
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: parent.chars > 0
+                text: parent.chars + " " + I18n.t("caracteres")
                 color: ShellState.textDim
                 font.pixelSize: 12
             }

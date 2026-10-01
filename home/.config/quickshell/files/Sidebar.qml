@@ -101,6 +101,14 @@ Rectangle {
                     onClicked: bar.fm.navigate(target)
                 }
             }
+            // Pasta cofre: trancada abre a janela do rosto/senha
+            Place {
+                visible: Privacy.vaultExists
+                label: I18n.t("Cofre")
+                icon: Privacy.vaultOpen ? "folder-unlocked" : "folder-locked"
+                target: Privacy.vaultPath
+                onClicked: Privacy.vaultOpen ? bar.fm.navigate(target) : Privacy.openVault()
+            }
 
             Header { visible: bar.favItems.length > 0; text: I18n.t("FAVORITOS") }
             Repeater {
