@@ -20,6 +20,47 @@ Quickshell, com a ilha no topo como centro de tudo.
 | ![Configurações](screenshots/settings.png) | ![Sobre](screenshots/about.png) |
 | **Configurações** · tudo do Hyprland sem editar arquivos | **Sobre** · o Orbe e este computador |
 
+## Apps do Orbe
+
+Feitos para o sistema, com o mesmo visual (preto, cantos redondos, cor de destaque).
+
+| App | Atalho | O que faz |
+|---|---|---|
+| **Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
+| **Configurações** | ilha › menu rápido | Aparência, fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
+| **Notas** | Super + N | Editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
+| **Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
+| **Editor de captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |
+| **Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |
+| **Boas-vindas** | primeiro login | Idioma, Wi-Fi, rosto, Google Drive e aparência num computador novo |
+| **Web apps** | busca › colar um site | Qualquer site vira app (ex.: YouTube Music) |
+
+### Na ilha
+
+| Painel | Atalho |
+|---|---|
+| Busca (apps, arquivos, contas, câmbio, lembretes, `:textos`) | Super + Espaço |
+| Menu rápido e notificações | bolinha da direita |
+| Calendário, agenda, clima, timer | clique na ilha |
+| Player, letras e visualizador | bolinha da esquerda |
+| Estilo, wallpapers e cores | clique direito na ilha |
+| Área de transferência | Super + Shift + V |
+| Emojis | Super + . |
+| Monitor do sistema (e bateria por app) | Ctrl + Shift + Esc |
+| Trocar de janela | Alt + Tab |
+| Nota rápida | Super + Shift + N |
+| Copiar texto da tela (OCR) | Super + Shift + T |
+| Caneta na tela / lupa | Super + D / Super + Z |
+| Duplicar ou estender o monitor externo | Super + Shift + P |
+
+### Por trás
+
+Modo foco e pomodoro, modo jogo, modo compartilhar tela (esconde o que é
+pessoal no Meet), lembretes, aula da agenda na ilha, microfone sem ruído,
+ajustes da webcam, registro de câmera/microfone, bloqueio por proximidade,
+backup dos arquivos no Drive, Downloads organizados, Orbe Doctor (checa e
+conserta), ilha que se reabre sozinha, sons do Orbe, tema do navegador Zen.
+
 ## Restaurar num computador novo
 
 ```sh

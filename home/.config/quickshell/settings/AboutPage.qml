@@ -84,6 +84,64 @@ ColumnLayout {
         }
     }
 
+    // ---- Apps feitos para o Orbe (um clique abre) ----
+    Card {
+        title: I18n.t("Apps do Orbe")
+        Grid {
+            id: appGrid
+            Layout.fillWidth: true
+            columns: 3
+            columnSpacing: 10
+            rowSpacing: 10
+            readonly property real cell: (width - columnSpacing * (columns - 1)) / columns
+            Repeater {
+                model: [
+                    { name: I18n.t("Arquivos"), icon: "orbe-files", keys: "Super + E", ipc: ["files", "toggle"] },
+                    { name: I18n.t("Notas"), icon: "notes", keys: "Super + N", ipc: ["notes", "toggle"] },
+                    { name: I18n.t("Atalhos"), icon: "orbe-keybinds", keys: "Super + K", ipc: ["keybinds", "toggle"] },
+                    { name: I18n.t("Cofre"), icon: "folder-locked", keys: I18n.t("nos Arquivos"), ipc: ["vault", "open"] },
+                    { name: I18n.t("Web apps"), icon: "applications-internet", keys: I18n.t("na busca"), ipc: ["island", "webapps", ""] },
+                    { name: I18n.t("Boas-vindas"), icon: "help-about", keys: I18n.t("1º login"), ipc: ["welcome", "open"] }
+                ]
+                Rectangle {
+                    required property var modelData
+                    width: appGrid.cell; height: 64; radius: 18
+                    color: tileArea.containsMouse ? "#1c1c1e" : "#0d0d0d"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Image {
+                        id: tileIcon
+                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                        width: 34; height: 34
+                        source: Quickshell.iconPath(parent.modelData.icon, "application-x-executable")
+                        sourceSize: Qt.size(68, 68)
+                    }
+                    Column {
+                        anchors.left: tileIcon.right; anchors.leftMargin: 12
+                        anchors.right: parent.right; anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.keys; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    }
+                    MouseArea {
+                        id: tileArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["qs", "ipc", "call"].concat(parent.modelData.ipc))
+                    }
+                }
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: I18n.t("Na ilha: busca (Super + Espaço), menu rápido, agenda, player, estilo, área de transferência, emojis, monitor do sistema, nota rápida, caneta e lupa. Todos os atalhos: Super + K.")
+            color: ShellState.textFaint
+            wrapMode: Text.WordWrap
+            font.family: ShellState.uiFont; font.pixelSize: 12
+        }
+    }
+
     Card {
         title: I18n.t("Este computador")
         Info { label: I18n.t("Modelo"); value: page.info.device ?? "" }
