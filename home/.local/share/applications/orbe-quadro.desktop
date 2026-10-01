@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Board
+Name[pt_BR]=Orbe Quadro
+GenericName=Whiteboard
+GenericName[pt_BR]=Quadro branco
+Comment=Draw and explain, with pages and PDF export
+Comment[pt_BR]=Desenhe e explique, com páginas e PDF
+Exec=qs ipc call quadro toggle
+Icon=accessories-painting
+Terminal=false
+Categories=Education;Graphics;
+Keywords=orbe;quadro;lousa;whiteboard;desenhar;aula;
+StartupNotify=false

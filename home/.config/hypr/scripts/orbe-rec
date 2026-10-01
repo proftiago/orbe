@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Apoio do Orbe Gravador.
+
+    orbe-rec mix-on [mic] [system]   cria a mistura "Orbe · gravação" (microfone e/ou
+                                     som do computador) e imprime o nome da fonte para
+                                     gravar (ex.: orbe_rec.monitor)
+    orbe-rec mix-off                 desfaz a mistura
+    orbe-rec list                    JSON com as gravações em ~/Videos/Aulas (por aluno)
+    orbe-rec trim ARQ INICIO FIM     corta (segundos) e salva "… (cortada).mp4"
+    orbe-rec thumb ARQ               miniatura (cache) e duração: JSON {thumb, duration}
+"""
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "orbe-rec-mix.json")
+VIDEOS = os.path.join(HOME, "Videos", "Aulas")
+THUMBS = os.path.join(HOME, ".cache/orbe/rec-thumbs")
+
+
+def sh(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def mix_off():
+    try:
+        mods = json.load(open(STATE))
+    except (OSError, ValueError):
+        mods = []
+    for m in reversed(mods):
+        sh("pactl", "unload-module", str(m))
+    if os.path.exists(STATE):
+        os.remove(STATE)
+
+
+def mix_on(mic, system):
+    mix_off()
+    mods = []
+    mods.append(sh("pactl", "load-module", "module-null-sink", "sink_name=orbe_rec",
+                   "sink_properties=device.description=Orbe-gravacao"))
+    if mic:
+        src = sh("pactl", "get-default-source")
+        mods.append(sh("pactl", "load-module", "module-loopback", f"source={src}", "sink=orbe_rec", "latency_msec=30"))
+    if system:
+        sink = sh("pactl", "get-default-sink")
+        mods.append(sh("pactl", "load-module", "module-loopback", f"source={sink}.monitor", "sink=orbe_rec", "latency_msec=30"))
+    json.dump([m for m in mods if m.isdigit()], open(STATE, "w"))
+    print("orbe_rec.monitor")
+
+
+def duration(p):
+    out = sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p)
+    try:
+        return float(out)
+    except ValueError:
+        return 0
+
+
+def listing():
+    out = []
+    if os.path.isdir(VIDEOS):
+        for root, _d, files in os.walk(VIDEOS):
+            for f in files:
+                if f.lower().endswith((".mp4", ".mkv", ".webm")):
+                    p = os.path.join(root, f)
+                    st = os.stat(p)
+                    out.append({"path": p, "name": f, "student": os.path.relpath(root, VIDEOS) if root != VIDEOS else "",
+                                "mtime": int(st.st_mtime), "size": st.st_size})
+    out.sort(key=lambda r: -r["mtime"])
+    print(json.dumps(out, ensure_ascii=False))
+
+
+def thumb(p):
+    os.makedirs(THUMBS, exist_ok=True)
+    import hashlib
+    t = os.path.join(THUMBS, hashlib.md5(f"{p}|{os.path.getmtime(p)}".encode()).hexdigest() + ".jpg")
+    d = duration(p)
+    if not os.path.exists(t):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(min(3, d / 2)), "-i", p, "-frames:v", "1",
+                        "-vf", "scale=360:-1", t], capture_output=True)
+    print(json.dumps({"thumb": t if os.path.exists(t) else "", "duration": d}))
+
+
+def trim(p, a, b):
+    base, ext = os.path.splitext(p)
+    out, n = f"{base} ({_('cortada')}){ext}", 2
+    while os.path.exists(out):
+        out = f"{base} ({_('cortada')} {n}){ext}"
+        n += 1
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-to", str(b), "-i", p, "-c", "copy", out],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(r.stderr.strip()[-300:])
+    print(out)
+
+
+if __name__ == "__main__":
+    cmd, a = sys.argv[1], sys.argv[2:]
+    if cmd == "mix-on":
+        mix_on("mic" in a, "system" in a)
+    elif cmd == "mix-off":
+        mix_off()
+    elif cmd == "list":
+        listing()
+    elif cmd == "thumb":
+        thumb(a[0])
+    elif cmd == "trim":
+        trim(a[0], float(a[1]), float(a[2]))

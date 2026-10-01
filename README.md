@@ -42,8 +42,11 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | **Orbe Loja** | busca › "loja" | Destaques por categoria; busca no repositório, AUR e Flathub; instalados; atualizações |
 | **Orbe Leitor** | abre os PDFs | Caneta, marca-texto, texto e comentários gravados dentro do PDF; cópia "-corrigido" |
 | **Orbe Tarefas** | busca › "tarefas" | Tarefas escritas do jeito que se fala ("amanhã 15h !! #Aulas"); hoje, 7 dias, listas; hora vira lembrete na ilha |
-| **Orbe Agenda** | busca › "agenda" | Google Agenda por semana (grade de horas), mês ou lista; detalhes e botão Entrar |
+| **Orbe Agenda** | busca › "agenda" | Dia, semana, mês e lista; agenda local com repetição e lembretes; Google Agenda, tarefas e feriados; criar escrevendo ("Reunião sexta 15h") |
 | **Orbe Fotos** | busca › "fotos" | Galeria por mês, álbuns, favoritas e Google Drive; girar, recortar, brilho, contraste; wallpaper e celular |
+| **Orbe Aulas** | busca › "aulas" | Alunos e aulas do mês tirados da agenda; presença, valor por aula, total e mensagem de cobrança com Pix (copiar ou WhatsApp) |
+| **Orbe Quadro** | busca › "quadro" | Quadro branco, preto ou lousa; caneta, marca-texto, formas, texto; páginas; exporta PDF |
+| **Orbe Gravador** | busca › "gravador" | Grava a aula com microfone, som do computador e câmera no canto; pasta por aluno; cortar início/fim |
 
 ### Na ilha
 
@@ -59,6 +62,8 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | Monitor do sistema (e bateria por app) | Ctrl + Shift + Esc |
 | Trocar de janela | Alt + Tab |
 | Nota rápida | Super + Shift + N |
+| Visão geral das áreas de trabalho | Super + Tab |
+| Dock (também aparece encostando o mouse embaixo) | Super + Shift + D |
 | Copiar texto da tela (OCR) | Super + Shift + T |
 | Caneta na tela / lupa | Super + D / Super + Z |
 | Duplicar ou estender o monitor externo | Super + Shift + P |

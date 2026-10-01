@@ -21,6 +21,11 @@ import "music"
 import "store"
 import "reader"
 import "agenda"
+import "overview"
+import "dock"
+import "aulas"
+import "quadro"
+import "gravador"
 import "tasks"
 import "photos"
 import "wallpaper"
@@ -76,6 +81,8 @@ ShellRoot {
     VaultDialog {}
     Notes {}
     Agenda {}
+    Overview {}
+    Dock {}
 
     // Apps carregados só quando abertos (e descarregados 1 min depois de fechados)
     AppSlot { id: monitorApp; Monitor {} }
@@ -84,6 +91,9 @@ ShellRoot {
     AppSlot { id: readerApp; Reader {} }
     AppSlot { id: photosApp; Photos {} }
     AppSlot { id: tasksApp; Tasks {} }
+    AppSlot { id: aulasApp; Aulas {} }
+    AppSlot { id: quadroApp; Quadro {} }
+    AppSlot { id: gravadorApp; Gravador {} }
     IpcHandler {
         target: "monitor"
         function toggle(): void { monitorApp.get().ipc.toggle() }
@@ -109,6 +119,18 @@ ShellRoot {
         function view(v: string): void { photosApp.get().ipc.view(v) }
         function viewer(i: int): void { photosApp.get().ipc.viewer(i) }
         function editDemo(): void { photosApp.get().ipc.editDemo() }
+    }
+    IpcHandler { target: "gravador"; function toggle(): void { gravadorApp.get().ipc.toggle() } }
+    IpcHandler {
+        target: "quadro"
+        function toggle(): void { quadroApp.get().ipc.toggle() }
+        function demo(): void { quadroApp.get().ipc.demo() }
+        function exportPdf(): void { quadroApp.get().ipc.exportPdf() }
+    }
+    IpcHandler {
+        target: "aulas"
+        function toggle(): void { aulasApp.get().ipc.toggle() }
+        function summary(): string { return aulasApp.get().ipc.summary() }
     }
     IpcHandler {
         target: "tasks"

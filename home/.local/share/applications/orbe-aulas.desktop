@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Classes
+Name[pt_BR]=Orbe Aulas
+GenericName=Students and billing
+GenericName[pt_BR]=Alunos e cobrança
+Comment=Classes per student from your calendar, attendance and billing messages
+Comment[pt_BR]=Aulas de cada aluno pela agenda, presença e mensagem de cobrança
+Exec=qs ipc call aulas toggle
+Icon=x-office-address-book
+Terminal=false
+Categories=Office;Education;
+Keywords=orbe;aulas;alunos;cobrança;cobranca;pix;presença;classes;students;
+StartupNotify=false
