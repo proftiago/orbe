@@ -87,13 +87,14 @@ Scope {
     // ================= Datas =================
     function sod(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
     function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x }
-    function weekStart(d) { const x = sod(d); return addDays(x, -((x.getDay() + 6) % 7)) }
+    function weekStart(d) { const x = sod(d); return addDays(x, -x.getDay()) }      // a semana começa no domingo
     function iso(d) { return d.toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd") }
     function hm(t) { return new Date(t).toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP") }
     function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
     readonly property int days: view === "day" ? 1 : view === "week" ? (win.width < 820 ? 3 : weekends ? 7 : 5) : 7
     readonly property date rangeStart: view === "month" ? weekStart(new Date(anchor.getFullYear(), anchor.getMonth(), 1))
-                                     : view === "week" && days >= 5 ? weekStart(anchor) : sod(anchor)
+                                     : view === "week" && days === 5 ? addDays(weekStart(anchor), 1)     // sem fim de semana: segunda a sexta
+                                     : view === "week" && days === 7 ? weekStart(anchor) : sod(anchor)
     readonly property date rangeEnd: view === "month" ? addDays(rangeStart, 42) : view === "list" ? addDays(rangeStart, 60) : addDays(rangeStart, days)
     // Período buscado: a visão + o mês do mini calendário (+ a busca)
     readonly property date fetchStart: { const m = weekStart(new Date(anchor.getFullYear(), anchor.getMonth(), 1)); const a = query ? addDays(sod(new Date()), -60) : rangeStart; return a < m ? a : m }
