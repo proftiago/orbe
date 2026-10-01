@@ -23,8 +23,9 @@ Quickshell, com a ilha no topo como centro de tudo.
 ## Apps do Orbe
 
 Feitos para o sistema, com o mesmo visual (preto, cantos redondos, cor de destaque). O nome segue o
-idioma do sistema (Orbe Arquivos / Orbe Files). As janelas abrem no tamanho do monitor onde estão e
-o layout se ajusta ao espaço (barras laterais mais estreitas e painéis que somem em janelas pequenas).
+idioma do sistema (Orbe Arquivos / Orbe Files). Abrem como qualquer app (sozinhos ocupam a área de
+trabalho; com outras janelas, se encaixam lado a lado) e o layout se ajusta ao espaço (barras laterais
+que somem, botões que se juntam, colunas a menos em janelas pequenas).
 
 | App | Atalho | O que faz |
 |---|---|---|

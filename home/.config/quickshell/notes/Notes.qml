@@ -753,7 +753,6 @@ Scope {
         title: I18n.t("Orbe Notas")
         implicitWidth: 1100
         implicitHeight: 700
-        minimumSize: Qt.size(560, 420)
         color: "#000000"
         onVisibleChanged: if (!visible && root.shown) root.close()
 

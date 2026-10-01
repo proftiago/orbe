@@ -310,10 +310,10 @@ Scope {
         title: I18n.t("Orbe Agenda")
         implicitWidth: 1200
         implicitHeight: 780
-        minimumSize: Qt.size(620, 480)
         color: "#000000"
         onVisibleChanged: if (!visible) root.shown = false
         readonly property bool wide: width >= 1150       // lateral só com espaço (no notebook, some)
+        readonly property bool compact: width < 820      // lado a lado com outra janela
 
         Shortcut { sequence: "Escape"; onActivated: editor.visible ? editor.visible = false : root.selected ? root.selected = null : root.query ? search.text = "" : root.shown = false }
         Shortcut { sequence: "Left"; enabled: !editor.visible; onActivated: root.move(-1) }
@@ -447,32 +447,45 @@ Scope {
 
             // ================= Principal =================
             ColumnLayout {
+                id: mainCol
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: 10
                 Layout.fillHeight: true
                 Layout.margins: 18
                 spacing: 12
 
                 // Topo
                 RowLayout {
+                    id: topRow
                     Layout.fillWidth: true
                     spacing: 8
                     // Sem lateral: o "+ novo" fica aqui em cima
                     Small { visible: !win.wide; glyph: "󰐕"; onClicked: { const s = new Date(root.anchor); s.setHours(new Date().getHours() + 1, 0, 0, 0); root.create(s.getTime(), s.getTime() + 3600000) } }
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.preferredWidth: 10            // cede espaço aos botões; o resto ele ocupa
                         elide: Text.ElideRight
                         text: root.title.charAt(0).toUpperCase() + root.title.slice(1)
                         color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
                     }
                     Text { visible: root.loading; text: "󰔟"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                     Small { visible: !root.query; glyph: "󰅁"; onClicked: root.move(-1) }
-                    Tab { visible: !root.query; text: I18n.t("Hoje"); onClicked: root.goTo(new Date()) }
+                    Tab { visible: !root.query; text: win.compact ? "󰃶" : I18n.t("Hoje"); onClicked: root.goTo(new Date()) }
                     Small { visible: !root.query; glyph: "󰅂"; onClicked: root.move(1) }
                     Item { implicitWidth: 4 }
-                    Tab { text: I18n.t("Dia"); selected: root.view === "day" && !root.query; onClicked: { search.text = ""; root.view = "day" } }
-                    Tab { text: I18n.t("Semana"); selected: root.view === "week" && !root.query; onClicked: { search.text = ""; root.view = "week" } }
-                    Tab { text: I18n.t("Mês"); selected: root.view === "month" && !root.query; onClicked: { search.text = ""; root.view = "month" } }
-                    Tab { text: I18n.t("Lista"); selected: root.view === "list" && !root.query; onClicked: { search.text = ""; root.view = "list" } }
+                    Tab { visible: !win.compact; text: I18n.t("Dia"); selected: root.view === "day" && !root.query; onClicked: { search.text = ""; root.view = "day" } }
+                    Tab { visible: !win.compact; text: I18n.t("Semana"); selected: root.view === "week" && !root.query; onClicked: { search.text = ""; root.view = "week" } }
+                    Tab { visible: !win.compact; text: I18n.t("Mês"); selected: root.view === "month" && !root.query; onClicked: { search.text = ""; root.view = "month" } }
+                    Tab { visible: !win.compact; text: I18n.t("Lista"); selected: root.view === "list" && !root.query; onClicked: { search.text = ""; root.view = "list" } }
+                    // Janela estreita: um botão só, que alterna a visão
+                    Tab {
+                        visible: win.compact
+                        selected: true
+                        text: ({ day: I18n.t("Dia"), week: I18n.t("Semana"), month: I18n.t("Mês"), list: I18n.t("Lista") })[root.view] + "  󰅀"
+                        onClicked: { search.text = ""; root.view = ({ day: "week", week: "month", month: "list", list: "day" })[root.view] }
+                    }
                 }
                 // Escrever um evento e buscar
                 RowLayout {
@@ -500,6 +513,7 @@ Scope {
                         }
                     }
                     Rectangle {
+                        visible: !win.compact || root.query !== ""
                         Layout.preferredWidth: win.wide ? 240 : 160
                         implicitHeight: 38; radius: 19; color: "#121212"
                         Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
@@ -526,6 +540,7 @@ Scope {
 
                     Row {
                         Layout.leftMargin: 54
+                        Layout.preferredWidth: 0            // a largura vem da janela, não das colunas
                         Repeater {
                             model: root.days
                             Column {
@@ -655,6 +670,7 @@ Scope {
                     Layout.fillHeight: true
                     spacing: 6
                     Row {
+                        Layout.preferredWidth: 0
                         Repeater {
                             model: 7
                             Text { required property int index; width: monthGrid.width / 7; horizontalAlignment: Text.AlignHCenter; text: root.addDays(root.weekStart(new Date()), index).toLocaleDateString(I18n.locale, "ddd"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
@@ -664,6 +680,8 @@ Scope {
                         id: monthGrid
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.preferredWidth: 0
+                        Layout.preferredHeight: 0
                         columns: 7
                         Repeater {
                             model: 42
@@ -688,7 +706,15 @@ Scope {
                                     Text { anchors.centerIn: parent; text: cell.d.getDate(); color: cell.isToday ? ShellState.onAccent : cell.inMonth ? "#ffffff" : ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: cell.isToday }
                                     MouseArea { id: dnA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = "day"; root.goTo(cell.d) } }
                                 }
+                                // Célula baixa (janela pequena): só a quantidade ao lado do número
+                                Text {
+                                    visible: cell.height < 54 && cell.evs.length > 0
+                                    x: 34; y: 9
+                                    text: "· " + cell.evs.length
+                                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11
+                                }
                                 Column {
+                                    visible: cell.height >= 54
                                     x: 4; y: 32; width: parent.width - 8; spacing: 2
                                     Repeater {
                                         model: cell.evs.slice(0, cell.evs.length > cell.fit ? Math.max(0, cell.fit - 1) : cell.fit)

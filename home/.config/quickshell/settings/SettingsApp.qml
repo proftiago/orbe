@@ -203,7 +203,6 @@ Scope {
         title: I18n.t("Orbe Configurações")
         implicitWidth: 980
         implicitHeight: 700
-        minimumSize: Qt.size(760, 520)
         color: "#000000"
 
         Item {
@@ -222,8 +221,8 @@ Scope {
                 // ---- Barra lateral ----
                 ColumnLayout {
                     // Largura fixa (menor em janela estreita): sem isso a coluna herda o fillWidth dos filhos
-                    Layout.preferredWidth: win.width >= 960 ? 280 : 220
-                    Layout.maximumWidth: win.width >= 960 ? 280 : 220
+                    Layout.preferredWidth: win.width >= 960 ? 280 : win.width >= 700 ? 220 : 170
+                    Layout.maximumWidth: win.width >= 960 ? 280 : win.width >= 700 ? 220 : 170
                     Layout.fillWidth: false
                     Layout.fillHeight: true
                     Layout.margins: 20

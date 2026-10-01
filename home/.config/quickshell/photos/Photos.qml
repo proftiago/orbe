@@ -132,7 +132,6 @@ Scope {
         title: I18n.t("Orbe Fotos")
         implicitWidth: 1150
         implicitHeight: 760
-        minimumSize: Qt.size(600, 460)
         color: "#000000"
         onVisibleChanged: if (!visible) { root.shown = false; root.current = -1 }
         readonly property bool narrow: width < 780

@@ -483,7 +483,6 @@ Scope {
         title: I18n.t("Orbe Arquivos")
         implicitWidth: 1180
         implicitHeight: 740
-        minimumSize: Qt.size(760, 480)
         color: "#000000"
 
         FilesWindow { anchors.fill: parent; fm: fm.fmRef }

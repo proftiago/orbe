@@ -101,7 +101,6 @@ Scope {
         title: I18n.t("Orbe Loja")
         implicitWidth: 1100
         implicitHeight: 720
-        minimumSize: Qt.size(620, 460)
         color: "#000000"
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.detail ? root.detail = null : root.shown = false }

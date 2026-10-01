@@ -153,7 +153,6 @@ Scope {
         title: I18n.t("Orbe Tarefas")
         implicitWidth: 1000
         implicitHeight: 680
-        minimumSize: Qt.size(560, 440)
         color: "#000000"
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.selected ? root.selected = null : root.shown = false }

@@ -122,7 +122,6 @@ Scope {
         title: I18n.t("Orbe Leitor")
         implicitWidth: 1100
         implicitHeight: 760
-        minimumSize: Qt.size(620, 460)
         color: "#000000"
         onVisibleChanged: if (!visible && root.shown) root.close()
 

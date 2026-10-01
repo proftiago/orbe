@@ -90,6 +90,7 @@ ColumnLayout {
         Grid {
             id: appGrid
             Layout.fillWidth: true
+            Layout.preferredWidth: 0
             columns: width > 620 ? 3 : 2
             columnSpacing: 10
             rowSpacing: 10

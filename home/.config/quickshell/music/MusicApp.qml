@@ -51,7 +51,6 @@ Scope {
         title: I18n.t("Orbe Música")
         implicitWidth: 1000
         implicitHeight: 640
-        minimumSize: Qt.size(560, 440)
         color: "#000000"
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.shown = false }
