@@ -11,7 +11,8 @@ hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc call island clipboard")) 
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd("qs ipc call island emoji"))   -- seletor de emojis na ilha
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs ipc call island system"))   -- monitor do sistema na ilha
 hl.bind(mod .. " + K",        hl.dsp.exec_cmd("qs ipc call keybinds toggle"))   -- guia de atalhos
-hl.bind(mod .. " + N",        hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- notas rápidas
+hl.bind(mod .. " + N",        hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- notas
+hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notes quick"))   -- nota rápida pela ilha
 
 -- Aula
 hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)

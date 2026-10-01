@@ -1,5 +1,6 @@
 google-chrome
 howdy-next
+hunspell-pt-br
 mactahoe-icon-theme-git
 pamtester
 python-pywalfox

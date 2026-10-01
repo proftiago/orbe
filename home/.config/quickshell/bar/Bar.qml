@@ -761,6 +761,7 @@ PanelWindow {
         case "sharing":   break
         case "recovered": break
         case "reminder":  break
+        case "noteSaved": Quickshell.execDetached(["qs", "ipc", "call", "notes", "openPath", a.path, "-1"]); break
         case "display":   if (a.connected) Display.set(true); break
         case "doctor":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "doctor"]); break
         case "rain":      open = true; break

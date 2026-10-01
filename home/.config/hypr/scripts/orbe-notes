@@ -1,169 +1,453 @@
 #!/usr/bin/env python3
 """Notas do Orbe (SUPER + N): arquivos .md em ~/Documents/Notes (ou Notas,
-seguindo o idioma), com pastas, notas fixadas e anexos. O backup diário leva
-tudo para o Google Drive.
+seguindo o idioma), com pastas, fixadas, ícones, modelos, nota do dia,
+histórico de versões, lixeira, PDF e notas trancadas no cofre (~/Cofre/Notas).
+O backup diário leva tudo para o Google Drive.
 
-    orbe-notes list              JSON {dir, folders, notes: [{path, folder, title,
-                                 preview, text, mtime, done, total, pinned}]}
-    orbe-notes new [PASTA]       cria uma nota vazia (na pasta) e imprime o caminho
-    orbe-notes mkdir NOME        cria uma pasta
-    orbe-notes move NOTA PASTA   move a nota ("" = fora das pastas); imprime o caminho novo
-    orbe-notes pin NOTA          fixa/desafixa no topo
-    orbe-notes student AULA      nota do aluno da aula (pasta Aulas): cria se precisar e
-                                 abre uma seção com a data de hoje; JSON {path, line}
-    orbe-notes attach NOTA       salva a imagem da área de transferência ao lado da nota;
-                                 imprime o caminho relativo para o ![](...)
-    orbe-notes dir               imprime a pasta
-Metadados (fixadas) em .orbe-notes.json dentro da pasta, para irem junto no backup.
+    orbe-notes list                    JSON {dir, folders, notes, vault: {exists, open}}
+    orbe-notes new [PASTA] [MODELO] [ALUNO]   cria uma nota (de um modelo) e imprime o caminho
+    orbe-notes templates               JSON com os nomes dos modelos (em .modelos/)
+    orbe-notes daily                   nota de hoje (pasta Diário); imprime o caminho
+    orbe-notes quick TEXTO             nota rápida (vinda da ilha); imprime o caminho
+    orbe-notes mkdir NOME | move NOTA PASTA | pin NOTA | icon NOTA EMOJI
+    orbe-notes student AULA            nota do aluno (pasta Aulas) com a seção de hoje
+    orbe-notes attach NOTA             imagem da área de transferência → .anexos/
+    orbe-notes attach-file NOTA ARQ    copia um arquivo para .anexos/ (arrastar e soltar)
+    orbe-notes snapshot NOTA           guarda uma versão (no máximo uma a cada 10 min)
+    orbe-notes versions NOTA           JSON com as versões guardadas
+    orbe-notes restore-version NOTA V  volta a nota para a versão V (guarda a atual antes)
+    orbe-notes trash                   JSON com as notas na lixeira
+    orbe-notes untrash ID              restaura da lixeira
+    orbe-notes pdf NOTA                exporta para ~/Documents/PDF; imprime o caminho
+    orbe-notes lock NOTA | unlock NOTA move para o cofre / de volta
 """
+import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import _  # noqa: E402
 
+HOME = os.path.expanduser("~")
 try:
     DOCS = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True).stdout.strip()
 except OSError:
     DOCS = ""
-DIR = os.path.join(DOCS or os.path.expanduser("~/Documents"), _("Notas"))
+DOCS = DOCS or os.path.join(HOME, "Documents")
+DIR = os.path.join(DOCS, _("Notas"))
+VAULT = os.path.join(HOME, "Cofre")
+VDIR = os.path.join(VAULT, _("Notas"))
 META = os.path.join(DIR, ".orbe-notes.json")
+TEMPLATES = os.path.join(DIR, ".modelos")
+VERSIONS = os.path.join(DIR, ".versoes")
+TRASH = os.path.join(HOME, ".local/share/Trash")
 CHECK = re.compile(r"^\s*- \[( |x|X)\] ")
+TAG = re.compile(r"(?:^|\s)#([^\s#.,;:!?()\[\]]+)")
+LINK = re.compile(r"\[\[([^\]]+)\]\]")
+
+DEFAULT_TEMPLATES = {
+    _("Aula"): "# {aluno} — {data}\n\n## " + _("Conteúdo") + "\n- \n\n## " + _("Dever de casa") + "\n- [ ] \n\n## "
+               + _("Próxima aula") + "\n- \n",
+    _("Reunião"): "# " + _("Reunião") + " — {data}\n\n**" + _("Participantes:") + "** \n\n## " + _("Assuntos")
+                  + "\n- \n\n## " + _("Decisões") + "\n- \n\n## " + _("Tarefas") + "\n- [ ] \n",
+    _("Lista de compras"): "# " + _("Lista de compras") + "\n\n- [ ] \n",
+}
 
 
+# ---------------------------------------------------------------- comum
 def meta():
     try:
-        return json.load(open(META))
+        m = json.load(open(META))
     except (OSError, ValueError):
-        return {"pinned": []}
+        m = {}
+    m.setdefault("pinned", [])
+    m.setdefault("icons", {})
+    return m
 
 
 def save_meta(m):
+    os.makedirs(DIR, exist_ok=True)
     json.dump(m, open(META, "w"), ensure_ascii=False, indent=1)
 
 
-def rel(p):
-    return os.path.relpath(p, DIR)
+def key(p):
+    """Chave de uma nota nos metadados (as do cofre levam o prefixo cofre:)."""
+    return "cofre:" + os.path.relpath(p, VDIR) if p.startswith(VDIR + "/") else os.path.relpath(p, DIR)
+
+
+def vault_open():
+    return os.path.ismount(VAULT)
 
 
 def plain(line):
-    """Linha sem marcação (para títulos e prévias)."""
     line = re.sub(r"^\s*(#{1,6}\s+|>\s*|- \[[ xX]\]\s+|[-*]\s+|\d+\.\s+)", "", line)
     line = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", line)
     line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
-    return re.sub(r"[*_~`]", "", line).strip()
+    line = re.sub(r"\[\[([^\]]+)\]\]", r"\1", line)
+    return re.sub(r"[*_~`|]", "", line).strip()
+
+
+def created(p):
+    m = re.match(r"(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})", os.path.basename(p))
+    if m:
+        try:
+            return int(datetime.datetime.strptime(m.group(0), "%Y-%m-%d_%H-%M-%S").timestamp())
+        except ValueError:
+            pass
+    st = os.stat(p)
+    return int(getattr(st, "st_birthtime", 0) or st.st_ctime)
+
+
+def note_info(p, root, base, m, vault=False):
+    try:
+        text = open(p, encoding="utf-8", errors="replace").read(20000)
+    except OSError:
+        return None
+    lines = [plain(l) for l in text.splitlines() if not l.strip().startswith("```")]
+    lines = [l for l in lines if l]
+    checks = [mm.group(1) for mm in (CHECK.match(l) for l in text.splitlines()) if mm]
+    tags = sorted({t for l in text.splitlines() if not l.startswith("#") or l.startswith("#") and not re.match(r"^#{1,6}\s", l)
+                   for t in TAG.findall(l)})
+    k = key(p)
+    return {"path": p, "folder": "" if root == base else os.path.relpath(root, base),
+            "title": lines[0][:80] if lines else "", "preview": " ".join(lines[1:3])[:140],
+            "text": text, "mtime": int(os.path.getmtime(p)), "created": created(p),
+            "done": sum(c in "xX" for c in checks), "total": len(checks),
+            "pinned": k in m["pinned"], "icon": m["icons"].get(k, ""), "tags": tags,
+            "links": LINK.findall(text), "vault": vault,
+            "name": os.path.basename(p)[:-3]}
+
+
+def scan(base, m, vault=False):
+    out, folders = [], []
+    for root, dirs, files in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        if root != base and not vault:
+            folders.append(os.path.relpath(root, base))
+        for name in files:
+            if name.endswith(".md"):
+                n = note_info(os.path.join(root, name), root, base, m, vault)
+                if n:
+                    out.append(n)
+    return out, folders
 
 
 def notes():
     os.makedirs(DIR, exist_ok=True)
-    pinned = set(meta().get("pinned", []))
-    out, folders = [], []
-    for root, dirs, files in os.walk(DIR):
-        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
-        if root != DIR:
-            folders.append(rel(root))
-        for name in files:
-            if not name.endswith(".md"):
-                continue
-            p = os.path.join(root, name)
-            try:
-                text = open(p, encoding="utf-8", errors="replace").read(20000)
-            except OSError:
-                continue
-            lines = [plain(l) for l in text.splitlines()]
-            lines = [l for l in lines if l]
-            checks = [m.group(1) for m in (CHECK.match(l) for l in text.splitlines()) if m]
-            out.append({"path": p, "folder": "" if root == DIR else rel(root),
-                        "title": lines[0][:80] if lines else "", "preview": " ".join(lines[1:3])[:140],
-                        "text": text, "mtime": int(os.path.getmtime(p)),
-                        "done": sum(c in "xX" for c in checks), "total": len(checks),
-                        "pinned": rel(p) in pinned})
+    seed_templates()
+    m = meta()
+    out, folders = scan(DIR, m)
+    if vault_open() and os.path.isdir(VDIR):
+        out += scan(VDIR, m, vault=True)[0]
     out.sort(key=lambda n: (not n["pinned"], -n["mtime"]))
-    return {"dir": DIR, "folders": folders, "notes": out}
-
-
-def new(folder=""):
-    d = os.path.join(DIR, folder) if folder else DIR
-    os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md")
-    open(p, "a").close()
-    return p
+    from_vault = os.path.exists(os.path.join(HOME, ".local/share/orbe/vault/gocryptfs.conf"))
+    return {"dir": DIR, "folders": folders, "notes": out, "vault": {"exists": from_vault, "open": vault_open()}}
 
 
 def safe_name(name):
     return re.sub(r'[\\/:*?"<>|]', "", name).strip().strip(".")
 
 
+def fill(text, aluno=""):
+    now = datetime.datetime.now()
+    return (text.replace("{data}", now.strftime("%d/%m/%Y")).replace("{hora}", now.strftime("%H:%M"))
+            .replace("{aluno}", aluno or _("Aula")))
+
+
+def seed_templates():
+    if os.path.isdir(TEMPLATES):
+        return
+    os.makedirs(TEMPLATES, exist_ok=True)
+    for name, text in DEFAULT_TEMPLATES.items():
+        open(os.path.join(TEMPLATES, name + ".md"), "w", encoding="utf-8").write(text)
+
+
+def new(folder="", template="", aluno=""):
+    d = os.path.join(DIR, folder) if folder else DIR
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md")
+    text = ""
+    if template:
+        t = os.path.join(TEMPLATES, template + ".md")
+        if os.path.exists(t):
+            text = fill(open(t, encoding="utf-8").read(), aluno)
+    open(p, "w", encoding="utf-8").write(text)
+    return p
+
+
+def daily():
+    d = os.path.join(DIR, _("Diário"))
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
+    if not os.path.exists(p):
+        lang = os.environ.get("LANG", "")
+        today = datetime.date.today()
+        if lang.startswith("pt"):
+            dias = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+            title = f"{dias[today.weekday()]}, {today.strftime('%d/%m/%Y')}"
+        else:
+            title = today.strftime("%A, %B %d, %Y")
+        open(p, "w", encoding="utf-8").write(f"# {title}\n\n")
+    return p
+
+
 def student(event):
-    """'Aula Leo' → Aulas/Leo.md, com uma seção de hoje no fim."""
     name = re.sub(r"^\s*(aula|aulas|class|lesson)\s+(de\s+|com\s+|with\s+)?", "", event, flags=re.I).strip() or event.strip()
     name = safe_name(name)
     d = os.path.join(DIR, _("Aulas"))
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, name + ".md")
     text = open(p, encoding="utf-8").read() if os.path.exists(p) else f"# {name}\n"
-    today = time.strftime("%d/%m/%Y")
-    head = f"## {today}"
+    head = "## " + time.strftime("%d/%m/%Y")
     lines = text.rstrip("\n").split("\n")
     if head not in lines:
         lines += ["", head, ""]
+        line = len(lines) - 1
     else:
-        # Já tem a seção de hoje: abre no fim dela
         i = lines.index(head)
         j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
         lines.insert(j, "")
+        line = j
     open(p, "w", encoding="utf-8").write("\n".join(lines) + "\n")
-    line = len(lines) - 1 if head not in text.split("\n") else next(
-        k for k in range(lines.index(head) + 1, len(lines)) if lines[k] == "")
     return {"path": p, "line": line}
 
 
+# ---------------------------------------------------------------- versões
+def vdir(p):
+    return os.path.join(VERSIONS, key(p).replace("cofre:", "cofre/"))
+
+
+def snapshot(p, force=False):
+    if not os.path.exists(p) or p.startswith(VDIR + "/"):
+        return          # notas do cofre não guardam versões fora dele
+    d = vdir(p)
+    os.makedirs(d, exist_ok=True)
+    vs = sorted(os.listdir(d))
+    text = open(p, encoding="utf-8", errors="replace").read()
+    if not text.strip():
+        return
+    if vs and not force:
+        last = os.path.join(d, vs[-1])
+        if time.time() - os.path.getmtime(last) < 600 or open(last, encoding="utf-8", errors="replace").read() == text:
+            return
+    open(os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S") + ".md"), "w", encoding="utf-8").write(text)
+    # Fica com as 40 mais novas e nada com mais de 30 dias
+    vs = sorted(os.listdir(d))
+    for i, v in enumerate(vs):
+        f = os.path.join(d, v)
+        if i < len(vs) - 40 or time.time() - os.path.getmtime(f) > 30 * 86400:
+            os.remove(f)
+
+
+def versions(p):
+    d = vdir(p)
+    out = []
+    for v in sorted(os.listdir(d), reverse=True) if os.path.isdir(d) else []:
+        f = os.path.join(d, v)
+        text = open(f, encoding="utf-8", errors="replace").read()
+        lines = [plain(l) for l in text.splitlines()]
+        out.append({"file": f, "time": int(os.path.getmtime(f)), "preview": " ".join(l for l in lines if l)[:160],
+                    "words": len(text.split())})
+    return out
+
+
+# ---------------------------------------------------------------- lixeira
+def trash():
+    out = []
+    info = os.path.join(TRASH, "info")
+    for name in sorted(os.listdir(info)) if os.path.isdir(info) else []:
+        if not name.endswith(".trashinfo"):
+            continue
+        raw = open(os.path.join(info, name), errors="replace").read()
+        m = re.search(r"^Path=(.*)$", raw, re.M)
+        d = re.search(r"^DeletionDate=(.*)$", raw, re.M)
+        if not m:
+            continue
+        path = urllib.parse.unquote(m.group(1))
+        if not path.endswith(".md") or not (path.startswith(DIR + "/") or path.startswith(VDIR + "/")):
+            continue
+        f = os.path.join(TRASH, "files", name[:-10])
+        if not os.path.exists(f):
+            continue
+        text = open(f, encoding="utf-8", errors="replace").read(4000)
+        lines = [plain(l) for l in text.splitlines()]
+        lines = [l for l in lines if l]
+        out.append({"id": name[:-10], "path": path, "title": lines[0][:80] if lines else _("Nota vazia"),
+                    "preview": " ".join(lines[1:3])[:140], "deleted": d.group(1) if d else ""})
+    out.sort(key=lambda n: n["deleted"], reverse=True)
+    return out
+
+
+def untrash(tid):
+    info = os.path.join(TRASH, "info", tid + ".trashinfo")
+    f = os.path.join(TRASH, "files", tid)
+    raw = open(info, errors="replace").read()
+    dest = urllib.parse.unquote(re.search(r"^Path=(.*)$", raw, re.M).group(1))
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    base, n = dest[:-3], 2
+    while os.path.exists(dest):
+        dest = f"{base} ({n}).md"
+        n += 1
+    shutil.move(f, dest)
+    os.remove(info)
+    return dest
+
+
+# ---------------------------------------------------------------- PDF
+CSS = """
+body { font-family: 'Rubik', 'Inter', sans-serif; font-size: 12pt; line-height: 1.55; color: #1c1c1e; margin: 0; }
+h1 { font-size: 22pt; margin: 0 0 12pt; } h2 { font-size: 16pt; margin: 18pt 0 6pt; } h3 { font-size: 13pt; }
+code { font-family: 'JetBrainsMono Nerd Font', monospace; background: #f2f2f2; padding: 1pt 4pt; border-radius: 4pt; }
+pre { background: #f2f2f2; padding: 10pt; border-radius: 8pt; } pre code { background: none; padding: 0; }
+blockquote { border-left: 3pt solid #c9a24a; margin: 8pt 0; padding: 2pt 12pt; color: #555; font-style: italic; }
+table { border-collapse: collapse; margin: 8pt 0; } th, td { border: 1px solid #ddd; padding: 4pt 8pt; } th { background: #f6f6f6; }
+img { max-width: 100%; border-radius: 6pt; } li.task { list-style: none; margin-left: -18pt; }
+a { color: #8a6a1f; } hr { border: none; border-top: 1px solid #ddd; }
+"""
+
+
+def pdf(p):
+    import markdown
+    text = open(p, encoding="utf-8").read()
+    text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)
+    html = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
+    html = re.sub(r"<li>\[ \] ", '<li class="task">☐ ', html)
+    html = re.sub(r"<li>\[[xX]\] ", '<li class="task">☑ ', html)
+    base = "file://" + os.path.dirname(p) + "/"
+    page = f'<!doctype html><html><head><meta charset="utf-8"><base href="{base}"><style>{CSS}</style></head><body>{html}</body></html>'
+    title = next((plain(l) for l in text.splitlines() if plain(l)), "nota")
+    out_dir = os.path.join(DOCS, "PDF")
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, safe_name(title)[:80] + ".pdf")
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+        f.write(page)
+        tmp = f.name
+    browser = shutil.which("google-chrome-stable") or shutil.which("chromium") or shutil.which("brave")
+    subprocess.run([browser, "--headless=new", "--no-pdf-header-footer", "--allow-file-access-from-files",
+                    f"--print-to-pdf={out}", "file://" + tmp], capture_output=True, timeout=60)
+    os.remove(tmp)
+    return out if os.path.exists(out) else ""
+
+
+# ---------------------------------------------------------------- movimentos
+def move_to(src, dest_dir):
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, os.path.basename(src))
+    n = 2
+    while os.path.exists(dest) and dest != src:
+        dest = os.path.join(dest_dir, os.path.basename(src)[:-3] + f" ({n}).md")
+        n += 1
+    k_old = key(src)
+    shutil.move(src, dest)
+    # Anexos usados pela nota vão junto
+    old_att, new_att = os.path.join(os.path.dirname(src), ".anexos"), os.path.join(dest_dir, ".anexos")
+    if os.path.isdir(old_att) and old_att != new_att:
+        for ref in re.findall(r"\.anexos/([^)\s]+)", open(dest, encoding="utf-8", errors="replace").read()):
+            a = os.path.join(old_att, ref)
+            if os.path.exists(a):
+                os.makedirs(new_att, exist_ok=True)
+                shutil.copy2(a, os.path.join(new_att, ref))
+    m = meta()
+    k_new = key(dest)
+    if k_old in m["pinned"]:
+        m["pinned"] = [x for x in m["pinned"] if x != k_old] + [k_new]
+    if k_old in m["icons"]:
+        m["icons"][k_new] = m["icons"].pop(k_old)
+    save_meta(m)
+    return dest
+
+
 def main():
-    cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "list"), sys.argv[2:]
+    cmd, a = (sys.argv[1] if len(sys.argv) > 1 else "list"), sys.argv[2:]
+    out = None
     if cmd == "list":
-        print(json.dumps(notes(), ensure_ascii=False))
+        out = notes()
     elif cmd == "new":
-        print(new(args[0] if args else ""))
-    elif cmd == "mkdir" and args:
-        name = safe_name(args[0])
+        print(new(a[0] if a else "", a[1] if len(a) > 1 else "", a[2] if len(a) > 2 else ""))
+    elif cmd == "templates":
+        seed_templates()
+        out = sorted(f[:-3] for f in os.listdir(TEMPLATES) if f.endswith(".md"))
+    elif cmd == "daily":
+        print(daily())
+    elif cmd == "quick" and a:
+        p = new()
+        open(p, "w", encoding="utf-8").write(" ".join(a).strip() + "\n")
+        print(p)
+    elif cmd == "mkdir" and a:
+        name = safe_name(a[0])
         if name:
             os.makedirs(os.path.join(DIR, name), exist_ok=True)
         print(name)
-    elif cmd == "move" and len(args) == 2:
-        src, folder = args
-        dest_dir = os.path.join(DIR, folder) if folder else DIR
-        os.makedirs(dest_dir, exist_ok=True)
-        dest = os.path.join(dest_dir, os.path.basename(src))
-        n = 2
-        while os.path.exists(dest) and dest != src:
-            dest = os.path.join(dest_dir, os.path.basename(src)[:-3] + f" ({n}).md")
-            n += 1
-        os.rename(src, dest)
+    elif cmd == "move" and len(a) == 2:
+        print(move_to(a[0], os.path.join(DIR, a[1]) if a[1] else DIR))
+    elif cmd == "pin" and a:
         m = meta()
-        if rel(src) in m.get("pinned", []):
-            m["pinned"] = [x for x in m["pinned"] if x != rel(src)] + [rel(dest)]
-            save_meta(m)
-        print(dest)
-    elif cmd == "pin" and args:
-        m = meta()
-        r = rel(args[0])
-        m["pinned"] = [x for x in m.get("pinned", []) if x != r] if r in m.get("pinned", []) else m.get("pinned", []) + [r]
+        k = key(a[0])
+        m["pinned"] = [x for x in m["pinned"] if x != k] if k in m["pinned"] else m["pinned"] + [k]
         save_meta(m)
-    elif cmd == "student" and args:
-        print(json.dumps(student(" ".join(args)), ensure_ascii=False))
-    elif cmd == "attach" and args:
-        d = os.path.join(os.path.dirname(args[0]), ".anexos")
+    elif cmd == "icon" and a:
+        m = meta()
+        k = key(a[0])
+        if len(a) > 1 and a[1]:
+            m["icons"][k] = a[1]
+        else:
+            m["icons"].pop(k, None)
+        save_meta(m)
+    elif cmd == "student" and a:
+        out = student(" ".join(a))
+    elif cmd == "attach" and a:
+        d = os.path.join(os.path.dirname(a[0]), ".anexos")
         os.makedirs(d, exist_ok=True)
         name = time.strftime("%Y-%m-%d_%H-%M-%S") + ".png"
         with open(os.path.join(d, name), "wb") as f:
             r = subprocess.run(["wl-paste", "--type", "image/png"], stdout=f)
         print(f".anexos/{name}" if r.returncode == 0 else "")
+    elif cmd == "attach-file" and len(a) == 2:
+        d = os.path.join(os.path.dirname(a[0]), ".anexos")
+        os.makedirs(d, exist_ok=True)
+        src = urllib.parse.unquote(a[1].replace("file://", ""))
+        name = os.path.basename(src)
+        base, ext = os.path.splitext(name)
+        dest, n = os.path.join(d, name), 2
+        while os.path.exists(dest):
+            dest = os.path.join(d, f"{base} ({n}){ext}")
+            n += 1
+        shutil.copy2(src, dest)
+        print(".anexos/" + urllib.parse.quote(os.path.basename(dest)))
+    elif cmd == "snapshot" and a:
+        snapshot(a[0])
+    elif cmd == "versions" and a:
+        out = versions(a[0])
+    elif cmd == "restore-version" and len(a) == 2:
+        snapshot(a[0], force=True)
+        shutil.copy2(a[1], a[0])
+        os.utime(a[0])
+    elif cmd == "trash":
+        out = trash()
+    elif cmd == "untrash" and a:
+        print(untrash(a[0]))
+    elif cmd == "pdf" and a:
+        print(pdf(a[0]))
+    elif cmd == "lock" and a:
+        if not vault_open():
+            print("")
+            return
+        rel = os.path.relpath(os.path.dirname(a[0]), DIR)
+        print(move_to(a[0], os.path.join(VDIR, "" if rel == "." else rel)))
+    elif cmd == "unlock" and a:
+        rel = os.path.relpath(os.path.dirname(a[0]), VDIR)
+        print(move_to(a[0], os.path.join(DIR, "" if rel == "." else rel)))
     elif cmd == "dir":
         print(DIR)
+    if out is not None:
+        print(json.dumps(out, ensure_ascii=False))
 
 
 if __name__ == "__main__":

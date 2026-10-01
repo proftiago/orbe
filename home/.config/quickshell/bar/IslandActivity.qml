@@ -33,6 +33,7 @@ Item {
                        : root.kind === "ocr" ? ocrView
                        : root.kind === "display" ? displayView
                        : root.kind === "reminder" ? reminderView
+                       : root.kind === "noteSaved" ? noteSavedView
                        : root.kind === "doctor" || root.kind === "recovered" ? doctorView
                        : root.kind === "rain" ? rainView
                        : root.kind === "cleaned" ? cleanedView
@@ -264,6 +265,23 @@ Item {
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
                 text: (root.act?.detail ?? "") + ((root.act?.more ?? 0) > 0 ? " · +" + root.act.more : "")
+                color: ShellState.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Nota rápida salva ----
+    Component {
+        id: noteSavedView
+        Row {
+            spacing: 9
+            Glyph { text: "󰎚"; color: ShellState.accent; font.pixelSize: 16 }
+            Label { text: I18n.t("Nota salva"); font.weight: Font.DemiBold }
+            Label {
+                width: Math.min(implicitWidth, 240)
+                elide: Text.ElideRight
+                text: root.act?.text ?? ""
                 color: ShellState.textDim
                 font.pixelSize: 12
             }

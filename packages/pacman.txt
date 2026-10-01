@@ -111,6 +111,8 @@ gvfs-nfs
 gvfs-smb
 hdparm
 hplip
+hunspell
+hunspell-en_us
 hwdetect
 hwinfo
 hypridle
@@ -195,6 +197,7 @@ ptyxis
 pv
 python
 python-defusedxml
+python-markdown
 python-packaging
 python-pyqt5
 python-reportlab
@@ -251,6 +254,7 @@ vulkan-intel
 wf-recorder
 wget
 which
+whisper-cpp
 winboat
 wireplumber
 wl-clipboard

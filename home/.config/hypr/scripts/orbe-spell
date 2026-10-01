@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Corretor ortográfico das Notas (português + inglês, hunspell), sempre aberto
+enquanto as Notas estão abertas. Uma linha por pedido na entrada:
+
+    check ID palavra palavra …   → "bad ID palavra palavra …" (as erradas)
+    suggest PALAVRA              → "sug PALAVRA sugestão|sugestão|…"
+    add PALAVRA                  → guarda no dicionário pessoal (~/.config/orbe/dicionario.txt)
+"""
+import os
+import subprocess
+import sys
+
+PERSONAL = os.path.expanduser("~/.config/orbe/dicionario.txt")
+os.makedirs(os.path.dirname(PERSONAL), exist_ok=True)
+open(PERSONAL, "a").close()
+
+hs = subprocess.Popen(["hunspell", "-d", "pt_BR,en_US", "-p", PERSONAL, "-a", "-i", "utf-8"],
+                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1)
+hs.stdout.readline()            # cabeçalho "@(#) International Ispell…"
+cache = {}
+
+
+def ask(word):
+    """Linhas de resposta do hunspell para uma palavra."""
+    hs.stdin.write("^" + word + "\n")
+    hs.stdin.flush()
+    out = []
+    while True:
+        line = hs.stdout.readline()
+        if line in ("\n", ""):
+            return out
+        out.append(line.rstrip("\n"))
+
+
+def ok(word):
+    if word not in cache:
+        r = ask(word)
+        cache[word] = not r or all(l.startswith(("*", "+", "-")) for l in r)
+    return cache[word]
+
+
+for raw in sys.stdin:
+    parts = raw.rstrip("\n").split(" ")
+    if not parts or not parts[0]:
+        continue
+    cmd = parts[0]
+    if cmd == "check" and len(parts) > 1:
+        bad = [w for w in parts[2:] if w and not ok(w)]
+        print("bad " + parts[1] + (" " + " ".join(bad) if bad else ""), flush=True)
+    elif cmd == "suggest" and len(parts) > 1:
+        r = ask(parts[1])
+        sugs = []
+        for l in r:
+            if l.startswith("&"):
+                sugs = l.split(":", 1)[1].strip().split(", ")
+        print("sug " + parts[1] + " " + "|".join(sugs[:6]), flush=True)
+    elif cmd == "add" and len(parts) > 1:
+        with open(PERSONAL, "a") as f:
+            f.write(parts[1] + "\n")
+        hs.stdin.write("*" + parts[1] + "\n#\n")      # aceita já nesta sessão e salva
+        hs.stdin.flush()
+        cache[parts[1]] = True
+        print("added " + parts[1], flush=True)
