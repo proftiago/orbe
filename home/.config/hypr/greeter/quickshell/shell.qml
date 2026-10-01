@@ -43,6 +43,36 @@ ShellRoot {
         }
     }
 
+    // Clima da última sessão (Info.qml grava em weather.json); só se for recente
+    property var weather: null
+    FileView {
+        path: root.shared + "/weather.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: { try { const w = JSON.parse(text()); if (w && Date.now() / 1000 - (w.time ?? 0) < 3 * 3600) root.weather = w } catch (e) {} }
+    }
+    // Bateria (notebook)
+    property int battery: -1
+    property bool charging: false
+    FileView { id: batCap; path: "/sys/class/power_supply/BAT0/capacity"; blockLoading: true; printErrors: false }
+    FileView { id: batSt; path: "/sys/class/power_supply/BAT0/status"; blockLoading: true; printErrors: false }
+    Timer {
+        interval: 60000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            batCap.reload(); batSt.reload()
+            const c = parseInt(batCap.text()); root.battery = isNaN(c) ? -1 : c
+            root.charging = /Charging|Full/.test(batSt.text())
+        }
+    }
+    // Caps Lock (pelo Hyprland desta tela de login)
+    property bool capsLock: false
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { root.capsLock = JSON.parse(text).keyboards.some(k => k.capsLock) } catch (e) {} } }
+    }
+    Timer { interval: 600; running: !root.leaving; repeat: true; onTriggered: if (!capsProc.running) capsProc.running = true }
+
     // ---------- Textos (pt/en, pelo idioma do sistema) ----------
     readonly property bool pt: (Quickshell.env("LANG") || "").startsWith("pt")
     function t(pt, en) { return root.pt ? pt : en }
@@ -314,6 +344,27 @@ ShellRoot {
                             font.letterSpacing: -2
                             color: "#ffffff"
                         }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: root.weather !== null
+                            topPadding: 14
+                            text: root.weather ? root.weather.glyph + "  " + root.weather.temp + "° · " + root.weather.desc : ""
+                            font.family: root.font
+                            font.pixelSize: 16
+                            color: "#ccffffff"
+                        }
+                    }
+
+                    // ---- Bateria ----
+                    Text {
+                        visible: root.battery >= 0
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 22
+                        text: String.fromCodePoint(root.charging ? 0xF0084 : root.battery > 80 ? 0xF0079 : root.battery > 50 ? 0xF0080 : root.battery > 20 ? 0xF007D : 0xF0083) + " " + root.battery + "%"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 14
+                        color: root.battery <= 15 && !root.charging ? "#ff453a" : "#ccffffff"
                     }
 
                     // ---- Usuário ----
@@ -479,6 +530,24 @@ ShellRoot {
                             color: "#b3ffffff"
                         }
                         TapHandler { cursorShape: Qt.PointingHandCursor; onTapped: root.retryFace() }
+                    }
+
+                    // Caps Lock ligado: aviso ao lado da senha
+                    Rectangle {
+                        anchors.left: field.right
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: field.verticalCenter
+                        visible: root.capsLock
+                        width: capsT.implicitWidth + 22; height: 32; radius: 16
+                        color: "#e6000000"
+                        Text {
+                            id: capsT
+                            anchors.centerIn: parent
+                            text: String.fromCodePoint(0xF0632) + " Caps Lock"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: root.accent
+                        }
                     }
 
                     // Erro do greetd (raro), embaixo da senha

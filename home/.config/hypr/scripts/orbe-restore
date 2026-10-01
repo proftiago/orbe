@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Voltar a um ponto de restauração (Timeshift): lista os pontos, pergunta qual
+# e restaura; o computador reinicia sozinho no fim. Seus arquivos pessoais
+# (home) não mudam, só o sistema.
+#   orbe-restore           (num terminal)
+# Sem a interface (se o Orbe não abrir): Ctrl+Alt+F3, entre com seu usuário e
+# rode  sudo timeshift --restore
+set -uo pipefail
+B=$'\e[1m'; D=$'\e[2m'; R=$'\e[31m'; N=$'\e[0m'
+pt() { case "${LANG:-}" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
+
+printf '%s\n%s\n\n' "${B}$(pt 'Pontos de restauração' 'Restore points')${N}" \
+    "${D}$(pt 'Volta o sistema como estava naquele momento. Seus arquivos pessoais não mudam.' 'Returns the system to how it was then. Your personal files are not changed.')${N}"
+mapfile -t snaps < <(sudo timeshift --list --scripted 2>/dev/null | awk '/^[0-9]+ +>/ {print $3}')
+if [ ${#snaps[@]} -eq 0 ]; then printf '%s\n' "$(pt 'Nenhum ponto de restauração ainda.' 'No restore points yet.')"; exit 1; fi
+i=0
+for s in "${snaps[@]}"; do
+    i=$((i + 1))
+    d=$(sudo timeshift --list --scripted 2>/dev/null | awk -v s="$s" '$3 == s {for (k = 5; k <= NF; k++) printf "%s ", $k}')
+    case "$d" in *autosnap*) d=$(pt 'antes de uma atualização' 'before an update');; "") d=$(pt 'automático' 'automatic');; esac
+    printf '  %s%2d%s  %s  %s\n' "$B" "$i" "$N" "$(echo "$s" | sed 's/_/ /; s/-\([0-9][0-9]\)-\([0-9][0-9]\)$/:\1/')" "${D}$d${N}"
+done
+echo
+printf '%s ' "$(pt 'Número do ponto (Enter cancela):' 'Point number (Enter cancels):')"
+read -r n || exit 1
+[[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#snaps[@]} ] || { printf '%s\n' "$(pt 'Cancelado.' 'Cancelled.')"; exit 1; }
+snap=${snaps[$((n - 1))]}
+printf '\n%s ' "${R}${B}$(pt "Voltar o sistema para $snap e reiniciar? Digite SIM:" "Restore the system to $snap and restart? Type YES:")${N}"
+read -r ok || exit 1
+case "$ok" in SIM|sim|YES|yes) ;; *) printf '%s\n' "$(pt 'Cancelado.' 'Cancelled.')"; exit 1;; esac
+sudo timeshift --restore --snapshot "$snap" --skip-grub --scripted --yes

@@ -24,3 +24,4 @@ singleton Noise 1.0 Noise.qml
 singleton Display 1.0 Display.qml
 singleton Reminders 1.0 Reminders.qml
 singleton Bars 1.0 Bars.qml
+singleton Today 1.0 Today.qml

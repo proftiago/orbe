@@ -24,7 +24,7 @@ sync() {  # sync <caminho relativo à home>
 for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/qt6ct \
          .config/fastfetch .config/gtk-3.0/settings.ini .config/gtk-4.0/settings.ini \
          .config/systemd/user/orbe-clean.service .config/systemd/user/orbe-clean.timer \
-         .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service .config/systemd/user/orbe-noise.service .config/systemd/user/orbe-daily.service .config/systemd/user/orbe-daily.timer \
+         .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service .config/systemd/user/orbe-noise.service .config/systemd/user/orbe-daily.service .config/systemd/user/orbe-daily.timer .config/systemd/user/orbe-notes-sync.service .config/systemd/user/orbe-notes-sync.timer \
          .local/share/orbe .local/share/fonts .local/share/icons/WhiteSur-cursors \
          .local/share/applications/files.desktop .local/share/applications/hypr-settings.desktop \
          .local/share/applications/orbe-keybinds.desktop .local/share/applications/orbe-notes.desktop .local/share/applications/orbe-monitor.desktop .local/share/applications/orbe-music.desktop .local/share/applications/orbe-store.desktop .local/share/applications/orbe-reader.desktop .local/share/applications/orbe-agenda.desktop .local/share/applications/orbe-tasks.desktop .local/share/applications/orbe-photos.desktop .local/share/applications/orbe-aulas.desktop .local/share/applications/orbe-quadro.desktop .local/share/applications/orbe-gravador.desktop \

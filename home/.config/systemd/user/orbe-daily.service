@@ -1,10 +1,11 @@
 [Unit]
-Description=Orbe: arrumar Downloads e backup dos arquivos no Google Drive
+Description=Orbe: arrumar Downloads, backup no Google Drive e índice da busca
 After=network-online.target
 
 [Service]
 Type=oneshot
 ExecStart=%h/.config/hypr/scripts/orbe-downloads
 ExecStart=%h/.config/hypr/scripts/orbe-files-backup
+ExecStart=-%h/.config/hypr/scripts/orbe-find index
 Nice=10
 IOSchedulingClass=idle

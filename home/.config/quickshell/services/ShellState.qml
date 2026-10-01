@@ -21,13 +21,15 @@ Singleton {
     property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock })) }
+    property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets })) }
 
     // Cinzas dos textos secundários (todas as telas usam estes dois)
     readonly property color textDim: contrast ? "#d0d0d0" : "#8a8a8a"      // legendas, detalhes
     readonly property color textFaint: contrast ? "#b0b0b0" : "#6b6b6b"    // dicas, textos de fundo
     function setContrast(on) { contrast = on; savePrefs() }
     function setDock(on) { dock = on; savePrefs() }
+    function setWidgets(on) { widgets = on; savePrefs() }
 
     // Tamanho da interface (Aparência): o orbe-shell lê ~/.config/orbe/ui.json e
     // abre o Quickshell com essa escala; trocar reinicia a interface
@@ -156,6 +158,7 @@ Singleton {
             if (pr.style && pr.style in styles) style = pr.style
             if (pr.contrast !== undefined) contrast = pr.contrast
             if (pr.dock !== undefined) dock = pr.dock
+            if (pr.widgets !== undefined) widgets = pr.widgets
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()

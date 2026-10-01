@@ -63,6 +63,23 @@ def cached(name, fn):
         except (OSError, ValueError):
             data = {"error": str(e)}
     print(json.dumps(data, ensure_ascii=False))
+    return data
+
+
+def greeter_weather(w):
+    """O clima para a tela de login (que não enxerga a home): só temperatura e
+    descrição, em /var/lib/hypr-greeter/weather.json; a tela mostra se for recente."""
+    dest = "/var/lib/hypr-greeter"
+    if not os.access(dest, os.W_OK) or w.get("temp") is None or w.get("stale"):
+        return
+    c, day = w.get("code", 3), w.get("day", True)
+    g = ("󰖙" if day else "󰖔") if c in (0, 1) else ("󰖕" if day else "󰼱") if c == 2 else "󰖑" if c in (45, 48) \
+        else "󰖗" if 51 <= c <= 67 or 80 <= c <= 82 else "󰖘" if 71 <= c <= 77 or c in (85, 86) else "󰖓" if c >= 95 else "󰖐"
+    try:
+        with open(os.path.join(dest, "weather.json"), "w") as f:
+            json.dump({"temp": w["temp"], "desc": w.get("desc", ""), "glyph": g, "time": int(time.time())}, f, ensure_ascii=False)
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- clima
@@ -249,7 +266,7 @@ def rates():
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     if cmd == "weather":
-        cached("weather.json", weather)
+        greeter_weather(cached("weather.json", weather))
     elif cmd == "calendar":
         cached("calendar.json", calendar)
     elif cmd == "calendar-range" and len(args) == 2:

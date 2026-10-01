@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Notas no celular: sincroniza ~/Documents/Notes com Drive/Orbe/Notas nos dois
+# sentidos (rclone bisync). Roda a cada 5 min (orbe-notes-sync.timer). No
+# celular, as notas ficam no app do Google Drive (ou num editor de Markdown que
+# abra a pasta). Se a mesma nota mudar nos dois lados, as duas versões ficam
+# (uma com ".conflict" no nome).
+#   orbe-notes-sync           sincroniza
+#   orbe-notes-sync status    última vez e resultado (JSON)
+set -uo pipefail
+SRC="$HOME/Documents/Notes"
+DST="gdrive:Orbe/Notas"
+STATE="$HOME/.local/state/orbe/notes-sync.json"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/orbe-notes-sync.lock"
+mkdir -p "$(dirname "$STATE")" "$SRC"
+
+if [ "${1:-}" = status ]; then cat "$STATE" 2>/dev/null || echo '{}'; exit 0; fi
+
+exec 9>"$LOCK"; flock -n 9 || exit 0
+args=(bisync "$SRC" "$DST" --create-empty-src-dirs --exclude ".versoes/**" --exclude ".*.swp"
+      --conflict-resolve none --resilient --recover --max-lock 10m -q)
+# Primeira vez (ou depois de um erro grave): monta a base juntando os dois lados
+[ -e "$HOME/.cache/rclone/bisync/$(echo "$SRC" | sed 's#^/##; s#/#_#g')..$(echo "$DST" | sed 's#:#_#; s#/#_#g').path1.lst" ] || args+=(--resync)
+rclone mkdir "$DST" 2>/dev/null
+if out=$(rclone "${args[@]}" 2>&1); then ok=true; else
+    # Base perdida: refaz com --resync uma vez
+    if echo "$out" | grep -qi "resync"; then out=$(rclone "${args[@]}" --resync 2>&1) && ok=true || ok=false; else ok=false; fi
+fi
+python3 -c 'import json,sys,time; json.dump({"time": int(time.time()), "ok": sys.argv[1]=="true", "error": "" if sys.argv[1]=="true" else sys.argv[2][-300:]}, open(sys.argv[3],"w"))' "$ok" "$out" "$STATE"
+$ok

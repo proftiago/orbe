@@ -190,6 +190,71 @@ def check_snapshots():
         _("{} guardados, o último {}").format(len(snaps), ago(age)), _("Criar agora") if level != "ok" else "")
 
 
+def check_battery():
+    base = "/sys/class/power_supply/BAT0"
+    if not os.path.isdir(base):
+        return
+    def num(f):
+        try:
+            return int(open(os.path.join(base, f)).read())
+        except (OSError, ValueError):
+            return 0
+    full = num("energy_full") or num("charge_full")
+    design = num("energy_full_design") or num("charge_full_design")
+    if not full or not design:
+        return
+    pct = min(100, round(full * 100 / design))
+    cycles = num("cycle_count")
+    detail = _("{}% da capacidade original").format(pct) + (" · " + _("{} ciclos").format(cycles) if cycles else "")
+    add("battery", _("Bateria"), "ok" if pct >= 70 else "warn", detail + ("" if pct >= 70 else " · " + _("dura menos que antes")))
+
+
+def check_notes_sync():
+    try:
+        st = json.load(open(os.path.join(HOME, ".local/state/orbe/notes-sync.json")))
+    except (OSError, ValueError):
+        return
+    age = time.time() - st.get("time", 0)
+    if not st.get("ok"):
+        add("notes-sync", _("Notas no celular"), "warn", (st.get("error") or _("Não sincronizou"))[-160:], _("Tentar de novo"))
+    elif age > 86400:
+        add("notes-sync", _("Notas no celular"), "warn", _("Última sincronização {}").format(ago(age)), _("Tentar de novo"))
+    else:
+        add("notes-sync", _("Notas no celular"), "ok", _("Sincronizadas {}").format(ago(age)))
+
+
+def check_search_index():
+    man = os.path.join(HOME, ".cache/orbe/find/manifest.json")
+    if not os.path.exists(man):
+        add("search-index", _("Busca dentro dos arquivos"), "warn", _("Índice ainda não criado"), _("Criar agora"))
+        return
+    age = time.time() - os.path.getmtime(man)
+    try:
+        n = len(json.load(open(man)))
+    except (OSError, ValueError):
+        n = 0
+    level = "warn" if age > 3 * 86400 else "ok"
+    add("search-index", _("Busca dentro dos arquivos"), level, _("{} arquivos, atualizado {}").format(n, ago(age)), _("Atualizar") if level != "ok" else "")
+
+
+def check_packages():
+    # Configurações novas depois de atualizar (.pacnew); as listas de espelhos e o
+    # resolv.conf são cuidados por outros programas, então não contam
+    pacnew = [p for p in glob.glob("/etc/**/*.pacnew", recursive=True)
+              if "mirrorlist" not in p and not p.endswith("resolv.conf.pacnew")]
+    _c, orphans, _e = run("pacman", "-Qdtq")
+    orphans = [o for o in orphans.split() if o]
+    parts = []
+    if pacnew:
+        parts.append(_("configuração nova para revisar: {}").format(", ".join(os.path.basename(p)[:-7] for p in pacnew)))
+    if orphans:
+        parts.append(_("{} pacotes que nada usa").format(len(orphans)))
+    if parts:
+        add("packages", _("Pacotes"), "warn", "; ".join(parts)[:220], _("Revisar"))
+    else:
+        add("packages", _("Pacotes"), "ok", _("Nada pendente"))
+
+
 def check_services():
     _c, user, _e = run("systemctl", "--user", "--failed", "--no-legend", "--plain")
     _c, system, _e = run("systemctl", "--failed", "--no-legend", "--plain")
@@ -212,6 +277,19 @@ def terminal(title, script):
 
 
 def fix(id_):
+    if id_ == "notes-sync":
+        subprocess.Popen([os.path.join(SCRIPTS, "orbe-notes-sync")], start_new_session=True)
+        return
+    if id_ == "search-index":
+        subprocess.Popen(["systemd-run", "--user", "-p", "Nice=15", "-p", "IOSchedulingClass=idle",
+                          os.path.join(SCRIPTS, "orbe-find"), "index"], start_new_session=True)
+        return
+    if id_ == "packages":
+        terminal(_("Pacotes"), 'o=$(pacman -Qdtq); if [ -n "$o" ]; then echo "%s"; echo "$o"; echo; sudo pacman -Rns $o; fi; '
+                 'if find /etc -name "*.pacnew" 2>/dev/null | grep -qv mirrorlist; then echo; echo "%s"; sudo DIFFPROG="diff --color -u" pacdiff; fi'
+                 % (_("Pacotes instalados como dependência que nada mais usa (o pacman pergunta antes de remover):"),
+                    _("Configurações novas (v = ver a diferença, o = manter a sua, m = juntar, r = usar a nova):")))
+        return
     if id_ == "shell":
         run("hyprctl", "dispatch", 'hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell --restart")')
     elif id_ == "notifs":
@@ -274,7 +352,8 @@ if __name__ == "__main__":
         apply_update()
     else:
         for f in (check_shell, check_notifications, check_hyprland, check_kernel, check_disk, check_drive,
-                  check_backup, check_files_backup, check_snapshots, check_services):
+                  check_backup, check_files_backup, check_snapshots, check_battery, check_notes_sync,
+                  check_search_index, check_packages, check_services):
             try:
                 f()
             except Exception as e:  # noqa: BLE001 — uma checagem quebrada não derruba as outras

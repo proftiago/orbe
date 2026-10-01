@@ -26,6 +26,7 @@ import "dock"
 import "aulas"
 import "quadro"
 import "gravador"
+import "today"
 import "tasks"
 import "photos"
 import "wallpaper"
@@ -83,6 +84,8 @@ ShellRoot {
     Agenda {}
     Overview {}
     Dock {}
+    Morning {}
+    Widgets {}
 
     // Apps carregados só quando abertos (e descarregados 1 min depois de fechados)
     AppSlot { id: monitorApp; Monitor {} }

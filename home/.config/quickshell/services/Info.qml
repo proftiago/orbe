@@ -2,8 +2,8 @@
 // agenda a cada 15. A ilha avisa:
 // - 10 minutos antes de cada compromisso ("Aula Joana · em 10 min") e na hora
 // - quando vai chover nas próximas horas (uma vez por chuva)
-// - "Bom dia, Tiago · 24° · 3 compromissos hoje, o 1º às 8:00" na primeira
-//   entrada do dia (login ou desbloqueio)
+// - o resumo do dia (today/Morning.qml) na primeira entrada do dia (login ou
+//   desbloqueio)
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -33,6 +33,7 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
+    signal greeted()
     function greet(force) {
         const now = new Date()
         const day = now.toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd")
@@ -40,16 +41,7 @@ Singleton {
         try { last = JSON.parse(greetFile.text() || "{}").day ?? "" } catch (e) {}
         if (!force && last === day) return
         greetFile.setText(JSON.stringify({ day: day }))
-        const h = now.getHours()
-        const upcoming = eventsOn(now).filter(e => !e.allDay && e.end > now.getTime())
-        Island.show("greeting", {
-            hello: h < 12 ? I18n.t("Bom dia") : h < 18 ? I18n.t("Boa tarde") : I18n.t("Boa noite"),
-            name: userName.split(" ")[0],
-            temp: weather?.temp,
-            glyph: weather ? glyph(weather.code, weather.day) : "",
-            count: upcoming.length,
-            first: upcoming.length ? new Date(upcoming[0].start) : null
-        }, 7000)
+        greeted()          // o resumo do dia (today/Morning.qml) aparece embaixo da ilha
     }
     // Ao entrar na sessão: espera o clima e a agenda chegarem
     Timer { interval: 9000; running: true; onTriggered: root.greet(false) }

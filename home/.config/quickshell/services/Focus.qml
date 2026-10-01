@@ -55,7 +55,7 @@ Singleton {
     // depois que o microfone para — só se foi ligado sozinho e ninguém mudou.
     property bool autoClass: true
     property bool autoOn: false
-    readonly property bool inCall: Island.micOn && Hyprland.toplevels.values.some(t => /meet\.google|google meet|zoom|teams|jitsi|whereby/i.test((t.title ?? "") + " " + (t.lastIpcObject?.class ?? "")))
+    readonly property bool inCall: Island.micOn && Hyprland.toplevels.values.some(t => /\bmeet\b|meet\.google|\bzoom\b|teams|jitsi|whereby/i.test((t.title ?? "") + " " + (t.lastIpcObject?.class ?? "")))
     onInCallChanged: { if (inCall) { callOff.stop(); callOn.restart() } else { callOn.stop(); if (autoOn) callOff.restart() } }
     Timer { id: callOn; interval: 5000; onTriggered: if (root.autoClass && root.inCall && root.mode === "off") { root.set("class"); root.autoOn = true; root.persist() } }
     Timer { id: callOff; interval: 60000; onTriggered: if (root.autoOn && !root.inCall) { root.autoOn = false; if (root.mode === "class") root.set("off"); root.persist() } }

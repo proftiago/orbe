@@ -20,7 +20,16 @@ Quickshell, com a ilha no topo como centro de tudo.
 | ![Configurações](screenshots/settings.png) | ![Sobre](screenshots/about.png) |
 | **Configurações** · tudo do Hyprland sem editar arquivos | **Sobre** · o Orbe e este computador |
 
+## Cuidados automáticos
+
+- **Atualização segura:** mostra o que muda (peças do sistema em destaque) e as notícias do Arch que pedem algo à mão; cria um ponto de restauração antes de atualizar.
+- **Modo Aula automático:** liga Não perturbe, silencia sons e mantém a tela ligada quando uma chamada (Meet, Zoom, Teams) usa o microfone.
+- **Orbe Doctor:** a cada 6 h confere ilha, notificações, disco, bateria, backups, Drive, notas, índice da busca e pacotes, e avisa só se algo precisar de atenção.
+- **Cobrança do mês:** no dia 1º, aviso de que as aulas do mês anterior estão somadas no Orbe Aulas.
+
 ## Apps do Orbe
+
+![Ícones dos apps do Orbe](screenshots/app-icons.png)
 
 Feitos para o sistema, com o mesmo visual (preto, cantos redondos, cor de destaque). O nome segue o
 idioma do sistema (Orbe Arquivos / Orbe Files). Abrem como qualquer app (sozinhos ocupam a área de
@@ -31,7 +40,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 |---|---|---|
 | **Orbe Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
 | **Orbe Configurações** | ilha › menu rápido | Aparência, fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
-| **Orbe Notas** | Super + N | Editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
+| **Orbe Notas** | Super + N | Sincronizadas com o Google Drive (abre no celular); editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
 | **Orbe Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
 | **Orbe Captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |
 | **Orbe Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |
@@ -52,7 +61,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 
 | Painel | Atalho |
 |---|---|
-| Busca (apps, arquivos, contas, câmbio, lembretes, `:textos`) | Super + Espaço |
+| Busca (apps, arquivos e o que está escrito neles, contas, câmbio, lembretes, `:textos`) | Super + Espaço |
 | Menu rápido e notificações | bolinha da direita |
 | Calendário, agenda, clima, timer | clique na ilha |
 | Player, letras e visualizador | bolinha da esquerda |
@@ -62,6 +71,8 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | Monitor do sistema (e bateria por app) | Ctrl + Shift + Esc |
 | Trocar de janela | Alt + Tab |
 | Nota rápida | Super + Shift + N |
+| Resumo do dia (aparece sozinho na primeira entrada do dia) | busca › "resumo" |
+| Voltar a um ponto de restauração | busca › "restaurar" |
 | Visão geral das áreas de trabalho | Super + Tab |
 | Barra de apps (ligar em Configurações › Aparência) | Super + Shift + D |
 | Copiar texto da tela (OCR) | Super + Shift + T |

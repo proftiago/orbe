@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Atualização segura do Orbe (roda no terminal que o menu rápido abre):
+#  1. mostra o que vai mudar, com as peças que mexem no sistema todo em destaque
+#  2. avisa se o Arch publicou notícia pedindo algo à mão desde a última vez
+#  3. pergunta antes de seguir
+#  4. cria um ponto de restauração (Timeshift) — sempre, mesmo que tenha um recente
+#  5. atualiza (repositórios, AUR e Flatpak)
+# Se algo quebrar: Configurações › Diagnóstico › Pontos de restauração, ou a
+# busca "voltar a um ponto de restauração" (orbe-restore).
+set -uo pipefail
+cd "$HOME"
+B=$'\e[1m'; D=$'\e[2m'; Y=$'\e[33m'; R=$'\e[31m'; G=$'\e[32m'; N=$'\e[0m'
+pt() { case "${LANG:-}" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
+STATE="$HOME/.local/state/orbe/last-update"
+mkdir -p "$(dirname "$STATE")"
+
+printf '%s\n\n' "${B}$(pt 'Procurando atualizações…' 'Looking for updates…')${N}"
+repo=$(checkupdates 2>/dev/null)
+aur=$(yay -Qua 2>/dev/null)
+flat=0
+command -v flatpak >/dev/null && flat=$(flatpak remote-ls --updates --columns=application 2>/dev/null | grep -c .)
+all=$(printf '%s\n%s\n' "$repo" "$aur" | grep .)
+if [ -z "$all" ] && [ "$flat" = 0 ]; then
+    printf '%s\n' "${G}$(pt 'Tudo em dia. Nada para atualizar.' 'All up to date. Nothing to update.')${N}"
+    date +%s > "$STATE"; exit 0
+fi
+
+# 1. O que muda
+important='^(linux[^ ]*|mesa|vulkan-[^ ]*|nvidia[^ ]*|hyprland|hyprutils|aquamarine|quickshell[^ ]*|qt6-[^ ]*|systemd|glibc|pipewire|wireplumber|limine|mkinitcpio|greetd|pam|howdy[^ ]*|cachyos-[^ ]*) '
+imp=$(printf '%s\n' "$all" | grep -E "$important")
+rest=$(printf '%s\n' "$all" | grep -vE "$important" | grep .)
+n=$(printf '%s\n' "$all" | grep -c .)
+printf '%s\n\n' "${B}$n $(pt 'atualizações' 'updates')${N}$( [ "$flat" != 0 ] && printf ' + %s Flatpak' "$flat")"
+if [ -n "$imp" ]; then
+    printf '%s\n' "${Y}$(pt 'Mexem no sistema todo (reinicie depois):' 'System-wide (restart afterwards):')${N}"
+    printf '%s\n' "$imp" | awk '{printf "  \033[33m●\033[0m %-28s %s → %s\n", $1, $2, $4}'
+    echo
+fi
+if [ -n "$rest" ]; then
+    printf '%s\n' "${D}$(pt 'Outros:' 'Others:')${N}"
+    printf '%s\n' "$rest" | awk '{printf "  %-30s \033[2m%s → %s\033[0m\n", $1, $2, $4}' | head -40
+    [ "$(printf '%s\n' "$rest" | grep -c .)" -gt 40 ] && printf '  %s\n' "$(pt '… e mais' '… and more')"
+    echo
+fi
+
+# 2. Notícias do Arch desde a última atualização
+last=$(cat "$STATE" 2>/dev/null || echo $(( $(date +%s) - 30*86400 )))
+news=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null | python3 -c '
+import sys, email.utils, xml.etree.ElementTree as ET
+last = int(sys.argv[1])
+try:
+    root = ET.fromstring(sys.stdin.read())
+except Exception:
+    sys.exit()
+for it in root.iter("item"):
+    t = email.utils.parsedate_to_datetime(it.findtext("pubDate")).timestamp()
+    if t > last:
+        print("  ! " + it.findtext("title") + "\n    " + it.findtext("link"))
+' "$last")
+if [ -n "$news" ]; then
+    printf '%s\n%s\n\n' "${R}${B}$(pt 'Notícias do Arch desde a última atualização (leia antes):' 'Arch news since your last update (read first):')${N}" "$news"
+fi
+
+# 3. Pergunta
+printf '%s ' "${B}$(pt 'Atualizar agora? [S/n]' 'Update now? [Y/n]')${N}"
+read -r ans || { echo; exit 1; }      # sem teclado (EOF): não atualiza
+case "$ans" in [nN]*) printf '%s\n' "$(pt 'Nada foi mudado.' 'Nothing was changed.')"; exit 1;; esac
+
+# 4. Ponto de restauração (com a descrição do timeshift-autosnap, que então não
+#    cria outro e cuida de apagar os antigos)
+if command -v timeshift >/dev/null; then
+    printf '\n%s\n' "${B}$(pt 'Criando ponto de restauração…' 'Creating a restore point…')${N}"
+    if ! sudo timeshift --create --scripted --comments "{timeshift-autosnap} {created before upgrade}" --tags O >/dev/null; then
+        printf '%s ' "${R}$(pt 'Não deu para criar o ponto de restauração. Atualizar mesmo assim? [s/N]' 'Could not create a restore point. Update anyway? [y/N]')${N}"
+        read -r ans || exit 1; case "$ans" in [sSyY]*) ;; *) exit 1;; esac
+    else
+        printf '%s\n' "${G}✓${N} $(pt 'Pronto' 'Done')"
+    fi
+fi
+
+# 5. Atualiza
+printf '\n'
+yay -Syu --noconfirm --answerclean None --answerdiff None --answeredit None
+s=$?
+command -v flatpak >/dev/null && flatpak update -y --noninteractive
+[ $s -eq 0 ] && date +%s > "$STATE"
+echo
+if [ $s -eq 0 ]; then
+    printf '%s\n' "${G}${B}$(pt 'Atualizado.' 'Updated.')${N}"
+    [ -n "$imp" ] && printf '%s\n' "$(pt 'Reinicie o computador quando puder.' 'Restart the computer when you can.')"
+else
+    printf '%s\n' "${R}$(pt 'A atualização parou com erro (veja acima). O ponto de restauração está guardado.' 'The update stopped with an error (see above). The restore point is saved.')${N}"
+fi
+printf '%s\n' "${D}$(pt 'Se algo ficar estranho: busca › "voltar a um ponto de restauração".' 'If something breaks: search › "restore point".')${N}"
+exit $s

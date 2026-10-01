@@ -215,6 +215,8 @@ Item {
         { title: I18n.t("Novo wallpaper"), keys: "wallpaper papel parede wallhaven", glyph: "󰋩", run: () => Quickshell.execDetached([scripts + "wallhaven.sh"]) },
         { title: I18n.t("Foco: ") + I18n.t("Trabalho"), keys: "focus foco trabalho work", glyph: "󰃖", run: () => Focus.set("work") },
         { title: I18n.t("Foco: ") + I18n.t("Pomodoro"), keys: "focus foco pomodoro tomate estudar", glyph: "󱎫", run: () => Focus.set("pomodoro") },
+        { title: I18n.t("Voltar a um ponto de restauração"), keys: "restaurar restore ponto restauração timeshift voltar sistema quebrou", glyph: "󰁯", run: () => Quickshell.execDetached(["kitty", "--title", "Orbe · " + I18n.t("Pontos de restauração"), Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-restore"]) },
+        { title: I18n.t("Resumo do dia"), keys: "resumo dia hoje today agenda bom dia summary", glyph: "󰃭", run: () => Quickshell.execDetached(["qs", "ipc", "call", "today", "open"]) },
         { title: I18n.t("Foco: ") + I18n.t("Aula"), keys: "focus foco aula class", glyph: "󰑴", run: () => Focus.set("class") },
         { title: Focus.autoClass ? I18n.t("Desligar o modo Aula automático nas chamadas") : I18n.t("Ligar o modo Aula automático nas chamadas"), keys: "focus foco aula automatico automático chamada meet class auto", glyph: "󰑴", run: () => Focus.setAutoClass(!Focus.autoClass) },
         { title: I18n.t("Foco: ") + I18n.t("Dormir"), keys: "focus foco dormir sleep", glyph: "󰒲", run: () => Focus.set("sleep") },
@@ -239,9 +241,28 @@ Item {
 
     // ---------- Arquivos (fd, com um pequeno atraso enquanto digita) ----------
     property var files: []
+    property var inside: []                 // achados dentro dos arquivos (orbe-find)
     onQueryChanged: {
         files = []
+        inside = []
         if (query.trim().length >= 2) fileDelay.restart()
+        if (query.trim().length >= 3 && !/^[:=]/.test(query.trim())) insideDelay.restart()
+    }
+    Timer { id: insideDelay; interval: 450; onTriggered: { insider.running = false; insider.running = true } }
+    Process {
+        id: insider
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-find", "search", root.query.trim()]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const known = new Set(root.files.map(f => f.path))
+                    root.inside = JSON.parse(text).filter(r => !known.has(r.path)).slice(0, 5).map(r => ({
+                        kind: "file", dir: false, path: r.path, title: r.title,
+                        sub: ScreenShare.active ? r.sub : r.snippet, glyph: "󰈙"
+                    }))
+                } catch (e) {}
+            }
+        }
     }
     Timer { id: fileDelay; interval: 220; onTriggered: { finder.running = false; finder.running = true } }
     Process {
@@ -293,6 +314,7 @@ Item {
         pages.sort((x, y) => y.s - x.s)
         for (const x of pages.slice(0, 3)) out.push({ kind: "setting", title: x.p.title, sub: I18n.t("Configurações"), glyph: x.p.glyph, page: x.p.id })
         for (const f of files) out.push(f)
+        for (const f of inside) out.push(f)
         if (looksLikeUrl(q)) out.push({ kind: "webapp", title: I18n.t("Criar web app: ") + query.trim(), sub: "", glyph: "󰖟" })
         out.push({ kind: "web", title: I18n.t("Pesquisar na web: ") + query.trim(), sub: "", glyph: "󰖟" })
         return out

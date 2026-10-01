@@ -1,0 +1,8 @@
+[Unit]
+Description=Orbe: notas sincronizadas com o Google Drive (celular)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/orbe-notes-sync
+Nice=10

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Busca dentro dos arquivos (o que está escrito neles, não só o nome).
+
+    orbe-find index            extrai o texto dos documentos para o índice
+                               (~/.cache/orbe/find); só o que mudou desde a última vez
+    orbe-find search TEXTO     JSON: [{path, title, sub, snippet}] (até 8)
+
+Entram: PDF, Word (.docx), PowerPoint (.pptx), .txt e .md de Documentos,
+Downloads, Área de trabalho e do Google Drive (lido direto pelo rclone, sem
+encher o cache do Drive montado). O índice roda todo dia (orbe-daily).
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache/orbe/find")
+MANIFEST = os.path.join(CACHE, "manifest.json")
+LOCAL = [os.path.join(HOME, d) for d in ("Documents", "Downloads", "Desktop", "Documentos", "Área de trabalho")]
+DRIVE_MOUNT = os.path.join(HOME, "Google Drive")
+EXTS = (".pdf", ".docx", ".pptx", ".txt", ".md")
+MAX = 40 * 1024 * 1024
+
+
+def text_of(path):
+    low = path.lower()
+    try:
+        if low.endswith(".pdf"):
+            return subprocess.run(["pdftotext", "-q", "-layout", path, "-"], capture_output=True, text=True, timeout=120).stdout
+        if low.endswith((".docx", ".pptx")):
+            with zipfile.ZipFile(path) as z:
+                names = [n for n in z.namelist() if re.match(r"word/document\.xml|ppt/slides/slide\d+\.xml", n)]
+                names.sort(key=lambda n: int(re.sub(r"\D", "", n) or 0))
+                parts = []
+                for n in names:
+                    xml = z.read(n).decode("utf-8", "ignore")
+                    xml = re.sub(r"</(w:p|a:p)>", "\n", xml)
+                    parts.append(re.sub(r"<[^>]+>", "", xml))
+                return "\n".join(parts)
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            return f.read()
+    except Exception:
+        return ""
+
+
+def store(key, text):
+    out = os.path.join(CACHE, hashlib.md5(key.encode()).hexdigest() + ".txt")
+    # Uma linha por parágrafo, sem espaços repetidos (o trecho fica legível)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.splitlines()]
+    with open(out, "w") as f:
+        f.write("\n".join(l for l in lines if l))
+    return os.path.basename(out)
+
+
+def index():
+    os.makedirs(CACHE, exist_ok=True)
+    try:
+        man = json.load(open(MANIFEST))
+    except (OSError, ValueError):
+        man = {}
+    seen = set()
+    n = 0
+
+    def save():
+        json.dump(man, open(MANIFEST + ".tmp", "w"), ensure_ascii=False)
+        os.replace(MANIFEST + ".tmp", MANIFEST)
+
+    # Arquivos do computador
+    for base in LOCAL:
+        if not os.path.isdir(base):
+            continue
+        for root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d != "node_modules"]
+            for f in files:
+                if not f.lower().endswith(EXTS):
+                    continue
+                p = os.path.join(root, f)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                stamp = f"{st.st_size}|{int(st.st_mtime)}"
+                seen.add(p)
+                if man.get(p, {}).get("stamp") == stamp or st.st_size > MAX:
+                    continue
+                man[p] = {"stamp": stamp, "cache": store(p, text_of(p))}
+                n += 1
+
+    # Google Drive pelo rclone
+    r = subprocess.run(["rclone", "lsjson", "-R", "--files-only", "--include", "*.{pdf,PDF,docx,pptx,txt,md}", "gdrive:"],
+                       capture_output=True, text=True, timeout=600)
+    try:
+        drive = json.loads(r.stdout or "[]")
+    except ValueError:
+        drive = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for it in drive:
+            p = os.path.join(DRIVE_MOUNT, it["Path"])
+            stamp = f"{it.get('Size')}|{it.get('ModTime', '')[:19]}"
+            seen.add(p)
+            if man.get(p, {}).get("stamp") == stamp or (it.get("Size") or 0) > MAX:
+                continue
+            local = os.path.join(tmp, "doc" + os.path.splitext(it["Path"])[1].lower())
+            ok = subprocess.run(["rclone", "copyto", "gdrive:" + it["Path"], local], capture_output=True, timeout=300).returncode == 0
+            if not ok:
+                continue
+            man[p] = {"stamp": stamp, "cache": store(p, text_of(local))}
+            os.remove(local)
+            n += 1
+            if n % 25 == 0:
+                save()
+
+    # Tira o que deixou de existir
+    if drive or not r.returncode:
+        for p in [p for p in man if p not in seen]:
+            try:
+                os.remove(os.path.join(CACHE, man[p]["cache"]))
+            except OSError:
+                pass
+            del man[p]
+    save()
+    print(f"{n} arquivos indexados, {len(man)} no total")
+
+
+def search(q):
+    try:
+        man = json.load(open(MANIFEST))
+    except (OSError, ValueError):
+        man = {}
+    by_cache = {v["cache"]: p for p, v in man.items()}
+    r = subprocess.run(["rg", "--ignore-case", "--fixed-strings", "--max-count", "1", "--json", "--", q, CACHE],
+                       capture_output=True, text=True, timeout=10)
+    out = []
+    for line in r.stdout.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if ev.get("type") != "match":
+            continue
+        path = by_cache.get(os.path.basename(ev["data"]["path"]["text"]))
+        if not path:
+            continue
+        text = ev["data"]["lines"].get("text", "").strip()
+        i = text.lower().find(q.lower())
+        a = max(0, i - 50)
+        snippet = ("…" if a else "") + text[a:a + 140] + ("…" if len(text) > a + 140 else "")
+        out.append({"path": path, "title": os.path.basename(path), "sub": os.path.dirname(path).replace(HOME, "~"), "snippet": snippet})
+    # Nome do arquivo com o texto primeiro, depois os mais recentes no índice
+    out.sort(key=lambda x: q.lower() not in x["title"].lower())
+    print(json.dumps(out[:8], ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "index":
+        index()
+    elif sys.argv[1] == "search":
+        search(" ".join(sys.argv[2:]).strip())

@@ -528,6 +528,38 @@ Scope {
                                             }
                                         }
                                     }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text { text: I18n.t("Widgets na área de trabalho"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: I18n.t("Relógio, próximos compromissos e tarefas, quando a área de trabalho está vazia")
+                                                color: ShellState.textDim
+                                                wrapMode: Text.WordWrap
+                                                font.family: app.font; font.pixelSize: 12
+                                            }
+                                        }
+                                        Rectangle {
+                                            implicitWidth: 48; implicitHeight: 28; radius: 14
+                                            color: ShellState.widgets ? ShellState.accent : "#2c2c2e"
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Rectangle {
+                                                width: 22; height: 22; radius: 11
+                                                y: 3; x: ShellState.widgets ? parent.width - width - 3 : 3
+                                                color: ShellState.widgets ? ShellState.onAccent : "#ffffff"
+                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ShellState.setWidgets(!ShellState.widgets)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
