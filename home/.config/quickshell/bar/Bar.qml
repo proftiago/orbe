@@ -757,6 +757,8 @@ PanelWindow {
             break
         case "event":     if (a.link && !a.ending) Info.openLink(a.link); else open = true; break
         case "sharing":   break
+        case "recovered": break
+        case "doctor":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "doctor"]); break
         case "rain":      open = true; break
         case "updated":   break
         default:          open = true

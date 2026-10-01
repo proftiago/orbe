@@ -1,7 +1,82 @@
 #!/bin/sh
-# Abre a interface do Orbe (Quickshell) com o tamanho escolhido em
-# Configurações › Aparência (~/.config/orbe/ui.json: {"scale": 1.15})
-scale=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.config/orbe/ui.json"))).get("scale", 1))' 2>/dev/null)
-unset QT_SCALE_FACTOR
-[ -n "$scale" ] && [ "$scale" != "1" ] && [ "$scale" != "1.0" ] && export QT_SCALE_FACTOR="$scale"
-exec qs "$@"
+# Abre a interface do Orbe (Quickshell) e cuida dela:
+# - usa o tamanho escolhido em Configurações › Aparência (~/.config/orbe/ui.json)
+# - se a ilha fechar sozinha (erro) ou travar (para de responder por ~45 s),
+#   abre de novo e avisa na ilha; 5 quedas em 2 minutos: desiste e avisa
+#   pelas notificações do Hyprland
+#
+#   orbe-shell             inicia (o Hyprland chama ao entrar; só um por vez)
+#   orbe-shell --restart   reinicia a ilha de propósito (sem aviso de queda)
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+LOCK="$RUN/orbe-shell.lock"
+INTENT="$RUN/orbe-shell.intentional"      # reinício pedido (não é queda)
+RECOVERED="$RUN/orbe-shell.recovered"     # a ilha lê e mostra "reaberta"
+LOG="$HOME/.cache/orbe/shell-restarts.log"
+mkdir -p "$(dirname "$LOG")"
+
+exec 9>"$LOCK"
+if ! flock -n 9; then
+    # Já tem quem cuide: só reinicia, se pedido
+    if [ "$1" = "--restart" ]; then
+        touch "$INTENT"
+        pkill -u "$(id -u)" -x qs
+    fi
+    exit 0
+fi
+[ "$1" = "--restart" ] && pkill -u "$(id -u)" -x qs && sleep 0.5
+
+recent=""
+while :; do
+    # Sem Hyprland (saiu da sessão): não há o que cuidar
+    hyprctl version >/dev/null 2>&1 || exit 0
+
+    scale=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.config/orbe/ui.json"))).get("scale", 1))' 2>/dev/null)
+    unset QT_SCALE_FACTOR
+    if [ -n "$scale" ] && [ "$scale" != "1" ] && [ "$scale" != "1.0" ]; then export QT_SCALE_FACTOR="$scale"; fi
+
+    qs 9>&- &
+    pid=$!
+    unset QT_SCALE_FACTOR
+
+    # Vigia em paralelo: a ilha responde? (3 falhas seguidas de 5 s = travada)
+    (
+        sleep 10
+        misses=0
+        while kill -0 "$pid" 2>/dev/null; do
+            if timeout 5 qs ipc show >/dev/null 2>&1; then misses=0; else misses=$((misses + 1)); fi
+            if [ "$misses" -ge 3 ]; then
+                touch "$RUN/orbe-shell.hang"
+                kill -9 "$pid" 2>/dev/null
+                exit 0
+            fi
+            sleep 10
+        done
+    ) 9>&- &
+    watcher=$!
+    wait "$pid" 2>/dev/null
+    code=$?
+    kill "$watcher" 2>/dev/null
+    reason=""
+    if [ -e "$RUN/orbe-shell.hang" ]; then rm -f "$RUN/orbe-shell.hang"; reason="hang"; fi
+
+    if [ -e "$INTENT" ]; then
+        rm -f "$INTENT"
+        continue
+    fi
+    [ -z "$reason" ] && reason="exit $code"
+    now=$(date +%s)
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $reason" >> "$LOG"
+
+    # Muitas quedas seguidas: algo quebrado de verdade, não insiste
+    recent=$(for t in $recent $now; do [ $((now - t)) -lt 120 ] && echo "$t"; done)
+    if [ "$(echo "$recent" | wc -w)" -ge 5 ]; then
+        case "$LANG" in
+            pt*) msg="Orbe: a ilha caiu 5 vezes seguidas. Veja: qs log" ;;
+            *)   msg="Orbe: the island crashed 5 times in a row. See: qs log" ;;
+        esac
+        hyprctl notify 3 20000 "rgb(ff453a)" "$msg" >/dev/null 2>&1
+        exit 1
+    fi
+    echo "$reason" > "$RECOVERED"
+    sleep 1
+done

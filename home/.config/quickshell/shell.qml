@@ -12,6 +12,7 @@ import "lock"
 import "screenshot"
 import "keybinds"
 import "annotate"
+import "welcome"
 import "wallpaper"
 import "services"
 
@@ -39,4 +40,5 @@ ShellRoot {
     ShotPreview {}
     Keybinds {}
     Annotate {}
+    Welcome {}
 }

@@ -20,6 +20,15 @@ hl.window_rule({
     size = "monitor_w*0.6 monitor_h*0.84",   -- proporcional ao monitor onde abre (820×646 no notebook, 1152×908 no externo)
 })
 
+-- Boas-vindas do Orbe (primeiro login)
+hl.window_rule({
+    name  = "welcome-app",
+    match = { class = "^org\\.quickshell$", title = "^(Welcome|Boas-vindas)$" },   -- título segue o idioma
+    float = true,
+    center = true,
+    size = "560 520",
+})
+
 -- App Arquivos (Quickshell): flutuante, centralizado
 hl.window_rule({
     name  = "files-app",

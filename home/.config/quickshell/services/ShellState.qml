@@ -46,7 +46,8 @@ Singleton {
         if (Math.abs(v - uiScale) < 0.01) return
         uiScale = v
         uiFile.setText(JSON.stringify({ scale: v }))
-        Quickshell.execDetached(["sh", "-c", "sleep 0.4; pkill -x qs; sleep 0.6; setsid -f \"$HOME/.config/hypr/scripts/orbe-shell\" >/dev/null 2>&1"])
+        // O orbe-shell reabre a ilha com o tamanho novo
+        Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$HOME/.config/hypr/scripts/orbe-shell\" --restart"])
     }
 
     // ---------- Estilos do Orbe (painel de estilo) ----------

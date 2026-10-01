@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Orbe Doctor: confere se o sistema está saudável e conserta o que dá.
+
+    orbe-doctor              JSON com as checagens (Configurações › Diagnóstico)
+    orbe-doctor fix ID       conserta uma delas (o botão "Consertar")
+    orbe-doctor apply-update traz as mudanças do Orbe feitas em outro computador
+                             (roda num terminal: mostra o que mudou e pergunta)
+
+Cada checagem: {"id", "name", "level": ok|warn|error, "detail", "fix": rótulo
+do botão ou ""}. A ilha (services/Health.qml) roda de tempos em tempos e
+avisa quando aparece um problema novo.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+HOME = os.path.expanduser("~")
+SCRIPTS = os.path.join(HOME, ".config/hypr/scripts")
+REPO = os.path.join(HOME, "Orbe")
+RESTARTS = os.path.join(HOME, ".cache/orbe/shell-restarts.log")
+
+
+def run(*cmd, timeout=20, cwd=None):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
+        return r.returncode, r.stdout.strip(), r.stderr.strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, "", str(e)
+
+
+def ago(seconds):
+    d = int(seconds // 86400)
+    if d >= 1:
+        return _("há {} dias").format(d) if d > 1 else _("há 1 dia")
+    h = int(seconds // 3600)
+    return _("há {} h").format(h) if h >= 1 else _("agora há pouco")
+
+
+checks = []
+
+
+def add(id_, name, level, detail="", fix=""):
+    checks.append({"id": id_, "name": name, "level": level, "detail": detail, "fix": fix})
+
+
+# ---------------------------------------------------------------- checagens
+def check_shell():
+    code, _o, _e = run("pgrep", "-u", str(os.getuid()), "-f", "orbe-shell")
+    week = time.time() - 7 * 86400
+    falls = 0
+    try:
+        for line in open(RESTARTS):
+            try:
+                t = time.mktime(time.strptime(line[:19], "%Y-%m-%d %H:%M:%S"))
+            except ValueError:
+                continue
+            falls += t > week
+    except OSError:
+        pass
+    if code != 0:
+        add("shell", _("Ilha e menus"), "warn", _("A ilha não está sendo vigiada (não reabre sozinha se cair)"), _("Vigiar"))
+    elif falls:
+        add("shell", _("Ilha e menus"), "warn",
+            _("Reabriu sozinha {} vez(es) nesta semana").format(falls), "")
+    else:
+        add("shell", _("Ilha e menus"), "ok", _("Funcionando e vigiada"))
+
+
+def check_hyprland():
+    _c, out, _e = run("hyprctl", "configerrors")
+    out = out.strip()
+    if out:
+        add("hyprland", _("Configuração do Hyprland"), "error", out.splitlines()[0][:200], "")
+    else:
+        add("hyprland", _("Configuração do Hyprland"), "ok", _("Sem erros"))
+
+
+def check_kernel():
+    rel = os.uname().release
+    if not os.path.isdir(f"/usr/lib/modules/{rel}"):
+        add("kernel", _("Kernel"), "warn", _("O kernel foi atualizado: reinicie para usar o novo"), "")
+    else:
+        add("kernel", _("Kernel"), "ok", rel)
+
+
+def check_disk():
+    worst = None
+    for mount in sorted({"/", HOME}):
+        u = shutil.disk_usage(mount)
+        free = u.free / u.total
+        if worst is None or free < worst[1]:
+            worst = (mount, free, u.free)
+    mount, free, left = worst
+    detail = _("{:.0f} GB livres ({:.0f}%)").format(left / 1e9, free * 100)
+    level = "error" if free < 0.08 else "warn" if free < 0.15 else "ok"
+    add("disk", _("Espaço em disco"), level, detail, _("Limpar") if level != "ok" else "")
+
+
+def check_drive():
+    _c, remotes, _e = run("rclone", "listremotes")
+    if "gdrive:" not in remotes.split():
+        return
+    gd = os.path.join(HOME, "Google Drive")
+    _c, state, _e = run("systemctl", "--user", "is-active", "orbe-gdrive.service")
+    if state == "active" and os.path.ismount(gd):
+        add("drive", "Google Drive", "ok", _("Conectado em ~/Google Drive"))
+    else:
+        add("drive", "Google Drive", "error", _("Desconectado"), _("Reconectar"))
+
+
+def check_backup():
+    if not os.path.isdir(os.path.join(REPO, ".git")):
+        add("backup", _("Backup no GitHub"), "warn", _("Pasta ~/Orbe não encontrada"), "")
+        return
+    run("git", "fetch", "-q", "origin", timeout=20, cwd=REPO)
+    _c, last, _e = run("git", "log", "-1", "--format=%ct", cwd=REPO)
+    _c, counts, _e = run("git", "rev-list", "--left-right", "--count", "HEAD...@{u}", cwd=REPO)
+    try:
+        ahead, behind = (int(x) for x in counts.split())
+    except ValueError:
+        ahead = behind = 0
+    age = time.time() - int(last or 0)
+    if behind:
+        add("update", _("Orbe de outro computador"), "warn",
+            _("{} mudança(s) no GitHub ainda não aplicadas aqui").format(behind), _("Aplicar"))
+    if ahead:
+        add("backup", _("Backup no GitHub"), "warn", _("O último backup não foi enviado"), _("Enviar"))
+    elif age > 3 * 86400:
+        add("backup", _("Backup no GitHub"), "warn", _("Último backup {}").format(ago(age)), _("Fazer agora"))
+    else:
+        add("backup", _("Backup no GitHub"), "ok", _("Último backup {}").format(ago(age)))
+
+
+def check_snapshots():
+    snaps = sorted(glob.glob("/timeshift/snapshots/*"))
+    if not os.path.exists("/etc/timeshift/timeshift.json"):
+        return
+    if not snaps:
+        add("snapshots", _("Pontos de restauração"), "warn", _("Nenhum ainda"), _("Criar agora"))
+        return
+    age = time.time() - os.path.getmtime(snaps[-1])
+    level = "warn" if age > 14 * 86400 else "ok"
+    add("snapshots", _("Pontos de restauração"), level,
+        _("{} guardados, o último {}").format(len(snaps), ago(age)), _("Criar agora") if level != "ok" else "")
+
+
+def check_services():
+    _c, user, _e = run("systemctl", "--user", "--failed", "--no-legend", "--plain")
+    _c, system, _e = run("systemctl", "--failed", "--no-legend", "--plain")
+    names_u = [l.split()[0] for l in user.splitlines() if l.strip()]
+    names_s = [l.split()[0] for l in system.splitlines() if l.strip()]
+    if names_u:
+        add("services", _("Serviços"), "error", ", ".join(names_u + names_s)[:200], _("Reiniciar"))
+    elif names_s:
+        add("services", _("Serviços"), "warn", ", ".join(names_s)[:200], "")
+    else:
+        add("services", _("Serviços"), "ok", _("Todos funcionando"))
+
+
+# ---------------------------------------------------------------- consertos
+def terminal(title, script):
+    """Abre o kitty com um comando e espera Enter no fim."""
+    subprocess.Popen(["kitty", "--title", "Orbe · " + title, "sh", "-c",
+                      script + "; echo; printf '%s' \"$1\"; read -r _", "sh", _("Pronto. Enter fecha esta janela.")],
+                     start_new_session=True, env={k: v for k, v in os.environ.items() if k != "QT_SCALE_FACTOR"})
+
+
+def fix(id_):
+    if id_ == "shell":
+        run("hyprctl", "dispatch", 'hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell --restart")')
+    elif id_ == "disk":
+        run(os.path.join(SCRIPTS, "orbe-clean"), timeout=300)
+    elif id_ == "drive":
+        run("systemctl", "--user", "restart", "orbe-gdrive.service", timeout=40)
+    elif id_ == "backup":
+        run(os.path.join(SCRIPTS, "orbe-backup"), timeout=300)
+    elif id_ == "update":
+        terminal(_("Atualizar o Orbe"), f'"{os.path.abspath(__file__)}" apply-update')
+    elif id_ == "snapshots":
+        terminal(_("Ponto de restauração"), 'sudo timeshift --create --comments "Orbe Doctor"')
+    elif id_ == "services":
+        _c, user, _e = run("systemctl", "--user", "--failed", "--no-legend", "--plain")
+        for line in user.splitlines():
+            if line.strip():
+                run("systemctl", "--user", "reset-failed", line.split()[0])
+                run("systemctl", "--user", "restart", line.split()[0], timeout=40)
+
+
+def apply_update():
+    """Traz as mudanças de outro computador: guarda o estado daqui, junta com o
+    do GitHub, copia para a pasta pessoal e recarrega."""
+    os.chdir(REPO)
+    subprocess.run(["git", "fetch", "-q", "origin"])
+    log = subprocess.run(["git", "log", "--oneline", "HEAD..@{u}"], capture_output=True, text=True).stdout.strip()
+    if not log:
+        print(_("Nada novo no GitHub."))
+        return
+    print(_("Mudanças vindas de outro computador:") + "\n\n" + log + "\n")
+    if input(_("Aplicar agora? [s/N] ")).strip().lower() not in ("s", "y", "sim", "yes"):
+        return
+    subprocess.run([os.path.join(SCRIPTS, "orbe-backup"), "--no-push"])
+    if subprocess.run(["git", "merge", "--no-edit", "@{u}"]).returncode != 0:
+        subprocess.run(["git", "merge", "--abort"])
+        print("\n" + _("As mudanças conflitam com as daqui; nada foi alterado."))
+        return
+    # Copia os arquivos do backup para a pasta pessoal (sem apagar nada)
+    subprocess.run(["rsync", "-a", os.path.join(REPO, "home") + "/", HOME + "/"])
+    subprocess.run(["hyprctl", "reload"], capture_output=True)
+    subprocess.run([os.path.join(SCRIPTS, "orbe-shell"), "--restart"])
+    subprocess.run(["git", "push", "-q", "origin", "HEAD"])
+    print("\n" + _("Orbe atualizado."))
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args[:1] == ["fix"] and len(args) > 1:
+        fix(args[1])
+    elif args[:1] == ["apply-update"]:
+        apply_update()
+    else:
+        for f in (check_shell, check_hyprland, check_kernel, check_disk, check_drive,
+                  check_backup, check_snapshots, check_services):
+            try:
+                f()
+            except Exception as e:  # noqa: BLE001 — uma checagem quebrada não derruba as outras
+                add(f.__name__, f.__name__, "warn", str(e)[:200], "")
+        problems = sum(c["level"] != "ok" for c in checks)
+        print(json.dumps({"checks": checks, "problems": problems, "time": int(time.time())}, ensure_ascii=False))

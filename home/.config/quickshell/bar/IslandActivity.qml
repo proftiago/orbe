@@ -30,6 +30,7 @@ Item {
                        : root.kind === "focus" ? focusView
                        : root.kind === "event" ? eventView
                        : root.kind === "sharing" ? sharingView
+                       : root.kind === "doctor" || root.kind === "recovered" ? doctorView
                        : root.kind === "rain" ? rainView
                        : root.kind === "cleaned" ? cleanedView
                        : root.kind === "pomodoro" ? pomodoroView
@@ -232,6 +233,36 @@ Item {
                     color: "#000000"
                     font.pixelSize: 11; font.bold: true
                 }
+            }
+        }
+    }
+
+    // ---- Orbe Doctor (problema novo) / a ilha foi reaberta ----
+    Component {
+        id: doctorView
+        Row {
+            spacing: 9
+            readonly property bool recovered: root.kind === "recovered"
+            readonly property bool error: root.act?.level === "error"
+            Glyph {
+                text: parent.recovered ? "󰑓" : "󰀦"
+                color: parent.recovered ? ShellState.accent : parent.error ? root.red : "#ff9f0a"
+                font.pixelSize: 16
+            }
+            Label {
+                width: Math.min(implicitWidth, 300)
+                elide: Text.ElideRight
+                text: parent.recovered ? (root.act?.hang ? I18n.t("A ilha travou e foi reaberta") : I18n.t("A ilha fechou e foi reaberta"))
+                                       : root.act?.name ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                visible: !parent.recovered
+                width: Math.min(implicitWidth, 220)
+                elide: Text.ElideRight
+                text: (root.act?.detail ?? "") + ((root.act?.more ?? 0) > 0 ? " · +" + root.act.more : "")
+                color: ShellState.textDim
+                font.pixelSize: 12
             }
         }
     }

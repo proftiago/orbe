@@ -4,6 +4,12 @@
 // esse arquivo muda (ou mudou com o shell desligado), roda a checagem; se o
 // Quickshell ou o Qt foram atualizados, ela reinicia a ilha com a versão nova.
 //   qs ipc call health check    confere agora
+//
+// Também cuida do Orbe Doctor (hypr/scripts/orbe-doctor): confere o sistema 90 s
+// depois de entrar e a cada 6 h; um problema novo aparece na ilha (uma vez por
+// dia cada um, nunca com a tela compartilhada). A página Configurações ›
+// Diagnóstico mostra tudo e tem os botões de consertar.
+// E avisa quando a ilha caiu/travou e o orbe-shell a reabriu.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -46,6 +52,68 @@ Singleton {
         }
     }
 
+    // ---------- Orbe Doctor ----------
+    readonly property string doctorScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-doctor"
+    property var doctor: null               // { checks: [...], problems, time }
+    readonly property bool doctorRunning: doctorProc.running
+    property string fixing: ""               // id do conserto em andamento
+    function runDoctor() { if (!doctorProc.running) doctorProc.running = true }
+    function fixDoctor(id) {
+        if (fixProc.running) return
+        fixing = id
+        fixProc.command = [doctorScript, "fix", id]
+        fixProc.running = true
+    }
+    Process {
+        id: doctorProc
+        command: [root.doctorScript]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.doctor = JSON.parse(text); root.warnNew() } catch (e) {} }
+        }
+    }
+    Process {
+        id: fixProc
+        onExited: { root.fixing = ""; root.runDoctor() }
+    }
+    Timer { interval: 90000; running: true; onTriggered: root.runDoctor() }
+    Timer { interval: 6 * 3600000; repeat: true; running: true; onTriggered: root.runDoctor() }
+
+    FileView {
+        id: seenFile
+        path: Quickshell.statePath("doctor-seen.json")
+        blockLoading: true
+        printErrors: false
+    }
+    function warnNew() {
+        if (ScreenShare.active) return
+        const today = new Date().toLocaleDateString(Qt.locale("C"), "yyyy-MM-dd")
+        let seen = {}
+        try { seen = JSON.parse(seenFile.text() || "{}") } catch (e) {}
+        const fresh = (doctor?.checks ?? []).filter(c => c.level !== "ok" && seen[c.id] !== today)
+        if (!fresh.length) return
+        for (const c of fresh) seen[c.id] = today
+        seenFile.setText(JSON.stringify(seen))
+        Island.show("doctor", { name: fresh[0].name, detail: fresh[0].detail, level: fresh[0].level,
+                                more: doctor.problems - 1 }, 9000)
+    }
+
+    // ---------- A ilha foi reaberta pelo orbe-shell ----------
+    FileView {
+        id: recoveredFile
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/orbe-shell.recovered"
+        printErrors: false
+        onLoaded: recoveredLater.start()
+    }
+    Timer {
+        id: recoveredLater
+        interval: 2500
+        onTriggered: {
+            const reason = recoveredFile.text().trim()
+            Island.show("recovered", { hang: reason === "hang" }, 5000)
+            Quickshell.execDetached(["rm", "-f", recoveredFile.path])
+        }
+    }
+
     IpcHandler {
         target: "health"
         function check(): void {
@@ -58,5 +126,6 @@ Singleton {
             try { r = JSON.parse(json) } catch (e) { return }
             Island.show("health", r, r.ok ? 4500 : 0)
         }
+        function doctor(): void { root.runDoctor() }
     }
 }
