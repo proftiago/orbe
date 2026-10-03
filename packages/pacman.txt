@@ -129,6 +129,7 @@ iwd
 jdownloader2
 jfsutils
 kdeconnect
+kimageformats
 kitty
 less
 lib32-mesa
@@ -205,6 +206,7 @@ python-reportlab
 qbittorrent
 qt5-wayland
 qt6-5compat
+qt6-imageformats
 qt6-wayland
 qt6ct
 quickshell

@@ -57,6 +57,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | **Orbe Quadro** | Super + B | Quadro branco, preto ou lousa; caneta, marca-texto, formas, texto; páginas; exporta PDF |
 | **Orbe Gravador** | Super + R | Grava a aula com microfone, som do computador e câmera no canto; pasta por aluno; cortar início/fim |
 | **Orbe Digitalizar** | busca › "digitalizar" | Escaneia uma ou várias páginas (documento, colorido, foto) e salva em PDF com texto pesquisável ou JPG |
+| **Orbe Visualizador** | abre as imagens | Passa pelas fotos da pasta na ordem do Arquivos; zoom, girar, editar, informações, wallpaper, celular, apresentação; abre HEIC, WebP, AVIF |
 
 ### Na ilha
 

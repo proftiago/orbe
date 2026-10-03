@@ -1,0 +1,21 @@
+
+[Default Applications]
+text/html=google-chrome.desktop
+x-scheme-handler/http=google-chrome.desktop
+x-scheme-handler/https=google-chrome.desktop
+x-scheme-handler/about=google-chrome.desktop
+x-scheme-handler/unknown=google-chrome.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+inode/directory=files.desktop
+application/pdf=orbe-reader.desktop
+image/jpeg=orbe-viewer.desktop
+image/png=orbe-viewer.desktop
+image/webp=orbe-viewer.desktop
+image/gif=orbe-viewer.desktop
+image/bmp=orbe-viewer.desktop
+image/svg+xml=orbe-viewer.desktop
+image/tiff=orbe-viewer.desktop
+image/heic=orbe-viewer.desktop
+image/heif=orbe-viewer.desktop
+image/avif=orbe-viewer.desktop
+image/jxl=orbe-viewer.desktop

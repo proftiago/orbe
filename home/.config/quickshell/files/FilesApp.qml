@@ -33,6 +33,22 @@ Scope {
             else fm.navigate(p)
         }
         function toggle(): void { fm.open = !fm.open; if (fm.open && fm.tabs.length === 0) fm.newTab(fm.home) }
+        // Abre a pasta do arquivo com ele selecionado (Orbe Visualizador › Mostrar no Arquivos)
+        function reveal(file: string): void {
+            let p = (file || "").trim()
+            if (p.startsWith("file://")) p = decodeURIComponent(p.slice(7))
+            if (!p) return
+            const dir = p.replace(/\/[^\/]*$/, "") || "/"
+            fm.pendingSelect = p
+            fm.open = true
+            if (fm.tabs.length === 0) fm.newTab(dir)
+            else if (fm.path === dir) fm.selectPending()
+            else fm.navigate(dir)
+        }
+    }
+    function selectPending() {
+        const i = entries.findIndex(e => e.path === pendingSelect)
+        if (i >= 0) { pendingSelect = ""; selectIndex(i) }
     }
 
     // ---------- Conversa com o files.py ----------
@@ -276,6 +292,11 @@ Scope {
         if (!e) return
         if (e.dir) { navigate(e.path); return }
         if (listing.trash) { showToast(I18n.t("Restaure o arquivo para abrir")); return }
+        // Imagens: Orbe Visualizador (passa pelas outras imagens da pasta, na mesma ordem)
+        if (/\.(jpe?g|jfif|png|webp|gif|bmp|svg|tiff?|heic|heif|avif|jxl|ico|tga|psd|xcf|qoi)$/i.test(e.path)) {
+            Quickshell.execDetached(["qs", "ipc", "call", "viewer", "open", e.path])
+            return
+        }
         request("open", { paths: [e.path] })
     }
     function openSelected() {

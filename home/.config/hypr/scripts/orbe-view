@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Apoio do Orbe Visualizador.
+
+    orbe-view list PASTA [OCULTOS]   JSON: imagens da pasta [{path, name, size, mtime, desc}]
+    orbe-view rotate ARQ GRAUS       gira e salva (JPEG sem perder qualidade, pelo jpegtran)
+    orbe-view info ARQ               JSON: largura, altura, tamanho, data da foto, câmera, local
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".svg", ".tif", ".tiff", ".heic", ".heif",
+        ".avif", ".jxl", ".ico", ".tga", ".psd", ".xcf", ".jfif", ".qoi"}
+DESC = {".jpg": "JPEG", ".jpeg": "JPEG", ".jfif": "JPEG", ".png": "PNG", ".webp": "WebP", ".gif": "GIF",
+        ".svg": "SVG", ".tif": "TIFF", ".tiff": "TIFF", ".heic": "HEIC", ".heif": "HEIF", ".avif": "AVIF"}
+
+
+def run(*cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def listing(d, hidden=False):
+    out = []
+    try:
+        names = os.listdir(d)
+    except OSError:
+        names = []
+    for n in names:
+        if n.startswith(".") and not hidden:
+            continue
+        ext = os.path.splitext(n)[1].lower()
+        if ext not in EXTS:
+            continue
+        p = os.path.join(d, n)
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        if not os.path.isfile(p):
+            continue
+        out.append({"path": p, "name": n, "size": st.st_size, "mtime": int(st.st_mtime), "desc": DESC.get(ext, ext[1:].upper())})
+    print(json.dumps(out, ensure_ascii=False))
+
+
+def orientation(p):
+    _c, out, _e = run("exiv2", "-q", "-K", "Exif.Image.Orientation", "-Pv", p)
+    try:
+        return int(out.split()[0])
+    except (IndexError, ValueError):
+        return 1
+
+
+def rotate(p, deg):
+    deg = int(deg) % 360
+    if not deg:
+        return
+    ext = os.path.splitext(p)[1].lower()
+    fd, tmp = tempfile.mkstemp(suffix=ext, dir=os.path.dirname(p))
+    os.close(fd)
+    try:
+        if ext in (".jpg", ".jpeg", ".jfif") and shutil.which("jpegtran") and orientation(p) == 1:
+            # Sem recomprimir: mesma qualidade
+            code, _o, err = run("jpegtran", "-copy", "all", "-rotate", str(deg), "-trim", "-outfile", tmp, p)
+        else:
+            # Aplica a orientação gravada pela câmera e gira de verdade
+            code, _o, err = run("magick", p, "-auto-orient", "-rotate", str(deg), "-quality", "95", tmp)
+        if code != 0:
+            sys.exit(err.strip()[-200:] or "rotate failed")
+        st = os.stat(p)
+        os.chmod(tmp, st.st_mode & 0o777)
+        os.replace(tmp, p)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def info(p):
+    st = os.stat(p)
+    res = {"size": st.st_size, "mtime": int(st.st_mtime)}
+    _c, out, _e = run("magick", "identify", "-format", "%w %h\n", p + "[0]")
+    m = re.match(r"(\d+) (\d+)", out.strip())
+    if m:
+        res["width"], res["height"] = int(m.group(1)), int(m.group(2))
+    _c, out, _e = run("exiv2", "-q", "-Pkv", p)
+    tags = {}
+    for line in out.splitlines():
+        k, _s, v = line.partition(" ")
+        tags[k] = v.strip()
+    if tags.get("Exif.Photo.DateTimeOriginal"):
+        res["taken"] = tags["Exif.Photo.DateTimeOriginal"]
+    cam = " ".join(x for x in (tags.get("Exif.Image.Make", ""), tags.get("Exif.Image.Model", "")) if x).strip()
+    if cam:
+        res["camera"] = cam
+    for k, n in (("Exif.Photo.FNumber", "f"), ("Exif.Photo.ExposureTime", "exposure"), ("Exif.Photo.ISOSpeedRatings", "iso")):
+        if tags.get(k):
+            res[n] = tags[k]
+
+    def dms(v, ref):
+        try:
+            parts = [eval(x) for x in v.split()]   # "22/1 54/1 3015/100"
+            d = parts[0] + parts[1] / 60 + parts[2] / 3600
+            return -d if ref in ("S", "W") else d
+        except Exception:
+            return None
+    lat = dms(tags.get("Exif.GPSInfo.GPSLatitude", ""), tags.get("Exif.GPSInfo.GPSLatitudeRef", ""))
+    lon = dms(tags.get("Exif.GPSInfo.GPSLongitude", ""), tags.get("Exif.GPSInfo.GPSLongitudeRef", ""))
+    if lat is not None and lon is not None:
+        res["gps"] = [round(lat, 5), round(lon, 5)]
+    print(json.dumps(res, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    cmd, a = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if cmd == "list" and a:
+        listing(a[0], len(a) > 1 and a[1] == "1")
+    elif cmd == "rotate" and len(a) == 2:
+        rotate(a[0], a[1])
+    elif cmd == "info" and a:
+        info(a[0])
+    else:
+        sys.exit(__doc__)

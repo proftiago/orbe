@@ -42,6 +42,14 @@ Scope {
         }
         function view(v: string): void { root.shown = true; root.view = v; if (v === "drive") root.loadDrive() }
         function viewer(i: int): void { root.current = i }
+        // Editar uma imagem de qualquer pasta (Orbe Visualizador › Editar)
+        function editFile(path: string): void {
+            root.fileItem = { path: path, thumb: path, name: path.replace(/^.*\//, ""), fav: false }
+            root.view = "file"
+            root.shown = true
+            root.current = 0
+            editor.start()
+        }
         function editDemo(): void { editor.active = true; editor.rot = 90; editor.bright = 20; editor.crop = Qt.rect(0.1, 0.1, 0.8, 0.8) }
     }
     function say(t) { toast = t; toastTimer.restart() }
@@ -88,7 +96,10 @@ Scope {
     }
     function run(args, then) { runner.then = then ?? null; runner.command = [script].concat(args); runner.running = true }
 
-    readonly property var shownPhotos: view === "drive" ? drivePhotos
+    // view "file": uma imagem qualquer aberta pelo Orbe Visualizador para editar
+    property var fileItem: null
+    readonly property var shownPhotos: view === "file" ? (fileItem ? [fileItem] : [])
+        : view === "drive" ? drivePhotos
         : view === "favs" ? photos.filter(p => p.fav)
         : view.startsWith("album:") ? photos.filter(p => p.album === view.slice(6))
         : photos

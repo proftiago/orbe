@@ -28,6 +28,7 @@ import "quadro"
 import "gravador"
 import "today"
 import "scan"
+import "viewer"
 import "tasks"
 import "photos"
 import "wallpaper"
@@ -99,6 +100,7 @@ ShellRoot {
     AppSlot { id: quadroApp; Quadro {} }
     AppSlot { id: gravadorApp; Gravador {} }
     AppSlot { id: scanApp; Scan {} }
+    AppSlot { id: viewerApp; Viewer {} }
     IpcHandler {
         target: "monitor"
         function toggle(): void { monitorApp.get().ipc.toggle() }
@@ -124,6 +126,14 @@ ShellRoot {
         function view(v: string): void { photosApp.get().ipc.view(v) }
         function viewer(i: int): void { photosApp.get().ipc.viewer(i) }
         function editDemo(): void { photosApp.get().ipc.editDemo() }
+        function editFile(path: string): void { photosApp.get().ipc.editFile(path) }
+    }
+    IpcHandler {
+        target: "viewer"
+        function open(file: string): void { viewerApp.get().ipc.open(file) }
+        function next(): void { viewerApp.get().ipc.next() }
+        function state(): string { return viewerApp.get().ipc.state() }
+        function close(): void { viewerApp.get().ipc.close() }
     }
     IpcHandler {
         target: "scan"
