@@ -29,6 +29,8 @@ Scope {
         function toggle(): void { app.open = !app.open }
         // `qs ipc call settings openPage about` (ids: connections, look, fonts, …)
         function openPage(id: string): void { app.page = id; app.open = true }
+        // Abre a página já numa ação (ex.: `openPageAction printers add` = procurar impressoras)
+        function openPageAction(id: string, action: string): void { app.pageAction = action; app.page = id; app.open = true }
         // Rola a página aberta (capturas de tela e testes)
         function scroll(y: int): void { content.contentY = Math.max(0, Math.min(y, content.contentHeight - content.height)) }
         // Chamado pelo Esc do submapa de gravação de atalho
@@ -37,6 +39,7 @@ Scope {
 
     // ---------- Dados ----------
     property var sections: []
+    property string pageAction: ""     // ação pedida ao abrir a página (a página consome e limpa)
     property string page: "connections"
     property string query: ""
     onOpenChanged: if (open) { reload(); loadCursors() }
@@ -282,6 +285,7 @@ Scope {
                             { id: "fonts", title: I18n.t("Fontes"), icon: "󰛖" },
                             { id: "input", title: I18n.t("Teclado, mouse e touchpad"), icon: "󰌌" },
                             { id: "monitors", title: I18n.t("Monitores"), icon: "󰍹" },
+                            { id: "printers", title: I18n.t("Impressoras"), icon: "󰐪" },
                             { id: "apps", title: "Apps", icon: "󰀻" },
                             { id: "storage", title: I18n.t("Armazenamento"), icon: "󰋊" },
                             { id: "language", title: I18n.t("Idioma e região"), icon: "󰗊" },
@@ -381,7 +385,7 @@ Scope {
                             text: app.query ? I18n.t("Resultados para “") + app.query + "”"
                                 : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
                                      binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
-                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos"), lockscreen: I18n.t("Tela de bloqueio") })[app.page]
+                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos"), lockscreen: I18n.t("Tela de bloqueio"), printers: I18n.t("Impressoras") })[app.page]
                             color: "#ffffff"
                             font.family: app.font; font.pixelSize: 30; font.bold: true
                         }
@@ -645,6 +649,12 @@ Scope {
                         }
 
                         // Páginas especiais (carregadas ao abrir)
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "printers"
+                            visible: active
+                            sourceComponent: PrintersPage { app: appRef }
+                        }
                         Loader {
                             Layout.fillWidth: true
                             active: app.open && !app.query && app.page === "lockscreen"

@@ -50,7 +50,7 @@ if ask "Copiar a configuração do Orbe para $HOME?"; then
     fc-cache -f >/dev/null
     xdg-mime default files.desktop inode/directory || true
     systemctl --user daemon-reload
-    systemctl --user enable --now orbe-clean.timer orbe-backup.timer orbe-daily.timer orbe-notes-sync.timer 2>/dev/null || true
+    systemctl --user enable --now orbe-clean.timer orbe-backup.timer orbe-daily.timer orbe-notes-sync.timer orbe-print-watch.service 2>/dev/null || true
     # As notificações são da ilha: outro daemon (mako) não pode pegar o lugar
     systemctl --user mask mako.service 2>/dev/null || true
     # Tema Orbe no navegador Zen (se ele estiver instalado)

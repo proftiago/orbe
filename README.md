@@ -39,7 +39,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | App | Atalho | O que faz |
 |---|---|---|
 | **Orbe Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
-| **Orbe Configurações** | ilha › menu rápido | Aparência, fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
+| **Orbe Configurações** | ilha › menu rápido | Aparência, tela de bloqueio e login (fonte, tamanho e posição do relógio, widgets), impressoras (busca na rede/USB e instala com um clique, tintas e fila), fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
 | **Orbe Notas** | Super + N | Sincronizadas com o Google Drive (abre no celular); editor ao vivo (Markdown), checklists, pastas, etiquetas, links entre notas, corretor, ditado por voz, modelos, nota do dia, histórico, PDF, notas no cofre |
 | **Orbe Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
 | **Orbe Captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |

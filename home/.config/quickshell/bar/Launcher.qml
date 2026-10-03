@@ -216,6 +216,7 @@ Item {
         { title: I18n.t("Foco: ") + I18n.t("Trabalho"), keys: "focus foco trabalho work", glyph: "󰃖", run: () => Focus.set("work") },
         { title: I18n.t("Foco: ") + I18n.t("Pomodoro"), keys: "focus foco pomodoro tomate estudar", glyph: "󱎫", run: () => Focus.set("pomodoro") },
         { title: I18n.t("Voltar a um ponto de restauração"), keys: "restaurar restore ponto restauração timeshift voltar sistema quebrou", glyph: "󰁯", run: () => Quickshell.execDetached(["kitty", "--title", "Orbe · " + I18n.t("Pontos de restauração"), Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-restore"]) },
+        { title: I18n.t("Adicionar impressora"), keys: "adicionar impressora instalar printer add", glyph: "󰐪", run: () => Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPageAction", "printers", "add"]) },
         { title: I18n.t("Resumo do dia"), keys: "resumo dia hoje today agenda bom dia summary", glyph: "󰃭", run: () => Quickshell.execDetached(["qs", "ipc", "call", "today", "open"]) },
         { title: I18n.t("Foco: ") + I18n.t("Aula"), keys: "focus foco aula class", glyph: "󰑴", run: () => Focus.set("class") },
         { title: Focus.autoClass ? I18n.t("Desligar o modo Aula automático nas chamadas") : I18n.t("Ligar o modo Aula automático nas chamadas"), keys: "focus foco aula automatico automático chamada meet class auto", glyph: "󰑴", run: () => Focus.setAutoClass(!Focus.autoClass) },
@@ -235,6 +236,7 @@ Item {
         { id: "language", title: I18n.t("Idioma e região"), keys: "language idioma regiao locale", glyph: "󰗊" },
         { id: "time", title: I18n.t("Data e hora"), keys: "date time data hora fuso", glyph: "󰥔" },
         { id: "binds", title: I18n.t("Atalhos de teclado"), keys: "shortcuts keybinds atalhos teclas", glyph: "󰌓" },
+        { id: "printers", title: I18n.t("Impressoras"), keys: "impressora impressoras printer imprimir scanner tinta", glyph: "󰐪" },
         { id: "lockscreen", title: I18n.t("Tela de bloqueio"), keys: "lock tela bloqueio login relogio relógio fonte widgets", glyph: "󰌾" },
         { id: "screentime", title: I18n.t("Tempo de uso"), keys: "screen time tempo uso apps horas", glyph: "󱎫" },
         { id: "about", title: I18n.t("Sobre"), keys: "about sobre sistema orbe versao", glyph: "󰋼" }

@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Impressoras do Orbe (Configurações › Impressoras), em cima do CUPS.
+
+    orbe-print list                 JSON: impressoras instaladas (estado, tintas, fila) e a padrão
+    orbe-print discover             JSON: impressoras encontradas na rede (Wi-Fi) e no USB
+    orbe-print add URI MODELO [PPD] instala (sem driver quando a impressora aceita; senão
+                                    o melhor driver pelo modelo, ou o PPD dado); imprime o nome
+    orbe-print add-ip ENDEREÇO      instala pelo IP/nome (tenta IPP sem driver)
+    orbe-print drivers TEXTO        JSON: drivers que combinam com o texto (para impressoras antigas)
+    orbe-print remove NOME | default NOME | test NOME | resume NOME
+    orbe-print cancel NOME [JOB|all]
+    orbe-print watch                acompanha a fila e avisa (notificação) quando termina ou dá erro
+
+O usuário está no grupo de administração do CUPS (sys), então lpadmin funciona
+direto; se o CUPS recusar, repete pelo pkexec (pede a senha/rosto).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+
+def run(*cmd, timeout=30):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout, r.stderr
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        return 1, "", str(e)
+
+
+def admin(*cmd):
+    """lpadmin/cupsenable/...: direto; se o CUPS negar, pelo pkexec."""
+    code, out, err = run(*cmd, timeout=90)
+    if code != 0 and re.search(r"forbidden|not authorized|unauthorized|permission", err, re.I):
+        code, out, err = run("pkexec", *cmd, timeout=180)
+    if code != 0:
+        sys.exit((err or out).strip()[-300:] or _("Não deu certo"))
+    return out
+
+
+# ---------------------------------------------------------------- instaladas
+def ipp_attrs(uri, test="get-printer-attributes.test"):
+    """Atributos IPP (ipptool) como dicionário de listas de texto."""
+    code, out, _e = run("ipptool", "-T", "6", "-tv", uri, test, timeout=10)
+    attrs = {}
+    for line in out.splitlines():
+        m = re.match(r"\s+([\w-]+) \([^)]*\) = (.*)$", line)
+        if m:
+            attrs.setdefault(m.group(1), []).append(m.group(2))
+    return attrs
+
+
+INK_COLORS = {"black": "#d1d1d6", "cyan": "#32ade6", "magenta": "#ff2d92", "yellow": "#ffd60a",
+              "photo": "#8e8e93", "gray": "#8e8e93", "grey": "#8e8e93"}
+
+
+def inks(attrs):
+    names = (attrs.get("marker-names") or [""])[0].split(",")
+    levels = (attrs.get("marker-levels") or [""])[0].split(",")
+    colors = (attrs.get("marker-colors") or [""])[0].split(",")
+    out = []
+    for i, n in enumerate(n for n in names if n):
+        try:
+            lvl = int(levels[i])
+        except (IndexError, ValueError):
+            continue
+        if lvl < 0:
+            continue
+        # Cor pelo nome (fica bonita no fundo escuro); senão a que a impressora informa
+        col = next((c for k, c in INK_COLORS.items() if k in n.lower()), None) \
+            or (colors[i] if i < len(colors) and colors[i].startswith("#") else "#8e8e93")
+        out.append({"name": n, "level": lvl, "color": col})
+    return out
+
+
+def jobs_of(name):
+    _c, out, _e = run("lpq", "-P", name)
+    jobs = []
+    for line in out.splitlines():
+        m = re.match(r"(\w+)\s+(\S+)\s+(\d+)\s+(.+?)\s+(\d+) bytes$", line.strip())
+        if m:
+            jobs.append({"id": int(m.group(3)), "rank": m.group(1), "owner": m.group(2), "title": m.group(4), "size": int(m.group(5))})
+    return jobs
+
+
+def listing():
+    _c, out, _e = run("lpstat", "-d")
+    m = re.search(r":\s*(\S+)$", out.strip())
+    default = m.group(1) if m else ""
+    # Só as instaladas (lpstat -e também lista as que o CUPS só enxerga na rede)
+    _c, v, _e = run("lpstat", "-v")
+    names = [m.group(1) for m in (re.match(r"device for (\S+):", l) for l in v.splitlines()) if m]
+    printers = []
+    for name in names:
+        a = ipp_attrs(f"ipp://localhost/printers/{name}")
+        _c, v, _e = run("lpstat", "-v", name)
+        uri = v.split(": ", 1)[1].strip() if ": " in v else ""
+        # Tintas: o CUPS só sabe depois da primeira impressão; pergunta à própria impressora
+        if not inks(a) and uri.startswith(("ipp:", "ipps:")):
+            dev = ipp_attrs(uri)
+            for k in ("marker-names", "marker-levels", "marker-colors"):
+                if k in dev:
+                    a[k] = dev[k]
+        state = {"3": "idle", "4": "processing", "5": "stopped"}.get((a.get("printer-state") or ["3"])[0].split()[0], "idle")
+        state = (a.get("printer-state") or ["idle"])[0] if state == "idle" and a.get("printer-state") else state
+        reasons = [r for r in (a.get("printer-state-reasons") or ["none"])[0].split(",") if r and r != "none"]
+        printers.append({
+            "name": name,
+            "info": (a.get("printer-info") or [name])[0],
+            "model": (a.get("printer-make-and-model") or [""])[0],
+            "location": (a.get("printer-location") or [""])[0],
+            "uri": uri,
+            "kind": "usb" if uri.startswith(("usb:", "hp:")) else "pdf" if uri.startswith("cups-pdf") else "network",
+            "state": state if state in ("idle", "processing", "stopped") else "idle",
+            "reasons": reasons,
+            "accepting": (a.get("printer-is-accepting-jobs") or ["true"])[0] == "true",
+            "inks": inks(a),
+            "jobs": jobs_of(name),
+            "default": name == default,
+        })
+    print(json.dumps({"default": default, "printers": printers}, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- encontrar
+def discover():
+    found = {}
+    # Rede: anúncios mDNS (Bonjour/AirPrint) — IPPS primeiro, depois IPP
+    for svc, scheme in (("_ipps._tcp", "ipps"), ("_ipp._tcp", "ipp")):
+        _c, out, _e = run("avahi-browse", "-rptk", svc, timeout=8)
+        for line in out.splitlines():
+            if not line.startswith("="):
+                continue
+            f = line.split(";")
+            if len(f) < 10 or f[2] != "IPv4":
+                continue
+            name = re.sub(r"\\(\d{3})", lambda m: chr(int(m.group(1))), f[3])
+            txt = dict(re.findall(r'"([^=]+)=([^"]*)"', f[9]))
+            key = txt.get("UUID") or name
+            if key in found:
+                continue
+            host, port = f[6], f[8]
+            rp = txt.get("rp", "ipp/print")
+            pdl = txt.get("pdl", "")
+            found[key] = {
+                "name": name, "model": txt.get("ty") or name, "kind": "network",
+                "uri": f"{scheme}://{host}:{port}/{rp}", "address": f[7],
+                "driverless": bool(re.search(r"pwg-raster|image/urf|application/pdf", pdl)),
+                "color": txt.get("Color") == "T", "duplex": txt.get("Duplex") == "T", "scan": txt.get("Scan") == "T",
+            }
+    # USB (e o backend da HP)
+    _c, out, _e = run("lpinfo", "--include-schemes", "usb,hp", "-l", "-v", timeout=25)
+    for block in out.split("Device: ")[1:]:
+        uri = re.search(r"uri = (\S+)", block)
+        mm = re.search(r"make-and-model = (.+)", block)
+        if not uri or uri.group(1) in ("usb", "hp"):
+            continue
+        model = (mm.group(1).strip() if mm else "") or uri.group(1)
+        found[uri.group(1)] = {"name": model, "model": model, "kind": "usb", "uri": uri.group(1), "address": "",
+                               "driverless": False, "color": False, "duplex": False, "scan": False}
+    # Já instaladas
+    _c, v, _e = run("lpstat", "-v")
+    installed = {l.split(": ", 1)[1].strip() for l in v.splitlines() if ": " in l}
+    hosts = {re.sub(r"^\w+://([^:/]+).*", r"\1", u) for u in installed}
+    out = []
+    for d in found.values():
+        host = re.sub(r"^\w+://([^:/]+).*", r"\1", d["uri"])
+        d["added"] = d["uri"] in installed or (d["kind"] == "network" and host in hosts)
+        out.append(d)
+    out.sort(key=lambda d: (d["added"], d["kind"] != "network", d["name"]))
+    print(json.dumps(out, ensure_ascii=False))
+
+
+def best_driver(model):
+    _c, out, _e = run("lpinfo", "--make-and-model", model, "-m", timeout=40)
+    cands = [l.split(" ", 1) for l in out.splitlines() if " " in l]
+    if not cands:
+        return ""
+    words = [w.lower() for w in re.findall(r"\w+", model)]
+    def score(c):
+        desc = c[1].lower()
+        s = sum(w in desc for w in words) * 10
+        s += 5 if "recommended" in desc else 0
+        s += 3 if "driverless" in desc or "everywhere" in desc else 0
+        s -= 2 if "foomatic" in c[0] else 0
+        return s
+    return max(cands, key=score)[0]
+
+
+def queue_name(model):
+    n = re.sub(r"[^A-Za-z0-9_-]+", "_", model).strip("_")[:120] or "Impressora"
+    _c, v, _e = run("lpstat", "-v")
+    names = re.findall(r"device for (\S+):", v)
+    base, i = n, 2
+    while n in names:
+        n = f"{base}_{i}"
+        i += 1
+    return n
+
+
+def add(uri, model, ppd=""):
+    name = queue_name(model)
+    location = _("USB") if uri.startswith(("usb:", "hp:")) else _("Rede")
+    if not ppd and uri.startswith(("ipp:", "ipps:")):
+        # Sem driver (IPP Everywhere): a própria impressora diz o que sabe fazer
+        code, _o, err = run("lpadmin", "-p", name, "-E", "-v", uri, "-m", "everywhere", "-D", model, "-L", location, timeout=90)
+        if code == 0:
+            finish(name)
+            return
+        if re.search(r"forbidden|not authorized|unauthorized", err, re.I):
+            admin("lpadmin", "-p", name, "-E", "-v", uri, "-m", "everywhere", "-D", model, "-L", location)
+            finish(name)
+            return
+    ppd = ppd or best_driver(model)
+    if not ppd:
+        sys.exit(_("Não achei driver para essa impressora. Procure o modelo em \"Escolher driver\"."))
+    admin("lpadmin", "-p", name, "-E", "-v", uri, "-m", ppd, "-D", model, "-L", location)
+    finish(name)
+
+
+def finish(name):
+    # A primeira impressora vira a padrão
+    _c, out, _e = run("lpstat", "-d")
+    if "no system default" in out.lower() or not re.search(r":\s*\S+$", out.strip()):
+        run("lpoptions", "-d", name)
+    print(name)
+
+
+def add_ip(addr):
+    addr = re.sub(r"^\w+://", "", addr.strip()).split("/")[0]
+    for uri in (f"ipp://{addr}/ipp/print", f"ipps://{addr}/ipp/print", f"ipp://{addr}/ipp"):
+        a = ipp_attrs(uri)
+        if a.get("printer-make-and-model"):
+            add(uri, a["printer-make-and-model"][0])
+            return
+    sys.exit(_("Nenhuma impressora respondeu nesse endereço"))
+
+
+def drivers(q):
+    _c, out, _e = run("lpinfo", "-m", timeout=40)
+    words = [w.lower() for w in q.split()]
+    res = [{"ppd": p, "desc": d} for p, d in (l.split(" ", 1) for l in out.splitlines() if " " in l)
+           if all(w in d.lower() for w in words)]
+    print(json.dumps(res[:40], ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- acompanhar
+def watch():
+    """Avisa quando um trabalho termina ou a impressora para com erro."""
+    seen, warned = {}, set()
+    while True:
+        _c, out, _e = run("lpstat", "-o")
+        now = {}
+        for line in out.splitlines():
+            m = re.match(r"(\S+)-(\d+)\s", line)
+            if m:
+                now[m.group(2)] = m.group(1)
+        for job, printer in seen.items():
+            if job not in now:
+                _c, st, _e = run("lpstat", "-W", "completed", "-o", printer)
+                ok = any(l.startswith(f"{printer}-{job} ") for l in st.splitlines())
+                run("notify-send", "-a", "Orbe", "-i", "printer", _("Impressão concluída") if ok else _("Impressão cancelada"), printer)
+        if now:
+            _c, st, _e = run("lpstat", "-p")
+            for line in st.splitlines():
+                m = re.match(r"printer (\S+) (?:is )?disabled", line)
+                if m and m.group(1) not in warned:
+                    warned.add(m.group(1))
+                    run("notify-send", "-a", "Orbe", "-u", "critical", "-i", "printer-error",
+                        _("A impressora parou"), m.group(1) + " · " + _("veja em Configurações › Impressoras"))
+        else:
+            warned.clear()
+        seen = now
+        time.sleep(2 if now else 5)
+
+
+if __name__ == "__main__":
+    cmd, a = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if cmd == "list":
+        listing()
+    elif cmd == "discover":
+        discover()
+    elif cmd == "add" and len(a) >= 2:
+        add(a[0], a[1], a[2] if len(a) > 2 else "")
+    elif cmd == "add-ip" and a:
+        add_ip(a[0])
+    elif cmd == "drivers":
+        drivers(" ".join(a))
+    elif cmd == "remove" and a:
+        admin("lpadmin", "-x", a[0])
+    elif cmd == "default" and a:
+        run("lpoptions", "-d", a[0])
+    elif cmd == "test" and a:
+        code, out, err = run("lp", "-d", a[0], "-t", _("Página de teste do Orbe"), "/usr/share/cups/data/testprint")
+        print(out.strip() or err.strip())
+    elif cmd == "resume" and a:
+        admin("cupsenable", a[0])
+        admin("cupsaccept", a[0])
+    elif cmd == "cancel" and a:
+        run("cancel", "-a", a[0]) if (len(a) < 2 or a[1] == "all") else run("cancel", f"{a[0]}-{a[1]}")
+    elif cmd == "watch":
+        watch()
+    else:
+        sys.exit(__doc__)
