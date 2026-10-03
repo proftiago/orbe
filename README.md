@@ -56,6 +56,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 | **Orbe Aulas** | Super + A | Alunos e aulas do mês tirados da agenda; presença, valor por aula, total e mensagem de cobrança com Pix (copiar ou WhatsApp) |
 | **Orbe Quadro** | Super + B | Quadro branco, preto ou lousa; caneta, marca-texto, formas, texto; páginas; exporta PDF |
 | **Orbe Gravador** | Super + R | Grava a aula com microfone, som do computador e câmera no canto; pasta por aluno; cortar início/fim |
+| **Orbe Digitalizar** | busca › "digitalizar" | Escaneia uma ou várias páginas (documento, colorido, foto) e salva em PDF com texto pesquisável ou JPG |
 
 ### Na ilha
 

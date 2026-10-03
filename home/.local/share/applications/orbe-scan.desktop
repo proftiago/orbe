@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Scan
+Name[pt_BR]=Orbe Digitalizar
+GenericName=Scanner
+GenericName[pt_BR]=Digitalizar documentos
+Comment=Scan pages to PDF (with searchable text) or JPG
+Comment[pt_BR]=Escaneie páginas para PDF (com texto pesquisável) ou JPG
+Exec=qs ipc call scan toggle
+Icon=orbe-scan
+Terminal=false
+Categories=Office;Graphics;Scanning;
+Keywords=orbe;digitalizar;escanear;scanner;scan;pdf;ocr;
+StartupNotify=false

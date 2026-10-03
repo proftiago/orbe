@@ -217,6 +217,7 @@ ripgrep
 rofi
 rsync
 s-nail
+sane-airscan
 sg3_utils
 shelly
 showtime

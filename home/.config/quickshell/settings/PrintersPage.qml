@@ -169,6 +169,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     spacing: 8
+                    PillButton { visible: pc.modelData.kind !== "pdf"; label: I18n.t("Digitalizar"); icon: "󰚫"; onActivated: Quickshell.execDetached(["qs", "ipc", "call", "scan", "toggle"]) }
                     PillButton { label: I18n.t("Página de teste"); icon: "󰐪"; onActivated: page.run(["test", pc.modelData.name], () => { page.app.showToast(I18n.t("Página de teste enviada")); page.reload() }) }
                     PillButton { visible: !pc.modelData.default; label: I18n.t("Tornar padrão"); icon: "󰓎"; onActivated: page.run(["default", pc.modelData.name], () => page.reload()) }
                     PillButton { visible: !pc.modelData.accepting || pc.modelData.state === "stopped"; label: I18n.t("Retomar"); icon: "󰐊"; primary: true; onActivated: page.run(["resume", pc.modelData.name], () => page.reload()) }
