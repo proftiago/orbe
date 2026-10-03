@@ -82,6 +82,25 @@ def greeter_weather(w):
         pass
 
 
+def greeter_today(cal):
+    """Resumo do dia para a tela de login, SEM nomes (ela aparece antes de alguém
+    entrar): quantos compromissos hoje, quantos são aula e a hora do primeiro."""
+    dest = "/var/lib/hypr-greeter"
+    if not os.access(dest, os.W_OK) or "events" not in cal or cal.get("stale"):
+        return
+    now = time.time() * 1000
+    day0 = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)) * 1000
+    today = [e for e in cal["events"] if not e.get("allDay") and day0 <= e["start"] < day0 + 864e5 and e["end"] > now]
+    today.sort(key=lambda e: e["start"])
+    out = {"count": len(today), "classes": sum(bool(re.match(r"\s*aulas?\b", e["title"], re.I)) for e in today),
+           "first": today[0]["start"] if today else 0, "time": int(time.time())}
+    try:
+        with open(os.path.join(dest, "today.json"), "w") as f:
+            json.dump(out, f)
+    except OSError:
+        pass
+
+
 # ---------------------------------------------------------------- clima
 WMO = {
     0: "Céu limpo", 1: "Quase limpo", 2: "Parcialmente nublado", 3: "Nublado",
@@ -268,7 +287,7 @@ def main():
     if cmd == "weather":
         greeter_weather(cached("weather.json", weather))
     elif cmd == "calendar":
-        cached("calendar.json", calendar)
+        greeter_today(cached("calendar.json", calendar))
     elif cmd == "calendar-range" and len(args) == 2:
         # Agenda em janela (Orbe Agenda): de/até em AAAA-MM-DD
         lo = dt.datetime.strptime(args[0], "%Y-%m-%d").replace(tzinfo=LOCAL)

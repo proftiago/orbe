@@ -35,7 +35,7 @@ import "common"
 
 ShellRoot {
     // Serviços que precisam rodar desde o início (luz noturna, atualizações, gravação)
-    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders]
+    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders, LockLook]
 
     Variants {
         model: Quickshell.screens

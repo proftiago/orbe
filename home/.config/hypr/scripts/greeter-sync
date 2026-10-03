@@ -51,18 +51,37 @@ if os.path.isfile(wall):
     if subprocess.run(["magick", wall, "-resize", "1920x1920>", "-quality", "88", tmp]).returncode == 0:
         os.replace(tmp, os.path.join(dest, "wallpaper.jpg"))
 
-# Arquivos da fonte da interface (o greeter carrega com FontLoader)
+# Aparência da tela de bloqueio (Configurações › Tela de bloqueio), que a tela de
+# login copia quando "login" está ligado
+look = {}
+for p in glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/lock-look.json")):
+    try:
+        look = json.load(open(p))
+        break
+    except (OSError, ValueError):
+        pass
+clock_font = (look.get("font") or font) if look.get("login", True) else font
+
+# Arquivos das fontes da interface e do relógio (o greeter carrega com FontLoader)
 fontdir = os.path.join(dest, "fonts")
 shutil.rmtree(fontdir, ignore_errors=True)
 os.makedirs(fontdir)
-files = []
-for f in run("fc-list", f":family={font}", "file").splitlines():
-    f = f.rstrip(":").strip()
-    if f and os.path.isfile(f):
-        name = os.path.basename(f)
-        if name not in files:
-            shutil.copy(f, os.path.join(fontdir, name))
-            files.append(name)
+
+
+def copy_font(family):
+    out = []
+    for f in run("fc-list", f":family={family}", "file").splitlines():
+        f = f.rstrip(":").strip()
+        if f and os.path.isfile(f):
+            name = os.path.basename(f)
+            if name not in out:
+                shutil.copy(f, os.path.join(fontdir, name))
+                out.append(name)
+    return out
+
+
+files = copy_font(font)
+clock_files = files if clock_font == font else copy_font(clock_font)
 
 user = pwd.getpwuid(os.getuid())
 cfg = {
@@ -72,6 +91,9 @@ cfg = {
     "clock24": prefs.get("clock24", True),
     "font": font,
     "fontFiles": files,
+    "clockFont": clock_font,
+    "clockFontFiles": clock_files,
+    "lock": look if look.get("login", True) else {},
 }
 tmp = os.path.join(dest, "theme.tmp.json")
 json.dump(cfg, open(tmp, "w"), ensure_ascii=False)

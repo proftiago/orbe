@@ -43,6 +43,33 @@ ShellRoot {
         }
     }
 
+    // Aparência da tela de bloqueio (Configurações › Tela de bloqueio), copiada
+    // pelo greeter-sync; vazia = visual padrão
+    readonly property var look: cfg.lock ?? ({})
+    property string clockFont: ""
+    readonly property string clockFamily: clockFont || font
+    readonly property real clockSize: look.size ?? 1
+    readonly property int clockWeight: look.weight === "bold" ? Font.Bold : look.weight === "regular" ? Font.Normal : Font.Light
+    readonly property bool stacked: look.stacked === true
+    readonly property bool clockLeft: look.position === "left"
+    readonly property real clockY: ({ top: 0.08, middle: 0.26, left: 0.14 })[look.position] ?? 0.2
+    Instantiator {
+        model: root.cfg.clockFont && root.cfg.clockFont !== root.cfg.font ? (root.cfg.clockFontFiles ?? []) : []
+        delegate: FontLoader {
+            required property string modelData
+            source: "file://" + root.shared + "/fonts/" + modelData
+            onStatusChanged: if (status === FontLoader.Ready && root.clockFont === "") root.clockFont = name
+        }
+    }
+    // Resumo do dia SEM nomes (orbe-info grava em today.json): só se for de hoje
+    property var today: null
+    FileView {
+        path: root.shared + "/today.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: { try { const d = JSON.parse(text()); if (d && new Date(d.time * 1000).toDateString() === new Date().toDateString()) root.today = d } catch (e) {} }
+    }
+
     // Clima da última sessão (Info.qml grava em weather.json); só se for recente
     property var weather: null
     FileView {
@@ -317,47 +344,112 @@ ShellRoot {
                         }
                     }
 
-                    // ---- Data e hora ----
+                    // ---- Data e hora (mesmo desenho do lock/LockClock.qml) ----
                     SystemClock { id: clock; precision: SystemClock.Minutes }
+                    FontMetrics { id: fm; font.family: root.clockFamily; font.pixelSize: 100; font.weight: root.clockWeight }
                     Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: parent.height * 0.2
-                        spacing: -6
+                        id: clockBox
+                        readonly property rect digits: fm.tightBoundingRect("0123456789")
+                        readonly property real capRatio: Math.max(0.5, digits.height / 100)
+                        readonly property real lines: root.stacked ? 2 : 1
+                        readonly property real maxHeight: userBox.y - content.height * 0.05 - chips.height - 44
+                        readonly property int px: {
+                            const want = content.height * 0.14 * root.clockSize
+                            const fit = (maxHeight - dateText.implicitHeight) / (lines * capRatio + (lines - 1) * 0.1)
+                            return Math.max(24, Math.round(Math.min(want, fit)))
+                        }
+                        readonly property string hours: root.clock24 ? clock.date.toLocaleString(Qt.locale(), "HH") : String((clock.date.getHours() % 12) || 12)
+                        readonly property string minutes: clock.date.toLocaleString(Qt.locale(), "mm")
+                        x: root.clockLeft ? parent.width * 0.08 : (parent.width - width) / 2
+                        y: Math.max(parent.height * 0.05, Math.min(parent.height * root.clockY, userBox.y - height - chips.height - 34))
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            id: dateText
+                            visible: root.look.date !== false
+                            anchors.horizontalCenter: root.clockLeft ? undefined : parent.horizontalCenter
                             text: {
                                 const s = clock.date.toLocaleDateString(Qt.locale(), root.pt ? "dddd, d 'de' MMMM" : "dddd, MMMM d")
                                 return s.charAt(0).toUpperCase() + s.slice(1)
                             }
                             font.family: root.font
-                            font.pixelSize: 20
+                            font.pixelSize: Math.max(16, Math.round(content.height * 0.026))
                             font.weight: Font.Medium
                             color: "#e6ffffff"
+                            bottomPadding: 12
                         }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.clock24 ? clock.date.toLocaleString(Qt.locale(), "HH:mm")
-                                : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(Qt.locale(), ":mm")   // 12 h sem AM/PM
-                            font.family: root.font
-                            font.pixelSize: Math.round(content.height * 0.14)
-                            font.weight: Font.Light
-                            font.letterSpacing: -2
-                            color: "#ffffff"
+                        Repeater {
+                            model: root.stacked ? [clockBox.hours, clockBox.minutes] : [clockBox.hours + ":" + clockBox.minutes]
+                            Item {
+                                required property string modelData
+                                required property int index
+                                anchors.horizontalCenter: root.clockLeft ? undefined : parent.horizontalCenter
+                                width: digitsText.implicitWidth
+                                height: clockBox.px * clockBox.capRatio + (index > 0 ? clockBox.px * 0.1 : 0)
+                                Text {
+                                    id: digitsText
+                                    y: (parent.index > 0 ? clockBox.px * 0.1 : 0) - clockBox.px / 100 * (fm.ascent + clockBox.digits.y)
+                                    text: parent.modelData
+                                    font.family: root.clockFamily
+                                    font.pixelSize: clockBox.px
+                                    font.weight: root.clockWeight
+                                    font.letterSpacing: -2
+                                    color: "#ffffff"
+                                }
+                            }
                         }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            visible: root.weather !== null
-                            topPadding: 14
-                            text: root.weather ? root.weather.glyph + "  " + root.weather.temp + "° · " + root.weather.desc : ""
-                            font.family: root.font
-                            font.pixelSize: 16
-                            color: "#ccffffff"
+                    }
+                    // Widgets embaixo do relógio: clima, resumo do dia (sem nomes) e bateria
+                    Row {
+                        id: chips
+                        spacing: 10
+                        x: root.clockLeft ? clockBox.x : (parent.width - width) / 2
+                        anchors.top: clockBox.bottom
+                        anchors.topMargin: 10
+                        component Chip: Rectangle {
+                            id: chip
+                            property string glyph
+                            property color glyphColor: root.accent
+                            property string text
+                            height: 34; radius: 17
+                            width: chipRow.implicitWidth + 28
+                            color: "#66000000"
+                            Row {
+                                id: chipRow
+                                anchors.centerIn: parent
+                                spacing: 8
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: chip.glyph; color: chip.glyphColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: chip.text; color: "#ffffff"; font.family: root.font; font.pixelSize: 14 }
+                            }
+                        }
+                        Chip {
+                            visible: root.look.weather !== false && root.weather !== null
+                            glyph: root.weather?.glyph ?? ""
+                            text: root.weather ? root.weather.temp + "° · " + root.weather.desc : ""
+                        }
+                        Chip {
+                            visible: root.look.event !== false && root.today !== null && root.today.count > 0
+                            glyph: String.fromCodePoint(0xF00ED)
+                            text: {
+                                const d = root.today
+                                if (!d) return ""
+                                const what = d.classes === d.count
+                                    ? d.count + (d.count === 1 ? root.t(" aula", " class") : root.t(" aulas", " classes"))
+                                    : d.count + (d.count === 1 ? root.t(" compromisso", " event") : root.t(" compromissos", " events"))
+                                const first = new Date(d.first)
+                                const hh = root.clock24 ? first.toLocaleString(Qt.locale(), "HH:mm") : ((first.getHours() % 12) || 12) + first.toLocaleString(Qt.locale(), ":mm")
+                                return what + root.t(" hoje · 1º às ", " today · first at ") + hh
+                            }
+                        }
+                        Chip {
+                            visible: root.look.battery === true && root.battery >= 0
+                            glyph: String.fromCodePoint(root.charging ? 0xF0084 : root.battery > 80 ? 0xF0079 : root.battery > 50 ? 0xF0080 : root.battery > 20 ? 0xF007D : 0xF0083)
+                            glyphColor: root.battery <= 15 && !root.charging ? "#ff453a" : root.charging ? "#34c759" : root.accent
+                            text: root.battery + "%"
                         }
                     }
 
-                    // ---- Bateria ----
+                    // ---- Bateria (no canto, quando não está nos widgets) ----
                     Text {
-                        visible: root.battery >= 0
+                        visible: root.battery >= 0 && root.look.battery !== true
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: 22
@@ -369,6 +461,7 @@ ShellRoot {
 
                     // ---- Usuário ----
                     Column {
+                        id: userBox
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: field.top
                         anchors.bottomMargin: 18

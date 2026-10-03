@@ -2,8 +2,8 @@
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>
   <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
 
-  <path d="M120 150 h96 l30 30 h146 a24 24 0 0 1 24 24 v16 H96 v-46 a24 24 0 0 1 24-24z" fill="#f1a274" opacity="0.55"/>
-  <rect x="96" y="196" width="320" height="196" rx="30" fill="#f1a274"/>
+  <path d="M120 150 h96 l30 30 h146 a24 24 0 0 1 24 24 v16 H96 v-46 a24 24 0 0 1 24-24z" fill="#90bdd5" opacity="0.55"/>
+  <rect x="96" y="196" width="320" height="196" rx="30" fill="#90bdd5"/>
   <circle cx="256" cy="294" r="34" fill="none" stroke="#ffffff" stroke-width="12" stroke-dasharray="150 64" transform="rotate(-20 256 294)"/>
   <circle cx="256" cy="294" r="12" fill="#ffffff"/>
 </svg>

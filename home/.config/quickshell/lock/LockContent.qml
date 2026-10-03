@@ -210,34 +210,20 @@ Item {
 
         // ---------- Data e hora ----------
         SystemClock { id: clock; precision: SystemClock.Minutes }
-        Column {
+        // Fonte, tamanho, posição e estilo vêm de Configurações › Tela de bloqueio (LockLook)
+        LockClock {
             id: clockBox
-            anchors.horizontalCenter: parent.horizontalCenter
-            // No efeito profundidade, a altura que deixa o assunto cobrindo parte das horas
-            y: content.depthOn ? parent.height * content.depth.clockY - 22 : parent.height * 0.2
-            spacing: -6
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: {
-                    const s = clock.date.toLocaleDateString(I18n.locale,
-                        I18n.isPortuguese ? "dddd, d 'de' MMMM" : "dddd, MMMM d")
-                    return s.charAt(0).toUpperCase() + s.slice(1)
-                }
-                font.family: ShellState.uiFont
-                font.pixelSize: 20
-                font.weight: Font.Medium
-                color: "#e6ffffff"
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: ShellState.clock24 ? clock.date.toLocaleString(I18n.locale, "HH:mm")
-                    : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(I18n.locale, ":mm")   // 12 h sem AM/PM
-                font.family: ShellState.uiFont
-                font.pixelSize: Math.round(content.height * 0.14)
-                font.weight: Font.Light
-                font.letterSpacing: -2
-                color: "#ffffff"
-            }
+            now: clock.date
+            screenHeight: content.height
+            // O que sobra entre o topo e a senha (com os widgets embaixo)
+            maxHeight: field.y - content.height * 0.05 - widgets.height - 44
+            x: LockLook.left ? parent.width * 0.08 : (parent.width - width) / 2
+            // Posição automática: no efeito profundidade, a altura que deixa o assunto cobrindo parte das horas
+            // Nunca desce até a senha: relógio + widgets cabem acima dela
+            y: Math.max(parent.height * 0.05, Math.min(
+                parent.height * LockLook.clockY(content.depthOn ? content.depth.clockY : -1)
+                    - (LockLook.position === "auto" && content.depthOn ? 22 : 0),
+                field.y - height - widgets.height - 34))
         }
 
         // Recorte do assunto por cima do relógio (alinhado com o fundo)
@@ -255,68 +241,14 @@ Item {
             transform: Translate { y: -stage.shift }   // não acompanha a animação do resto
         }
 
-        // Widgets embaixo do relógio (como no iPhone): clima e próximo compromisso
-        Row {
+        // Widgets embaixo do relógio (como no iPhone): clima, próximo compromisso, bateria
+        LockWidgets {
             id: widgets
             z: 2
-            anchors.horizontalCenter: parent.horizontalCenter
+            now: clock.date
+            x: LockLook.left ? clockBox.x : (parent.width - width) / 2
             anchors.top: clockBox.bottom
             anchors.topMargin: 10
-            spacing: 10
-            readonly property var next: {
-                const now = clock.date.getTime()
-                return Info.events.find(e => !e.allDay && e.end > now && e.start < now + 864e5) ?? null
-            }
-            component Chip: Rectangle {
-                id: chip
-                property string glyph
-                property color glyphColor: "#ffffff"
-                property string text
-                height: 34
-                width: chipRow.implicitWidth + 28
-                radius: 17
-                color: "#66000000"
-                Row {
-                    id: chipRow
-                    anchors.centerIn: parent
-                    spacing: 8
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: chip.glyph
-                        color: chip.glyphColor
-                        font.family: content.glyphs; font.pixelSize: 15
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 300)
-                        elide: Text.ElideRight
-                        text: chip.text
-                        color: "#ffffff"
-                        font.family: ShellState.uiFont; font.pixelSize: 14
-                    }
-                }
-            }
-            Chip {
-                visible: Info.weather !== null
-                glyph: Info.weather ? Info.glyph(Info.weather.code, Info.weather.day) : ""
-                glyphColor: content.accent
-                text: Info.weather ? Info.weather.temp + "° · " + Info.weather.desc : ""
-            }
-            Chip {
-                visible: widgets.next !== null
-                glyph: "󰃭"
-                glyphColor: widgets.next && clock.date.getTime() >= widgets.next.start ? content.green : content.accent
-                text: {
-                    const e = widgets.next
-                    if (!e) return ""
-                    const now = clock.date.getTime()
-                    if (now >= e.start) return e.title + " · " + I18n.t("agora")
-                    const d = new Date(e.start)
-                    const time = d.toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
-                    const tomorrow = d.getDate() !== clock.date.getDate()
-                    return e.title + " · " + (tomorrow ? I18n.t("amanhã") + " " : "") + time
-                }
-            }
         }
 
         // ---------- Senha ----------
@@ -474,7 +406,7 @@ Item {
             id: media
             z: 2
             readonly property var player: Media.player
-            visible: player !== null && (player.trackTitle ?? "") !== ""
+            visible: LockLook.prefs.music && player !== null && (player.trackTitle ?? "") !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 40

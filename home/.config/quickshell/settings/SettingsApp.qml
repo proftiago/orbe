@@ -278,6 +278,7 @@ Scope {
                         model: [
                             { id: "connections", title: I18n.t("Conexões"), icon: "󰌘" },
                             { id: "look", title: I18n.t("Aparência"), icon: "󰏘" },
+                            { id: "lockscreen", title: I18n.t("Tela de bloqueio"), icon: "󰌾" },
                             { id: "fonts", title: I18n.t("Fontes"), icon: "󰛖" },
                             { id: "input", title: I18n.t("Teclado, mouse e touchpad"), icon: "󰌌" },
                             { id: "monitors", title: I18n.t("Monitores"), icon: "󰍹" },
@@ -380,7 +381,7 @@ Scope {
                             text: app.query ? I18n.t("Resultados para “") + app.query + "”"
                                 : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
                                      binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
-                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos") })[app.page]
+                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos"), lockscreen: I18n.t("Tela de bloqueio") })[app.page]
                             color: "#ffffff"
                             font.family: app.font; font.pixelSize: 30; font.bold: true
                         }
@@ -644,6 +645,12 @@ Scope {
                         }
 
                         // Páginas especiais (carregadas ao abrir)
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "lockscreen"
+                            visible: active
+                            sourceComponent: LockPage { app: appRef }
+                        }
                         Loader {
                             Layout.fillWidth: true
                             active: app.open && !app.query && app.page === "monitors"
