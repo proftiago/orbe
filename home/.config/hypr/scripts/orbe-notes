@@ -234,7 +234,45 @@ def daily():
         body = (f"# {title}\n\n{_('Humor:')} \n\n## {_('O que aconteceu hoje')}\n\n\n## {_('3 coisas boas')}\n1. \n2. \n3. \n\n"
                 f"## {_('O que aprendi')}\n\n\n## {_('Amanhã')}\n- [ ] \n")
         open(p, "w", encoding="utf-8").write(body)
+    carry_over(p)
     return p
+
+
+TOMORROW = re.compile(r"^##\s+(Amanhã|Tomorrow)\s*$", re.I)
+LEFT = re.compile(r"^##\s+(Ficou de ontem|Left from yesterday)\s*$", re.I)
+
+
+def carry_over(p):
+    """O que ficou por fazer no "Amanhã" do diário anterior entra no de hoje, numa
+    seção "Ficou de ontem" (só uma vez; itens já marcados não vêm)."""
+    try:
+        text = open(p, encoding="utf-8").read()
+    except OSError:
+        return
+    lines = text.split("\n")
+    if any(LEFT.match(l) for l in lines):
+        return
+    d = os.path.dirname(p)
+    today = os.path.basename(p)
+    prev = sorted(f for f in os.listdir(d) if re.match(r"\d{4}-\d{2}-\d{2}\.md$", f) and f < today)
+    if not prev:
+        return
+    items, inside = [], False
+    for l in open(os.path.join(d, prev[-1]), encoding="utf-8").read().split("\n"):
+        if TOMORROW.match(l):
+            inside = True
+            continue
+        if inside and l.startswith("#"):
+            break
+        m = re.match(r"^\s*- \[ \]\s+(\S.*)$", l) if inside else None
+        if m:
+            items.append("- [ ] " + m.group(1).strip())
+    if not items:
+        return
+    # Logo depois do humor (ou do título)
+    at = next((i + 1 for i, l in enumerate(lines) if re.match(r"^(Humor|Mood):", l, re.I)), 1)
+    lines[at:at] = ["", "## " + _("Ficou de ontem")] + items
+    open(p, "w", encoding="utf-8").write("\n".join(lines))
 
 
 def student(event):
