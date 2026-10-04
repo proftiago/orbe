@@ -1,0 +1,5 @@
+/* Orbe · páginas internas do Firefox (nova aba) mais limpas */
+@-moz-document url("about:newtab"), url("about:home") {
+    .logo-and-wordmark, .search-wrapper .logo-and-wordmark { opacity: 0.6 !important; }
+    .search-wrapper input { border-radius: 999px !important; }
+}

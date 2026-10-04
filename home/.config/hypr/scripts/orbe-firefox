@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Tema Orbe no Firefox.
+
+    orbe-firefox install   põe o tema no perfil padrão do Firefox (cria o perfil se
+                           precisar): userChrome.css, userContent.css, preferências
+                           (abas verticais, página nova limpa) e o Pywalfox, que
+                           pinta o Firefox com as cores do wallpaper
+
+Os arquivos do tema ficam em ~/.config/hypr/firefox (vão para o backup).
+O Firefox precisa estar fechado (as preferências são lidas ao abrir).
+"""
+import configparser
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+HOME = os.path.expanduser("~")
+# Firefox novo usa ~/.config/mozilla/firefox; o antigo, ~/.mozilla/firefox
+FF = next((d for d in (os.path.join(HOME, ".config/mozilla/firefox"), os.path.join(HOME, ".mozilla/firefox"))
+           if os.path.isdir(d)), os.path.join(HOME, ".config/mozilla/firefox"))
+SRC = os.path.join(HOME, ".config/hypr/firefox")
+XPI_ID = "pywalfox@frewacom.org"
+XPI_URL = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi"
+
+
+def profile():
+    ini = os.path.join(FF, "profiles.ini")
+    if not os.path.exists(ini):
+        # Primeira vez: o Firefox cria o perfil (sem abrir janela)
+        subprocess.run(["timeout", "30", "firefox", "--headless", "--screenshot", "/dev/null", "about:blank"],
+                       capture_output=True)
+    c = configparser.RawConfigParser()
+    c.read(ini)
+    for s in c.sections():                   # o perfil que a instalação usa
+        if s.startswith("Install") and c.has_option(s, "Default"):
+            return os.path.join(FF, c.get(s, "Default"))
+    for s in c.sections():
+        if c.get(s, "Default", fallback="") == "1" and c.has_option(s, "Path"):
+            return os.path.join(FF, c.get(s, "Path"))
+    sys.exit("perfil do Firefox não encontrado")
+
+
+def install():
+    if subprocess.run(["pgrep", "-x", "firefox"], capture_output=True).returncode == 0:
+        sys.exit("Feche o Firefox antes (as preferências são lidas ao abrir).")
+    p = profile()
+    os.makedirs(os.path.join(p, "chrome"), exist_ok=True)
+    for css in ("userChrome.css", "userContent.css"):
+        shutil.copy(os.path.join(SRC, css), os.path.join(p, "chrome", css))
+    shutil.copy(os.path.join(SRC, "user.js"), os.path.join(p, "user.js"))
+    # Pywalfox: extensão no perfil + ponte com o sistema (cores do wallpaper)
+    ext = os.path.join(p, "extensions")
+    os.makedirs(ext, exist_ok=True)
+    xpi = os.path.join(ext, XPI_ID + ".xpi")
+    if not os.path.exists(xpi):
+        urllib.request.urlretrieve(XPI_URL, xpi)
+    subprocess.run(["pywalfox", "install"], capture_output=True)
+    src = os.path.join(HOME, ".mozilla/native-messaging-hosts/pywalfox.json")
+    for d in (os.path.join(HOME, ".config/mozilla/native-messaging-hosts"),):
+        os.makedirs(d, exist_ok=True)
+        if os.path.exists(src):
+            shutil.copy(src, d)
+    print(p)
+
+
+if __name__ == "__main__":
+    install()

@@ -55,6 +55,7 @@ if ask "Copiar a configuração do Orbe para $HOME?"; then
     systemctl --user mask mako.service 2>/dev/null || true
     # Tema Orbe no navegador Zen (se ele estiver instalado)
     command -v zen-browser >/dev/null && "$HOME/.config/hypr/scripts/orbe-zen" install >/dev/null 2>&1 || true
+    command -v firefox >/dev/null && "$HOME/.config/hypr/scripts/orbe-firefox" >/dev/null 2>&1 || true
     [ -d "$backup" ] && echo "Arquivos antigos guardados em $backup"
 fi
 

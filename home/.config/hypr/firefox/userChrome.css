@@ -1,0 +1,41 @@
+/* Orbe · Firefox (hypr/scripts/orbe-firefox). As cores vêm do wallpaper pelo
+   Pywalfox; aqui só a forma: página como cartão, pílulas e menos linhas. */
+:root {
+    --orbe-radius: 12px;
+    --orbe-gap: 6px;
+}
+
+/* Sem botões de janela (o Hyprland cuida disso) */
+.titlebar-buttonbox-container, .titlebar-spacer { display: none !important; }
+
+/* Barra de cima sem bordas */
+#navigator-toolbox { border-bottom: none !important; }
+#nav-bar { border: none !important; box-shadow: none !important; padding-inline: 4px !important; }
+
+/* Página como um cartão de cantos arredondados */
+#tabbrowser-tabbox {
+    margin: 0 var(--orbe-gap) var(--orbe-gap) 0 !important;
+    border-radius: var(--orbe-radius) !important;
+    overflow: hidden !important;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+}
+#browser, #tabbrowser-tabpanels { background: transparent !important; }
+
+/* Barra de endereço em pílula */
+#urlbar-background { border-radius: 999px !important; border: none !important; }
+#urlbar:not([breakout-extend]) #urlbar-background { box-shadow: none !important; }
+#urlbar[breakout-extend] #urlbar-background { border-radius: 18px !important; }
+#urlbar-input-container { padding-inline: 8px !important; }
+
+/* Abas verticais arredondadas */
+.tabbrowser-tab .tab-background { border-radius: 10px !important; }
+.tabbrowser-tab[selected] .tab-background { box-shadow: none !important; }
+#sidebar-main { border: none !important; }
+
+/* Menos botões */
+#firefox-view-button, #alltabs-button, #save-to-pocket-button, #fxa-toolbar-menu-button,
+#import-button, #tracking-protection-icon-container,
+[id^="ipprotection"][id$="button"], #ipprotection-button { display: none !important; }
+
+/* Menus e painéis arredondados */
+panel, menupopup { --panel-border-radius: var(--orbe-radius) !important; }
