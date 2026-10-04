@@ -248,8 +248,8 @@ Rectangle {
         Rectangle {
             id: card
             width: parent.width
-            height: body.implicitHeight + 24 + (extras.visible ? extras.implicitHeight + 10 : 0)
-            radius: 18
+            height: body.implicitHeight + 18 + (extras.visible ? extras.implicitHeight + 8 : 0)
+            radius: 14
             color: area.containsMouse ? "#262626" : "#1c1c1e"
             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -269,10 +269,10 @@ Rectangle {
 
             Image {
                 id: img
-                x: 12; y: 12
+                x: 10; y: 9
                 visible: item.icon !== "" && status === Image.Ready
                 source: item.icon
-                width: visible ? 36 : 0; height: 36
+                width: visible ? 28 : 0; height: 28
                 sourceSize: Qt.size(72, 72)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -280,8 +280,8 @@ Rectangle {
 
             Column {
                 id: body
-                x: 12 + (img.visible ? img.width + 12 : 0)
-                y: 12
+                x: 10 + (img.visible ? img.width + 10 : 0)
+                y: 9
                 width: parent.width - x - 40
                 spacing: 2
 
@@ -294,7 +294,7 @@ Rectangle {
                         elide: Text.ElideRight
                         text: item.n.summary
                         color: item.low ? "#a0a0a0" : "#ffffff"
-                        font.family: root.font; font.pixelSize: 13; font.bold: true
+                        font.family: root.font; font.pixelSize: 12; font.bold: true
                     }
                     Rectangle {
                         id: badge
@@ -324,7 +324,7 @@ Rectangle {
                     text: item.n.body
                     textFormat: Text.StyledText
                     color: item.low ? ShellState.textDim : "#c7c7c7"
-                    font.family: root.font; font.pixelSize: 12
+                    font.family: root.font; font.pixelSize: 11
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight

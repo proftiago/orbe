@@ -26,8 +26,8 @@ Rectangle {
     readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
 
     // Botões à esquerda (360) e notificações à direita (some ao editar os botões)
-    readonly property int qsWidth: 360
-    readonly property int notifWidth: 340
+    readonly property int qsWidth: 340
+    readonly property int notifWidth: 300
     readonly property bool showNotifs: !root.editing
     width: qsWidth + (showNotifs ? notifWidth + 17 : 0)
     implicitHeight: Math.max(content.implicitHeight, showNotifs ? notifCenter.implicitHeight : 0) + 32
@@ -296,8 +296,8 @@ Rectangle {
         readonly property bool on: root.tileOn(tid)
         Layout.columnSpan: big ? 2 : 1
         Layout.fillWidth: true
-        implicitHeight: 60
-        radius: 20
+        implicitHeight: 48
+        radius: 16
         color: on && !adding ? ShellState.accent : area.containsMouse ? "#262626" : "#1c1c1e"
         border.width: isSelected ? 2 : 0
         border.color: "#ffffff"
@@ -307,29 +307,30 @@ Rectangle {
 
         Glyph {
             id: tIcon
-            x: tile.big ? 16 : (tile.width - width) / 2
+            x: tile.big ? 12 : (tile.width - width) / 2
             anchors.verticalCenter: parent.verticalCenter
-            width: 22
+            width: 20
+            font.pixelSize: 17
             text: root.tileIcon(tile.tid)
             color: tile.on && !tile.adding ? ShellState.onAccent : "#ffffff"
         }
         Column {
             visible: tile.big
-            anchors.left: tIcon.right; anchors.leftMargin: 12
+            anchors.left: tIcon.right; anchors.leftMargin: 9
             anchors.right: parent.right; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: root.tileLabel(tile.tid)
                 color: tile.on && !tile.adding ? ShellState.onAccent : "#ffffff"
-                font.family: root.font; font.pixelSize: 13; font.bold: true
+                font.family: root.font; font.pixelSize: 12; font.bold: true
             }
             Text {
                 width: parent.width; elide: Text.ElideRight
                 visible: text !== ""
                 text: root.tileSub(tile.tid)
                 color: tile.on && !tile.adding ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.6) : ShellState.textDim
-                font.family: root.font; font.pixelSize: 11
+                font.family: root.font; font.pixelSize: 10
             }
         }
         // "+" nos que podem ser adicionados
@@ -381,8 +382,8 @@ Rectangle {
         property string icon
         signal moved(real v)
         Layout.fillWidth: true
-        implicitHeight: 44
-        radius: 22
+        implicitHeight: 34
+        radius: 17
         color: "#1c1c1e"
         clip: true
 
@@ -394,11 +395,11 @@ Rectangle {
             Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
         }
         Glyph {
-            x: 12; anchors.verticalCenter: parent.verticalCenter
-            width: 20
+            x: 9; anchors.verticalCenter: parent.verticalCenter
+            width: 18
             text: sl.icon
             color: ShellState.onAccent
-            font.pixelSize: 18
+            font.pixelSize: 15
         }
         MouseArea {
             id: drag
@@ -422,13 +423,13 @@ Rectangle {
         property string tip: ""
         signal activated()
         readonly property bool isArmed: danger && root.armed === key
-        implicitWidth: 36; implicitHeight: 36
-        radius: 18
+        implicitWidth: 30; implicitHeight: 30
+        radius: 15
         color: isArmed ? "#ff453a" : rbArea.containsMouse ? "#262626" : "#1c1c1e"
         Behavior on color { ColorAnimation { duration: 150 } }
         scale: rbArea.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 120 } }
-        Glyph { anchors.centerIn: parent; text: rb.icon; color: "#ffffff"; font.pixelSize: 17 }
+        Glyph { anchors.centerIn: parent; text: rb.icon; color: "#ffffff"; font.pixelSize: 15 }
 
         // Nome do botão num balão acima dele, depois de um instante com o mouse
         // em cima; posição limitada às bordas do menu
@@ -530,8 +531,8 @@ Rectangle {
         GridLayout {
             Layout.fillWidth: true
             columns: 4
-            columnSpacing: 8
-            rowSpacing: 8
+            columnSpacing: 6
+            rowSpacing: 6
             uniformCellWidths: true
             Repeater {
                 model: ShellState.qsTiles
@@ -587,8 +588,8 @@ Rectangle {
             Layout.fillWidth: true
             visible: root.editing && root.availableTiles.length > 0
             columns: 4
-            columnSpacing: 8
-            rowSpacing: 8
+            columnSpacing: 6
+            rowSpacing: 6
             uniformCellWidths: true
             Repeater {
                 model: root.availableTiles
