@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Messages
+Name[pt_BR]=Orbe Conversas
+GenericName=Messaging
+GenericName[pt_BR]=Mensagens
+Comment=WhatsApp, Telegram, Gmail and more in one window
+Comment[pt_BR]=WhatsApp, Telegram, Gmail e outros numa janela só
+Exec=/home/tiago/.config/hypr/scripts/orbe-conversas
+Icon=orbe-conversas
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=orbe;conversas;mensagens;whatsapp;telegram;ferdium;chat;gmail;
+StartupWMClass=orbe-conversas
+StartupNotify=false

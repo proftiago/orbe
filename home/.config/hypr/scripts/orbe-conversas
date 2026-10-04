@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Orbe Conversas (WhatsApp, Telegram… numa janela): ~/.local/share/orbe/conversas
+exec python3 "$HOME/.local/share/orbe/conversas/main.py" "$@"

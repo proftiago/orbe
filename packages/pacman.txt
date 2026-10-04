@@ -181,6 +181,9 @@ python-numpy
 python-packaging
 python-pymupdf
 python-pyqt5
+python-pyqt6
+python-pyqt6-sip
+python-pyqt6-webengine
 python-reportlab
 python-requests
 qbittorrent

@@ -8,4 +8,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell")  -- barra, OSD e notificações (Quickshell)
     hl.exec_cmd("wl-paste --type text  --watch cliphist store") -- histórico da área de transferência
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-conversas --hidden")  -- WhatsApp/Telegram em segundo plano (notificações)
 end)
