@@ -68,6 +68,7 @@ Scope {
         function daily(): void { if (!root.shown) root.open(); root.folder = root.journal.folder; root.openDaily() }
         // Testes
         function openPath(path: string, line: int): void { root.shown = true; root.relist(); root.select(path, line); focusLater.restart() }
+        function shownState(): string { return JSON.stringify({ path: root.current, first: blocks.count ? blocks.get(0).t : "", loading: root.loadingPath !== "" }) }
         function debug(): string {
             const e = root.editor
             return JSON.stringify({ edit: root.editIndex, selA: root.selA, selB: root.selB,
@@ -184,19 +185,47 @@ Scope {
         blockLoading: true
         printErrors: false
     }
+    // Abrir uma nota: o conteúdo vem do próprio arquivo (cat), e só depois de lido
+    // a nota aparece e aceita edição — assim nunca mostra (nem grava por cima) o
+    // texto de outra nota
+    property string loadingPath: ""
+    property string pendingTitle: ""
     function select(p, line) {
         if (narrow) listShown = false
         if (p !== current) {
             flush(); dropIfEmpty()
             editIndex = -1; clearSel()
             current = p
-            noteFile.reload()                     // lê o arquivo novo agora (não o anterior)
-            setText(noteFile.text().replace(/\n$/, ""))
-            undoStack = []; redoStack = []; lastSnap = textOf()
-            folded = ({}); updateMasks()
+            loadingPath = p
+            blocks.clear(); blocks.append({ t: "" })
+            reader.line = line === undefined ? -2 : line
+            reader.command = ["cat", "--", p]
+            reader.running = true
+            return
         }
+        afterLoad(line)
+    }
+    function afterLoad(line) {
         if (line !== undefined && line >= 0) edit(Math.min(line, blocks.count - 1), 1e9)
         else if (blocks.count === 1 && blocks.get(0).t === "") edit(0, 0)
+    }
+    Process {
+        id: reader
+        property int line: -2
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const want = reader.command[2]
+                if (root.current !== want) return          // trocou de nota enquanto lia
+                root.setText(text.replace(/\n$/, ""))
+                root.undoStack = []; root.redoStack = []; root.lastSnap = root.textOf()
+                root.folded = ({}); root.updateMasks()
+                root.dirty = false
+                root.loadingPath = ""
+                // Nota criada por um link [[…]]: o título entra depois de ler o arquivo
+                if (root.pendingTitle) { blocks.setProperty(0, "t", root.pendingTitle); root.pendingTitle = ""; root.updateMasks(); root.changed() }
+                root.afterLoad(reader.line === -2 ? undefined : reader.line)
+            }
+        }
     }
     function setText(text) {
         blocks.clear()
@@ -213,7 +242,7 @@ Scope {
     Timer { id: saveLater; interval: 600; onTriggered: root.flush() }
     function changed() { dirty = true; saveLater.restart(); relistLater.restart(); snapLater.restart(); wordsLater.restart() }
     function flush() {
-        if (!dirty || !current) return
+        if (!dirty || !current || loadingPath) return
         noteFile.setText(textOf() + "\n")
         dirty = false
         Quickshell.execDetached([script, "snapshot", current])     // histórico (no máximo 1 a cada 10 min)
@@ -221,7 +250,7 @@ Scope {
     // Nota nova que ficou em branco: some. Quem decide é o arquivo no disco (se a
     // nota tem conteúdo lá, nunca é apagada, mesmo que a tela ainda não tenha carregado)
     function dropIfEmpty() {
-        if (current && !dirty && textOf().trim() === "") Quickshell.execDetached([script, "drop-if-empty", current])
+        if (current && !dirty && !loadingPath && textOf().trim() === "") Quickshell.execDetached([script, "drop-if-empty", current])
     }
     Timer { id: wordsLater; interval: 800; onTriggered: root.countWords() }
     function countWords() { words = textOf().split(/\s+/).filter(w => /[\wÀ-ÿ]/.test(w)).length }
@@ -796,7 +825,7 @@ Scope {
             if (n) { select(n.path); return }
             // Ainda não existe: cria com esse título
             flush(); dropIfEmpty()
-            run(["new", folder.startsWith("__") ? "" : folder], p => { select(p, 0); blocks.setProperty(0, "t", "# " + name); changed(); relist() })
+            run(["new", folder.startsWith("__") ? "" : folder], p => { pendingTitle = "# " + name; select(p, 0); relist() })
             return
         }
         if (/^(https?|mailto):/.test(link)) ShellState.launch(["xdg-open", link])
