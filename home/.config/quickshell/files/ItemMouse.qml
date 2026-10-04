@@ -18,6 +18,7 @@ MouseArea {
     property bool dragging: false
     property point pressPos
     drag.threshold: 8
+    preventStealing: true                 // senão a lista rola em vez de arrastar os arquivos
 
     onPressed: m => {
         root.forceActiveFocus()
@@ -42,6 +43,7 @@ MouseArea {
         const dx = m.x - pressPos.x, dy = m.y - pressPos.y
         if (!dragging && Math.abs(dx) + Math.abs(dy) > 10) {
             dragging = true
+            if (!fm.isSel(e)) fm.clickItem(e, Qt.ControlModifier)   // Ctrl+arrastar um item de fora: entra junto
             root.ghost.count = fm.selectedList.length
             root.ghost.Drag.active = true
         }

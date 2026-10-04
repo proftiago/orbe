@@ -56,6 +56,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         Connections { target: lv.fm; function onEnsureVisible(i) { list.positionViewAtIndex(i, ListView.Contain) } }
+        RubberBand { view: list; fm: lv.fm; menu: lv.menu; root: lv.root; rectOf: i => Qt.rect(0, i * 36, list.width, 36) }
 
         delegate: Rectangle {
             id: row

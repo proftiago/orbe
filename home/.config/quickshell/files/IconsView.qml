@@ -21,6 +21,10 @@ GridView {
     boundsBehavior: Flickable.StopAtBounds
     reuseItems: true
     Connections { target: gv.fm; function onEnsureVisible(i) { gv.positionViewAtIndex(i, GridView.Contain) } }
+    RubberBand {
+        view: gv; fm: gv.fm; menu: gv.menu; root: gv.root
+        rectOf: i => Qt.rect((i % gv.columns) * gv.cellWidth + 4, Math.floor(i / gv.columns) * gv.cellHeight + 4, gv.cellWidth - 8, gv.cellHeight - 8)
+    }
 
     delegate: Item {
         id: cell

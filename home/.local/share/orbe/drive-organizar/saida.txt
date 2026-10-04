@@ -1,0 +1,138 @@
+mover:  01. Projetos (Ativos e com prazo) → 01. Projetos 
+mover: 02. Áreas (Responsabilidades contínuas) → 02. Áreas (em 0AByI_thxY80GUk9PVA)
+mover: 03. Recursos (Interesses e Referências) → 03. Recursos 
+mover: 04. Arquivo (Inativos/Finalizados) → 04. Arquivo 
+mover: Fast Fluent (Administrativo) → Fast Fluent - Administrativo 
+mover: Fast Fluent (Pedagógico) → Fast Fluent - Pedagógico 
+mover: Financeiro/Pagamentos_Alunos → Financeiro (pagamentos) 
+mover: Juridico/Contratos → Jurídico (contratos) 
+mover: Marketing/Assets_Marca_Fast_Fluent → Marketing 
+mover: Materiais/Espanhol → Espanhol 
+mover: Materiais/Ingles → Inglês 
+mover: Metodologia/Natural_Method_Discursive → Metodologia (Natural Method) 
+mover: Financas/Controle_Pessoal → Finanças 
+mover: Linux/Arch_Endeavour_Dots → Linux 
+mover: Saude/Treinos_Academia → Saúde e treinos 
+pasta: Alunos particulares
+pasta: Ana
+pasta: Artur
+pasta: Igor
+pasta: Laís
+pasta: 6º ano
+pasta: 7º ano
+pasta: 8º ano
+pasta: Conversação e avançado
+pasta: Geografia bilíngue - 7º ano
+pasta: Alunos e contatos
+pasta: Sistemas
+mover: Certificado Fast Fluent → Certificados (em 1IuqutdquPRJTRayqSt0n7fqvm2hZkAoz)
+mover: Fast Fluent - Caderno da Aluna - Ana - 7 ano 2a etapa.pdf → Fast Fluent - Caderno da Aluna - Ana - 7º ano 2ª etapa.pdf (em 1mxKSXNQckIxlcTtzoC-qTMPT5YZJvSs0)
+mover: Artur_Apostila_Aluno.pdf → Fast Fluent - Apostila do Aluno - Artur.pdf (em 1lMWiYP4OJP6R3fJQ6Nq0b9kMvgvg0DcV)
+mover: Geografia - Caderno do Aluno - Igor - 7 ano 3a etapa.pdf → Geografia - Caderno do Aluno - Igor - 7º ano 3ª etapa.pdf (em 1bq4oLXGfggd1kaXbbN0Xa6InxtoShd_s)
+mover: Fast Fluent - Caderno do Aluno - Igor - 7 ano Santo Agostinho.pdf → Fast Fluent - Caderno do Aluno - Igor - 7º ano Santo Agostinho.pdf (em 1bq4oLXGfggd1kaXbbN0Xa6InxtoShd_s)
+mover: IMG-20260617-WA0010.jpg → Santo Agostinho - Revision Exercises (foto 1).jpg (em 1bq4oLXGfggd1kaXbbN0Xa6InxtoShd_s)
+mover: IMG-20260617-WA0013.jpg → Santo Agostinho - Revision Exercises (foto 2).jpg (em 1bq4oLXGfggd1kaXbbN0Xa6InxtoShd_s)
+mover: Fast Fluent - Caderno do Aluno - Lais - Passive Voice.pdf → Caderno do Aluno - Passive Voice.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Caderno do Aluno - Lais - Perfect Tenses Conditionals e Future Forms.pdf → Caderno do Aluno - Perfect Tenses, Conditionals e Future Forms.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Caderno do Aluno - Lais - Revisao Geral e Teste Final.pdf → Caderno do Aluno - Revisão Geral e Teste Final.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Caderno do Professor (com gabarito) - Lais - Passive Voice.pdf → Caderno do Professor (com gabarito) - Passive Voice.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Caderno do Professor (com gabarito) - Lais.pdf → Caderno do Professor (com gabarito) - Perfect Tenses, Conditionals e Future Forms.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Caderno do Professor (com gabarito) - Lais - Revisao Geral e Teste Final.pdf → Caderno do Professor (com gabarito) - Revisão Geral e Teste Final.pdf (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Slides Lais - Perfect Tenses Conditionals e Future Forms → Slides - Perfect Tenses, Conditionals e Future Forms (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: Fast Fluent - Slides Lais - Revisao Geral e Simulado Completo → Slides - Revisão Geral e Simulado Completo (em 1NsdB4wQvxD5pr40TZKLcs8opmNorraI5)
+mover: 2nd Trimester English Review & Practice (120-Min Intensive) → 2nd Trimester Review - Time Zones 1 (120 min) (em 1cCd4hLsNGqRRWCpDj0lkjEpK03M1knCP)
+mover: Apostila de Gramática - 6º Ano (Aluno) → Apostila de Gramática - 6º Ano (Aluno) (em 1cCd4hLsNGqRRWCpDj0lkjEpK03M1knCP)
+mover: Apostila de Gramática - 6º Ano (Professor) → Apostila de Gramática - 6º Ano (Professor) (em 1cCd4hLsNGqRRWCpDj0lkjEpK03M1knCP)
+mover: English 7th Grade Extended Lesson → Past Habits - Simple Past, Used to e Would (90 min) (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: English Grammar Extension → Past Habits - Masterclass estendida com exercícios (90 min) (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: English Grammar → Past Habits - Talking About the Past (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: English Exam Prep 7th Grade → Exam Prep - Revisão para a prova de 03-09-2026 (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: Mastering Articles: A, An, The → Articles - A, An, The (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: Advanced Articles Mastery → Articles - Prática avançada (zero article) (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: Modal Verbs Mastery → Modal Verbs (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: Modal Verbs Extended Practice → Modal Verbs - Prática estendida (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: Trabalho escolar → Modelo de trabalho escolar - Gato, o animal de estimação ideal (em 1Z6ApTZ4b5pisQOA596ftDd3nr1UIiuBX)
+mover: 8th Grade English Grammar Review → Grammar Deep Dive - Unit 6 (Passados e Condicionais) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: 8th Grade English Masterclass → English Masterclass (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Aula de Revisão Inglês 8º Ano - Colégio Cruzeiro → Colégio Cruzeiro - Aula de Revisão (versão 1) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Aula de Revisão Inglês 8º Ano - Colégio Cruzeiro → Colégio Cruzeiro - Aula de Revisão (versão 2, interativa) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Prova Inglês Green - 8º ano - Limpa → Colégio Cruzeiro - Prova Green 2º tri (limpa) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Teste Inglês Green - 2o tri - 8o ano - 2025.pdf → Colégio Cruzeiro - Teste Green 2º tri 2025.pdf (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: aula_english_test_prep → English Test Prep - 2º trimestre (120 min) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Comprehensive Present Perfect and Past Participle Lesson → Present Perfect - Comprehensive Lesson (versão 1) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Comprehensive Present Perfect and Past Participle Lesson → Present Perfect - Comprehensive Lesson (versão 2) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Comprehensive Present Perfect and Past Participle Mastery → Present Perfect - Comprehensive Mastery (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Present Perfect & Past Participle Mastery → Present Perfect - & Past Participle Mastery (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Present Perfect Mastery → Present Perfect - Mastery (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Documento sem título → Exercício - Verbos irregulares (V1, V2, V3) (em 1h2FSVwZch6IDcrL6XHh-9QtqhX-FbtJo)
+mover: Adventure Quest → Adventure Quest - The Island (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: Aulão_de_Inglês_—_Advanced_Level → Aulão de Inglês - Advanced Level (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: Aulao_de_Ingles_Advanced_Level_Expandido → Aulão de Inglês - Advanced Level (expandido) (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: Cardiac_Mysteries_Aula_Cardiologista_C1 → Cardiac Mysteries - aula para cardiologista (C1) (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: Structural_Mysteries_Aula_Engenheiro_B2 → Structural Mysteries - aula para engenheiro (B2) (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: ColdVsFlu_FastFluent.pptx → Cold vs Flu (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: ColdVsFlu_FastFluent_Expandida → Cold vs Flu (expandida) (em 19TISFAgJM0ABJ6DL3lTNbymi0HCalnen)
+mover: Expanded 7th Grade Geography Review → Geography Review - expandida (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Geography Masterclass - Revisão de Geografia → Geography Masterclass - Revisão (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Geography_Brazil_SlavesTrade_7thGrade.pptx → Geography - Brazil and the Slave Trade (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Guia de Estudos Meta 10 - Geografia Bilíngue 7º Ano → Meta 10 - Guia de Estudos (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Meta10_7ano_Slides_3horas → Meta 10 - Slides (3 horas) (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Study Guide - 7th Grade Geography (Full English) → Study Guide (Full English) (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: GHY_F7_P226_REVIEW_TRADITIONAL_COMMUNITIES.pdf → Review - Traditional Communities (p. 226).pdf (em 1hkbBWLUG8pcBA-2G4kkAcSUlIPw3Gzkb)
+mover: Lista de Contatos Fast Fluent → Lista de contatos (em 1C406K3vnb4vNsbAlGTmVGYnVfwgrqwsy)
+mover: Planilha Consolidada de Leads → Leads (consolidado) (em 1C406K3vnb4vNsbAlGTmVGYnVfwgrqwsy)
+mover: Planilha sem título → Alunos e responsáveis (telefones) (em 1C406K3vnb4vNsbAlGTmVGYnVfwgrqwsy)
+mover: faça uma nova listagem dessa no google sheets → Contatos - lista completa (nome e telefone) (em 1C406K3vnb4vNsbAlGTmVGYnVfwgrqwsy)
+mover: acessos-alunos → Acessos dos alunos à plataforma (logins) (em 1C406K3vnb4vNsbAlGTmVGYnVfwgrqwsy)
+mover: fastlogo → Logo Fast Fluent.jpg (em 1-coVJlb0jJr0khsbBEGql1fChw9lUEPO)
+mover: Fast Fluent Presentation → Apresentação Fast Fluent (em 1-coVJlb0jJr0khsbBEGql1fChw9lUEPO)
+mover: fastfluent-os.apk → Fast Fluent OS (app Android).apk (em 1kokgmSywR_GGfZySQWW6E49eFBhtU4c2)
+mover: nãoq wuero so campeonato brasileiro, quero saber... → Ranking de títulos dos clubes brasileiros (em 1azxkPws7TDu7D1Htamtxm6WdvIW523GR)
+mover: 02. Dev/Vanessa_Manager_v2 → Vanessa Manager v2 
+mover: 04. Infra/Setup_Hyprland_Config_Final → Linux IrajuArch - configurações e backups (2026) (em 1MvyjWd2hveqWZ2mk90AUcDIxvCmlW7AJ)
+mover: Projetos → Park Education (2021-2023) (em 1MvyjWd2hveqWZ2mk90AUcDIxvCmlW7AJ)
+mover: Cursos/Python_Streamlit → Cursos - Python e Streamlit 
+mover: Design/Temas_Catppuccin → Design - Temas Catppuccin 
+mover: Estudos/Geografia → Estudos - Geografia 
+mover: Leitura/Artigos_Produtividade_GTD → Leitura - Produtividade (GTD) 
+pasta: Livros
+mover: 3-advanced_grammar_in_use_3rd_edition_martin_hewings.pdf → Advanced Grammar in Use (3rd edition) - Martin Hewings.pdf (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: O Sangue do Olimpo - Os Herois do Olimpo - Vol.  5  - Rick Riordan.epub → O Sangue do Olimpo - Os Herois do Olimpo - Vol. 5 - Rick Riordan.epub (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: A Marca de Atena - Os Herois do Olimpo - Vol.  3  - Rick Riordan.mobi → A Marca de Atena - Os Herois do Olimpo - Vol. 3 - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: O Filho de Netuno - Os Herois do Olimpo - Vol.   2  - Rick Riordan.mobi → O Filho de Netuno - Os Herois do Olimpo - Vol. 2 - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: O Heroi Perdido - Os Herois do Olimpo - Vol. 1  - Rick Riordan.mobi → O Heroi Perdido - Os Herois do Olimpo - Vol. 1 - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: A Casa de Hades - Os Herois do Olimpo - Vol.  4  - Rick Riordan.mobi → A Casa de Hades - Os Herois do Olimpo - Vol. 4 - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: A Espada do Verao - Magnus Chase e Os Deuses de Asgard - Vol.  01  - Rick Riordan.mobi → A Espada do Verao - Magnus Chase e Os Deuses de Asgard - Vol. 01 - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: O Martelo de Thor - Magnus Chase e Os Deuses de Asgard - Vol.  02  - Rick Riordan (2).pdf → O Martelo de Thor - Magnus Chase e Os Deuses de Asgard - Vol. 02 - Rick Riordan.pdf (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: Percy Jackson e Os Herois Gregos - Rick Riordan.mobi → Percy Jackson e Os Herois Gregos - Rick Riordan.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: Habitos Atomicos - James Clear.mobi → Habitos Atomicos - James Clear.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: Essencialismo - Greg McKeown.mobi → Essencialismo - Greg McKeown.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: Sem Esforco_ Torne Mais Facil o que e Mais Importante - Greg McKeown.mobi → Sem Esforco_ Torne Mais Facil o que e Mais Importante - Greg McKeown.mobi (em 1xKzy4nOqfwZm816jjpUS6ydjhT6H0wv8)
+mover: ROms → ROMs Android (em 1c45-sKueGAVeYqaLeb8glJNqt36ACZNM)
+pasta: Jogos
+mover: FINAL FANTASY VII → FINAL FANTASY VII (em 1eGXD-SkViX-URWrAZPM_y7xhlI2iEx3j)
+mover: Documentos_Antigos_Escola → Documentos antigos da escola 
+mover: 2025 → 2025 (em 1MvyjWd2hveqWZ2mk90AUcDIxvCmlW7AJ)
+mover: relatorio_nivel_alunos_cefr → relatorio_nivel_alunos_cefr (em 1aVAU_5S3ZJ67IcnqxhSmVNAc1u7aP9Bt)
+pasta: Backups
+mover: backup-pre-popos.zip → Backup antes do Pop!_OS.zip (em 1kls5QUv3tZG0uCwXJeHVtFj-poj66OVG)
+mover: JeradOps-Backups → JeradOps (banco de dados) (em 1kls5QUv3tZG0uCwXJeHVtFj-poj66OVG)
+mover: 5. Obsidian → Obsidian (notas antigas) (em 1MvyjWd2hveqWZ2mk90AUcDIxvCmlW7AJ)
+
+Para você decidir (não foi mexido):
+  - Fast Fluent - Caderno do Aluno - Lais - Perfect Tenses Conditionals e Future Forms.pdf  —  cópia idêntica (mesmo MD5) da que foi para Alunos particulares/Laís  [id 1aV-HoEWBT2PERMamGo5zME9bINuMhj9G]
+  - Fast Fluent - Caderno do Aluno - Lais - Revisao Geral e Teste Final.pdf  —  cópia idêntica (mesmo MD5) da que foi para Alunos particulares/Laís  [id 1xk4Ugy6WSZu1yQSjpmFx7jhDH5TbwwqI]
+  - Fast Fluent - Caderno do Professor (com gabarito) - Lais.pdf  —  cópia idêntica (mesmo MD5) da que foi para Alunos particulares/Laís  [id 1JtAhX57btFF49LA5cr80k38E-Nt8UH_8]
+  - Fast Fluent - Slides Lais - Perfect Tenses Conditionals e Future Forms  —  cópia idêntica (mesmo texto) da que foi para Alunos particulares/Laís  [id 1FIjb6YBjjyxrFbFbhJSaXraxhYIVYQoMndvZ9oMEmMs]
+  - Cardiac_Mysteries_Aula_Cardiologista_C1  —  cópia idêntica (mesmo texto) da que foi para Inglês/Conversação e avançado  [id 1HzFFNz_CDu--ya2hLTBUE13i_WKeKWqKtXRu6D7OOsQ]
+  - 01. Marketing/Campanha_Maio_2026  —  pasta vazia em 01. Projetos (campanha de maio já passou)  [id 1M92xkT6LPOkAogAtwZWwRKGXrGJyWkdT]
+  - 03. Aulas/Alunos_Ativos  —  pasta vazia em 01. Projetos (alunos agora em 02. Áreas/Alunos particulares)  [id 1HwPCypAPyUqZrV2zffLLAMHMWJBp4kSf]
+  - Organizar  —  pasta vazia em 01. Projetos (o conteúdo foi para 04. Arquivo/Park Education)  [id 1GVeFcF9ArqgOeJeFr7PfaBMwOnKa5Fqi]
+  - O Sangue do Olimpo - Os Herois do Olimpo - Vol.  5  - Rick Riordan (1).epub  —  cópia idêntica (mesmo MD5) de um livro que foi para 03. Recursos/Livros  [id 1ndkiYRvYKjxjeqm8u00S5ScPidb-AOBS]
+  - Books  —  a 2ª pasta "Books" (os livros foram para 03. Recursos/Livros; a outra "Books" é do Moon+ Reader e fica)  [id 1KziAh9jGg-D2kDmrVtGR6YINjga2JzK0]
+  - Projetos_2025  —  pasta vazia em 04. Arquivo (o conteúdo foi para 04. Arquivo/2025)  [id 1QLtIiPdUco_ApwAe4CrqFb0GxMGXYxGl]
+  - Xiaomi_ROMs_Antigas  —  pasta vazia em 04. Arquivo  [id 1avJiJnrV4sEbRothmRRNEG0UB6jNXFKg]
+  - DriveSyncFiles  —  pasta vazia na raiz  [id 1QSOjlOC3QJGP9bcmwhNy03_NtRzv4ga9]
+  - IrajuArch  —  pasta na raiz só com pastas vazias  [id 1N-WBd53qS_lQP5soRWSSQ0XyJ1cYYzW6]
+  - .Trash-1000  —  pasta vazia na raiz (lixeira do Linux, criada pela montagem)  [id 1sGLG4ikN7CgGI-iNj20Cell-4LmhtALg]
+pronto
