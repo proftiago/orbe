@@ -96,12 +96,12 @@ Window {
             id: rail
             z: 10
             Layout.fillHeight: true
-            Layout.preferredWidth: 68
+            Layout.preferredWidth: 54
             color: win.t.s0
             ColumnLayout {
                 anchors.fill: parent
-                anchors.topMargin: 14; anchors.bottomMargin: 14
-                spacing: 8
+                anchors.topMargin: 10; anchors.bottomMargin: 10
+                spacing: 6
                 Repeater {
                     model: win.services
                     Item {
@@ -112,25 +112,25 @@ Window {
                         readonly property int count: win.unread[modelData.id] ?? 0
                         readonly property bool active: win.current === index
                         Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: 46; implicitHeight: 46
+                        implicitWidth: 38; implicitHeight: 38
 
                         // Indicador do serviço aberto
                         Rectangle {
-                            x: -11; anchors.verticalCenter: parent.verticalCenter
-                            width: 4; height: svc.active ? 26 : svcArea.containsMouse ? 12 : 0
+                            x: -8; anchors.verticalCenter: parent.verticalCenter
+                            width: 3; height: svc.active ? 20 : svcArea.containsMouse ? 10 : 0
                             radius: 2; color: win.t.accent
                             Behavior on height { NumberAnimation { duration: 160 } }
                         }
                         Rectangle {
                             anchors.fill: parent
-                            radius: 14
+                            radius: 11
                             color: svc.active ? win.t.s3 : svcArea.containsMouse ? win.t.s2 : "transparent"
                             opacity: svc.modelData.muted ? 0.55 : 1
                             Image {
                                 id: fav
                                 anchors.centerIn: parent
-                                width: 28; height: 28
-                                sourceSize: Qt.size(56, 56)
+                                width: 22; height: 22
+                                sourceSize: Qt.size(44, 44)
                                 source: svc.view && svc.view.icon.toString() !== "" ? svc.view.icon : ""
                                 smooth: true
                                 visible: status === Image.Ready
@@ -140,7 +140,7 @@ Window {
                                 visible: !fav.visible
                                 text: svc.modelData.name.charAt(0).toUpperCase()
                                 color: win.t.fg
-                                font.pixelSize: 18; font.bold: true
+                                font.pixelSize: 15; font.bold: true
                             }
                         }
                         // Não lidas
@@ -148,7 +148,7 @@ Window {
                             visible: svc.count > 0
                             anchors.right: parent.right; anchors.top: parent.top
                             anchors.rightMargin: -4; anchors.topMargin: -3
-                            height: 18; width: Math.max(18, badge.implicitWidth + 10); radius: 9
+                            height: 16; width: Math.max(16, badge.implicitWidth + 8); radius: 8
                             color: svc.modelData.muted ? win.t.s5 : win.t.red
                             border.width: 2; border.color: win.t.s0
                             Text { id: badge; anchors.centerIn: parent; text: svc.count > 99 ? "99+" : svc.count; color: "#ffffff"; font.pixelSize: 10; font.bold: true }
@@ -160,7 +160,7 @@ Window {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: m => {
-                                if (m.button === Qt.RightButton) { win.menuFor = svc.modelData.id; win.menuY = svc.mapToItem(win.contentItem, 0, 0).y }
+                                if (m.button === Qt.RightButton) { menu.sid = svc.modelData.id; win.menuFor = svc.modelData.id; win.menuY = svc.mapToItem(win.contentItem, 0, 0).y }
                                 else win.current = svc.index
                             }
                         }
@@ -186,10 +186,10 @@ Window {
                 // Adicionar
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 46; implicitHeight: 46; radius: 14
+                    implicitWidth: 38; implicitHeight: 38; radius: 11
                     color: addArea.containsMouse ? win.t.s2 : "transparent"
                     border.color: win.t.s4; border.width: 1
-                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 24 }
+                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 20 }
                     MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.adding = true }
                 }
             }
@@ -320,7 +320,8 @@ Window {
     MouseArea { anchors.fill: parent; visible: win.menuFor !== ""; z: 40; onClicked: win.menuFor = "" }
     Rectangle {
         id: menu
-        readonly property int idx: win.services.findIndex(s => s.id === win.menuFor)
+        property string sid: ""
+        readonly property int idx: win.services.findIndex(s => s.id === sid)
         readonly property var svc: idx >= 0 ? win.services[idx] : null
         visible: win.menuFor !== "" && svc !== null
         z: 41
@@ -351,7 +352,7 @@ Window {
         opacity: enabled ? 1 : 0.4
         color: miArea.containsMouse && enabled ? win.t.s3 : "transparent"
         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.label; color: mi.danger ? win.t.red : win.t.fg; font.pixelSize: 13 }
-        MouseArea { id: miArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (!mi.enabled) return; win.menuFor = ""; mi.picked() } }
+        MouseArea { id: miArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (!mi.enabled) return; mi.picked(); win.menuFor = "" } }
     }
 
     // ---- Diálogos (renomear, remover, adicionar) ----
