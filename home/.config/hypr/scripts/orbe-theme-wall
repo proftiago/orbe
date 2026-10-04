@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Wallpaper do tema na hora: cada tema tem um wallpaper já baixado esperando
+# (~/.local/share/orbe/theme-walls/TEMA.*). Ao trocar de tema, aplica esse na
+# hora e baixa o próximo em segundo plano (nas cores do tema, wallhaven.sh).
+#   orbe-theme-wall apply TEMA     aplica (chamado pelo Quickshell ao trocar o tema)
+#   orbe-theme-wall prefetch       deixa um esperando para cada tema que não tem
+set -uo pipefail
+here="$(dirname "$(readlink -f "$0")")"
+store="$HOME/.local/share/orbe/theme-walls"
+walls="$(xdg-user-dir PICTURES)/wallpapers/wallhaven"
+themes="$HOME/.config/quickshell/services/themes.json"
+mkdir -p "$store" "$walls"
+
+# Guardado como TEMA--wallhaven-xxxx.jpg (volta com o nome original, para a
+# limpeza dos antigos do wallhaven.sh valer também para ele)
+waiting() { ls -1 "$store/$1--"* 2>/dev/null | head -1; }
+
+# Baixa um wallpaper nas cores do tema e guarda como "o próximo" dele
+fetch() {
+    local t="$1" f
+    [[ -n "$(waiting "$t")" ]] && return 0
+    f=$(WALLHAVEN_NO_APPLY=1 WALLHAVEN_THEME="$t" "$here/wallhaven.sh" 2>/dev/null | tail -n1)
+    [[ -f "$f" ]] || return 1
+    # Se for o wallpaper que está na tela, copia (não tira ele de lá)
+    if [[ "$f" == "$(readlink -f "$(xdg-user-dir PICTURES)/wallpapers/current")" ]]; then
+        cp -f "$f" "$store/$t--$(basename "$f")"
+    else
+        mv -f "$f" "$store/$t--$(basename "$f")"
+    fi
+}
+
+case "${1:-}" in
+apply)
+    t="${2:?tema}"
+    w=$(waiting "$t")
+    if [[ -n "$w" ]]; then
+        # Vai para a pasta de wallpapers (entra nos recentes) e aplica na hora
+        dest="$walls/$(basename "$w" | sed "s/^$t--//")"
+        mv -f "$w" "$dest"
+        "$here/set-wallpaper" "$dest"
+        qs ipc call theme refresh >/dev/null 2>&1 || true
+    else
+        # Ainda não há um esperando: baixa e aplica agora (leva ~1 s)
+        WALLHAVEN_THEME="$t" WALLHAVEN_FAST=1 "$here/wallhaven.sh" >/dev/null 2>&1
+    fi
+    # O próximo deste tema, já para a próxima troca
+    ( flock -n 9 || exit 0; fetch "$t"; for o in $(jq -r '.order[]' "$themes"); do fetch "$o"; done ) 9>"${XDG_RUNTIME_DIR:-/tmp}/orbe-theme-wall.lock" &
+    ;;
+prefetch)
+    ( flock -n 9 || exit 0; for o in $(jq -r '.order[]' "$themes"); do fetch "$o"; done ) 9>"${XDG_RUNTIME_DIR:-/tmp}/orbe-theme-wall.lock"
+    ;;
+*)
+    echo "uso: orbe-theme-wall apply TEMA | prefetch" >&2; exit 2 ;;
+esac

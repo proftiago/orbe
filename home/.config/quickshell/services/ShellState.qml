@@ -63,9 +63,8 @@ Singleton {
         savePrefs()
         choose("theme", 0)                 // o destaque volta ao do tema (dá para trocar depois)
         themeSync.restart()
-        // Wallpaper novo nas cores do tema (hypr/scripts/wallhaven.sh; uma busca por vez)
-        Quickshell.execDetached(["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/orbe-wall-theme.lock" env WALLHAVEN_THEME="$1" WALLHAVEN_FAST=1 "$2"',
-                                 "sh", id, Quickshell.env("HOME") + "/.config/hypr/scripts/wallhaven.sh"])
+        // Wallpaper do tema na hora (um já fica baixado esperando; hypr/scripts/orbe-theme-wall)
+        Quickshell.execDetached(["sh", "-c", '"$1" apply "$2" >"${XDG_RUNTIME_DIR:-/tmp}/orbe-theme-wall.log" 2>&1', "sh", Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme-wall", id])
     }
 
     // Cinzas dos textos secundários (todas as telas usam estes dois)
