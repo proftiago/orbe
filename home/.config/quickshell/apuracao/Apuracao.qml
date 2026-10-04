@@ -24,6 +24,23 @@ Scope {
     readonly property var ufs: ["ac", "al", "am", "ap", "ba", "ce", "df", "es", "go", "ma", "mg", "ms", "mt", "pa", "pb", "pe", "pi",
                                 "pr", "rj", "rn", "ro", "rr", "rs", "sc", "se", "sp", "to"]
     readonly property string place: cargo === "1" ? uf : stateUf
+    // Regiões (só Presidente): somam os estados; "regioes" compara as cinco
+    readonly property var regioes: [
+        { id: "r-n",  nome: "Norte",        ufs: ["ac", "am", "ap", "pa", "ro", "rr", "to"] },
+        { id: "r-ne", nome: "Nordeste",     ufs: ["al", "ba", "ce", "ma", "pb", "pe", "pi", "rn", "se"] },
+        { id: "r-co", nome: "Centro-Oeste", ufs: ["df", "go", "ms", "mt"] },
+        { id: "r-se", nome: "Sudeste",      ufs: ["es", "mg", "rj", "sp"] },
+        { id: "r-s",  nome: "Sul",          ufs: ["pr", "rs", "sc"] }
+    ]
+    readonly property var regiao: regioes.find(r => r.id === place) ?? null
+    readonly property bool compare: cargo === "1" && place === "regioes"
+    readonly property bool multi: cargo === "1" && (regiao !== null || compare)
+    property var regionData: []            // comparação: [{ nome, data }]
+    function placeName(p) {
+        if (p === "br") return "Brasil"
+        if (p === "regioes") return "Regiões"
+        return regioes.find(r => r.id === p)?.nome ?? p.toUpperCase()
+    }
     readonly property string url: "https://resultados.tse.jus.br/oficial/ele2026/" + (cargo === "1" ? "6257" : "6259")
                                   + "/dados/" + place + "/" + place + "-c000" + cargo + "-e00" + (cargo === "1" ? "6257" : "6259") + "-u.json"
 
@@ -44,14 +61,36 @@ Scope {
     }
 
     // ---------- Dados ----------
-    function refresh() { if (!fetcher.running) { loading = true; fetcher.command = ["curl", "-s", "-f", "-m", "20", url]; fetcher.running = true } }
+    property bool pending: false           // pediu outro lugar enquanto buscava: busca de novo ao terminar
+    function refresh() {
+        if (fetcher.running) { pending = true; return }
+        loading = true
+        fetcher.forPlace = cargo + ":" + place
+        if (multi) {
+            // Vários estados de uma vez (8 em paralelo), uma linha "uf<TAB>json" cada
+            const list = compare ? ufs : regiao.ufs
+            fetcher.multiMode = true
+            fetcher.command = ["sh", "-c", 'd=$(mktemp -d); printf "%s\\n" "$@" | xargs -P 8 -I{} sh -c \'curl -s -f -m 20 "https://resultados.tse.jus.br/oficial/ele2026/6257/dados/$1/$1-c0001-e006257-u.json" | jq -c . > "$2/$1.json"\' sh {} "$d"; for u in "$@"; do printf "%s\\t" "$u"; cat "$d/$u.json" 2>/dev/null; echo; done; rm -rf "$d"', "sh"].concat(list)
+        } else {
+            fetcher.multiMode = false
+            fetcher.command = ["curl", "-s", "-f", "-m", "20", url]
+        }
+        fetcher.running = true
+    }
     onUrlChanged: if (shown) { data = null; refresh() }
+    onPlaceChanged: if (shown && multi) { data = null; regionData = []; refresh() }
     Timer { interval: 30000; repeat: true; running: root.shown; onTriggered: root.refresh() }
     Process {
         id: fetcher
+        property bool multiMode: false
+        property string forPlace: ""
+        onRunningChanged: if (!running && root.pending) { root.pending = false; Qt.callLater(root.refresh) }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.loading = false
+                // Resposta de um lugar que já não é o escolhido: ignora (a busca nova vem em seguida)
+                if (fetcher.forPlace !== root.cargo + ":" + root.place) { root.pending = true; return }
+                if (fetcher.multiMode) { root.takeMulti(text); return }
                 try { root.data = root.parse(JSON.parse(text)); root.error = "" }
                 catch (e) { root.error = text ? "Resposta inesperada do TSE" : "Sem conexão com o TSE (ou resultado ainda não divulgado)" }
             }
@@ -73,6 +112,46 @@ Scope {
         }
         cands.sort((x, y) => y.votos - x.votos)
         return { pct: num(j.s?.pst), hora: j.ht ?? "", cands: cands, totalizada: j.tf === "s" }
+    }
+    // Junta vários estados: soma votos e seções; % sobre os votos válidos da soma
+    function aggregate(jsons) {
+        let ts = 0, st = 0, hora = ""
+        const by = {}
+        for (const j of jsons) {
+            ts += parseInt(j.s?.ts) || 0
+            st += parseInt(j.s?.st) || 0
+            if ((j.ht ?? "") > hora) hora = j.ht
+            for (const c of parse(j).cands) {
+                if (!by[c.n]) by[c.n] = Object.assign({}, c, { votos: 0, status: "", eleito: false })
+                by[c.n].votos += c.votos
+            }
+        }
+        const cands = Object.values(by)
+        const total = cands.reduce((a, c) => a + c.votos, 0)
+        for (const c of cands) c.pct = total ? c.votos / total * 100 : 0
+        cands.sort((x, y) => y.votos - x.votos)
+        return { pct: ts ? st / ts * 100 : 0, hora: hora, cands: cands, totalizada: false, estados: jsons.length }
+    }
+    function takeMulti(text) {
+        const map = {}
+        for (const line of text.split("\n")) {
+            const tab = line.indexOf("\t")
+            if (tab < 0) continue
+            try { map[line.slice(0, tab)] = JSON.parse(line.slice(tab + 1)) } catch (e) {}
+        }
+        if (!Object.keys(map).length) { error = "Sem conexão com o TSE (ou resultado ainda não divulgado)"; return }
+        error = ""
+        if (compare) {
+            regionData = regioes.map(r => ({ id: r.id, nome: r.nome, data: aggregate(r.ufs.filter(u => map[u]).map(u => map[u])) }))
+            data = aggregate(Object.values(map))      // andamento geral no topo
+        } else if (regiao) {
+            data = aggregate(regiao.ufs.filter(u => map[u]).map(u => map[u]))
+        }
+    }
+    function blocosDe(d) {
+        const out = [0, 0, 0, 0, 0]
+        for (const c of d?.cands ?? []) out[c.faixa] += c.pct
+        return out
     }
     function faixaDe(p) {
         const f = esp.faixas ?? []
@@ -128,7 +207,7 @@ Scope {
                     }
                     Pill {
                         id: ufBtn
-                        label: (root.place === "br" ? "Brasil" : root.place.toUpperCase()) + "  ▾"
+                        label: root.placeName(root.place) + "  ▾"
                         on: true
                         onPicked: ufPop.visible = !ufPop.visible
                     }
@@ -159,6 +238,7 @@ Scope {
 
             // ---- Espectro ----
             Rectangle {
+                visible: !root.compare
                 Layout.fillWidth: true
                 Layout.preferredHeight: 230
                 radius: 22
@@ -250,6 +330,7 @@ Scope {
 
             // ---- Blocos (votos válidos por faixa) ----
             ColumnLayout {
+                visible: !root.compare
                 Layout.fillWidth: true
                 spacing: 8
                 Rectangle {
@@ -295,8 +376,148 @@ Scope {
                 }
             }
 
+            // ---- Comparar regiões ----
+            GridLayout {
+                visible: root.compare
+                Layout.fillWidth: true
+                columns: win.width >= 1000 ? 5 : win.width >= 640 ? 3 : 2
+                rowSpacing: 12
+                columnSpacing: 12
+                Repeater {
+                    model: root.regionData
+                    Rectangle {
+                        id: rc
+                        required property var modelData
+                        readonly property var bl: root.blocosDe(modelData.data)
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        implicitHeight: rcCol.implicitHeight + 32
+                        radius: 20
+                        color: rcA.containsMouse ? ShellState.s2 : ShellState.s1
+                        MouseArea { id: rcA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.uf = rc.modelData.id }
+                        ColumnLayout {
+                            id: rcCol
+                            x: 16; y: 16
+                            width: parent.width - 32
+                            spacing: 10
+                            Text { text: rc.modelData.nome; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true }
+                            Text { text: root.pt(rc.modelData.data.pct, 1) + "% apurado · " + rc.modelData.data.estados + " estados"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            // Mais votados
+                            Repeater {
+                                model: rc.modelData.data.cands.slice(0, 3)
+                                ColumnLayout {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 3
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.nome; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+                                        Text { text: root.pt(modelData.pct, 1) + "%"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true; height: 5; radius: 2.5; color: ShellState.s3
+                                        Rectangle { width: parent.width * modelData.pct / 100; height: 5; radius: 2.5; color: root.faixaCor(modelData.faixa); Behavior on width { NumberAnimation { duration: 500 } } }
+                                    }
+                                    Text { text: modelData.partido; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 10 }
+                                }
+                            }
+                            Item { implicitHeight: 4 }
+                            // Blocos da região
+                            Rectangle {
+                                Layout.fillWidth: true; height: 14; radius: 7; clip: true; color: ShellState.s3
+                                Row {
+                                    anchors.fill: parent
+                                    Repeater {
+                                        model: 5
+                                        Rectangle { required property int index; width: parent.width * rc.bl[index] / 100; height: parent.height; color: root.faixaCor(index) }
+                                    }
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: "Esq. " + root.pt(rc.bl[0] + rc.bl[1], 1) + "%" + (rc.bl[2] >= 0.05 ? "  ·  Centro " + root.pt(rc.bl[2], 1) + "%" : "") + "  ·  Dir. " + root.pt(rc.bl[3] + rc.bl[4], 1) + "%"
+                                color: ShellState.fgSoft; font.family: ShellState.uiFont; font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+                Text {
+                    visible: root.regionData.length === 0
+                    text: root.loading ? "Somando os 27 estados…" : ""
+                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
+                }
+            }
+
+            // ---- Esquerda × direita por região ----
+            Rectangle {
+                visible: root.compare && root.regionData.length > 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 200
+                radius: 22
+                color: ShellState.s1
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 22
+                    spacing: 12
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Esquerda × direita por região"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
+                        Text { text: "← esquerda + centro-esq.     centro-dir. + direita →"; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    }
+                    Repeater {
+                        model: root.regionData
+                        RowLayout {
+                            id: dv
+                            required property var modelData
+                            readonly property var bl: root.blocosDe(modelData.data)
+                            readonly property real esq: bl[0] + bl[1]
+                            readonly property real dir: bl[3] + bl[4]
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 12
+                            Text { text: dv.modelData.nome; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true; Layout.preferredWidth: 110 }
+                            Item {
+                                id: track
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 26
+                                readonly property real half: width / 2
+                                Rectangle { anchors.fill: parent; radius: 13; color: ShellState.s2 }
+                                Rectangle { x: track.half - 1; width: 2; height: parent.height; color: ShellState.s5 }
+                                // Esquerda (cresce para a esquerda a partir do centro)
+                                Rectangle {
+                                    height: parent.height; radius: 13
+                                    width: track.half * dv.esq / 100
+                                    x: track.half - width
+                                    color: root.faixaCor(0)
+                                    Behavior on width { NumberAnimation { duration: 600 } }
+                                    Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; visible: parent.width > 60; text: root.pt(dv.esq, 1) + "%"; color: "#000000"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+                                }
+                                // Direita (cresce para a direita)
+                                Rectangle {
+                                    height: parent.height; radius: 13
+                                    x: track.half
+                                    width: track.half * dv.dir / 100
+                                    color: root.faixaCor(4)
+                                    Behavior on width { NumberAnimation { duration: 600 } }
+                                    Text { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; visible: parent.width > 60; text: root.pt(dv.dir, 1) + "%"; color: "#000000"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+                                }
+                            }
+                            Text {
+                                Layout.preferredWidth: 150
+                                horizontalAlignment: Text.AlignRight
+                                text: (dv.dir - dv.esq >= 0 ? "direita +" : "esquerda +") + root.pt(Math.abs(dv.dir - dv.esq), 1) + " p.p."
+                                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- Lista ----
             ListView {
+                visible: !root.compare
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -375,8 +596,20 @@ Scope {
                 id: ufGrid
                 x: 12; y: 12; width: parent.width - 24
                 spacing: 6
+                Text { visible: root.cargo === "1"; width: parent.width; text: "Brasil e regiões"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 2 }
                 Repeater {
-                    model: (root.cargo === "1" ? ["br"] : []).concat(root.ufs)
+                    model: root.cargo === "1" ? ["br"].concat(root.regioes.map(r => r.id)).concat(["regioes"]) : []
+                    Pill {
+                        required property string modelData
+                        small: true
+                        label: modelData === "regioes" ? "Comparar regiões" : root.placeName(modelData)
+                        on: root.place === modelData
+                        onPicked: { root.uf = modelData; ufPop.visible = false }
+                    }
+                }
+                Text { width: parent.width; text: "Estados"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
+                Repeater {
+                    model: root.ufs
                     Pill {
                         required property string modelData
                         small: true
