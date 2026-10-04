@@ -14,6 +14,11 @@
 #   WALLHAVEN_KEEP        quantos papéis de parede manter no disco (padrão 20)
 #   WALLHAVEN_NO_APPLY    só baixa e imprime o caminho (não aplica)
 #   WALLHAVEN_SORTING     random/favorites/toplist (padrão: favorites sem tema, random com tema)
+#   WALLHAVEN_COLORS      cores do filtro do Wallhaven, separadas por espaço (padrão: as do
+#                         tema do Orbe em uso, "wallColors" em quickshell/services/themes.json)
+#   WALLHAVEN_THEME       tema do Orbe cujas cores valem (padrão: o tema em uso)
+#   WALLHAVEN_ANY_COLOR   qualquer valor: busca sem o filtro de cor
+#   WALLHAVEN_FAST        qualquer valor: aplica a primeira imagem (sem os testes de profundidade)
 
 set -euo pipefail
 
@@ -36,6 +41,20 @@ sorting="${WALLHAVEN_SORTING:-$sorting}"   # o wallpaper do dia pede "favorites"
 # Temas de anime só na categoria anime; HQs ficam em "general" no Wallhaven
 if [ $pick_anime -eq 1 ]; then categories="${WALLHAVEN_CATEGORIES:-010}"; else categories="${WALLHAVEN_CATEGORIES:-110}"; fi
 purity="${WALLHAVEN_PURITY:-100}"
+
+# Cores do tema do Orbe em uso: a busca só traz imagens nesses tons (uma
+# delas sorteada a cada busca)
+theme="${WALLHAVEN_THEME:-$(jq -r '.theme // "noir"' "$HOME"/.local/state/quickshell/by-shell/*/prefs.json 2>/dev/null | head -1)}"
+colors="${WALLHAVEN_COLORS:-$(jq -r --arg t "${theme:-noir}" '.themes[$t].wallColors // [] | join(" ")' \
+    "$HOME/.config/quickshell/services/themes.json" 2>/dev/null)}"
+# Cores aceitas como dominantes na imagem (o filtro do site aceita qualquer
+# imagem que tenha um pouco da cor; aqui fica só a que é nessas cores)
+match="${WALLHAVEN_COLORS:-$(jq -r --arg t "${theme:-noir}" '.themes[$t].wallMatch // .themes[$t].wallColors // [] | join(" ")' \
+    "$HOME/.config/quickshell/services/themes.json" 2>/dev/null)}"
+[[ -n "${WALLHAVEN_ANY_COLOR:-}" ]] && colors="" && match=""
+read -ra color_list <<< "$colors"
+color=""
+(( ${#color_list[@]} )) && color=${color_list[$((RANDOM % ${#color_list[@]}))]}
 keep="${WALLHAVEN_KEEP:-20}"
 
 # Mensagens no idioma do sistema: msg "português" "english"
@@ -48,7 +67,9 @@ mkdir -p "$dir"
 # fica com a primeira em que o personagem passa atrás do relógio sem esconder a
 # hora (como o wallpaper do dia). Cada teste leva uns segundos.
 depth_on=$(jq -r '.depth // true' "$HOME"/.local/state/quickshell/by-shell/*/wallday.json 2>/dev/null | head -1)
-if [[ -z "${WALLHAVEN_NO_APPLY:-}" && -z "${1:-}${WALLHAVEN_QUERY:-}" && "$depth_on" != "false" && -x "$(dirname "$0")/orbe-depth" ]]; then
+# WALLHAVEN_FAST (troca de tema): aplica a primeira, sem testar (o set-wallpaper
+# ainda faz o recorte da profundidade depois, em segundo plano)
+if [[ -z "${WALLHAVEN_NO_APPLY:-}${WALLHAVEN_FAST:-}" && -z "${1:-}${WALLHAVEN_QUERY:-}" && "$depth_on" != "false" && -x "$(dirname "$0")/orbe-depth" ]]; then
     best=""
     for _ in 1 2 3; do
         f=$(WALLHAVEN_NO_APPLY=1 "$0" 2>/dev/null | tail -n1)
@@ -76,12 +97,44 @@ args=(-G -s -f -m 15
     --data-urlencode "purity=$purity"
     --data-urlencode "atleast=$res"
     --data-urlencode "ratios=16x9,16x10")
-[[ -n "$query" ]] && args+=(--data-urlencode "q=$query")
+[[ -n "$color" ]] && args+=(--data-urlencode "colors=$color")
 [[ -n "${WALLHAVEN_API_KEY:-}" ]] && args+=(--data-urlencode "apikey=$WALLHAVEN_API_KEY")
 
-# Dos mais favoritados, um ao acaso (a lista vem sempre na mesma ordem)
-url=$(curl "${args[@]}" "$api" | jq -r --argjson r "$RANDOM" '.data as $d | if ($d | length) > 0 then $d[$r % ($d | length)].path else empty end') || {
-    notify -u critical "$(msg "Falha ao consultar o Wallhaven" "Couldn't reach Wallhaven")"; exit 1; }
+# Nota de cada imagem pelas cores dominantes (o Wallhaven lista da mais para a
+# menos presente): cor do tema soma, cor de fora tira, cinza/preto/branco não
+# contam (no Noir contam a favor). Fica entre as que têm só cores do tema ou
+# neutras nas 2 principais; sem filtro de cor, qualquer uma.
+# Dos resultados, um ao acaso (a lista vem sempre na mesma ordem).
+pick='
+  ($match | split(" ") | map(select(. != ""))) as $m
+  | ["000000","424153","999999","cccccc","ffffff"] as $n
+  | ($m | index("ffffff") != null) as $noir
+  | def ok($c): ($m | index($c)) != null or ($n | index($c)) != null;
+    def score: [.colors[:5] | to_entries[] | (5 - .key) as $w | (.value | ltrimstr("#")) as $c
+                | if ($m | index($c)) != null then $w elif ($n | index($c)) != null then 0 else -$w end] | add // 0;
+    def top($k): [.colors[:$k][] | ltrimstr("#")];
+    def themed($k): any(top($k)[]; ($m | index(.)) != null);
+    .data
+  | if ($m | length) == 0 then .
+    elif $noir then map(select(top(3) | all(ok(.))))
+    else
+      # 1º: a cor principal é do tema; 2º: cor do tema entre as 3 principais
+      (map(select(themed(1) and (top(2) | all(ok(.)))))) as $a
+      | if ($a | length) > 0 then $a else map(select(themed(3) and (top(2) | all(ok(.))) and score > 0)) end
+    end
+  | if length > 0 then .[$r % length].path else empty end'
+search() { curl "${args[@]}" "$@" "$api" | jq -r --argjson r "$RANDOM" --arg match "$match" "$pick"; }
+if [[ -n "$query" ]]; then
+    url=$(search --data-urlencode "q=$query") || { notify -u critical "$(msg "Falha ao consultar o Wallhaven" "Couldn't reach Wallhaven")"; exit 1; }
+    # Nada desse anime/HQ nas cores do tema: fica só com a cor (sem tema pedido à mão)
+    if [[ -z "$url" && -n "$color" && -z "${1:-}${WALLHAVEN_QUERY:-}" ]]; then
+        query=""
+        url=$(search) || true
+        [[ -z "$url" ]] && url=$(search --data-urlencode "page=2") || true
+    fi
+else
+    url=$(search) || { notify -u critical "$(msg "Falha ao consultar o Wallhaven" "Couldn't reach Wallhaven")"; exit 1; }
+fi
 [[ -z "$url" ]] && { notify "$(msg "Nenhum papel de parede encontrado" "No wallpaper found")" "${query:-$(msg "sem filtro" "no filter")}"; exit 1; }
 
 file="$dir/$(basename "$url")"
