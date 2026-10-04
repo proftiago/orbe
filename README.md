@@ -40,7 +40,8 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 |---|---|---|
 | **Orbe Arquivos** | Super + E | Colunas, galeria e lista; etiquetas coloridas; Google Drive; cofre; visualização rápida (espaço) |
 | **Orbe Configurações** | ilha › menu rápido | Aparência, tela de bloqueio e login (fonte, tamanho e posição do relógio, widgets), impressoras (busca na rede/USB e instala com um clique, tintas e fila), fontes, teclado, monitores, apps, armazenamento e backup no Drive, idioma, data, atalhos, tempo de uso, câmera, privacidade, textos rápidos, diagnóstico |
-| **Orbe Notas** | Super + N | Abre na última nota; menu "/" para inserir (tabela, checklist, data…); barra de formatação ao selecionar; Diário com roteiro, humor e dias seguidos; nota da aula oferecida quando a aula começa; apagar com Desfazer e lixeira; sincronizadas com o Drive; editor ao vivo (Markdown), pastas, etiquetas, links entre notas, ditado por voz, modelos, histórico, PDF, cofre |
+| **Orbe Notas** | Super + N | Abre na última nota; menu "/" para inserir (tabela, checklist, data…); barra de formatação ao selecionar; Diário com roteiro, humor, dias seguidos e o "Amanhã" de ontem que ficou pendente; nota da aula oferecida quando a aula começa; apagar com Desfazer e lixeira; sincronizadas com o Drive; editor ao vivo (Markdown), pastas, etiquetas, links entre notas, ditado por voz, modelos, histórico, PDF, cofre |
+| **Orbe Calculadora** | Super + C | Resultado ao vivo enquanto digita; porcentagem como no celular (200 + 10% = 220); modo científico (aparece sozinho com a janela larga; Ctrl+S); graus/radianos; histórico que volta com um clique (Ctrl+H); Ctrl+C copia o resultado |
 | **Orbe Atalhos** | Super + K | Todos os atalhos do sistema, com busca |
 | **Orbe Captura** | miniatura da captura › lápis | Seta, caneta, retângulo, texto e borrão |
 | **Orbe Cofre** | Arquivos › Cofre | Pasta criptografada (~/Cofre) que abre com o rosto ou a senha |

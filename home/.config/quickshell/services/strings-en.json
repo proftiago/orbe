@@ -249,7 +249,7 @@
  "Layout e variação do teclado": "Keyboard layout and variant",
  "Liberar espaço": "Free up space",
  "Ligado": "On",
- "Limpar": "Clean up",
+ "Limpar": "Clear",
  "Limpar tudo": "Clear all",
  "Lista (Ctrl+2)": "List (Ctrl+2)",
  "Lixeira": "Trash",
@@ -1513,5 +1513,13 @@
  "Traduzir para o inglês": "Translate to English",
  "Dicionário (Cambridge)": "Dictionary (Cambridge)",
  "AUR (pacotes)": "AUR (packages)",
- "Ficou de ontem": "Left from yesterday"
+ "Ficou de ontem": "Left from yesterday",
+ "Orbe Calculadora": "Orbe Calculator",
+ "Graus": "Degrees",
+ "Radianos": "Radians",
+ "Científica": "Scientific",
+ "Histórico": "History",
+ "Conta incompleta": "Incomplete expression",
+ "Resultado copiado": "Result copied",
+ "As contas feitas aparecem aqui.": "Your calculations show up here."
 }

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Calculator
+Name[pt_BR]=Orbe Calculadora
+GenericName=Calculator
+GenericName[pt_BR]=Calculadora
+Comment=Calculator with live result, scientific mode and history
+Comment[pt_BR]=Calculadora com resultado ao vivo, modo científico e histórico
+Exec=qs ipc call calc toggle
+Icon=orbe-calc
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=orbe;calculadora;calculator;calc;conta;matemática;math;
+StartupNotify=false

@@ -32,6 +32,15 @@ hl.window_rule({
     size = "420 440",
 })
 
+-- Calculadora: pequena e flutuando (larga, ela mostra a parte científica)
+hl.window_rule({
+    name  = "calc-app",
+    match = { class = "^org\\.quickshell$", title = "^Orbe (Calculator|Calculadora)$" },   -- título segue o idioma
+    float = true,
+    center = true,
+    size = "400 640",
+})
+
 -- Janelas que devem abrir flutuando
 hl.window_rule({
     name  = "float-utilities",

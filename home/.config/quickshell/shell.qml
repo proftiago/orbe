@@ -29,6 +29,7 @@ import "gravador"
 import "today"
 import "scan"
 import "viewer"
+import "calc"
 import "tasks"
 import "photos"
 import "wallpaper"
@@ -100,6 +101,7 @@ ShellRoot {
     AppSlot { id: quadroApp; Quadro {} }
     AppSlot { id: gravadorApp; Gravador {} }
     AppSlot { id: scanApp; Scan {} }
+    AppSlot { id: calcApp; Calc {} }
     AppSlot { id: viewerApp; Viewer {} }
     IpcHandler {
         target: "monitor"
@@ -134,6 +136,14 @@ ShellRoot {
         function next(): void { viewerApp.get().ipc.next() }
         function state(): string { return viewerApp.get().ipc.state() }
         function close(): void { viewerApp.get().ipc.close() }
+    }
+    IpcHandler {
+        target: "calc"
+        function toggle(): void { calcApp.get().ipc.toggle() }
+        function calc(e: string): string { return calcApp.get().ipc.calc(e) }
+        function type(s: string): void { calcApp.get().ipc.type(s) }
+        function equals(): void { calcApp.get().ipc.equals() }
+        function state(): string { return calcApp.get().ipc.state() }
     }
     IpcHandler {
         target: "scan"
