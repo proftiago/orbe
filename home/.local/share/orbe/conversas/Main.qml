@@ -72,6 +72,23 @@ Window {
     }
     function selectService(id) { const i = services.findIndex(s => s.id === id); if (i >= 0) current = i }
     property var views: ({})           // id -> WebEngineView (cada página se registra)
+    property var profiles: ({})        // id -> sessão (aberta uma vez só; o Qt não deixa abrir de novo)
+    // Páginas num modelo estável: mudar a lista (renomear, silenciar, remover) só
+    // acrescenta/tira a página daquele serviço; as outras continuam abertas
+    ListModel { id: pageModel }
+    function syncPages() {
+        const ids = services.map(s => s.id)
+        for (let i = pageModel.count - 1; i >= 0; i--)
+            if (!ids.includes(pageModel.get(i).sid)) pageModel.remove(i)
+        for (const id of ids) {
+            let found = false
+            for (let i = 0; i < pageModel.count; i++) if (pageModel.get(i).sid === id) { found = true; break }
+            if (!found) pageModel.append({ sid: id })
+        }
+    }
+    onServicesChanged: syncPages()
+    Component.onCompleted: syncPages()
+    function svcById(id) { return services.find(s => s.id === id) ?? null }
     function viewAt(i) { return services[i] ? views[services[i].id] ?? null : null }
 
     // Fechar só esconde: as notificações continuam (sair pela bandeja)
@@ -201,19 +218,20 @@ Window {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Repeater {
-                model: win.services
+                model: pageModel
                 Item {
                     id: page
-                    required property var modelData
-                    required property int index
+                    required property string sid
+                    // Dados atuais do serviço (nome, silenciado…); o endereço só vale na criação
+                    readonly property var modelData: win.svcById(sid) ?? ({ id: sid, name: "", url: "about:blank" })
                     property var view: loader.item
                     anchors.fill: parent
-                    visible: win.current === index
+                    visible: (win.services[win.current]?.id ?? "") === sid
 
                     // Sessão própria e permanente de cada serviço (~/.local/share/orbe-conversas)
                     WebEngineProfilePrototype {
                         id: proto
-                        storageName: "svc-" + page.modelData.id
+                        storageName: "svc-" + page.sid
                         persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies
                         httpCacheType: WebEngineProfile.DiskHttpCache
                         persistentPermissionsPolicy: WebEngineProfile.StoreOnDisk
@@ -221,7 +239,11 @@ Window {
                     // A página só nasce depois que a sessão existe (senão o Qt trava)
                     property var prof: null
                     Component.onCompleted: {
-                        const p = proto.instance()
+                        let p = win.profiles[sid]
+                        if (p) { prof = p; return }
+                        p = proto.instance()
+                        if (!p) return
+                        win.profiles[sid] = p
                         p.httpUserAgent = backend.userAgent
                         // Se apresenta como Google Chrome também nas "client hints"
                         // (sem isso o motor diz "QtWebEngine" e o Google recusa o login)
@@ -246,11 +268,11 @@ Window {
                         id: loader
                         anchors.fill: parent
                         active: page.prof !== null
-                        onLoaded: { const v = Object.assign({}, win.views); v[page.modelData.id] = item; win.views = v }
+                        onLoaded: { const v = Object.assign({}, win.views); v[page.sid] = item; win.views = v }
                         sourceComponent: WebEngineView {
                         id: web
                         profile: page.prof
-                        url: page.modelData.url
+                        Component.onCompleted: url = win.svcById(page.sid)?.url ?? "about:blank"   // uma vez só
                         backgroundColor: win.t.bg
                         settings.focusOnNavigationEnabled: false
                         settings.playbackRequiresUserGesture: false
