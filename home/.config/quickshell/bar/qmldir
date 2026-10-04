@@ -25,3 +25,4 @@ ClipboardPanel 1.0 ClipboardPanel.qml
 WindowSwitcher 1.0 WindowSwitcher.qml
 EmojiPanel 1.0 EmojiPanel.qml
 SystemPanel 1.0 SystemPanel.qml
+ThemesPanel 1.0 ThemesPanel.qml

@@ -61,6 +61,7 @@ ShellRoot {
         function clipboard(): void { Bars.focused()?.api.clipboard() }
         function emoji(): void { Bars.focused()?.api.emoji() }
         function system(): void { Bars.focused()?.api.system() }
+        function themes(): void { Bars.focused()?.api.themes() }
         function cleaned(bytes: string): void { Bars.focused()?.api.cleaned(bytes) }
         function switcher(step: int): void { Bars.focused()?.api.switcher(step) }
         function switcherDone(commit: int): void { Bars.focused()?.api.switcherDone(commit) }

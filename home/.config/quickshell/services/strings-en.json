@@ -1536,5 +1536,6 @@
  "Temas": "Themes",
  "Super + T: seletor rápido": "Super + T: quick picker",
  "Setas: prévia · Enter: aplicar · Esc: voltar": "Arrows: preview · Enter: apply · Esc: back",
- "Muda a ilha, os menus, os apps do Orbe, o terminal e os apps GTK/Qt. A cor de destaque volta à do tema; dá para trocá-la depois no painel de estilo.": "Changes the island, menus, Orbe apps, the terminal and GTK/Qt apps. The accent color resets to the theme's; you can change it later in the style panel."
+ "Muda a ilha, os menus, os apps do Orbe, o terminal e os apps GTK/Qt. A cor de destaque volta à do tema; dá para trocá-la depois no painel de estilo.": "Changes the island, menus, Orbe apps, the terminal and GTK/Qt apps. The accent color resets to the theme's; you can change it later in the style panel.",
+ "Super + T: temas na ilha": "Super + T: themes on the island"
 }

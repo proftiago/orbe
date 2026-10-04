@@ -58,10 +58,12 @@ Item {
                 Row {
                     anchors.left: parent.left; anchors.leftMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
+                    // Bolinhas proporcionais ao cartão (cabem também no painel pequeno da ilha)
+                    readonly property real dot: Math.max(5, Math.min(9, (parent.width - 16) / 6 - 4))
+                    spacing: Math.max(3, dot * 0.5)
                     Repeater {
                         model: ["red", "orange", "yellow", "green", "blue", "magenta"]
-                        Rectangle { width: 9; height: 9; radius: 4.5; color: card.t[modelData] ?? "#888888" }
+                        Rectangle { width: parent.dot; height: parent.dot; radius: parent.dot / 2; color: card.t[modelData] ?? "#888888" }
                     }
                 }
             }

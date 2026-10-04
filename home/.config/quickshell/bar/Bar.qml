@@ -61,13 +61,14 @@ PanelWindow {
     property bool switcherOpen: false // Alt+Tab
     property bool emojiOpen: false    // seletor de emojis
     property bool sysOpen: false      // monitor do sistema
+    property bool themesOpen: false   // temas (Super + T)
     // Painéis abertos pelo teclado ou com campos de texto: teclado exclusivo
-    readonly property bool typingOpen: launcherOpen || webappOpen || clipOpen || emojiOpen
+    readonly property bool typingOpen: launcherOpen || webappOpen || clipOpen || emojiOpen || themesOpen
     property bool qsOpen: false       // menu rápido
     property bool wifiOpen: false     // menu de Wi-Fi
     property bool btOpen: false       // menu de Bluetooth
     property bool mediaOpen: false    // player
-    readonly property bool pillOpen: open || launcherOpen || styleOpen || webappOpen || powerOpen || clipOpen || switcherOpen || emojiOpen || sysOpen
+    readonly property bool pillOpen: open || launcherOpen || styleOpen || webappOpen || powerOpen || clipOpen || switcherOpen || emojiOpen || sysOpen || themesOpen
     readonly property bool ballOpen: qsOpen || wifiOpen || btOpen
     readonly property bool anyOpen: pillOpen || ballOpen || mediaOpen
 
@@ -83,6 +84,7 @@ PanelWindow {
         if (name !== "switcherOpen") switcherOpen = false
         if (name !== "emojiOpen") emojiOpen = false
         if (name !== "sysOpen") sysOpen = false
+        if (name !== "themesOpen") themesOpen = false
         if (name !== "qsOpen") qsOpen = false
         if (name !== "wifiOpen") wifiOpen = false
         if (name !== "btOpen") btOpen = false
@@ -95,6 +97,7 @@ PanelWindow {
     onClipOpenChanged: if (clipOpen) only("clipOpen")
     onEmojiOpenChanged: if (emojiOpen) only("emojiOpen")
     onSysOpenChanged: if (sysOpen) only("sysOpen")
+    onThemesOpenChanged: if (themesOpen) only("themesOpen")
     // O teclado do Alt+Tab fica num submapa do Hyprland: fechou, sai dele
     onSwitcherOpenChanged: {
         if (switcherOpen) only("switcherOpen")
@@ -142,7 +145,7 @@ PanelWindow {
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
     implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
-                                      launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40,
+                                      launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40, themesPanel.implicitHeight + 40,
                                       webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
     WlrLayershell.namespace: "quickshell"
@@ -182,6 +185,7 @@ PanelWindow {
         function clipboard(): void { bar.clipOpen = !bar.clipOpen }
         function emoji(): void { bar.emojiOpen = !bar.emojiOpen }
         function system(): void { bar.sysOpen = !bar.sysOpen }
+        function themes(): void { bar.themesOpen = !bar.themesOpen }
         // Limpeza semanal (hypr/scripts/orbe-clean) terminou
         function cleaned(bytes: string): void { Island.show("cleaned", { bytes: parseInt(bytes) }, 5000) }
         // Alt+Tab: o primeiro toque abre (já na janela anterior); os outros andam
@@ -239,7 +243,8 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: bar.topGap
         z: 2   // por cima das bolinhas quando aberta
-        width:  bar.sysOpen ? sysPanel.implicitWidth + 40
+        width:  bar.themesOpen ? themesPanel.implicitWidth + 40
+              : bar.sysOpen ? sysPanel.implicitWidth + 40
               : bar.emojiOpen ? emoji.implicitWidth + 32
               : bar.switcherOpen ? winSwitcher.implicitWidth + 36
               : bar.clipOpen ? clip.implicitWidth + 32
@@ -248,7 +253,8 @@ PanelWindow {
               : bar.styleOpen ? style.implicitWidth + 36
               : bar.launcherOpen ? launcher.implicitWidth + 32
               : bar.open ? calendar.implicitWidth + 48 : bar.restPillWidth
-        height: bar.sysOpen ? sysPanel.implicitHeight + 40
+        height: bar.themesOpen ? themesPanel.implicitHeight + 40
+              : bar.sysOpen ? sysPanel.implicitHeight + 40
               : bar.emojiOpen ? emoji.implicitHeight + 28
               : bar.switcherOpen ? winSwitcher.implicitHeight + 36
               : bar.clipOpen ? clip.implicitHeight + 32
@@ -484,6 +490,17 @@ PanelWindow {
                     maxHeight: bar.maxPanel - 36
                     active: bar.styleOpen
                     onCloseRequested: bar.styleOpen = false
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 20
+                transformOrigin: Item.Top
+                shown: bar.themesOpen
+                ThemesPanel {
+                    id: themesPanel
+                    active: bar.themesOpen
+                    onCloseRequested: bar.themesOpen = false
                 }
             }
             Reveal {

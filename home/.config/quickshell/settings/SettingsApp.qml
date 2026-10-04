@@ -477,7 +477,7 @@ Scope {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 8; Layout.rightMargin: 8
                                 Text { text: I18n.t("Tema"); color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
-                                Text { text: I18n.t("Super + T: seletor rápido"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                                Text { text: I18n.t("Super + T: temas na ilha"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
                             }
                             Rectangle {
                                 Layout.fillWidth: true

@@ -1,4 +1,4 @@
-// Seletor rápido de temas (Super + T): os temas em grade por cima de tudo.
+// Seletor de temas em tela cheia (botão "tela cheia" do painel de temas da ilha):
 // Setas/Tab escolhem e mostram o tema na hora (prévia ao vivo na ilha e nos
 // menus); Enter ou clique aplica no sistema todo; Esc volta ao que estava.
 //   qs ipc call themepicker toggle
