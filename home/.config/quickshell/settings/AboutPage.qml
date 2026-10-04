@@ -38,7 +38,7 @@ ColumnLayout {
                 anchors.horizontalCenter: parent.horizontalCenter
                 source: "file://" + Quickshell.env("HOME") + "/.local/share/orbe/logo.svg"
                 sourceSize: Qt.size(192, 192)
-                width: 96; height: 96
+                width: 56; height: 56
                 smooth: true
             }
             Column {
@@ -49,7 +49,7 @@ ColumnLayout {
                     text: "Orbe"
                     color: "#ffffff"
                     font.family: ShellState.uiFont
-                    font.pixelSize: 40
+                    font.pixelSize: 28
                     font.weight: Font.Medium
                 }
                 Text {

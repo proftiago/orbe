@@ -28,7 +28,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: clock.date.toLocaleString(page.loc, ShellState.clock24 ? "HH:mm:ss" : "hh:mm:ss AP")
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 48
+            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 30
         }
         Text {
             Layout.alignment: Qt.AlignHCenter

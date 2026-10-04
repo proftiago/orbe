@@ -21,7 +21,10 @@ ColumnLayout {
     Card {
         Rectangle {
             id: preview
+            // Prévia pequena e centralizada
+            Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
+            Layout.maximumWidth: 360
             implicitHeight: width * 9 / 16
             radius: 18
             color: "#000000"
@@ -98,7 +101,7 @@ ColumnLayout {
                 Rectangle {
                     required property string modelData
                     readonly property bool sel: page.p.font === modelData
-                    width: 112; height: 64; radius: 16
+                    width: 92; height: 52; radius: 14
                     color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.22) : fA.containsMouse ? "#262626" : "#1c1c1e"
                     border.width: sel ? 2 : 0
                     border.color: ShellState.accent
@@ -108,7 +111,7 @@ ColumnLayout {
                         text: ShellState.clock24 ? clock.date.toLocaleString(I18n.locale, "HH:mm")
                             : ((clock.date.getHours() % 12) || 12) + clock.date.toLocaleString(I18n.locale, ":mm")
                         font.family: parent.modelData || ShellState.uiFont
-                        font.pixelSize: 24
+                        font.pixelSize: 19
                         font.weight: LockLook.weight
                         color: "#ffffff"
                     }

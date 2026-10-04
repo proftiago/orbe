@@ -122,7 +122,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: page.sample
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22
+            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 16
             wrapMode: Text.Wrap
         }
         Text { text: I18n.t("Barra, menus, este app, apps GTK e rofi"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
@@ -142,7 +142,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: "$ ls -la ~/.config  →  0O 1lI {}[]() == != <= >="
-            color: "#ffffff"; font.family: page.info.mono_current || "monospace"; font.pixelSize: 16
+            color: "#ffffff"; font.family: page.info.mono_current || "monospace"; font.pixelSize: 13
             wrapMode: Text.Wrap
         }
         Text { text: I18n.t("kitty (os terminais abertos mudam na hora) e apps GTK"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }

@@ -98,7 +98,7 @@ ColumnLayout {
     // ---------- Mapa ----------
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 240
+        implicitHeight: 170
         radius: 24
         color: "#121212"
 
@@ -236,14 +236,21 @@ ColumnLayout {
 
             Text { text: I18n.t("Resolução e taxa de atualização"); color: "#ffffff"; font.family: page.app.font; font.pixelSize: 14 }
             Flow {
+                id: modeFlow
                 Layout.fillWidth: true
                 spacing: 6
+                // Só as 4 melhores (e a atual); "Mais" mostra todas
+                property bool all: false
+                function isOn(m) {
+                    return page.sel && page.eff(page.sel).mode.split("@")[0] === m.value.split("@")[0]
+                           && Math.abs(parseFloat(page.eff(page.sel).mode.split("@")[1]) - m.r) < 0.5
+                }
+                readonly property var shown: !page.sel ? [] : all ? page.sel.modes : page.sel.modes.filter((m, i) => i < 4 || isOn(m))
                 Repeater {
-                    model: page.sel ? page.sel.modes : []
+                    model: modeFlow.shown
                     Rectangle {
                         required property var modelData
-                        readonly property bool on: page.sel && page.eff(page.sel).mode.split("@")[0] === modelData.value.split("@")[0]
-                                                   && Math.abs(parseFloat(page.eff(page.sel).mode.split("@")[1]) - modelData.r) < 0.5
+                        readonly property bool on: modeFlow.isOn(modelData)
                         width: mText.implicitWidth + 24; height: 32; radius: 16
                         color: on ? ShellState.accent : mArea.containsMouse ? "#262626" : "#1c1c1e"
                         Text {
@@ -261,6 +268,14 @@ ColumnLayout {
                             onClicked: page.setPending(page.selected, { mode: parent.modelData.value })
                         }
                     }
+                }
+                Rectangle {
+                    visible: page.sel && page.sel.modes.length > modeFlow.shown.length || modeFlow.all
+                    width: moreT.implicitWidth + 24; height: 32; radius: 16
+                    color: moreA.containsMouse ? "#262626" : "transparent"
+                    border.width: 1; border.color: "#2c2c2e"
+                    Text { id: moreT; anchors.centerIn: parent; text: modeFlow.all ? I18n.t("Menos") : I18n.t("Mais") + " (" + ((page.sel?.modes.length ?? 0) - modeFlow.shown.length) + ")"; color: ShellState.textDim; font.family: page.app.font; font.pixelSize: 12 }
+                    MouseArea { id: moreA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modeFlow.all = !modeFlow.all }
                 }
             }
 

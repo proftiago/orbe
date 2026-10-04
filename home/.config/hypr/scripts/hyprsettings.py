@@ -530,10 +530,15 @@ def binds():
                         "search": label + " " + section})
             continue
         lab = describe(s, {k: v for k, v in locals_.items() if k not in ("mod", "scripts")})
+        note = _(comment[1]) if comment else ""
+        # Comando sem nome conhecido ("Executar: qs ipc call …"): o comentário da linha vira o nome
+        if comment and re.search(r'exec_cmd\("', s) and lab.startswith(_("Executar: {}").split("{")[0]):
+            c = re.split(r"\s*[:(]\s*", note, 1)[0].strip() or note
+            lab, note = c[:1].upper() + c[1:], ""
         res.append({
             "line": i, "text": line, "section": _(section), "combo": combo or m[1],
             "label": lab,
-            "note": _(comment[1]) if comment else "",
+            "note": note,
             "editable": combo is not None and depth == 0,
             "mouse": "mouse" in (combo or ""),
             # Busca também pelos textos originais (em português), além dos traduzidos

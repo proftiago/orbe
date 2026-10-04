@@ -70,7 +70,7 @@ ColumnLayout {
                 }
                 Text {
                     text: ScreenTime.fmt(page.week ? page.totalSecs / Math.max(1, page.keys.length) : page.totalSecs)
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 32; font.bold: true
+                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true
                 }
             }
             Item { Layout.fillWidth: true }
@@ -91,7 +91,7 @@ ColumnLayout {
         // Barras
         Item {
             Layout.fillWidth: true
-            implicitHeight: 150
+            implicitHeight: 110
             Row {
                 id: barRow
                 anchors.fill: parent
