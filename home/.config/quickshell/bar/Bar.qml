@@ -29,7 +29,7 @@ PanelWindow {
     readonly property int islandHeight: 34
     // Menu rápido menor em telas baixas (notebook); no monitor externo, tamanho normal
     readonly property real qsScale: (screen?.height ?? 1080) < 900 ? 0.86 : 1
-    readonly property int shadowPad: 20   // espaço para a sombra não ser cortada
+    readonly property int shadowPad: 40   // espaço para a sombra (FloatShadow) não ser cortada
     // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
     readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
 
@@ -238,6 +238,8 @@ PanelWindow {
         Keys.onEscapePressed: bar.closeAll()
     }
 
+    // Sombras de verdade (bar/FloatShadow): sobem quando o painel abre ou com o mouse em cima
+    FloatShadow { target: pill; screenWidth: bar.width; lift: bar.pillOpen ? 1 : pillHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
@@ -281,15 +283,6 @@ PanelWindow {
             }
         }
 
-        // Mesma sombra de flutuação das janelas, do OSD e das notificações
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 1.0
-            blurMax: 24
-            shadowVerticalOffset: 8
-        }
 
         TapHandler {
             enabled: !bar.pillOpen
@@ -576,6 +569,7 @@ PanelWindow {
     // transforma no menu rápido (clique esquerdo) ou no de Wi-Fi (direito),
     // como a ilha vira o calendário, mas presa pela esquerda: cresce para a
     // direita e para baixo.
+    FloatShadow { target: ballBox; screenWidth: bar.width; lift: bar.ballOpen ? 1 : ballHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: ballBox
         // Ao lado da ilha; se o painel aberto não couber (tela estreita), encosta na
@@ -606,14 +600,6 @@ PanelWindow {
             }
         }
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 1.0
-            blurMax: 24
-            shadowVerticalOffset: 8
-        }
 
         // Mãozinha no cursor e "pulo" enquanto é bolinha
         HoverHandler {
@@ -681,6 +667,7 @@ PanelWindow {
     // Bolinha do player, colada à esquerda da ilha. Vira o player completo
     // presa pela direita: cresce para a esquerda e para baixo (espelho da
     // bolinha de status).
+    FloatShadow { target: mediaBox; screenWidth: bar.width; lift: bar.mediaOpen ? 1 : mediaHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: mediaBox
         x: bar.width / 2 - bar.restHalf - 8 - width
@@ -705,14 +692,6 @@ PanelWindow {
             }
         }
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 1.0
-            blurMax: 24
-            shadowVerticalOffset: 8
-        }
 
         HoverHandler {
             id: mediaHover
