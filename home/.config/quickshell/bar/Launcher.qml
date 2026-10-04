@@ -7,12 +7,19 @@
 //     Configurações
 //   - arquivos e pastas da pasta pessoal (fd)
 //   - pesquisar na web (e, se for um endereço, criar web app)
+//   - fusos ("hora em lisboa"), datas ("dias até 28/11"), unidades, emojis
+//     ("emoji fogo"), atalhos da web ("yt …", "wiki …"), janelas abertas
+//     ("w chrome"), fechar programa ("fechar chrome") e ações dos apps
+//   - "?" lista tudo o que a busca sabe fazer, com exemplos (LauncherExtras.js)
 // ↑/↓ escolhem, Enter abre, Esc fecha. O "+" abre o criador de web apps.
+// Fechar sem escolher nada guarda o texto para a próxima vez.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import Quickshell.Hyprland
+import "LauncherExtras.js" as X
 
 Item {
     id: root
@@ -41,7 +48,10 @@ Item {
         printErrors: false
     }
     property var usage: ({})
-    Component.onCompleted: { try { usage = JSON.parse(usageFile.text() || "{}") } catch (e) { usage = {} } }
+    Component.onCompleted: {
+        try { usage = JSON.parse(usageFile.text() || "{}") } catch (e) { usage = {} }
+        X.setTranslator(s => I18n.t(s), I18n.isPortuguese)
+    }
 
     // Apps feitos para outro ambiente (OnlyShowIn=GNOME, NotShowIn=Hyprland…):
     // o Quickshell não filtra, então lemos dos .desktop
@@ -72,19 +82,73 @@ Item {
     property int current: 0
 
     property string pending: ""            // texto para já abrir buscando (qs ipc call island search …)
+    property string lastQuery: ""          // fechou sem escolher nada: volta selecionado
+    property bool acted: false
     onActiveChanged: {
         if (active) {
-            search.text = pending
-            query = pending
+            const t = pending || lastQuery
+            search.text = t
+            query = t
             pending = ""
+            acted = false
             files = []
             lastMouse = Qt.point(-1, -1)
             current = 0
             focusLater.restart()
             if (!ratesProc.running) ratesProc.running = true
+            if (!tzProc.running) tzProc.running = true
+            if (!winProc.running) winProc.running = true
+            procs = []
+        } else {
+            lastQuery = acted ? "" : query
         }
     }
-    Timer { id: focusLater; interval: 60; onTriggered: search.forceActiveFocus() }
+    Timer { id: focusLater; interval: 60; onTriggered: { search.forceActiveFocus(); search.selectAll() } }
+
+    // ---------- Fusos, janelas, emojis e processos ----------
+    property var tz: null
+    Process {
+        id: tzProc
+        command: [root.scripts + "orbe-tz"]
+        stdout: StdioCollector { onStreamFinished: { try { root.tz = JSON.parse(text) } catch (e) {} } }
+    }
+    property var windows: []
+    Process {
+        id: winProc
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.windows = JSON.parse(text).filter(c => c.mapped !== false && c.title && c.class !== "org.quickshell")
+                        .sort((a, b) => a.focusHistoryID - b.focusHistoryID)
+                        .map(c => ({ address: c.address, title: c.title, cls: c.class, ws: c.workspace.id }))
+                } catch (e) {}
+            }
+        }
+    }
+    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.config/quickshell/services/emoji.json"; blockLoading: true; printErrors: false }
+    property var emojis: null
+    function loadEmojis() { if (!emojis) { try { emojis = JSON.parse(emojiFile.text()) } catch (e) { emojis = [] } } }
+    // Fechar programa: só os seus processos, e nunca os que fazem o sistema funcionar
+    readonly property var protectedProcs: ["Hyprland", "hyprland", "qs", "quickshell", "systemd", "dbus-broker", "dbus-daemon", "pipewire", "pipewire-pulse",
+        "wireplumber", "xdg-desktop-portal", "xdg-desktop-por", "greetd", "gnome-keyring-d", "ssh-agent", "orbe-shell", "hyprpolkitagent", "ps", "sh", "bash", "zsh", "fish", "claude", "node"]
+    property var procs: []
+    Process {
+        id: psProc
+        command: ["ps", "-u", Quickshell.env("USER"), "-o", "pid=,rss=,comm="]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const by = {}
+                for (const l of text.split("\n")) {
+                    const m = l.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/)
+                    if (!m || root.protectedProcs.includes(m[3])) continue
+                    const b = by[m[3]] ?? (by[m[3]] = { name: m[3], pids: [], kb: 0 })
+                    b.pids.push(m[1]); b.kb += parseInt(m[2])
+                }
+                root.procs = Object.values(by).sort((a, b) => b.kb - a.kb)
+            }
+        }
+    }
 
     function score(name, extra, q) {
         name = (name || "").toLowerCase()
@@ -173,29 +237,9 @@ Item {
     }
 
     readonly property var calc: {
-        let q = query.trim().toLowerCase()
-        if (q === "" || !/\d/.test(q)) return null
-        const num = s => parseFloat(s.replace(",", "."))
-        // Conversão: "10 km em mi" / "30 °c to f"
-        let m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*°?\s*([a-z]+)\s+(?:em|para|to|in)\s+°?\s*([a-z]+)$/)
-        if (m && units[m[2]] && units[m[3]]) {
-            const r = convert(num(m[1]), m[2], m[3])
-            if (isFinite(r)) return { value: fmtNum(r), text: fmtNum(r) + " " + (({ c: "°C", f: "°F", k: "K" })[m[3]] ?? m[3]) }
-        }
-        // Porcentagem: "15% de 320" / "15% of 320"
-        m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*%\s*(?:de|of)\s*(-?\d+(?:[.,]\d+)?)$/)
-        if (m) {
-            const r = num(m[1]) / 100 * num(m[2])
-            return { value: fmtNum(r), text: fmtNum(r) }
-        }
-        // Expressão: só números, operadores e parênteses (seguro para avaliar)
-        let expr = q.replace(/×|x/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/(\d),(\d)/g, "$1.$2")
-        if (!/^[\d\s+\-*/().%]+$/.test(expr) || !/\d\s*[+\-*/%^]|\*\*/.test(expr)) return null
-        try {
-            const r = Function('"use strict"; return (' + expr + ")")()
-            if (typeof r === "number" && isFinite(r)) return { value: fmtNum(r), text: fmtNum(r) }
-        } catch (e) {}
-        return null
+        const q = query.trim()
+        if (q === "" || !/\d|pi|π/i.test(q)) return null
+        return X.units(q, fmtNum) ?? X.calc(q, fmtNum)
     }
 
     // ---------- Ações e páginas das Configurações ----------
@@ -246,6 +290,9 @@ Item {
     property var files: []
     property var inside: []                 // achados dentro dos arquivos (orbe-find)
     onQueryChanged: {
+        current = 0
+        if (/^\s*emojis?\s/i.test(query)) loadEmojis()
+        if (/^\s*(fechar|kill|encerrar|matar)\b/i.test(query) && !procs.length && !psProc.running) psProc.running = true
         files = []
         inside = []
         if (query.trim().length >= 2) fileDelay.restart()
@@ -306,9 +353,46 @@ Item {
         if (/^(lembr|remind)/.test(q))
             return Reminders.list.map(r => ({ kind: "reminderOld", title: r.text, sub: Reminders.when(r.at) + " · " + I18n.t("Enter cancela"), glyph: "󰀠", rid: r.id }))
                 .concat([{ kind: "hint", title: I18n.t("Ex.: lembrar em 20 min de ligar para o Leo"), sub: I18n.t("ou: lembrar às 15h buscar o material"), glyph: "󰋗" }])
+        // Ajuda: "?" lista os recursos; "?dinheiro" procura na ajuda
+        if (q.startsWith("?")) return X.help(q)
+        // Janelas abertas: "w " lista todas, "w chrome" filtra
+        if (q === "w" || q.startsWith("w ")) {
+            const k = q.slice(1).trim()
+            return windows.filter(w => !k || score(w.cls + " " + w.title, "", k) >= 0)
+                .map(w => ({ kind: "window", title: w.title, sub: w.cls + "  ·  " + I18n.t("área") + " " + w.ws, glyph: "󰖯", address: w.address }))
+        }
+        // Fechar programa
+        const km = q.match(/^(fechar|kill|encerrar|matar)(\s+-9)?\s*(.*)$/)
+        if (km) {
+            const k = km[3].trim()
+            return procs.filter(p => !k || p.name.toLowerCase().includes(k))
+                .slice(0, 8)
+                .map(p => ({ kind: "kill", title: I18n.t("Fechar") + " " + p.name, glyph: "󰅙", name: p.name, force: !!km[2],
+                             sub: p.pids.length + " " + (p.pids.length === 1 ? I18n.t("processo") : I18n.t("processos")) + "  ·  " + (p.kb > 1048576 ? (p.kb / 1048576).toFixed(1) + " GB" : Math.round(p.kb / 1024) + " MB") + (km[2] ? "  ·  " + I18n.t("forçado") : "") }))
+        }
+        // Emojis: "emoji fogo"
+        if (/^emojis?\s+\S/.test(q)) return X.emoji(q, emojis ?? [])
         const out = []
+        // Atalhos da web: "yt …", "wiki …"
+        for (const w of X.web(query)) out.push(w)
+        // Fusos e datas
+        for (const t of X.time(query, tz, Date.now(), ShellState.clock24)) out.push(t)
+        for (const d of X.dates(query, Date.now(), I18n.locale)) out.push(d)
         if (exchange) out.push({ kind: "calc", title: "= " + exchange.text, sub: exchange.sub, glyph: "󰁰", value: exchange.value })
-        else if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
+        else if (calc) out.push({ kind: "calc", title: "= " + calc.text, sub: calc.sub ?? I18n.t("Enter copia o resultado"), glyph: "󰃬", value: calc.value })
+        // Janela aberta com esse nome: trocar para ela vem antes de abrir outra
+        const wins = windows.map(w => ({ w: w, s: Math.max(score(w.cls, "", q), score(w.title, "", q)) })).filter(x => x.s >= 80).slice(0, 2)
+        for (const x of wins) out.push({ kind: "window", title: x.w.title, sub: I18n.t("Janela aberta") + "  ·  " + x.w.cls, glyph: "󰖯", address: x.w.address })
+        // Ações dos apps ("chrome nova janela anônima"): o app pela 1ª palavra, a ação pelo resto
+        const words = q.split(/\s+/)
+        if (words.length > 1) {
+            const rest = words.slice(1).join(" ")
+            for (const e of DesktopEntries.applications.values) {
+                if (e.noDisplay || hiddenIds[e.id] || !(e.actions?.length) || score(e.name, "", words[0]) < 80) continue
+                for (const ac of e.actions.filter(x => X.actionMatch(x.name, rest)).slice(0, 3))
+                    out.push({ kind: "appAction", title: e.name + ": " + ac.name, sub: "", icon: e.icon, entry: e, act: ac })
+            }
+        }
         for (const a of apps.slice(0, 6)) out.push(a)
         const acts = actions.map(a => ({ a: a, s: score(a.title, a.keys, q) })).filter(x => x.s >= 40)
         acts.sort((x, y) => y.s - x.s)
@@ -328,7 +412,16 @@ Item {
 
     function tag(it) {
         return ({ reminder: I18n.t("Lembrete"), reminderOld: I18n.t("Lembrete"), snippet: I18n.t("Texto"), calc: I18n.t("Conta"), action: I18n.t("Ação"), setting: I18n.t("Ajuste"),
-                  file: it.dir ? I18n.t("Pasta") : I18n.t("Arquivo"), web: "Web", webapp: "Web app" })[it.kind] ?? ""
+                  file: it.dir ? I18n.t("Pasta") : I18n.t("Arquivo"), web: "Web", webapp: "Web app", window: I18n.t("Janela"), time: I18n.t("Hora"), date: I18n.t("Data"),
+                  emoji: "Emoji", kill: I18n.t("Programa"), help: I18n.t("Ajuda"), appAction: "App" })[it.kind] ?? ""
+    }
+    // O que o Enter faz (rodapé)
+    function verb(it) {
+        if (!it) return ""
+        return ({ app: I18n.t("abrir"), appAction: I18n.t("abrir"), window: I18n.t("trocar para a janela"), calc: I18n.t("copiar o resultado"), time: I18n.t("copiar a hora"),
+                  date: I18n.t("copiar"), emoji: I18n.t("digitar no app"), kill: I18n.t("fechar o programa"), help: I18n.t("experimentar"), web: I18n.t("abrir no navegador"),
+                  webapp: I18n.t("criar o web app"), file: I18n.t("abrir"), setting: I18n.t("abrir nas Configurações"), action: I18n.t("executar"), snippet: I18n.t("digitar o texto"),
+                  reminder: I18n.t("criar o lembrete"), reminderOld: I18n.t("cancelar o lembrete") })[it.kind] ?? ""
     }
 
     // Posição do mouse relativa ao lançador: só seleciona pelo mouse quando
@@ -350,7 +443,25 @@ Item {
             break
         }
         case "calc":
+        case "time":
+        case "date":
             Quickshell.execDetached(["wl-copy", "--", it.value])
+            break
+        case "help":
+            search.text = it.fill
+            search.cursorPosition = search.text.length
+            return
+        case "window":
+            Hyprland.dispatch(`hl.dsp.focus({ window = "address:${it.address}" })`)
+            break
+        case "kill":
+            Quickshell.execDetached(["pkill", it.force ? "-KILL" : "-TERM", "-u", Quickshell.env("USER"), "-x", it.name])
+            break
+        case "emoji":
+            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | wl-copy; sleep 0.35; wtype -- "$1"', "sh", it.value])
+            break
+        case "appAction":
+            ShellState.launch(it.act.command)
             break
         case "snippet":
             Snippets.type(it.snip)
@@ -378,9 +489,10 @@ Item {
             root.webAppRequested(query.trim())
             return
         case "web":
-            ShellState.launch(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(query.trim())])
+            ShellState.launch(["xdg-open", it.url ?? "https://www.google.com/search?q=" + encodeURIComponent(query.trim())])
             break
         }
+        acted = true
         closeRequested()
     }
 
@@ -424,7 +536,7 @@ Item {
 
                 Text {
                     visible: search.text === ""
-                    text: I18n.t("Buscar apps, arquivos, ajustes…")
+                    text: I18n.t("Buscar apps, arquivos, contas… (? ajuda)")
                     color: ShellState.textFaint
                     font: search.font
                 }
@@ -497,21 +609,21 @@ Item {
                     width: 28; height: 28
                     Image {
                         anchors.fill: parent
-                        visible: row.modelData.kind === "app"
-                        source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : ""
+                        visible: row.modelData.kind === "app" || row.modelData.kind === "appAction"
+                        source: visible ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : ""
                         sourceSize: Qt.size(56, 56)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
                     Rectangle {
                         anchors.fill: parent
-                        visible: row.modelData.kind !== "app"
+                        visible: row.modelData.kind !== "app" && row.modelData.kind !== "appAction"
                         radius: 14
-                        color: row.modelData.kind === "calc" ? ShellState.accent : "#1c1c1e"
+                        color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.accent : "#1c1c1e"
                         Text {
                             anchors.centerIn: parent
                             text: row.modelData.glyph ?? ""
-                            color: row.modelData.kind === "calc" ? ShellState.onAccent : "#c7c7c7"
+                            color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.onAccent : "#c7c7c7"
                             font.family: root.iconFont; font.pixelSize: 15
                         }
                     }
@@ -525,12 +637,13 @@ Item {
                         text: row.modelData.title
                         color: "#ffffff"
                         font.family: root.font
-                        font.pixelSize: row.modelData.kind === "calc" ? 16 : 13
-                        font.bold: row.sel || row.modelData.kind === "calc"
+                        readonly property bool big: ["calc", "time", "date"].includes(row.modelData.kind)
+                        font.pixelSize: big ? 16 : 13
+                        font.bold: row.sel || big
                     }
                     Text {
                         width: parent.width; elide: Text.ElideMiddle
-                        visible: text !== "" && (row.sel || row.modelData.kind === "file")
+                        visible: text !== "" && (row.sel || ["file", "time", "date", "help", "kill"].includes(row.modelData.kind))
                         text: row.modelData.sub ?? ""
                         color: ShellState.textDim
                         font.family: root.font; font.pixelSize: 11
@@ -545,6 +658,20 @@ Item {
                     font.family: root.font; font.pixelSize: 11
                 }
             }
+        }
+        // Rodapé: o que o Enter faz com a linha escolhida; dica do "?"
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 14; Layout.rightMargin: 14
+            visible: root.query.trim() !== "" && root.items.length > 0
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: root.verb(root.items[root.current]) ? "Enter  " + root.verb(root.items[root.current]) : ""
+                color: ShellState.textFaint
+                font.family: root.font; font.pixelSize: 11
+            }
+            Text { text: I18n.t("? ajuda"); color: ShellState.textFaint; font.family: root.font; font.pixelSize: 11 }
         }
     }
 }

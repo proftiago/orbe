@@ -63,7 +63,7 @@ que somem, botões que se juntam, colunas a menos em janelas pequenas).
 
 | Painel | Atalho |
 |---|---|
-| Busca (apps, arquivos e o que está escrito neles, contas, câmbio, lembretes, `:textos`) | Super + Espaço |
+| Busca: apps (e ações, "chrome nova janela anônima"), arquivos e o que está escrito neles, contas ("raiz de 2", "5!"), câmbio, unidades ("5'11\" em cm"), fusos ("hora em Lisboa"), datas ("dias até 28/11"), janelas abertas ("w chrome"), atalhos da web ("yt …", "wiki …", "tr …"), emojis ("emoji fogo"), fechar programa ("fechar chrome"), lembretes, `:textos`; "?" mostra tudo com exemplos | Super + Espaço |
 | Menu rápido e notificações | bolinha da direita |
 | Calendário, agenda, clima, timer | clique na ilha |
 | Player, letras e visualizador | bolinha da esquerda |

@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Fusos horários para a busca do Orbe (hora em Lisboa, 15h de Londres no Brasil…).
+
+    orbe-tz       JSON {local: "America/Sao_Paulo", offsets: {zona: minutos de diferença do UTC agora}}
+
+A busca faz as contas sozinha com esses números (o horário de verão de cada
+lugar já vem incluído). Lista curta e conhecida de zonas: as que a busca entende.
+"""
+import datetime
+import json
+import os
+from zoneinfo import ZoneInfo
+
+ZONES = [
+    "America/Sao_Paulo", "America/Manaus", "America/Recife", "America/Noronha", "America/Rio_Branco",
+    "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage",
+    "America/Toronto", "America/Vancouver", "America/Mexico_City", "America/Bogota", "America/Lima",
+    "America/Santiago", "America/Argentina/Buenos_Aires", "America/Montevideo", "America/Caracas",
+    "Europe/Lisbon", "Europe/London", "Europe/Dublin", "Europe/Madrid", "Europe/Paris", "Europe/Berlin",
+    "Europe/Rome", "Europe/Amsterdam", "Europe/Brussels", "Europe/Zurich", "Europe/Vienna", "Europe/Warsaw",
+    "Europe/Stockholm", "Europe/Oslo", "Europe/Helsinki", "Europe/Athens", "Europe/Istanbul", "Europe/Moscow",
+    "Europe/Kyiv", "Africa/Luanda", "Africa/Maputo", "Africa/Johannesburg", "Africa/Cairo", "Africa/Lagos",
+    "Asia/Dubai", "Asia/Kolkata", "Asia/Bangkok", "Asia/Singapore", "Asia/Shanghai", "Asia/Hong_Kong",
+    "Asia/Tokyo", "Asia/Seoul", "Asia/Jakarta", "Asia/Manila", "Asia/Tel_Aviv", "Asia/Jerusalem",
+    "Australia/Sydney", "Australia/Melbourne", "Australia/Perth", "Pacific/Auckland", "Pacific/Honolulu",
+    "UTC",
+]
+
+
+def local_zone():
+    try:
+        link = os.readlink("/etc/localtime")
+        return link.split("zoneinfo/", 1)[1]
+    except (OSError, IndexError):
+        return "UTC"
+
+
+now = datetime.datetime.now(datetime.timezone.utc)
+loc = local_zone()
+offsets = {}
+for z in set(ZONES + [loc]):
+    try:
+        offsets[z] = int(now.astimezone(ZoneInfo(z)).utcoffset().total_seconds() // 60)
+    except Exception:
+        pass
+print(json.dumps({"local": loc, "offsets": offsets}))
