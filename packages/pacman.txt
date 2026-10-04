@@ -1,4 +1,6 @@
+7zip
 accountsservice
+adw-gtk-theme
 alacritty
 alsa-firmware
 alsa-plugins
@@ -197,12 +199,15 @@ power-profiles-daemon
 ptyxis
 pv
 python
+python-dateutil
 python-defusedxml
 python-markdown
+python-numpy
 python-packaging
 python-pymupdf
 python-pyqt5
 python-reportlab
+python-requests
 qbittorrent
 qt5-wayland
 qt6-5compat
@@ -271,3 +276,4 @@ xfsprogs
 xl2tpd
 yay
 zen-browser-bin
+zenity

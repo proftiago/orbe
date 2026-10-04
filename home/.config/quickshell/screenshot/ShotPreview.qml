@@ -118,7 +118,7 @@ Scope {
                 }
                 TapHandler {
                     cursorShape: Qt.PointingHandCursor
-                    onTapped: { ShellState.launch(["loupe", root.path]); root.close() }
+                    onTapped: { ShellState.launch(["qs", "ipc", "call", "viewer", "open", root.path]); root.close() }   // abre no Orbe Visualizador
                 }
             }
 
