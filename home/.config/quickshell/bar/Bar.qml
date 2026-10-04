@@ -27,6 +27,8 @@ PanelWindow {
 
     readonly property int topGap: 6
     readonly property int islandHeight: 34
+    // Menu rápido menor em telas baixas (notebook); no monitor externo, tamanho normal
+    readonly property real qsScale: (screen?.height ?? 1080) < 900 ? 0.86 : 1
     readonly property int shadowPad: 20   // espaço para a sombra não ser cortada
     // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
     readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
@@ -139,7 +141,7 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
-    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
+    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
                                       launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40,
                                       webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
@@ -566,8 +568,8 @@ PanelWindow {
         x: squeezed ? bar.width - width - 10 : sideX
         y: squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        width:  bar.qsOpen ? qs.width : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
-        height: bar.qsOpen ? qs.implicitHeight : bar.wifiOpen ? wifi.implicitHeight
+        width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
+        height: bar.qsOpen ? qs.implicitHeight * bar.qsScale : bar.wifiOpen ? wifi.implicitHeight
               : bar.btOpen ? bt.implicitHeight : ball.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
@@ -628,7 +630,9 @@ PanelWindow {
                 shown: bar.qsOpen
                 QuickSettings {
                     id: qs
-                    maxHeight: bar.maxPanel
+                    scale: bar.qsScale
+                    transformOrigin: Item.TopLeft
+                    maxHeight: bar.maxPanel / bar.qsScale
                     active: bar.qsOpen
                     height: implicitHeight
                     onCloseRequested: bar.qsOpen = false
