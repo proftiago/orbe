@@ -139,7 +139,7 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
-    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
+    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
                                       launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40,
                                       webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
@@ -559,8 +559,13 @@ PanelWindow {
     // direita e para baixo.
     Rectangle {
         id: ballBox
-        x: bar.width / 2 + bar.restHalf + 8
-        y: bar.topGap
+        // Ao lado da ilha; se o painel aberto não couber (tela estreita), encosta na
+        // borda direita e desce para abrir logo abaixo da ilha, sem cobrir o relógio
+        readonly property real sideX: bar.width / 2 + bar.restHalf + 8
+        readonly property bool squeezed: bar.width - width - 10 < sideX
+        x: squeezed ? bar.width - width - 10 : sideX
+        y: squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
+        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         width:  bar.qsOpen ? qs.width : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
         height: bar.qsOpen ? qs.implicitHeight : bar.wifiOpen ? wifi.implicitHeight
               : bar.btOpen ? bt.implicitHeight : ball.height

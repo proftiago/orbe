@@ -1,6 +1,7 @@
 // Menu rápido no estilo do Android (clique esquerdo na bolinha de status).
-// Volume/brilho, botões de liga/desliga, atalhos, energia e, no final, as
-// notificações. (A mídia tem a bolinha própria à esquerda da ilha.)
+// Volume/brilho, botões de liga/desliga, atalhos e energia à esquerda; as
+// notificações numa coluna à direita. (A mídia tem a bolinha própria à
+// esquerda da ilha.)
 // O lápis entra no modo de edição: escolher quais botões aparecem, a ordem e
 // o tamanho (grande = 2 colunas com texto; pequeno = 1 coluna só com ícone).
 // Wi-Fi e Bluetooth abrem os menus deles (openWifi / openBluetooth).
@@ -24,8 +25,12 @@ Rectangle {
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
 
-    width: 360
-    implicitHeight: content.implicitHeight + 32
+    // Botões à esquerda (360) e notificações à direita (some ao editar os botões)
+    readonly property int qsWidth: 360
+    readonly property int notifWidth: 340
+    readonly property bool showNotifs: !root.editing
+    width: qsWidth + (showNotifs ? notifWidth + 17 : 0)
+    implicitHeight: Math.max(content.implicitHeight, showNotifs ? notifCenter.implicitHeight : 0) + 32
     property real maxHeight: 10000   // altura máxima no monitor (vem da barra)
     radius: ShellState.panelRadius
     color: ShellState.panel
@@ -475,7 +480,7 @@ Rectangle {
     ColumnLayout {
         id: content
         x: 16; y: 16
-        width: parent.width - 32
+        width: root.qsWidth - 32
         spacing: 10
 
         // Cabeçalho da edição
@@ -642,17 +647,24 @@ Rectangle {
             font.family: root.font; font.pixelSize: 11
         }
 
-        // Notificações
-        Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: "#1c1c1e"; visible: !root.editing }
-        NotificationCenter {
-            id: notifCenter
-            visible: !root.editing
-            Layout.fillWidth: true
-            embedded: true
-            // A lista cabe no que sobra da altura do monitor (mínimo de ~2 notificações)
-            maxListHeight: Math.max(140, Math.min(300, root.maxHeight - (root.implicitHeight - height) - 90))
-            active: root.active
-            onCloseRequested: root.closeRequested()
-        }
+    }
+
+    // ---------- Notificações (coluna da direita) ----------
+    Rectangle {
+        visible: root.showNotifs
+        x: root.qsWidth; y: 20
+        width: 1; height: root.height - 40
+        color: "#1c1c1e"
+    }
+    NotificationCenter {
+        id: notifCenter
+        visible: root.showNotifs
+        x: root.qsWidth + 17; y: 16
+        width: root.notifWidth - 16
+        embedded: true
+        // A lista acompanha a altura dos botões (e nunca passa da altura do monitor)
+        maxListHeight: Math.max(220, Math.min(content.implicitHeight - 70, root.maxHeight - 140))
+        active: root.active
+        onCloseRequested: root.closeRequested()
     }
 }
