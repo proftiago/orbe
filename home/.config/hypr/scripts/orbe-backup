@@ -62,7 +62,7 @@ pacman -Qqen > "$REPO/packages/pacman.txt"
 pacman -Qqem > "$REPO/packages/aur.txt"
 
 # Mudanças de sistema (só para referência; o install.sh aplica as que importam)
-for f in /etc/pam.d/sudo /etc/pam.d/hyprlock /etc/pam.d/greetd /etc/greetd/config.toml \
+for f in /etc/default/limine /etc/pam.d/sudo /etc/pam.d/hyprlock /etc/pam.d/greetd /etc/greetd/config.toml \
          /etc/udev/rules.d/99-orbe-battery.rules /etc/timeshift-autosnap.conf \
          /etc/systemd/system/paccache.service.d/orbe.conf; do
     if [ -r "$f" ]; then mkdir -p "$REPO/system$(dirname "$f")"; cp -p "$f" "$REPO/system$f"; fi

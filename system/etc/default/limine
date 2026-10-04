@@ -1,0 +1,4 @@
+ESP_PATH="/boot"
+KERNEL_CMDLINE[default]+="quiet nowatchdog splash rw root=UUID=a30d7f81-5075-4df7-881e-41accab1bf3e"
+BOOT_ORDER="*, *lts, *fallback, Snapshots"
+TARGET_OS_NAME="Orbe"
