@@ -4,6 +4,8 @@
 // (Ctrl + roda, Ctrl+=/Ctrl+-, "ajustar à largura"), sumário do PDF, busca de
 // páginas por número e recentes. "Salvar" grava as anotações dentro do PDF
 // (abrem em qualquer leitor); "Salvar cópia" guarda um "…-corrigido.pdf".
+// Barra lateral só com ícones (o nome aparece ao passar o mouse); o zoom
+// abre um menu com −/+, ajustar à largura, página inteira e 50–200%.
 // Motor: hypr/scripts/orbe-pdf (PyMuPDF).
 //   qs ipc call reader open ARQUIVO.pdf
 import QtQuick
@@ -28,7 +30,7 @@ Scope {
     property color color: palette[0]
     readonly property var palette: ["#ff453a", "#ffd60a", "#30d158", "#0a84ff", "#1c1c1e"]
     property real zoom: 1.0
-    property bool fitWidth: true
+    property string fitMode: "width"       // width (ajustar à largura) | page (página inteira) | "" (zoom livre)
     property bool outlineOn: false
     property string toast: ""
     property var undoStack: []
@@ -70,7 +72,7 @@ Scope {
         file = decodeURIComponent(file.replace(/^file:\/\//, ""))
         shown = true
         path = file
-        annots = []; undoStack = []; dirty = false; fitWidth = true
+        annots = []; undoStack = []; dirty = false; fitMode = "width"
         doc.source = "file://" + file
         run(["info", file], r => {
             try { const d = JSON.parse(r); pages = d.pages; outline = d.outline; docTitle = d.title } catch (e) { say(I18n.t("Não deu para abrir o PDF")); return }
@@ -116,8 +118,25 @@ Scope {
     function editNote(a) { noteEditor.target = a; noteEditor.text = a.text ?? ""; noteEditor.visible = true; noteInput.forceActiveFocus() }
 
     readonly property real pageWidth: pages.length ? Math.max(...pages.map(p => p[0])) : 595
-    readonly property real scale: fitWidth ? Math.max(0.2, (viewer.width - 60) / pageWidth) : zoom
-    function setZoom(z) { fitWidth = false; zoom = Math.max(0.3, Math.min(4, z)) }
+    readonly property real pageHeight: pages.length ? Math.max(...pages.map(p => p[1])) : 842
+    readonly property real fitW: Math.max(0.2, (viewer.width - 60) / pageWidth)
+    readonly property real fitP: Math.max(0.1, Math.min(fitW, (viewer.height - 50) / pageHeight))
+    readonly property real scale: fitMode === "width" ? fitW : fitMode === "page" ? fitP : zoom
+    // Ao mudar o zoom, continua na mesma página (senão a lista "pula")
+    function keepPage(change) {
+        const i = Math.max(0, viewer.indexAt(viewer.width / 2, viewer.contentY + 20))
+        change()
+        Qt.callLater(() => viewer.positionViewAtIndex(i, ListView.Beginning))
+    }
+    function setZoom(z) { keepPage(() => { root.zoom = Math.max(0.25, Math.min(4, z)); root.fitMode = "" }) }
+    function setFit(m) { keepPage(() => root.fitMode = m) }
+    property string popup: ""              // "" | zoom | color
+    property real popY: 0
+    function openPopup(which, btn) {
+        if (popup === which) { popup = ""; return }
+        popY = btn.mapToItem(win.contentItem, 0, 0).y
+        popup = which
+    }
 
     FloatingWindow {
         id: win
@@ -134,74 +153,84 @@ Scope {
         Shortcut { sequence: "Ctrl+O"; onActivated: root.pick() }
         Shortcut { sequence: "Ctrl+="; onActivated: root.setZoom(root.scale * 1.15) }
         Shortcut { sequence: "Ctrl+-"; onActivated: root.setZoom(root.scale / 1.15) }
-        Shortcut { sequence: "Ctrl+0"; onActivated: root.fitWidth = true }
-        Shortcut { sequence: "Escape"; onActivated: noteEditor.visible ? noteEditor.visible = false : root.close() }
+        Shortcut { sequence: "Ctrl+0"; onActivated: root.setFit("width") }
+        Shortcut { sequence: "Ctrl+9"; onActivated: root.setFit("page") }
+        Shortcut { sequence: "Escape"; onActivated: root.popup ? root.popup = "" : noteEditor.visible ? noteEditor.visible = false : root.close() }
 
-        ColumnLayout {
+        RowLayout {
             anchors.fill: parent
             spacing: 0
 
-            // ---- Barra de cima ----
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.margins: 12
-                spacing: 6
-                IconBtn { glyph: "󰈔"; onClicked: root.pick() }
-                IconBtn { glyph: "󰙅"; active: root.outlineOn; visible: root.outline.length > 0; onClicked: root.outlineOn = !root.outlineOn }
-                Text {
-                    Layout.fillWidth: true
-                    leftPadding: 6
-                    elide: Text.ElideMiddle
-                    text: root.path ? root.path.replace(/^.*\//, "") + (root.dirty ? "  •" : "") : I18n.t("Orbe Leitor")
-                    color: "#ffffff"
-                    font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true
-                }
-                // Ferramentas
-                Rectangle {
-                    visible: root.path !== ""
-                    implicitWidth: tools.implicitWidth + 12; implicitHeight: 42; radius: 21
-                    color: "#121212"
-                    Row {
-                        id: tools
-                        anchors.centerIn: parent
-                        spacing: 2
-                        Repeater {
-                            model: [{ id: "hand", g: "󰹆" }, { id: "pen", g: "󰏪" }, { id: "marker", g: "󰸱" }, { id: "text", g: "󰊄" }, { id: "note", g: "󰆉" }, { id: "eraser", g: "󰇾" }]
-                            IconBtn { required property var modelData; glyph: modelData.g; selected: root.tool === modelData.id; onClicked: root.tool = modelData.id }
-                        }
-                        Item { width: 6; height: 1 }
-                        Repeater {
-                            model: root.palette
-                            Rectangle {
-                                required property color modelData
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 20; height: 20; radius: 10
-                                color: modelData
-                                border.width: Qt.colorEqual(root.color, modelData) ? 2.5 : (Qt.colorEqual(modelData, "#1c1c1e") ? 1 : 0)
-                                border.color: Qt.colorEqual(root.color, modelData) ? "#ffffff" : "#3a3a3c"
-                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.color = parent.modelData }
-                            }
-                        }
-                        Item { width: 4; height: 1 }
-                    }
-                }
-                IconBtn { glyph: "󰕌"; visible: root.path !== ""; enabled: root.undoStack.length > 0; onClicked: root.undo() }
-                // Zoom
-                Text {
-                    visible: root.path !== "" && win.width > 900
-                    text: Math.round(root.scale * 100) + "%"
-                    color: ShellState.textDim
-                    font.family: ShellState.uiFont; font.pixelSize: 12
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.fitWidth = true }
-                }
-                Btn { visible: root.path !== ""; text: I18n.t("Salvar"); primary: root.dirty; onClicked: root.save(false) }
-                IconBtn { glyph: "󰆓"; visible: root.path !== "" && win.width > 760; onClicked: root.save(true) }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
+            // ---- Barra lateral (só ícones; o nome aparece ao passar o mouse) ----
+            Rectangle {
+                id: rail
+                z: 10                              // os rótulos passam por cima das páginas
                 Layout.fillHeight: true
-                spacing: 0
+                Layout.preferredWidth: 58
+                color: "#0b0b0b"
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: 14; anchors.bottomMargin: 14
+                    spacing: 4
+                    IconBtn { Layout.alignment: Qt.AlignHCenter; glyph: "󰈔"; tip: I18n.t("Abrir PDF"); keys: "Ctrl+O"; onClicked: root.pick() }
+                    IconBtn { Layout.alignment: Qt.AlignHCenter; glyph: "󰙅"; tip: I18n.t("Sumário"); active: root.outlineOn; visible: root.outline.length > 0; onClicked: root.outlineOn = !root.outlineOn }
+                    Sep { visible: root.path !== "" }
+                    Repeater {
+                        model: root.path === "" ? [] : [
+                            { id: "hand", g: "󰹆", t: I18n.t("Mover e rolar") }, { id: "pen", g: "󰏪", t: I18n.t("Caneta") },
+                            { id: "marker", g: "󰸱", t: I18n.t("Marca-texto") }, { id: "text", g: "󰊄", t: I18n.t("Texto na página") },
+                            { id: "note", g: "󰆉", t: I18n.t("Comentário") }, { id: "eraser", g: "󰇾", t: I18n.t("Borracha") }]
+                        IconBtn { required property var modelData; Layout.alignment: Qt.AlignHCenter; glyph: modelData.g; tip: modelData.t; selected: root.tool === modelData.id; onClicked: root.tool = modelData.id }
+                    }
+                    // Cor: um botão só; as 5 cores abrem ao lado
+                    IconBtn {
+                        id: colorBtn
+                        visible: root.path !== ""
+                        Layout.alignment: Qt.AlignHCenter
+                        tip: I18n.t("Cor")
+                        active: root.popup === "color"
+                        onClicked: root.openPopup("color", colorBtn)
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 18; height: 18; radius: 9
+                            color: root.color
+                            border.width: Qt.colorEqual(root.color, "#1c1c1e") ? 1.5 : 0
+                            border.color: "#5a5a5e"
+                        }
+                    }
+                    Sep { visible: root.path !== "" }
+                    IconBtn { Layout.alignment: Qt.AlignHCenter; glyph: "󰕌"; tip: I18n.t("Desfazer"); keys: "Ctrl+Z"; visible: root.path !== ""; enabled: root.undoStack.length > 0; onClicked: root.undo() }
+                    // Zoom: mostra a porcentagem; clique abre as opções
+                    IconBtn {
+                        id: zoomBtn
+                        visible: root.path !== ""
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: 46
+                        tip: I18n.t("Zoom")
+                        keys: I18n.t("Ctrl + roda")
+                        active: root.popup === "zoom"
+                        onClicked: root.openPopup("zoom", zoomBtn)
+                        Text {
+                            anchors.centerIn: parent
+                            text: Math.round(root.scale * 100) + "%"
+                            color: root.popup === "zoom" ? ShellState.accent : "#ffffff"
+                            font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
+                    IconBtn {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: root.path !== ""
+                        glyph: "󰆓"
+                        tip: root.dirty ? I18n.t("Salvar (há mudanças)") : I18n.t("Salvar")
+                        keys: "Ctrl+S"
+                        active: root.dirty
+                        onClicked: root.save(false)
+                        Rectangle { visible: root.dirty; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4; width: 8; height: 8; radius: 4; color: ShellState.accent }
+                    }
+                    IconBtn { Layout.alignment: Qt.AlignHCenter; visible: root.path !== ""; glyph: "󰈖"; tip: I18n.t("Salvar cópia corrigida"); keys: "Ctrl+Shift+S"; onClicked: root.save(true) }
+                }
+            }
 
                 // Sumário do PDF
                 Rectangle {
@@ -403,18 +432,29 @@ Scope {
                             }
                         }
                     }
-                    // Página atual
+                    // Nome do arquivo e página atual (discreto, embaixo)
                     Rectangle {
-                        visible: root.path !== "" && root.pages.length > 1
-                        anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 16
-                        width: pageText.implicitWidth + 24; height: 30; radius: 15
-                        color: "#1c1c1e"
-                        Text {
-                            id: pageText
+                        visible: root.path !== ""
+                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
+                        width: Math.min(parent.width - 40, infoRow.implicitWidth + 28); height: 30; radius: 15
+                        color: "#e61c1c1e"
+                        Row {
+                            id: infoRow
                             anchors.centerIn: parent
-                            text: (viewer.indexAt(10, viewer.contentY + viewer.height / 3) + 1 || 1) + " / " + root.pages.length
-                            color: "#ffffff"
-                            font.family: ShellState.uiFont; font.pixelSize: 12
+                            spacing: 10
+                            Text {
+                                width: Math.min(implicitWidth, 320)
+                                elide: Text.ElideMiddle
+                                text: root.path.replace(/^.*\//, "") + (root.dirty ? "  •" : "")
+                                color: ShellState.textDim
+                                font.family: ShellState.uiFont; font.pixelSize: 12
+                            }
+                            Text {
+                                visible: root.pages.length > 1
+                                text: (viewer.indexAt(10, viewer.contentY + viewer.height / 3) + 1 || 1) + " / " + root.pages.length
+                                color: "#ffffff"
+                                font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
+                            }
                         }
                     }
 
@@ -439,6 +479,83 @@ Scope {
                                 MouseArea { id: rArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFile(parent.modelData.path) }
                             }
                         }
+                    }
+                }
+        }
+
+        // ---- Menus da barra lateral ----
+        MouseArea {
+            anchors.fill: parent
+            visible: root.popup !== ""
+            z: 39
+            onClicked: root.popup = ""
+        }
+        Rectangle {
+            id: zoomPop
+            visible: root.popup === "zoom"
+            z: 40
+            x: rail.width + 8
+            y: Math.max(8, Math.min(root.popY - 8, win.height - height - 8))
+            width: 210
+            height: zoomCol.implicitHeight + 16
+            radius: 16
+            color: "#161618"
+            border.color: "#2a2a2e"
+            ColumnLayout {
+                id: zoomCol
+                anchors.fill: parent; anchors.margins: 8
+                spacing: 2
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    IconBtn { glyph: "󰍴"; tip: I18n.t("Diminuir"); keys: "Ctrl −"; tipRight: false; onClicked: root.setZoom(root.scale / 1.15) }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: Math.round(root.scale * 100) + "%"
+                        color: "#ffffff"
+                        font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true
+                    }
+                    IconBtn { glyph: "󰐕"; tip: I18n.t("Aumentar"); keys: "Ctrl +"; onClicked: root.setZoom(root.scale * 1.15) }
+                }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; height: 1; color: "#26262a" }
+                MenuRow { text: I18n.t("Ajustar à largura"); keys: "Ctrl+0"; checked: root.fitMode === "width"; onClicked: { root.setFit("width"); root.popup = "" } }
+                MenuRow { text: I18n.t("Página inteira"); keys: "Ctrl+9"; checked: root.fitMode === "page"; onClicked: { root.setFit("page"); root.popup = "" } }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; height: 1; color: "#26262a" }
+                Repeater {
+                    model: [50, 75, 100, 125, 150, 200]
+                    MenuRow {
+                        required property int modelData
+                        text: modelData + "%"
+                        checked: root.fitMode === "" && Math.abs(root.zoom - modelData / 100) < 0.005
+                        onClicked: { root.setZoom(modelData / 100); root.popup = "" }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            visible: root.popup === "color"
+            z: 40
+            x: rail.width + 8
+            y: Math.max(8, Math.min(root.popY - 2, win.height - height - 8))
+            width: colorRow.implicitWidth + 20
+            height: 42
+            radius: 21
+            color: "#161618"
+            border.color: "#2a2a2e"
+            Row {
+                id: colorRow
+                anchors.centerIn: parent
+                spacing: 10
+                Repeater {
+                    model: root.palette
+                    Rectangle {
+                        required property color modelData
+                        width: 22; height: 22; radius: 11
+                        color: modelData
+                        border.width: Qt.colorEqual(root.color, modelData) ? 2.5 : (Qt.colorEqual(modelData, "#1c1c1e") ? 1 : 0)
+                        border.color: Qt.colorEqual(root.color, modelData) ? "#ffffff" : "#3a3a3c"
+                        MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: { root.color = parent.modelData; root.popup = "" } }
                     }
                 }
             }
@@ -505,12 +622,70 @@ Scope {
         property string glyph
         property bool active: false
         property bool selected: false
+        property string tip                    // nome que aparece ao passar o mouse
+        property string keys                   // atalho (opcional), mais apagado
+        property bool tipRight: true           // rótulo à direita (barra lateral) ou à esquerda
+        property bool tipOn: false
         signal clicked()
-        implicitWidth: 34; implicitHeight: 34; radius: 17
-        opacity: enabled ? 1 : 0.35
-        color: selected ? ShellState.accent : ibArea.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.selected ? ShellState.onAccent : ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-        MouseArea { id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
+        implicitWidth: 38; implicitHeight: 38; radius: 12
+        color: selected ? ShellState.accent : ibArea.containsMouse ? "#232326" : "transparent"
+        Behavior on color { ColorAnimation { duration: 100 } }
+        Text { anchors.centerIn: parent; opacity: ib.enabled ? 1 : 0.35; text: ib.glyph; color: ib.selected ? ShellState.onAccent : ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+        MouseArea {
+            id: ibArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onContainsMouseChanged: { if (containsMouse && ib.tip) tipDelay.restart(); else { tipDelay.stop(); ib.tipOn = false } }
+            onClicked: { tipDelay.stop(); ib.tipOn = false; if (ib.enabled) ib.clicked() }
+        }
+        Timer { id: tipDelay; interval: 350; onTriggered: ib.tipOn = true }
+        // Rótulo minimalista
+        Rectangle {
+            visible: opacity > 0
+            opacity: ib.tipOn ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+            z: 50
+            x: ib.tipRight ? ib.width + 10 : -width - 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: tipRow.implicitWidth + 18
+            height: 26
+            radius: 8
+            color: "#1c1c1e"
+            border.color: "#2c2c30"
+            Row {
+                id: tipRow
+                anchors.centerIn: parent
+                spacing: 8
+                Text { text: ib.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                Text { visible: ib.keys !== ""; text: ib.keys; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+            }
+        }
+    }
+    component Sep: Rectangle {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: 6; Layout.bottomMargin: 6
+        implicitWidth: 26; implicitHeight: 1
+        color: "#26262a"
+    }
+    component MenuRow: Rectangle {
+        id: mr
+        property string text
+        property string keys
+        property bool checked: false
+        signal clicked()
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 9
+        color: mrArea.containsMouse ? "#232326" : "transparent"
+        Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: mr.text; color: mr.checked ? ShellState.accent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+        Text {
+            anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+            text: mr.checked ? "󰄬" : mr.keys
+            color: mr.checked ? ShellState.accent : ShellState.textFaint
+            font.family: mr.checked ? "JetBrainsMono Nerd Font" : ShellState.uiFont; font.pixelSize: mr.checked ? 15 : 11
+        }
+        MouseArea { id: mrArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mr.clicked() }
     }
     component Btn: Rectangle {
         id: b
