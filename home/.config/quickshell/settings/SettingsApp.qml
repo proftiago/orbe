@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../theme"
 
 Scope {
     id: app
@@ -207,7 +208,7 @@ Scope {
         title: I18n.t("Orbe Configurações")
         implicitWidth: 980
         implicitHeight: 700
-        color: "#000000"
+        color: ShellState.bg
 
         Item {
             anchors.fill: parent
@@ -243,7 +244,7 @@ Scope {
                         Layout.leftMargin: 10
                         Layout.bottomMargin: 8
                         text: I18n.t("Configurações")
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: app.font; font.pixelSize: 20; font.bold: true
                     }
                     // Busca (na lateral estreita, vira um botão que abre a busca no topo da página)
@@ -251,7 +252,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 8
                         implicitHeight: 38; radius: 19
-                        color: side.rail && searchBtn.containsMouse ? "#1c1c1e" : "#121212"
+                        color: side.rail && searchBtn.containsMouse ? ShellState.s2 : ShellState.s1
                         Text {
                             x: side.rail ? (parent.width - width) / 2 : 14; anchors.verticalCenter: parent.verticalCenter
                             text: "󰍉"
@@ -264,7 +265,7 @@ Scope {
                             anchors.fill: parent
                             anchors.leftMargin: 38; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter
-                            color: "#ffffff"
+                            color: ShellState.fg
                             font.family: app.font; font.pixelSize: 13
                             clip: true
                             onTextChanged: if (app.query !== text) app.query = text
@@ -338,20 +339,20 @@ Scope {
                             Rectangle {
                                 visible: navItem.isHeader && side.rail && navItem.index > 0
                                 anchors.centerIn: parent
-                                width: 16; height: 1; color: "#2c2c2e"
+                                width: 16; height: 1; color: ShellState.s4
                             }
                             Rectangle {
                                 visible: !navItem.isHeader
                                 anchors.fill: parent
                                 radius: 18
-                                color: navItem.sel ? ShellState.accent : navArea.containsMouse ? "#121212" : "transparent"
+                                color: navItem.sel ? ShellState.accent : navArea.containsMouse ? ShellState.s1 : "transparent"
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
                                     id: navIcon
                                     x: side.rail ? (parent.width - width) / 2 : 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: navItem.modelData.icon ?? ""
-                                    color: navItem.sel ? ShellState.onAccent : "#ffffff"
+                                    color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.iconFont; font.pixelSize: 17
                                 }
                                 Text {
@@ -361,7 +362,7 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: navItem.modelData.title ?? ""
                                     elide: Text.ElideRight
-                                    color: navItem.sel ? ShellState.onAccent : "#ffffff"
+                                    color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.font; font.pixelSize: 13; font.bold: navItem.sel
                                 }
                                 MouseArea {
@@ -377,8 +378,8 @@ Scope {
                                 visible: side.rail && !navItem.isHeader && navArea.containsMouse
                                 x: parent.width + 8; anchors.verticalCenter: parent.verticalCenter
                                 width: tipT.implicitWidth + 18; height: 28; radius: 14
-                                color: "#2c2c2e"; z: 100
-                                Text { id: tipT; anchors.centerIn: parent; text: navItem.modelData.title ?? ""; color: "#ffffff"; font.family: app.font; font.pixelSize: 12 }
+                                color: ShellState.s4; z: 100
+                                Text { id: tipT; anchors.centerIn: parent; text: navItem.modelData.title ?? ""; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
                             }
                         }
                     }
@@ -390,7 +391,7 @@ Scope {
                         visible: !nav.atYEnd
                         gradient: Gradient {
                             GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 1; color: "#000000" }
+                            GradientStop { position: 1; color: ShellState.bg }
                         }
                     }
                     }
@@ -399,12 +400,12 @@ Scope {
                         Layout.fillWidth: true
                         visible: app.undoStack.length > 0
                         implicitHeight: 38; radius: 19
-                        color: undoArea.containsMouse ? "#1c1c1e" : "#121212"
+                        color: undoArea.containsMouse ? ShellState.s2 : ShellState.s1
                         Row {
                             anchors.centerIn: parent
                             spacing: 8
-                            Text { text: "󰕌"; color: "#ffffff"; font.family: app.iconFont; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
-                            Text { visible: !side.rail; text: I18n.t("Desfazer  (Ctrl+Z)"); color: "#ffffff"; font.family: app.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "󰕌"; color: ShellState.fg; font.family: app.iconFont; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
+                            Text { visible: !side.rail; text: I18n.t("Desfazer  (Ctrl+Z)"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: undoArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.undo() }
                     }
@@ -444,7 +445,7 @@ Scope {
                                 : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
                                      binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
                                      language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos"), lockscreen: I18n.t("Tela de bloqueio"), printers: I18n.t("Impressoras") })[app.page]
-                                color: "#ffffff"
+                                color: ShellState.fg
                                 font.family: app.font; font.pixelSize: 22; font.bold: true
                             }
                             // Busca no topo quando a lateral é só de ícones
@@ -452,18 +453,63 @@ Scope {
                                 visible: side.rail && (app.railSearch || app.query !== "")
                                 Layout.preferredWidth: 200
                                 implicitHeight: 34; radius: 17
-                                color: "#121212"
+                                color: ShellState.s1
                                 TextInput {
                                     id: railSearchInput
                                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                                     verticalAlignment: TextInput.AlignVCenter
-                                    color: "#ffffff"; font.family: app.font; font.pixelSize: 13
+                                    color: ShellState.fg; font.family: app.font; font.pixelSize: 13
                                     clip: true
                                     text: app.query
                                     onTextChanged: if (app.query !== text) app.query = text
                                     Keys.onEscapePressed: { app.query = ""; app.railSearch = false }
                                     Text { anchors.verticalCenter: parent.verticalCenter; visible: !railSearchInput.text; text: I18n.t("Buscar"); color: ShellState.textFaint; font: railSearchInput.font }
                                 }
+                            }
+                        }
+
+                        // Tema (na Aparência): as paletas de services/themes.json
+                        ColumnLayout {
+                            visible: !app.query && app.page === "look"
+                            Layout.fillWidth: true
+                            spacing: 8
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 8; Layout.rightMargin: 8
+                                Text { text: I18n.t("Tema"); color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                Text { text: I18n.t("Super + T: seletor rápido"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: themeFlow.implicitHeight + 32
+                                radius: 24
+                                color: ShellState.s1
+                                Flow {
+                                    id: themeFlow
+                                    x: 16; y: 16
+                                    width: parent.width - 32
+                                    spacing: 14
+                                    readonly property int cardW: Math.floor((width - spacing * (cols - 1)) / cols)
+                                    readonly property int cols: width > 700 ? 4 : width > 480 ? 3 : 2
+                                    Repeater {
+                                        model: ShellState.themeOrder
+                                        ThemeCard {
+                                            required property string modelData
+                                            themeId: modelData
+                                            width: themeFlow.cardW
+                                            selected: ShellState.theme === modelData
+                                            onClicked: ShellState.setTheme(modelData)
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 8
+                                text: I18n.t("Muda a ilha, os menus, os apps do Orbe, o terminal e os apps GTK/Qt. A cor de destaque volta à do tema; dá para trocá-la depois no painel de estilo.")
+                                color: ShellState.textDim
+                                wrapMode: Text.WordWrap
+                                font.family: app.font; font.pixelSize: 12
                             }
                         }
 
@@ -500,13 +546,13 @@ Scope {
                                 Layout.fillWidth: true
                                 implicitHeight: readCol.implicitHeight + 28
                                 radius: 24
-                                color: "#121212"
+                                color: ShellState.s1
                                 ColumnLayout {
                                     id: readCol
                                     x: 20; y: 14
                                     width: parent.width - 40
                                     spacing: 12
-                                    Text { text: I18n.t("Tamanho da interface"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                    Text { text: I18n.t("Tamanho da interface"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                     Flow {
                                         Layout.fillWidth: true
                                         spacing: 6
@@ -521,12 +567,12 @@ Scope {
                                                 required property var modelData
                                                 readonly property bool sel: Math.abs(modelData.v - ShellState.uiScale) < 0.01
                                                 width: usText.implicitWidth + 28; height: 34; radius: 17
-                                                color: sel ? ShellState.accent : usArea.containsMouse ? "#262626" : "#1c1c1e"
+                                                color: sel ? ShellState.accent : usArea.containsMouse ? ShellState.s3 : ShellState.s2
                                                 Text {
                                                     id: usText
                                                     anchors.centerIn: parent
                                                     text: parent.modelData.name
-                                                    color: parent.sel ? ShellState.onAccent : "#ffffff"
+                                                    color: parent.sel ? ShellState.onAccent : ShellState.fg
                                                     font.family: app.font; font.pixelSize: 12; font.bold: parent.sel
                                                 }
                                                 MouseArea {
@@ -546,13 +592,13 @@ Scope {
                                         wrapMode: Text.WordWrap
                                         font.family: app.font; font.pixelSize: 12
                                     }
-                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
                                     RowLayout {
                                         Layout.fillWidth: true
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
-                                            Text { text: I18n.t("Mais contraste"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                            Text { text: I18n.t("Mais contraste"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: I18n.t("Legendas e textos cinza ficam mais claros")
@@ -563,7 +609,7 @@ Scope {
                                         }
                                         Rectangle {
                                             implicitWidth: 48; implicitHeight: 28; radius: 14
-                                            color: ShellState.contrast ? ShellState.accent : "#2c2c2e"
+                                            color: ShellState.contrast ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
@@ -578,13 +624,13 @@ Scope {
                                             }
                                         }
                                     }
-                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
                                     RowLayout {
                                         Layout.fillWidth: true
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
-                                            Text { text: I18n.t("Barra de apps"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                            Text { text: I18n.t("Barra de apps"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: I18n.t("Aparece ao encostar o mouse embaixo da tela (Super + Shift + D)")
@@ -595,7 +641,7 @@ Scope {
                                         }
                                         Rectangle {
                                             implicitWidth: 48; implicitHeight: 28; radius: 14
-                                            color: ShellState.dock ? ShellState.accent : "#2c2c2e"
+                                            color: ShellState.dock ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
@@ -610,13 +656,13 @@ Scope {
                                             }
                                         }
                                     }
-                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
                                     RowLayout {
                                         Layout.fillWidth: true
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
-                                            Text { text: I18n.t("Widgets na área de trabalho"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                            Text { text: I18n.t("Widgets na área de trabalho"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: I18n.t("Relógio, próximos compromissos e tarefas, quando a área de trabalho está vazia")
@@ -627,7 +673,7 @@ Scope {
                                         }
                                         Rectangle {
                                             implicitWidth: 48; implicitHeight: 28; radius: 14
-                                            color: ShellState.widgets ? ShellState.accent : "#2c2c2e"
+                                            color: ShellState.widgets ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
@@ -661,13 +707,13 @@ Scope {
                                 Layout.fillWidth: true
                                 implicitHeight: curCol.implicitHeight + 28
                                 radius: 24
-                                color: "#121212"
+                                color: ShellState.s1
                                 ColumnLayout {
                                     id: curCol
                                     x: 20; y: 14
                                     width: parent.width - 40
                                     spacing: 12
-                                    Text { text: I18n.t("Tema"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                    Text { text: I18n.t("Tema"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                     Flow {
                                         Layout.fillWidth: true
                                         spacing: 6
@@ -677,12 +723,12 @@ Scope {
                                                 required property string modelData
                                                 readonly property bool sel: modelData === app.cursorInfo.current
                                                 width: ctText.implicitWidth + 28; height: 34; radius: 17
-                                                color: sel ? ShellState.accent : ctArea.containsMouse ? "#262626" : "#1c1c1e"
+                                                color: sel ? ShellState.accent : ctArea.containsMouse ? ShellState.s3 : ShellState.s2
                                                 Text {
                                                     id: ctText
                                                     anchors.centerIn: parent
                                                     text: parent.modelData
-                                                    color: parent.sel ? ShellState.onAccent : "#ffffff"
+                                                    color: parent.sel ? ShellState.onAccent : ShellState.fg
                                                     font.family: app.font; font.pixelSize: 12; font.bold: parent.sel
                                                 }
                                                 MouseArea {
@@ -695,7 +741,7 @@ Scope {
                                             }
                                         }
                                     }
-                                    Text { text: I18n.t("Tamanho"); color: "#ffffff"; font.family: app.font; font.pixelSize: 14 }
+                                    Text { text: I18n.t("Tamanho"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                     Row {
                                         spacing: 6
                                         Repeater {
@@ -704,11 +750,11 @@ Scope {
                                                 required property int modelData
                                                 readonly property bool sel: modelData === app.cursorInfo.size
                                                 width: 52; height: 34; radius: 17
-                                                color: sel ? ShellState.accent : csArea.containsMouse ? "#262626" : "#1c1c1e"
+                                                color: sel ? ShellState.accent : csArea.containsMouse ? ShellState.s3 : ShellState.s2
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: parent.modelData
-                                                    color: parent.sel ? ShellState.onAccent : "#ffffff"
+                                                    color: parent.sel ? ShellState.onAccent : ShellState.fg
                                                     font.family: app.font; font.pixelSize: 12
                                                 }
                                                 MouseArea {
@@ -835,7 +881,7 @@ Scope {
                 opacity: app.toast ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 width: Math.min(toastText.implicitWidth + 40, parent.width - 80); height: 44; radius: 22
-                color: "#1c1c1e"
+                color: ShellState.s2
                 Text {
                     id: toastText
                     anchors.centerIn: parent
@@ -843,7 +889,7 @@ Scope {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: app.toast
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: app.font; font.pixelSize: 13
                 }
             }
@@ -870,7 +916,7 @@ Scope {
             visible: grp.options.length > 0
             implicitHeight: optCol.implicitHeight
             radius: 24
-            color: "#121212"
+            color: ShellState.s1
             Column {
                 id: optCol
                 width: parent.width
@@ -883,7 +929,7 @@ Scope {
                         Rectangle {
                             visible: index > 0
                             x: 20; width: parent.width - 40; height: 1
-                            color: "#1f1f1f"
+                            color: ShellState.s2
                         }
                         Text {
                             visible: grp.showPath

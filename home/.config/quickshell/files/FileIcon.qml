@@ -2,6 +2,7 @@
 // documento) ou o ícone do tipo no tema. Pastas usam o ícone de pasta.
 import QtQuick
 import Quickshell
+import "../services"
 
 Item {
     id: root
@@ -38,7 +39,7 @@ Item {
         radius: Math.min(10, root.size / 8)
         color: "transparent"
         border.width: 1
-        border.color: "#2c2c2e"
+        border.color: ShellState.s4
     }
     Image {
         anchors.fill: parent
@@ -53,7 +54,7 @@ Item {
         visible: root.e?.link ?? false
         anchors.left: parent.left; anchors.bottom: parent.bottom
         width: Math.max(12, root.size / 4); height: width; radius: width / 2
-        color: "#000000"
-        Text { anchors.centerIn: parent; text: "↗"; color: "#ffffff"; font.pixelSize: parent.width * 0.7 }
+        color: ShellState.bg
+        Text { anchors.centerIn: parent; text: "↗"; color: ShellState.fg; font.pixelSize: parent.width * 0.7 }
     }
 }

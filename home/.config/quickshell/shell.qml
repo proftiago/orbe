@@ -30,6 +30,7 @@ import "today"
 import "scan"
 import "viewer"
 import "calc"
+import "theme"
 import "tasks"
 import "photos"
 import "wallpaper"
@@ -86,6 +87,7 @@ ShellRoot {
     Notes {}
     Agenda {}
     Overview {}
+    ThemePicker {}
     Dock {}
     Morning {}
     Widgets {}

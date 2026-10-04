@@ -42,7 +42,7 @@ Row {
                 width: Math.min(implicitWidth, 300)
                 elide: Text.ElideRight
                 text: chip.text
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 14
             }
         }
@@ -56,7 +56,7 @@ Row {
     Chip {
         visible: LockLook.prefs.event && widgets.next !== null
         glyph: "󰃭"
-        glyphColor: widgets.next && widgets.now.getTime() >= widgets.next.start ? "#34c759" : widgets.accent
+        glyphColor: widgets.next && widgets.now.getTime() >= widgets.next.start ? ShellState.green : widgets.accent
         text: {
             const e = widgets.next
             if (!e) return ""
@@ -73,7 +73,7 @@ Row {
         readonly property int pct: Math.round((widgets.bat?.percentage ?? 0) * 100)
         readonly property bool charging: widgets.bat?.state === UPowerDeviceState.Charging || widgets.bat?.state === UPowerDeviceState.FullyCharged
         glyph: charging ? "󰂄" : pct > 80 ? "󰁹" : pct > 50 ? "󰂀" : pct > 20 ? "󰁽" : "󰂃"
-        glyphColor: !charging && pct <= 15 ? "#ff453a" : charging ? "#34c759" : widgets.accent
+        glyphColor: !charging && pct <= 15 ? ShellState.red : charging ? ShellState.green : widgets.accent
         text: pct + "%"
     }
 }

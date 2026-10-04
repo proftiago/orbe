@@ -106,7 +106,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 44
             radius: 22
-            color: "#0d0d0d"
+            color: ShellState.s0
             Text {
                 id: glass
                 x: 16; anchors.verticalCenter: parent.verticalCenter
@@ -119,8 +119,8 @@ Item {
                 anchors.left: glass.right; anchors.leftMargin: 10
                 anchors.right: parent.right; anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#ffffff"
-                selectionColor: "#3a3a3c"
+                color: ShellState.fg
+                selectionColor: ShellState.s5
                 font.family: root.font; font.pixelSize: 15
                 clip: true
                 onTextChanged: root.query = text
@@ -151,7 +151,7 @@ Item {
                     required property var modelData
                     readonly property bool here: root.selected?.g === modelData.id
                     width: 36; height: 30; radius: 15
-                    color: here ? "#2c2c2e" : tabArea.containsMouse ? "#1c1c1e" : "transparent"
+                    color: here ? ShellState.s4 : tabArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: parent.modelData.tab

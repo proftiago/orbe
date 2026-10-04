@@ -51,7 +51,7 @@ ListView {
         width: isPreview ? 300 : 250
         height: cv.height
 
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: "#161616" }
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: ShellState.s1 }
 
         // ---- Coluna de pasta ----
         ListView {
@@ -78,7 +78,7 @@ ListView {
                 width: items.width
                 height: 32
                 radius: 10
-                color: drop.over ? "#2c2c2e" : sel ? ShellState.accent : opened ? "#2c2c2e" : im.containsMouse ? "#141414" : "transparent"
+                color: drop.over ? ShellState.s4 : sel ? ShellState.accent : opened ? ShellState.s4 : im.containsMouse ? ShellState.s1 : "transparent"
                 readonly property color fg: sel ? ShellState.onAccent : "#ffffff"
                 opacity: e.hidden ? 0.5 : 1
                 FileIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 20; e: it.e; rounded: false }
@@ -141,7 +141,7 @@ ListView {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: cv.fm.focusEntry?.name ?? ""
-                color: "#ffffff"; font.family: cv.fm.font; font.pixelSize: 15; font.bold: true
+                color: ShellState.fg; font.family: cv.fm.font; font.pixelSize: 15; font.bold: true
             }
             Text {
                 width: parent.width

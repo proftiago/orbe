@@ -113,7 +113,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 44
             radius: 22
-            color: "#0d0d0d"
+            color: ShellState.s0
 
             Text {
                 id: glass
@@ -127,8 +127,8 @@ Item {
                 anchors.left: glass.right; anchors.leftMargin: 10
                 anchors.right: clearBtn.left; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#ffffff"
-                selectionColor: "#3a3a3c"
+                color: ShellState.fg
+                selectionColor: ShellState.s5
                 font.family: root.font; font.pixelSize: 15
                 clip: true
                 onTextChanged: root.query = text
@@ -154,14 +154,14 @@ Item {
                 visible: root.items.length > 0
                 width: root.confirmClear ? clearLabel.implicitWidth + 24 : 32
                 height: 32; radius: 16
-                color: root.confirmClear ? "#ff453a" : clearArea.containsMouse ? "#2c2c2e" : "transparent"
+                color: root.confirmClear ? ShellState.red : clearArea.containsMouse ? ShellState.s4 : "transparent"
                 Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Text {
                     id: clearLabel
                     anchors.centerIn: parent
                     text: root.confirmClear ? I18n.t("Apagar tudo?") : "󰩹"
-                    color: root.confirmClear || clearArea.containsMouse ? "#ffffff" : ShellState.textDim
+                    color: root.confirmClear || clearArea.containsMouse ? ShellState.fg : ShellState.textDim
                     font.family: root.confirmClear ? root.font : root.iconFont
                     font.pixelSize: root.confirmClear ? 12 : 17
                 }
@@ -216,7 +216,7 @@ Item {
                         Layout.preferredWidth: row.modelData.image ? 52 : 28
                         Layout.preferredHeight: row.modelData.image ? 34 : 28
                         radius: row.modelData.image ? 7 : 14
-                        color: "#1c1c1e"
+                        color: ShellState.s2
                         Text {
                             anchors.centerIn: parent
                             visible: !row.modelData.image
@@ -240,7 +240,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: row.modelData.text.replace(/\s+/g, " ")
-                            color: "#ffffff"
+                            color: ShellState.fg
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.family: root.font; font.pixelSize: 13
@@ -258,11 +258,11 @@ Item {
                         Layout.preferredWidth: 28; Layout.preferredHeight: 28
                         radius: 14
                         opacity: root.current === row.index ? 1 : 0
-                        color: delArea.containsMouse ? "#2c2c2e" : "transparent"
+                        color: delArea.containsMouse ? ShellState.s4 : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "󰅖"
-                            color: delArea.containsMouse ? "#ffffff" : ShellState.textDim
+                            color: delArea.containsMouse ? ShellState.fg : ShellState.textDim
                             font.family: root.iconFont; font.pixelSize: 14
                         }
                         MouseArea {

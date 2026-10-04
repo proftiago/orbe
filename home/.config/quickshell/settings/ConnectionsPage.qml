@@ -29,7 +29,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: v !== ""
         Text { text: parent.k; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.preferredWidth: 110 }
-        Text { text: parent.v; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
+        Text { text: parent.v; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
     }
 
     // ---- Internet ----
@@ -52,7 +52,7 @@ ColumnLayout {
                         text: modelData.type === "Wi-Fi" ? "󰖩" : "󰈀"
                         color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
                     }
-                    Text { text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                    Text { text: modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                     Text { text: modelData.type + " · " + modelData.device; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
                 InfoLine { k: I18n.t("Endereço IP"); v: modelData.ip }
@@ -82,7 +82,7 @@ ColumnLayout {
                 spacing: 2
                 Text {
                     text: Devices.phone?.name ?? I18n.t("Nenhum celular pareado")
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true
                 }
                 Text {
                     text: !Devices.phone ? I18n.t("Instale o KDE Connect no celular, na mesma rede Wi-Fi, e toque em Parear")
@@ -102,7 +102,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { text: I18n.t("Bloquear quando o celular se afastar"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                Text { text: I18n.t("Bloquear quando o celular se afastar"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("Se o celular sair da rede e o computador estiver parado há 1 minuto, a tela bloqueia")
@@ -112,7 +112,7 @@ ColumnLayout {
             }
             Rectangle {
                 implicitWidth: 52; implicitHeight: 30; radius: 15
-                color: Devices.proximityLock ? ShellState.accent : "#2c2c2e"
+                color: Devices.proximityLock ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
                     width: 24; height: 24; radius: 12
@@ -176,11 +176,11 @@ ColumnLayout {
                 readonly property bool isDefault: modelData.name === page.prn.default
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: "󰐪"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                Text { text: "󰐪"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Text { text: pr.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                    Text { text: pr.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                     Text {
                         text: pr.modelData.state + (pr.isDefault ? I18n.t(" · padrão") : "")
                         color: pr.isDefault ? ShellState.accent : ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12

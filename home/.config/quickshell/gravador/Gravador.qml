@@ -101,7 +101,7 @@ Scope {
         ClippingRectangle {
             anchors.fill: parent
             radius: width / 2
-            color: "#1c1c1e"
+            color: ShellState.s2
             border.width: 3; border.color: "#ffffff"
             Loader {
                 anchors.fill: parent
@@ -124,7 +124,7 @@ Scope {
         title: I18n.t("Orbe Gravador")
         implicitWidth: 980
         implicitHeight: 680
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.trimming ? root.trimming = null : root.shown = false }
 
@@ -133,13 +133,13 @@ Scope {
             anchors.margins: 22
             spacing: 16
 
-            Text { text: I18n.t("Gravador"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
+            Text { text: I18n.t("Gravador"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
 
             // ---- Gravar ----
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: recCol.implicitHeight + 36
-                radius: 24; color: "#0d0d0d"
+                radius: 24; color: ShellState.s0
                 ColumnLayout {
                     id: recCol
                     x: 18; y: 18; width: parent.width - 36
@@ -156,7 +156,7 @@ Scope {
                                 anchors.centerIn: parent
                                 width: Recorder.recording ? 26 : 54; height: width
                                 radius: Recorder.recording ? 6 : 27
-                                color: "#ff453a"
+                                color: ShellState.red
                                 Behavior on width { NumberAnimation { duration: 160 } }
                                 Behavior on radius { NumberAnimation { duration: 160 } }
                             }
@@ -167,7 +167,7 @@ Scope {
                             spacing: 2
                             Text {
                                 text: Recorder.recording ? I18n.t("Gravando") + "  " + Island.fmt(Recorder.elapsed) : I18n.t("Gravar aula")
-                                color: Recorder.recording ? "#ff453a" : "#ffffff"
+                                color: Recorder.recording ? ShellState.red : ShellState.fg
                                 font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                             }
                             Text {
@@ -212,19 +212,19 @@ Scope {
                     ClippingRectangle {
                         id: shot
                         x: 6; y: 6; width: parent.width - 12; height: width * 9 / 16
-                        radius: 14; color: "#121212"
+                        radius: 14; color: ShellState.s1
                         Image { anchors.fill: parent; source: parent.parent.m?.thumb ? "file://" + parent.parent.m.thumb : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                         Rectangle {
                             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 8
                             visible: !!parent.parent.m; width: dT.implicitWidth + 14; height: 22; radius: 11; color: "#cc000000"
-                            Text { id: dT; anchors.centerIn: parent; text: root.fmt(parent.parent.parent.m?.duration); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { id: dT; anchors.centerIn: parent; text: root.fmt(parent.parent.parent.m?.duration); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.launch(["xdg-open", parent.parent.modelData.path]) }
                     }
                     Column {
                         anchors.top: shot.bottom; anchors.topMargin: 6; x: 10
                         width: parent.width - 20
-                        Text { width: parent.width; elide: Text.ElideRight; text: ScreenShare.active ? I18n.t("Gravação") : parent.parent.modelData.name.replace(/\.\w+$/, ""); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+                        Text { width: parent.width; elide: Text.ElideRight; text: ScreenShare.active ? I18n.t("Gravação") : parent.parent.modelData.name.replace(/\.\w+$/, ""); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                         Row {
                             spacing: 2
                             Mini { glyph: "󰆐"; onClicked: { root.trimming = parent.parent.parent.modelData; trimA.text = "0:00"; trimB.text = root.fmt(parent.parent.parent.m?.duration) } }
@@ -247,19 +247,19 @@ Scope {
             Rectangle {
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 40); height: tCol.implicitHeight + 40
-                radius: 22; color: "#121212"
+                radius: 22; color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 ColumnLayout {
                     id: tCol
                     x: 20; y: 20; width: parent.width - 40
                     spacing: 12
-                    Text { text: I18n.t("Cortar a gravação"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true }
+                    Text { text: I18n.t("Cortar a gravação"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true }
                     Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: I18n.t("Guarda só o trecho entre o início e o fim (minutos:segundos). A original continua."); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     RowLayout {
                         spacing: 10
-                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: "#1c1c1e"; TextInput { id: trimA; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 } }
+                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: ShellState.s2; TextInput { id: trimA; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
                         Text { text: "→"; color: ShellState.textDim; font.pixelSize: 16 }
-                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: "#1c1c1e"; TextInput { id: trimB; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 } }
+                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: ShellState.s2; TextInput { id: trimB; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
                     }
                     RowLayout {
                         Layout.fillWidth: true
@@ -285,8 +285,8 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
             width: toT.implicitWidth + 32; height: 36; radius: 18
-            color: "#1c1c1e"; z: 30
-            Text { id: toT; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            color: ShellState.s2; z: 30
+            Text { id: toT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
     }
 
@@ -297,8 +297,8 @@ Scope {
         signal clicked()
         width: opT.implicitWidth + 28; height: 36; radius: 18
         implicitWidth: width; implicitHeight: height
-        color: on ? ShellState.accent : opA.containsMouse ? "#262626" : "#1c1c1e"
-        Text { id: opT; anchors.centerIn: parent; text: op.text; color: op.on ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: op.on }
+        color: on ? ShellState.accent : opA.containsMouse ? ShellState.s3 : ShellState.s2
+        Text { id: opT; anchors.centerIn: parent; text: op.text; color: op.on ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: op.on }
         MouseArea { id: opA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: op.clicked() }
     }
     component Mini: Rectangle {
@@ -306,8 +306,8 @@ Scope {
         property string glyph
         signal clicked()
         width: 30; height: 30; radius: 15
-        color: mnA.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: mn.glyph; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+        color: mnA.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: mn.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         MouseArea { id: mnA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mn.clicked() }
     }
 }

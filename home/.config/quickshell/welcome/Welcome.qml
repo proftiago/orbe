@@ -85,7 +85,7 @@ Scope {
         title: I18n.t("Orbe Boas-vindas")
         implicitWidth: 560
         implicitHeight: 520
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
 
         ColumnLayout {
@@ -108,7 +108,7 @@ Scope {
                     anchors.fill: parent
                     visible: root.step > 0
                     radius: 44
-                    color: "#121212"
+                    color: ShellState.s1
                     Text {
                         anchors.centerIn: parent
                         text: root.steps[root.step].glyph
@@ -121,7 +121,7 @@ Scope {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: root.steps[root.step].title
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 26; font.bold: true
             }
             Text {
@@ -203,18 +203,18 @@ Scope {
                             spacing: 12
                             Rectangle {
                                 width: 150; height: 28; radius: 14
-                                color: "#1c1c1e"
+                                color: ShellState.s2
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.keys
-                                    color: "#ffffff"
+                                    color: ShellState.fg
                                     font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
                                 }
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.what
-                                color: "#c7c7c7"
+                                color: ShellState.fgSoft
                                 font.family: ShellState.uiFont; font.pixelSize: 13
                             }
                         }
@@ -242,7 +242,7 @@ Scope {
                             required property int index
                             anchors.verticalCenter: parent.verticalCenter
                             width: index === root.step ? 18 : 6; height: 6; radius: 3
-                            color: index === root.step ? ShellState.accent : "#3a3a3c"
+                            color: index === root.step ? ShellState.accent : ShellState.s5
                             Behavior on width { NumberAnimation { duration: 180 } }
                         }
                     }
@@ -276,12 +276,12 @@ Scope {
         property bool selected: false
         signal clicked()
         width: chText.implicitWidth + 40; height: 44; radius: 22
-        color: selected ? ShellState.accent : chArea.containsMouse ? "#262626" : "#1c1c1e"
+        color: selected ? ShellState.accent : chArea.containsMouse ? ShellState.s3 : ShellState.s2
         Text {
             id: chText
             anchors.centerIn: parent
             text: (ch.selected ? "󰄬  " : "") + ch.text
-            color: ch.selected ? ShellState.onAccent : "#ffffff"
+            color: ch.selected ? ShellState.onAccent : ShellState.fg
             font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: ch.selected
         }
         MouseArea { id: chArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
@@ -290,7 +290,7 @@ Scope {
         property string label
         anchors.centerIn: parent
         text: "󰄬  " + label
-        color: "#30d158"
+        color: ShellState.green
         font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true
     }
 }

@@ -381,7 +381,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: GameMode.active
                     text: "󰊴"
-                    color: ShellState.mono ? "#ffffff" : ShellState.accent
+                    color: ShellState.mono ? ShellState.fg : ShellState.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 14
                 }
@@ -416,7 +416,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: Focus.active && Focus.mode !== "pomodoro"
                     text: Focus.glyph
-                    color: ShellState.mono ? "#ffffff" : ShellState.accent
+                    color: ShellState.mono ? ShellState.fg : ShellState.accent
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
                 }
@@ -426,8 +426,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     visible: Island.camShown || Island.micOn
-                    Rectangle { visible: Island.camShown; width: 7; height: 7; radius: 3.5; color: "#34c759" }
-                    Rectangle { visible: Island.micOn; width: 7; height: 7; radius: 3.5; color: "#ff9f0a" }
+                    Rectangle { visible: Island.camShown; width: 7; height: 7; radius: 3.5; color: ShellState.green }
+                    Rectangle { visible: Island.micOn; width: 7; height: 7; radius: 3.5; color: ShellState.orange }
                 }
             }
 

@@ -40,7 +40,7 @@ GridView {
             anchors.fill: parent
             anchors.margins: 4
             radius: 16
-            color: drop.over ? "#2c2c2e" : cell.sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.14)
+            color: drop.over ? ShellState.s4 : cell.sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.14)
                  : mouse.containsMouse ? "#0f0f0f" : "transparent"
         }
         FileIcon {
@@ -74,7 +74,7 @@ GridView {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideMiddle
-                color: cell.sel ? ShellState.onAccent : "#ffffff"
+                color: cell.sel ? ShellState.onAccent : ShellState.fg
                 font.family: gv.fm.font; font.pixelSize: 12
             }
         }

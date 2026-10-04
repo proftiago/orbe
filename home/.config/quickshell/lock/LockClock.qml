@@ -61,7 +61,7 @@ Column {
                 font.pixelSize: c.px
                 font.weight: LockLook.weight
                 font.letterSpacing: -2
-                color: "#ffffff"
+                color: ShellState.fg
             }
         }
     }

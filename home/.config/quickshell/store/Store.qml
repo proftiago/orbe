@@ -104,7 +104,7 @@ Scope {
         title: I18n.t("Orbe Loja")
         implicitWidth: 1100
         implicitHeight: 720
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.detail ? root.detail = null : root.shown = false }
         Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
@@ -120,7 +120,7 @@ Scope {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: I18n.t("Loja"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
+                Text { text: I18n.t("Loja"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
                 Item { implicitWidth: 6 }
                 Tab { text: I18n.t("Destaques"); selected: root.tab === "featured"; onClicked: { root.tab = "featured"; search.text = "" } }
                 Tab { text: I18n.t("Instalados"); selected: root.tab === "installed"; onClicked: root.loadInstalled() }
@@ -133,13 +133,13 @@ Scope {
                 Rectangle {
                     Layout.preferredWidth: Math.min(360, win.width * 0.32)
                     implicitHeight: 38; radius: 19
-                    color: "#121212"
+                    color: ShellState.s1
                     Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                     TextInput {
                         id: search
                         anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                         clip: true
                         onAccepted: root.doSearch()
                         Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text; text: I18n.t("Buscar apps (Enter)"); color: ShellState.textFaint; font: search.font }
@@ -208,14 +208,14 @@ Scope {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: Updates.updating ? "󰚰" : Updates.count > 0 ? "󰚰" : "󰄬"
-                    color: Updates.count > 0 ? ShellState.accent : "#30d158"
+                    color: Updates.count > 0 ? ShellState.accent : ShellState.green
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 54
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: Updates.updating ? I18n.t("Atualizando no terminal…") : Updates.checking ? I18n.t("Conferindo…")
                         : Updates.count > 0 ? Updates.count + " " + I18n.t("atualizações disponíveis") : I18n.t("Tudo em dia")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                 }
                 Text {
@@ -247,7 +247,7 @@ Scope {
                 width: Math.min(560, parent.width - 60)
                 height: dCol.implicitHeight + 48
                 radius: 26
-                color: "#121212"
+                color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 ColumnLayout {
                     id: dCol
@@ -261,7 +261,7 @@ Scope {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: root.detail?.name ?? ""; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
+                            Text { text: root.detail?.name ?? ""; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
                             Text { text: root.sourceLabel(root.detail?.source) + (root.detailInfo?.version ? "  ·  " + root.detailInfo.version : ""); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         }
                     }
@@ -269,7 +269,7 @@ Scope {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: root.detail?.desc || root.detailInfo?.desc || ""
-                        color: "#c7c7c7"
+                        color: ShellState.fgSoft
                         font.family: ShellState.uiFont; font.pixelSize: 14
                     }
                     Repeater {
@@ -282,7 +282,7 @@ Scope {
                             required property var modelData
                             Layout.fillWidth: true
                             Text { text: modelData[0]; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12; Layout.preferredWidth: 90 }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[1]; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         }
                     }
                     Text { visible: root.detailInfo === null; text: I18n.t("Carregando detalhes…"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
@@ -309,7 +309,7 @@ Scope {
         id: ac
         property var app
         height: 92; radius: 20
-        color: acArea.containsMouse ? "#161616" : "#0d0d0d"
+        color: acArea.containsMouse ? ShellState.s1 : ShellState.s0
         MouseArea { id: acArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(ac.app) }
         Image {
             id: acIcon
@@ -324,7 +324,7 @@ Scope {
             anchors.right: acBtn.left; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
-            Text { width: parent.width; elide: Text.ElideRight; text: ac.app.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+            Text { width: parent.width; elide: Text.ElideRight; text: ac.app.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
             Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.app.desc; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
         }
         Btn {
@@ -342,7 +342,7 @@ Scope {
         id: ar
         property var app
         height: 60; radius: 16
-        color: arArea.containsMouse ? "#121212" : "transparent"
+        color: arArea.containsMouse ? ShellState.s1 : "transparent"
         MouseArea { id: arArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(ar.app) }
         Image {
             id: arIcon
@@ -357,7 +357,7 @@ Scope {
             anchors.right: arBadge.left; anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Text { width: parent.width; elide: Text.ElideRight; text: ar.app.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+            Text { width: parent.width; elide: Text.ElideRight; text: ar.app.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
             Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; text: ar.app.desc ?? ""; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         Text {
@@ -388,10 +388,10 @@ Scope {
         signal clicked()
         implicitWidth: bText.implicitWidth + (small ? 26 : 34); implicitHeight: small ? 32 : 40; radius: height / 2
         width: implicitWidth; height: implicitHeight
-        color: danger ? (bArea.containsMouse ? "#d63a31" : "#ff453a")
+        color: danger ? (bArea.containsMouse ? ShellState.red : ShellState.red)
              : primary ? (bArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent)
              : (bArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
-        Text { id: bText; anchors.centerIn: parent; text: b.text; color: b.primary && !b.danger ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: b.small ? 12 : 13; font.bold: true }
+        Text { id: bText; anchors.centerIn: parent; text: b.text; color: b.primary && !b.danger ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: b.small ? 12 : 13; font.bold: true }
         MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
     component Tab: Rectangle {
@@ -400,8 +400,8 @@ Scope {
         property bool selected: false
         signal clicked()
         implicitWidth: tbText.implicitWidth + 28; implicitHeight: 32; radius: 16
-        color: selected ? ShellState.accent : tbArea.containsMouse ? "#262626" : "#121212"
-        Text { id: tbText; anchors.centerIn: parent; text: tb.text; color: tb.selected ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: tb.selected }
+        color: selected ? ShellState.accent : tbArea.containsMouse ? ShellState.s3 : ShellState.s1
+        Text { id: tbText; anchors.centerIn: parent; text: tb.text; color: tb.selected ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: tb.selected }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
     }
 }

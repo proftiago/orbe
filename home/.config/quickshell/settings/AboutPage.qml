@@ -47,7 +47,7 @@ ColumnLayout {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Orbe"
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont
                     font.pixelSize: 28
                     font.weight: Font.Medium
@@ -78,7 +78,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         Text {
             text: parent.value
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: ShellState.uiFont; font.pixelSize: 14
             horizontalAlignment: Text.AlignRight
         }
@@ -107,7 +107,7 @@ ColumnLayout {
                 Rectangle {
                     required property var modelData
                     width: appGrid.cell; height: 64; radius: 18
-                    color: tileArea.containsMouse ? "#1c1c1e" : "#0d0d0d"
+                    color: tileArea.containsMouse ? ShellState.s2 : ShellState.s0
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Image {
                         id: tileIcon
@@ -121,7 +121,7 @@ ColumnLayout {
                         anchors.right: parent.right; anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                         Text { width: parent.width; elide: Text.ElideRight; text: modelData.keys; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
                     }
                     MouseArea {

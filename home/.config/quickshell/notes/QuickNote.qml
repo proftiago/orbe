@@ -58,8 +58,8 @@ Scope {
                 anchors.left: parent.left; anchors.leftMargin: 52
                 anchors.right: mic.left; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#ffffff"
-                selectionColor: "#3a3a3c"
+                color: ShellState.fg
+                selectionColor: ShellState.s5
                 font.family: ShellState.uiFont; font.pixelSize: 15
                 clip: true
                 onAccepted: q.save()
@@ -80,11 +80,11 @@ Scope {
                 anchors.right: parent.right; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36; height: 36; radius: 18
-                color: q.n.dictating ? "#ff453a" : micArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                color: q.n.dictating ? ShellState.red : micArea.containsMouse ? ShellState.s4 : ShellState.s2
                 Text {
                     anchors.centerIn: parent
                     text: q.n.transcribing ? "󰔟" : "󰍬"
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
                 }
                 MouseArea {

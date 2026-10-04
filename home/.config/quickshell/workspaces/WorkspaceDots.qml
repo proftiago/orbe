@@ -36,7 +36,7 @@ PanelWindow {
         width: row.implicitWidth + 12
         height: 12
         radius: 6
-        color: "#000000"
+        color: ShellState.bg
         opacity: hover.hovered ? 1 : 0.55
         Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -64,7 +64,7 @@ PanelWindow {
                     width: focused ? 14 : 5
                     height: 5
                     radius: 2.5
-                    color: focused ? "#ffffff" : occupied ? ShellState.textDim : "#3a3a3c"
+                    color: focused ? "#ffffff" : occupied ? ShellState.textDim : ShellState.s5
                     Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     Behavior on color { ColorAnimation { duration: 200 } }
 

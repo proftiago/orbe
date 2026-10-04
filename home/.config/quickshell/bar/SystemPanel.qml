@@ -69,11 +69,11 @@ Column {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    strokeColor: "#262626"; strokeWidth: 6; fillColor: "transparent"
+                    strokeColor: ShellState.s3; strokeWidth: 6; fillColor: "transparent"
                     PathAngleArc { centerX: 38; centerY: 38; radiusX: 34; radiusY: 34; startAngle: 0; sweepAngle: 360 }
                 }
                 ShapePath {
-                    strokeColor: g.warn ? "#ff453a" : ShellState.accent
+                    strokeColor: g.warn ? ShellState.red : ShellState.accent
                     strokeWidth: 6; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                     PathAngleArc {
                         centerX: 38; centerY: 38; radiusX: 34; radiusY: 34
@@ -86,7 +86,7 @@ Column {
             Text {
                 anchors.centerIn: parent
                 text: g.text
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: Theme.font; font.pixelSize: 17
                 font.features: { "tnum": 1 }
             }
@@ -142,7 +142,7 @@ Column {
                 required property var modelData
                 readonly property bool isArmed: root.armed === modelData.name
                 width: parent.width; height: 40; radius: 20
-                color: isArmed ? "#3a1512" : rowArea.containsMouse ? "#1c1c1e" : "transparent"
+                color: isArmed ? "#3a1512" : rowArea.containsMouse ? ShellState.s2 : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
                 MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true }
                 Text {
@@ -150,14 +150,14 @@ Column {
                     width: parent.width - 200
                     text: appRow.modelData.name
                     elide: Text.ElideRight
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: Theme.font; font.pixelSize: 13
                 }
                 Text {
                     anchors.right: memText.left; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     text: appRow.modelData.cpu.toLocaleString(I18n.locale, "f", 1) + "%"
-                    color: appRow.modelData.cpu > 50 ? "#ff9f0a" : "#c7c7c7"
+                    color: appRow.modelData.cpu > 50 ? ShellState.orange : ShellState.fgSoft
                     font.family: Theme.font; font.pixelSize: 12
                     font.features: { "tnum": 1 }
                 }
@@ -179,13 +179,13 @@ Column {
                     width: appRow.isArmed ? killLabel.implicitWidth + 20 : 28
                     height: 28; radius: 14
                     opacity: rowArea.containsMouse || killArea.containsMouse || appRow.isArmed ? 1 : 0
-                    color: appRow.isArmed ? "#ff453a" : killArea.containsMouse ? "#2c2c2e" : "transparent"
+                    color: appRow.isArmed ? ShellState.red : killArea.containsMouse ? ShellState.s4 : "transparent"
                     Behavior on width { NumberAnimation { duration: 150 } }
                     Text {
                         id: killLabel
                         anchors.centerIn: parent
                         text: appRow.isArmed ? I18n.t("Encerrar?") : "󰅖"
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: appRow.isArmed ? Theme.font : "JetBrainsMono Nerd Font"
                         font.pixelSize: appRow.isArmed ? 12 : 14
                     }
@@ -225,7 +225,7 @@ Column {
                     width: 150
                     text: batRow.modelData.system ? I18n.t("Tela e sistema") : batRow.modelData.name
                     elide: Text.ElideRight
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: Theme.font; font.pixelSize: 13
                 }
                 Rectangle {
@@ -233,11 +233,11 @@ Column {
                     anchors.right: batPct.left; anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     height: 6; radius: 3
-                    color: "#1c1c1e"
+                    color: ShellState.s2
                     Rectangle {
                         width: parent.width * batRow.modelData.pct / 100
                         height: parent.height; radius: 3
-                        color: batRow.modelData.system ? "#3a3a3c" : ShellState.accent
+                        color: batRow.modelData.system ? ShellState.s5 : ShellState.accent
                     }
                 }
                 Text {
@@ -247,7 +247,7 @@ Column {
                     width: 40
                     horizontalAlignment: Text.AlignRight
                     text: batRow.modelData.pct + "%"
-                    color: "#c7c7c7"
+                    color: ShellState.fgSoft
                     font.family: Theme.font; font.pixelSize: 12
                     font.features: { "tnum": 1 }
                 }

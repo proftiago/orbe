@@ -116,7 +116,7 @@ Scope {
         title: I18n.t("Orbe Calculadora")
         implicitWidth: 400
         implicitHeight: 640
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false; else field.forceActiveFocus()
         // Largo o bastante → científico ao lado; muito largo → histórico também fixo
         readonly property bool wide: width >= 640
@@ -200,7 +200,7 @@ Scope {
                             horizontalAlignment: TextInput.AlignRight
                             verticalAlignment: TextInput.AlignVCenter
                             text: root.expr
-                            color: "#ffffff"
+                            color: ShellState.fg
                             selectionColor: ShellState.accent
                             selectedTextColor: ShellState.onAccent
                             font.family: ShellState.uiFont
@@ -347,7 +347,7 @@ Scope {
         Text {
             anchors.centerIn: parent
             text: k.label
-            color: k.kind === "eq" ? ShellState.onAccent : k.kind === "op" ? ShellState.accent : "#ffffff"
+            color: k.kind === "eq" ? ShellState.onAccent : k.kind === "op" ? ShellState.accent : ShellState.fg
             font.family: ShellState.uiFont
             // Os sinais ÷ × − + são pequenos na fonte: um pouco maiores
             font.pixelSize: (k.kind === "op" || k.kind === "eq" ? 1.3 : 1) * (k.small ? Math.min(19, k.height * 0.38) : Math.min(28, k.height * 0.42))
@@ -372,12 +372,12 @@ Scope {
         implicitWidth: ct.implicitWidth + 24
         implicitHeight: 30
         radius: 15
-        color: on ? Qt.alpha(ShellState.accent, 0.22) : (cm.containsMouse ? "#26262b" : "#17171a")
+        color: on ? Qt.alpha(ShellState.accent, 0.22) : (cm.containsMouse ? ShellState.s3 : ShellState.s2)
         Text {
             id: ct
             anchors.centerIn: parent
             text: c.label
-            color: c.on ? ShellState.accent : "#e6e6e6"
+            color: c.on ? ShellState.accent : ShellState.fgSoft
             font.family: ShellState.uiFont
             font.pixelSize: 13
         }
@@ -388,8 +388,8 @@ Scope {
         id: h
         property bool panel: false
         radius: 18
-        color: panel ? "#111114" : "transparent"
-        border.color: panel ? "#26262b" : "transparent"
+        color: panel ? ShellState.s1 : "transparent"
+        border.color: panel ? ShellState.s3 : "transparent"
         MouseArea { anchors.fill: parent }        // não fecha ao clicar dentro
         ColumnLayout {
             anchors.fill: parent
@@ -397,7 +397,7 @@ Scope {
             spacing: 10
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: I18n.t("Histórico"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true; Layout.fillWidth: true }
+                Text { text: I18n.t("Histórico"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true; Layout.fillWidth: true }
                 Text {
                     visible: root.history.length > 0
                     text: I18n.t("Limpar")
@@ -427,7 +427,7 @@ Scope {
                     width: ListView.view.width
                     height: col.implicitHeight + 16
                     radius: 12
-                    color: hm.containsMouse ? "#1c1c20" : "transparent"
+                    color: hm.containsMouse ? ShellState.s2 : "transparent"
                     Column {
                         id: col
                         anchors.left: parent.left
@@ -436,7 +436,7 @@ Scope {
                         anchors.margins: 10
                         spacing: 2
                         Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: modelData.e; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13; elide: Text.ElideLeft }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: "= " + root.nice(modelData.r); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 19; elide: Text.ElideLeft }
+                        Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: "= " + root.nice(modelData.r); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 19; elide: Text.ElideLeft }
                     }
                     MouseArea {
                         id: hm

@@ -166,7 +166,7 @@ Scope {
                         onClicked: root.tool = modelData.id
                     }
                 }
-                Rectangle { width: 1; height: 24; color: "#2c2c2e"; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { width: 1; height: 24; color: ShellState.s4; anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: root.palette
                     Rectangle {
@@ -181,7 +181,7 @@ Scope {
                         MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.color = parent.modelData }
                     }
                 }
-                Rectangle { width: 1; height: 24; color: "#2c2c2e"; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { width: 1; height: 24; color: ShellState.s4; anchors.verticalCenter: parent.verticalCenter }
                 ToolButton { glyph: "󰕌"; enabled: root.strokes.length > 0; onClicked: root.undo() }
                 ToolButton { glyph: "󰃢"; enabled: root.strokes.length > 0; onClicked: root.clear() }
                 ToolButton { glyph: "󰐃"; onClicked: root.drawing = false }       // fixar e usar os apps
@@ -198,11 +198,11 @@ Scope {
         anchors.verticalCenter: parent.verticalCenter
         width: 34; height: 34; radius: 17
         opacity: enabled ? 1 : 0.35
-        color: selected ? ShellState.accent : tbArea.containsMouse ? "#2c2c2e" : "transparent"
+        color: selected ? ShellState.accent : tbArea.containsMouse ? ShellState.s4 : "transparent"
         Text {
             anchors.centerIn: parent
             text: tb.glyph
-            color: tb.selected ? ShellState.onAccent : "#ffffff"
+            color: tb.selected ? ShellState.onAccent : ShellState.fg
             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
         }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }

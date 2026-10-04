@@ -107,7 +107,7 @@ Item {
                 width: parent.width
                 height: root.shotH
                 radius: 14
-                color: "#141414"
+                color: ShellState.s1
                 border.width: card.sel ? 2 : 0
                 border.color: ShellState.accent
 
@@ -152,7 +152,7 @@ Item {
                     width: Math.min(implicitWidth, root.cardW - 26)
                     text: card.modelData.title || card.modelData.cls
                     elide: Text.ElideRight
-                    color: card.sel ? "#ffffff" : ShellState.textDim
+                    color: card.sel ? ShellState.fg : ShellState.textDim
                     font.family: ShellState.uiFont; font.pixelSize: 12
                 }
             }

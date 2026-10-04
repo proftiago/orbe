@@ -107,7 +107,7 @@ Rectangle {
             id: pbText
             anchors.centerIn: parent
             text: pb.label
-            color: pb.primary ? ShellState.onAccent : "#ffffff"
+            color: pb.primary ? ShellState.onAccent : ShellState.fg
             font.family: root.font; font.pixelSize: 12; font.bold: true
         }
         MouseArea { id: pbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pb.activated() }
@@ -125,7 +125,7 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: 48 + (open ? actions.implicitHeight + 8 : 0)
         radius: 16
-        color: open ? "#1c1c1e" : rowArea.containsMouse ? "#141414" : "transparent"
+        color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
         clip: true
         Behavior on implicitHeight { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: 120 } }
@@ -152,7 +152,7 @@ Rectangle {
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: row.dev.name
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 13; font.bold: row.dev.connected
             }
             Text {
@@ -161,7 +161,7 @@ Rectangle {
                 text: row.working ? (row.dev.pairing || root.busy === row.dev.address ? I18n.t("Pareando...") : I18n.t("Conectando..."))
                     : row.dev.connected ? I18n.t("Conectado") + (row.dev.batteryAvailable ? "  ·  󰁹 " + Math.round(row.dev.battery * 100) + "%" : "")
                     : row.dev.paired ? I18n.t("Salvo") : ""
-                color: row.dev.connected ? "#30d158" : ShellState.textDim
+                color: row.dev.connected ? ShellState.green : ShellState.textDim
                 font.family: root.font; font.pixelSize: 11
             }
         }
@@ -170,7 +170,7 @@ Rectangle {
             anchors.right: parent.right; anchors.rightMargin: 14
             y: 0; height: 48
             text: row.dev.connected ? "󰄬" : ""
-            color: "#30d158"
+            color: ShellState.green
             font.pixelSize: 15
         }
         // Ações do aparelho salvo
@@ -207,7 +207,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Bluetooth"
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 16; font.bold: true
             }
             Glyph {
@@ -232,7 +232,7 @@ Rectangle {
             Rectangle {
                 implicitWidth: 44; implicitHeight: 26
                 radius: 13
-                color: root.enabled_ ? ShellState.accent : "#2c2c2e"
+                color: root.enabled_ ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
                     width: 20; height: 20; radius: 10
@@ -308,7 +308,7 @@ Rectangle {
             Layout.leftMargin: 4
             visible: root.status !== ""
             text: root.status
-            color: "#ff453a"
+            color: ShellState.red
             font.family: root.font; font.pixelSize: 11
             wrapMode: Text.Wrap
         }

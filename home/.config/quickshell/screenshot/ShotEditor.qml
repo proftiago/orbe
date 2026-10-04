@@ -122,7 +122,7 @@ Scope {
         title: I18n.t("Orbe Captura")
         implicitWidth: 1100
         implicitHeight: 720
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible && root.shown) root.close()
 
         Item {
@@ -146,7 +146,7 @@ Scope {
                 anchors.top: parent.top; anchors.topMargin: 16
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: tools.implicitWidth + 20; height: 48; radius: 24
-                color: "#121212"
+                color: ShellState.s1
                 Row {
                     id: tools
                     anchors.centerIn: parent
@@ -283,7 +283,7 @@ Scope {
         }
     }
 
-    component Sep: Rectangle { width: 1; height: 24; color: "#2c2c2e"; anchors.verticalCenter: parent.verticalCenter }
+    component Sep: Rectangle { width: 1; height: 24; color: ShellState.s4; anchors.verticalCenter: parent.verticalCenter }
     component ToolBtn: Rectangle {
         id: tb
         property string glyph
@@ -292,8 +292,8 @@ Scope {
         anchors.verticalCenter: parent.verticalCenter
         width: 34; height: 34; radius: 17
         opacity: enabled ? 1 : 0.35
-        color: selected ? ShellState.accent : tbArea.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: tb.glyph; color: tb.selected ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+        color: selected ? ShellState.accent : tbArea.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: tb.glyph; color: tb.selected ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
     }
     component TextBtn: Rectangle {
@@ -305,7 +305,7 @@ Scope {
         width: xbText.implicitWidth + 26; height: 34; radius: 17
         color: primary ? (xbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
                        : (xbArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
-        Text { id: xbText; anchors.centerIn: parent; text: xb.text; color: xb.primary ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+        Text { id: xbText; anchors.centerIn: parent; text: xb.text; color: xb.primary ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
         MouseArea { id: xbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: xb.clicked() }
     }
 }

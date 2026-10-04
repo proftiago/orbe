@@ -12,7 +12,7 @@ Item {
     z: 85
     readonly property var d: fm.dialogData
 
-    Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.6 }
+    Rectangle { anchors.fill: parent; color: ShellState.bg; opacity: 0.6 }
     MouseArea { anchors.fill: parent; onClicked: dl.fm.closeDialog() }
 
     component Btn: Rectangle {
@@ -22,23 +22,23 @@ Item {
         property bool danger: false
         signal activated()
         implicitWidth: bt.implicitWidth + 32; implicitHeight: 38; radius: 19
-        color: danger ? (ba.containsMouse ? "#d63a31" : "#ff453a")
+        color: danger ? (ba.containsMouse ? ShellState.red : ShellState.red)
              : primary ? (ba.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
              : (ba.containsMouse ? "#2c2c2e" : "#1c1c1e")
-        Text { id: bt; anchors.centerIn: parent; text: b.label; color: b.danger ? "#ffffff" : b.primary ? ShellState.onAccent : "#ffffff"; font.family: dl.fm.font; font.pixelSize: 13; font.bold: true }
+        Text { id: bt; anchors.centerIn: parent; text: b.label; color: b.danger ? ShellState.fg : b.primary ? ShellState.onAccent : ShellState.fg; font.family: dl.fm.font; font.pixelSize: 13; font.bold: true }
         MouseArea { id: ba; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.activated() }
     }
     component Field: Rectangle {
         property alias input: ti
         Layout.fillWidth: true
         implicitHeight: 42; radius: 21
-        color: "#0d0d0d"
-        border.width: 1; border.color: ti.activeFocus ? ShellState.accent : "#262626"
+        color: ShellState.s0
+        border.width: 1; border.color: ti.activeFocus ? ShellState.accent : ShellState.s3
         TextInput {
             id: ti
             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
             verticalAlignment: TextInput.AlignVCenter
-            color: "#ffffff"; selectionColor: ShellState.accent; selectedTextColor: ShellState.onAccent
+            color: ShellState.fg; selectionColor: ShellState.accent; selectedTextColor: ShellState.onAccent
             font.family: dl.fm.font; font.pixelSize: 14; clip: true
             selectByMouse: true
             Keys.onEscapePressed: dl.fm.closeDialog()
@@ -50,8 +50,8 @@ Item {
         width: 440
         height: body.implicitHeight + 44
         radius: 28
-        color: "#121212"
-        border.width: 1; border.color: "#1f1f1f"
+        color: ShellState.s1
+        border.width: 1; border.color: ShellState.s2
         MouseArea { anchors.fill: parent }
 
         ColumnLayout {
@@ -63,7 +63,7 @@ Item {
             Text {
                 text: ({ rename: I18n.t("Renomear"), compress: I18n.t("Compactar"), openwith: I18n.t("Abrir com"), info: I18n.t("Propriedades"),
                          delete: dl.d === "all" ? I18n.t("Esvaziar a lixeira?") : I18n.t("Apagar definitivamente?") })[dl.fm.dialog] ?? ""
-                color: "#ffffff"; font.family: dl.fm.font; font.pixelSize: 18; font.bold: true
+                color: ShellState.fg; font.family: dl.fm.font; font.pixelSize: 18; font.bold: true
             }
 
             // ---- Renomear ----
@@ -87,8 +87,8 @@ Item {
                         required property string modelData
                         readonly property bool sel: dl.zipFmt === modelData
                         width: 72; height: 32; radius: 16
-                        color: sel ? ShellState.accent : "#1c1c1e"
-                        Text { anchors.centerIn: parent; text: "." + parent.modelData; color: parent.sel ? ShellState.onAccent : "#ffffff"; font.family: dl.fm.font; font.pixelSize: 12 }
+                        color: sel ? ShellState.accent : ShellState.s2
+                        Text { anchors.centerIn: parent; text: "." + parent.modelData; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: dl.fm.font; font.pixelSize: 12 }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dl.zipFmt = parent.modelData }
                     }
                 }
@@ -109,7 +109,7 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
                     width: ListView.view.width; height: 44; radius: 14
-                    color: aArea.containsMouse ? "#1c1c1e" : "transparent"
+                    color: aArea.containsMouse ? ShellState.s2 : "transparent"
                     Image {
                         id: aIcon
                         x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -120,7 +120,7 @@ Item {
                     Text {
                         anchors.left: aIcon.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.name + (parent.modelData.default ? I18n.t("  ·  padrão") : "")
-                        color: "#ffffff"; font.family: dl.fm.font; font.pixelSize: 13
+                        color: ShellState.fg; font.family: dl.fm.font; font.pixelSize: 13
                     }
                     MouseArea {
                         id: aArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -147,7 +147,7 @@ Item {
                     Text { anchors.centerIn: parent; visible: dl.always; text: "󰄬"; color: ShellState.onAccent; font.family: dl.fm.iconFont; font.pixelSize: 13 }
                     MouseArea { anchors.fill: parent; onClicked: dl.always = !dl.always }
                 }
-                Text { text: I18n.t("Usar sempre para este tipo de arquivo"); color: "#ffffff"; font.family: dl.fm.font; font.pixelSize: 13 }
+                Text { text: I18n.t("Usar sempre para este tipo de arquivo"); color: ShellState.fg; font.family: dl.fm.font; font.pixelSize: 13 }
             }
             // ---- Propriedades ----
             GridLayout {
@@ -155,7 +155,7 @@ Item {
                 Layout.fillWidth: true
                 columns: 2; columnSpacing: 16; rowSpacing: 8
                 component K: Text { color: ShellState.textFaint; font.family: dl.fm.font; font.pixelSize: 13 }
-                component V: Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; color: "#ffffff"; font.family: dl.fm.font; font.pixelSize: 13 }
+                component V: Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; color: ShellState.fg; font.family: dl.fm.font; font.pixelSize: 13 }
                 readonly property var one: dl.fm.dialog === "info" && dl.d.items.length === 1 ? dl.d.items[0] : null
                 K { text: I18n.t("Nome") }
                 V { text: parent.one ? parent.one.name : (dl.fm.dialog === "info" ? dl.d.items.length + I18n.t(" itens") : "") }
@@ -177,7 +177,7 @@ Item {
                 wrapMode: Text.Wrap
                 text: dl.d === "all" ? I18n.t("Todos os itens da lixeira serão apagados. Não dá para desfazer.")
                     : Array.isArray(dl.d) ? (dl.d.length === 1 ? "“" + dl.d[0].name + "”" : dl.d.length + I18n.t(" itens")) + I18n.t(" serão apagados. Não dá para desfazer.") : ""
-                color: "#c7c7c7"; font.family: dl.fm.font; font.pixelSize: 13
+                color: ShellState.fgSoft; font.family: dl.fm.font; font.pixelSize: 13
             }
 
             // Botões

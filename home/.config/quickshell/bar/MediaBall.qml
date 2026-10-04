@@ -19,7 +19,7 @@ Rectangle {
         anchors.centerIn: parent
         visible: !root.has || cover.status !== Image.Ready
         text: "󰎆"
-        color: root.has ? "#ffffff" : ShellState.textFaint
+        color: root.has ? ShellState.fg : ShellState.textFaint
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 16
     }
@@ -49,7 +49,7 @@ Rectangle {
         visible: root.has
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeColor: "#262626"
+            strokeColor: ShellState.s3
             strokeWidth: 2.5
             fillColor: "transparent"
             PathAngleArc {

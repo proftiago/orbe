@@ -72,15 +72,15 @@ Item {
         signal activated()
         implicitWidth: 38; implicitHeight: 38; radius: 19
         opacity: enabled ? 1 : 0.35
-        color: on ? ShellState.accent : tbArea.containsMouse ? "#1c1c1e" : "transparent"
+        color: on ? ShellState.accent : tbArea.containsMouse ? ShellState.s2 : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
-        Text { anchors.centerIn: parent; text: tb.icon; color: tb.on ? ShellState.onAccent : "#ffffff"; font.family: w.fm.iconFont; font.pixelSize: 18 }
+        Text { anchors.centerIn: parent; text: tb.icon; color: tb.on ? ShellState.onAccent : ShellState.fg; font.family: w.fm.iconFont; font.pixelSize: 18 }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.activated() }
         Rectangle {
             visible: tbArea.containsMouse && tb.tip !== ""
             z: 20; y: parent.height + 6; anchors.horizontalCenter: parent.horizontalCenter
-            width: tipT.implicitWidth + 18; height: 24; radius: 12; color: "#2c2c2e"
-            Text { id: tipT; anchors.centerIn: parent; text: tb.tip; color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 11 }
+            width: tipT.implicitWidth + 18; height: 24; radius: 12; color: ShellState.s4
+            Text { id: tipT; anchors.centerIn: parent; text: tb.tip; color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 11 }
         }
     }
 
@@ -123,13 +123,13 @@ Item {
                             : modelData.path.startsWith("tag:") ? w.fm.tagLabel(modelData.path.slice(4))
                             : (modelData.path.split("/").filter(x => x).pop() || "/")
                         width: Math.min(220, tabText.implicitWidth + 60); height: 34; radius: 17
-                        color: sel ? "#1c1c1e" : tabArea.containsMouse ? "#121212" : "transparent"
+                        color: sel ? ShellState.s2 : tabArea.containsMouse ? ShellState.s1 : "transparent"
                         Text {
                             id: tabText
                             x: 16; anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, 160); elide: Text.ElideRight
                             text: tab.title
-                            color: tab.sel ? "#ffffff" : ShellState.textDim
+                            color: tab.sel ? ShellState.fg : ShellState.textDim
                             font.family: w.fm.font; font.pixelSize: 13
                         }
                         MouseArea {
@@ -140,7 +140,7 @@ Item {
                         Text {
                             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                             text: "󰅖"
-                            color: xa.containsMouse ? "#ffffff" : ShellState.textFaint
+                            color: xa.containsMouse ? ShellState.fg : ShellState.textFaint
                             font.family: w.fm.iconFont; font.pixelSize: 14
                             MouseArea { id: xa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: w.fm.closeTab(tab.index) }
                         }
@@ -163,7 +163,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 40; radius: 20
-                    color: "#121212"
+                    color: ShellState.s1
                     clip: true
                     MouseArea { anchors.fill: parent; onClicked: pathEdit.start() }
                     Row {
@@ -180,12 +180,12 @@ Item {
                                 Rectangle {
                                     readonly property bool last: index === w.fm.crumbs.length - 1
                                     width: cText.implicitWidth + 16; height: 30; radius: 15
-                                    color: cArea.containsMouse ? "#1c1c1e" : "transparent"
+                                    color: cArea.containsMouse ? ShellState.s2 : "transparent"
                                     Text {
                                         id: cText
                                         anchors.centerIn: parent
                                         text: modelData.name
-                                        color: parent.last ? "#ffffff" : ShellState.textDim
+                                        color: parent.last ? ShellState.fg : ShellState.textDim
                                         font.family: w.fm.font; font.pixelSize: 13; font.bold: parent.last
                                     }
                                     MouseArea { id: cArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.fm.navigate(modelData.path) }
@@ -198,7 +198,7 @@ Item {
                         visible: false
                         anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 18
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 13; clip: true
+                        color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13; clip: true
                         selectByMouse: true
                         function start() { text = w.fm.path; visible = true; selectAll(); forceActiveFocus() }
                         function stop() { visible = false; w.forceActiveFocus() }
@@ -213,13 +213,13 @@ Item {
                     implicitWidth: searchInput.activeFocus || w.fm.searching ? 240 : 150
                     Behavior on implicitWidth { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     implicitHeight: 40; radius: 20
-                    color: "#121212"
+                    color: ShellState.s1
                     Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: w.fm.iconFont; font.pixelSize: 16 }
                     TextInput {
                         id: searchInput
                         anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 13; clip: true
+                        color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13; clip: true
                         text: w.fm.query
                         onTextEdited: w.fm.query = text
                         Keys.onEscapePressed: { w.fm.clearSearch(); w.forceActiveFocus() }
@@ -232,7 +232,7 @@ Item {
                 // Visualizações (como no Finder)
                 Rectangle {
                     implicitWidth: viewRow.implicitWidth + 8; implicitHeight: 40; radius: 20
-                    color: "#121212"
+                    color: ShellState.s1
                     Row {
                         id: viewRow
                         anchors.centerIn: parent
@@ -291,7 +291,7 @@ Item {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: w.fm.searching ? "󰍉" : w.fm.listing.trash ? "󰩺" : "󰉋"
-                            color: "#2c2c2e"; font.family: w.fm.iconFont; font.pixelSize: 56
+                            color: ShellState.s4; font.family: w.fm.iconFont; font.pixelSize: 56
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -337,7 +337,7 @@ Item {
                 Text {
                     visible: w.fm.listing.trash && w.fm.entries.length > 0
                     text: I18n.t("<u>Esvaziar lixeira</u>"); textFormat: Text.StyledText
-                    color: "#ff453a"; font.family: w.fm.font; font.pixelSize: 12
+                    color: ShellState.red; font.family: w.fm.font; font.pixelSize: 12
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.fm.askDelete("all") }
                 }
                 // Tamanho dos ícones (visualização Ícones)
@@ -348,7 +348,7 @@ Item {
                     Item {
                         width: 110; height: 20
                         readonly property real f: (w.fm.iconSize - 40) / 120
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: "#2c2c2e" }
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: ShellState.s4 }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.f * parent.width; height: 4; radius: 2; color: ShellState.accent }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.f * parent.width - 6; width: 12; height: 12; radius: 6; color: "#ffffff" }
                         MouseArea {
@@ -372,8 +372,8 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 60
         y: (w.fm.tabs.length > 1 ? 44 : 0) + 62
         width: 240; height: sortCol.implicitHeight + 16; radius: 18
-        color: "#1c1c1e"
-        border.width: 1; border.color: "#2c2c2e"
+        color: ShellState.s2
+        border.width: 1; border.color: ShellState.s4
         Column {
             id: sortCol
             x: 8; y: 8; width: parent.width - 16
@@ -383,11 +383,11 @@ Item {
                 Rectangle {
                     required property var modelData
                     width: sortCol.width; height: 36; radius: 12
-                    color: sArea.containsMouse ? "#2c2c2e" : "transparent"
+                    color: sArea.containsMouse ? ShellState.s4 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData[1]
-                        color: w.fm.sortKey === parent.modelData[0] ? ShellState.accent : "#ffffff"
+                        color: w.fm.sortKey === parent.modelData[0] ? ShellState.accent : ShellState.fg
                         font.family: w.fm.font; font.pixelSize: 13
                     }
                     Text {
@@ -406,11 +406,11 @@ Item {
                     }
                 }
             }
-            Rectangle { width: sortCol.width; height: 1; color: "#2c2c2e" }
+            Rectangle { width: sortCol.width; height: 1; color: ShellState.s4 }
             Rectangle {
                 width: sortCol.width; height: 36; radius: 12
-                color: hArea.containsMouse ? "#2c2c2e" : "transparent"
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Mostrar arquivos ocultos"); color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 13 }
+                color: hArea.containsMouse ? ShellState.s4 : "transparent"
+                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Mostrar arquivos ocultos"); color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; visible: w.fm.showHidden; text: "󰄬"; color: ShellState.accent; font.family: w.fm.iconFont; font.pixelSize: 14 }
                 MouseArea { id: hArea; anchors.fill: parent; hoverEnabled: true; onClicked: w.fm.showHidden = !w.fm.showHidden }
             }
@@ -447,17 +447,17 @@ Item {
             model: Object.values(w.fm.jobs)
             Rectangle {
                 required property var modelData
-                width: 280; height: 58; radius: 18; color: "#1c1c1e"
-                border.width: 1; border.color: "#2c2c2e"
+                width: 280; height: 58; radius: 18; color: ShellState.s2
+                border.width: 1; border.color: ShellState.s4
                 Column {
                     x: 16; y: 11; width: parent.width - 32; spacing: 9
                     Text {
                         width: parent.width; elide: Text.ElideMiddle
                         text: modelData.name + (modelData.total ? "  ·  " + Math.round(100 * modelData.done / modelData.total) + "%" : "")
-                        color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 12
+                        color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 12
                     }
                     Rectangle {
-                        width: parent.width; height: 4; radius: 2; color: "#2c2c2e"; clip: true
+                        width: parent.width; height: 4; radius: 2; color: ShellState.s4; clip: true
                         Rectangle {
                             height: parent.height; radius: 2; color: ShellState.accent
                             width: modelData.total ? parent.width * modelData.done / modelData.total : parent.width * 0.3
@@ -483,12 +483,12 @@ Item {
         opacity: w.fm.toast ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
         width: Math.min(toastRow.implicitWidth + 40, parent.width - 80); height: 42; radius: 21
-        color: "#1c1c1e"
+        color: ShellState.s2
         Row {
             id: toastRow
             anchors.centerIn: parent
             spacing: 14
-            Text { text: w.fm.toast; color: "#ffffff"; font.family: w.fm.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: w.fm.toast; color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 visible: w.fm.toastUndo
                 text: I18n.t("<u>Desfazer</u>"); textFormat: Text.StyledText

@@ -26,11 +26,11 @@ ColumnLayout {
             spacing: 16
             Rectangle {
                 implicitWidth: 52; implicitHeight: 52; radius: 26
-                color: Health.doctor === null ? "#1c1c1e" : page.problems ? "#3a2a12" : "#12301c"
+                color: Health.doctor === null ? ShellState.s2 : page.problems ? "#3a2a12" : "#12301c"
                 Text {
                     anchors.centerIn: parent
                     text: Health.doctorRunning && Health.doctor === null ? "󰑓" : page.problems ? "󰀦" : "󰄬"
-                    color: Health.doctor === null ? "#ffffff" : page.problems ? "#ff9f0a" : "#30d158"
+                    color: Health.doctor === null ? ShellState.fg : page.problems ? ShellState.orange : ShellState.green
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
                 }
             }
@@ -42,7 +42,7 @@ ColumnLayout {
                         : page.problems === 0 ? I18n.t("Tudo certo")
                         : page.problems === 1 ? I18n.t("1 ponto de atenção")
                         : page.problems + " " + I18n.t("pontos de atenção")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 18; font.bold: true
                 }
                 Text {
@@ -78,7 +78,7 @@ ColumnLayout {
                     visible: index > 0
                     Layout.fillWidth: true
                     implicitHeight: 1
-                    color: "#1f1f1f"
+                    color: ShellState.s2
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -92,14 +92,14 @@ ColumnLayout {
                         spacing: 2
                         Text {
                             text: modelData.name
-                            color: "#ffffff"
+                            color: ShellState.fg
                             font.family: ShellState.uiFont; font.pixelSize: 14
                         }
                         Text {
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: modelData.detail
-                            color: modelData.level === "ok" ? ShellState.textDim : "#c7c7c7"
+                            color: modelData.level === "ok" ? ShellState.textDim : ShellState.fgSoft
                             wrapMode: Text.WordWrap
                             font.family: ShellState.uiFont; font.pixelSize: 12
                         }

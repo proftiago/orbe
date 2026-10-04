@@ -26,7 +26,7 @@ Scope {
     property string bg: "white"             // white | black | green
     property string paper: "plain"          // plain | lines | grid
     property string tool: "pen"
-    property color color: "#1c1c1e"
+    property color color: ShellState.s2
     property int size: 1                    // 0 fino, 1 médio, 2 grosso
     property var undoStack: []
     property var redoStack: []
@@ -187,7 +187,7 @@ Scope {
         title: I18n.t("Orbe Quadro")
         implicitWidth: 1200
         implicitHeight: 780
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) { root.shown = false; root.save() }
 
         Shortcut { sequence: "Ctrl+Z"; onActivated: root.undo() }
@@ -206,7 +206,7 @@ Scope {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 58
-                color: "#0b0b0b"
+                color: ShellState.s0
                 Flickable {
                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                     contentWidth: tools.implicitWidth
@@ -231,7 +231,7 @@ Scope {
                                 width: 24; height: 24; radius: 12
                                 color: modelData
                                 border.width: Qt.colorEqual(root.color, modelData) ? 3 : 1
-                                border.color: Qt.colorEqual(root.color, modelData) ? ShellState.accent : "#3a3a3c"
+                                border.color: Qt.colorEqual(root.color, modelData) ? ShellState.accent : ShellState.s5
                                 MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: root.color = parent.modelData }
                             }
                         }
@@ -259,7 +259,7 @@ Scope {
                                 width: 26; height: 26; radius: 8
                                 color: modelData[1]
                                 border.width: root.bg === modelData[0] ? 2 : 1
-                                border.color: root.bg === modelData[0] ? ShellState.accent : "#3a3a3c"
+                                border.color: root.bg === modelData[0] ? ShellState.accent : ShellState.s5
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.bg = parent.modelData[0] }
                             }
                         }
@@ -337,7 +337,7 @@ Scope {
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                     width: pgT.implicitWidth + 24; height: 30; radius: 15
                     color: "#cc1c1c1e"
-                    Text { id: pgT; anchors.centerIn: parent; text: root.exporting >= 0 ? I18n.t("Exportando…") : (root.page + 1) + " / " + root.pages.length; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    Text { id: pgT; anchors.centerIn: parent; text: root.exporting >= 0 ? I18n.t("Exportando…") : (root.page + 1) + " / " + root.pages.length; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
             }
 
@@ -345,7 +345,7 @@ Scope {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 92
-                color: "#0b0b0b"
+                color: ShellState.s0
                 ListView {
                     id: strip
                     property int version: 0
@@ -358,9 +358,9 @@ Scope {
                         required property int index
                         readonly property bool add: index === root.pages.length
                         width: 128; height: 72; radius: 10
-                        color: add ? "#121212" : root.bgColor
+                        color: add ? ShellState.s1 : root.bgColor
                         border.width: index === root.page ? 3 : 1
-                        border.color: index === root.page ? ShellState.accent : "#2c2c2e"
+                        border.color: index === root.page ? ShellState.accent : ShellState.s4
                         Text { visible: parent.add; anchors.centerIn: parent; text: "󰐕"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
                         Canvas {
                             visible: !parent.add
@@ -374,7 +374,7 @@ Scope {
                             }
                             Component.onCompleted: requestPaint()
                         }
-                        Text { visible: !parent.add; anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 6; text: parent.index + 1; color: root.bg === "white" ? "#8e8e93" : "#aaaaaa"; font.family: ShellState.uiFont; font.pixelSize: 10 }
+                        Text { visible: !parent.add; anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 6; text: parent.index + 1; color: root.bg === "white" ? ShellState.textDim : "#aaaaaa"; font.family: ShellState.uiFont; font.pixelSize: 10 }
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -391,7 +391,7 @@ Scope {
             visible: root.listOpen
             x: 12; y: 64
             width: 300; height: Math.min(parent.height - 90, bCol.implicitHeight + 20)
-            radius: 18; color: "#121212"; z: 20
+            radius: 18; color: ShellState.s1; z: 20
             Flickable {
                 anchors.fill: parent; anchors.margins: 10
                 contentHeight: bCol.implicitHeight
@@ -402,7 +402,7 @@ Scope {
                     spacing: 2
                     Rectangle {
                         width: parent.width; height: 38; radius: 12
-                        color: nA.containsMouse ? "#1c1c1e" : "transparent"
+                        color: nA.containsMouse ? ShellState.s2 : "transparent"
                         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "󰐕  " + I18n.t("Novo quadro"); color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                         MouseArea { id: nA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.newBoard(); root.listOpen = false } }
                     }
@@ -411,8 +411,8 @@ Scope {
                         Rectangle {
                             required property string modelData
                             width: bCol.width; height: 38; radius: 12
-                            color: bA.containsMouse ? "#1c1c1e" : modelData === root.name ? "#161616" : "transparent"
-                            Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                            color: bA.containsMouse ? ShellState.s2 : modelData === root.name ? ShellState.s1 : "transparent"
+                            Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openBoard(parent.modelData) }
                         }
                     }
@@ -424,12 +424,12 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 110
             width: tT.implicitWidth + 32; height: 36; radius: 18
-            color: "#1c1c1e"; z: 30
-            Text { id: tT; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            color: ShellState.s2; z: 30
+            Text { id: tT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
     }
 
-    component Sep: Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 26; color: "#2c2c2e" }
+    component Sep: Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 26; color: ShellState.s4 }
     component Btn: Rectangle {
         id: b
         property string glyph: ""
@@ -438,8 +438,8 @@ Scope {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 38; height: 38; radius: 19
         opacity: enabled ? 1 : 0.35
-        color: selected ? ShellState.accent : bA2.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; visible: b.glyph !== ""; text: b.glyph; color: b.selected ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+        color: selected ? ShellState.accent : bA2.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; visible: b.glyph !== ""; text: b.glyph; color: b.selected ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
         MouseArea { id: bA2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
 }

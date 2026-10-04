@@ -179,7 +179,7 @@ Item {
                     text: I18n.t("Rosto não reconhecido")
                     font.family: ShellState.uiFont
                     font.pixelSize: 13
-                    color: "#ffffff"
+                    color: ShellState.fg
                 }
             }
             Text {
@@ -190,7 +190,7 @@ Item {
                 text: String.fromCodePoint(island.mode === "success" ? 0xF033F : 0xF033E)
                 font.family: content.glyphs
                 font.pixelSize: 15
-                color: "#ffffff"
+                color: ShellState.fg
             }
 
             MouseArea {
@@ -457,7 +457,7 @@ Item {
                         font.family: ShellState.uiFont
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#ffffff"
+                        color: ShellState.fg
                     }
                     Text {
                         id: artist
@@ -479,7 +479,7 @@ Item {
                         text: String.fromCodePoint(Media.playing ? 0xF03E4 : 0xF040A)
                         font.family: content.glyphs
                         font.pixelSize: 18
-                        color: "#ffffff"
+                        color: ShellState.fg
                     }
                     MouseArea {
                         id: playArea
@@ -509,7 +509,7 @@ Item {
         id: standbyView
         anchors.fill: parent
         z: 50
-        color: "#000000"
+        color: ShellState.bg
         opacity: content.standby ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }

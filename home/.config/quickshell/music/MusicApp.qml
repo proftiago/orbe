@@ -54,7 +54,7 @@ Scope {
         title: I18n.t("Orbe Música")
         implicitWidth: 1000
         implicitHeight: 640
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.shown = false }
         Shortcut { sequence: "Space"; onActivated: root.p?.togglePlaying() }
@@ -89,7 +89,7 @@ Scope {
             visible: root.p === null
             spacing: 14
             Text { Layout.alignment: Qt.AlignHCenter; text: "󰝚"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 56 }
-            Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Nada tocando"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
+            Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Nada tocando"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: ytText.implicitWidth + 32; implicitHeight: 40; radius: 20
@@ -124,7 +124,7 @@ Scope {
                             readonly property bool sel: modelData === root.p
                             width: plText.implicitWidth + 24; height: 28; radius: 14
                             color: sel ? Qt.rgba(1, 1, 1, 0.9) : plArea.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
-                            Text { id: plText; anchors.centerIn: parent; text: parent.modelData.identity || "Player"; color: parent.sel ? "#000000" : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: parent.sel }
+                            Text { id: plText; anchors.centerIn: parent; text: parent.modelData.identity || "Player"; color: parent.sel ? "#000000" : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: parent.sel }
                             MouseArea { id: plArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.chosen = parent.modelData }
                         }
                     }
@@ -138,7 +138,7 @@ Scope {
                     readonly property real side: Math.min(parent.width, win.height - 330)
                     implicitWidth: side; implicitHeight: side
                     radius: 24
-                    color: "#1c1c1e"
+                    color: ShellState.s2
                     Image {
                         anchors.fill: parent
                         source: root.art
@@ -162,7 +162,7 @@ Scope {
                         Layout.fillWidth: true
                         text: root.p?.trackTitle || I18n.t("Sem título")
                         elide: Text.ElideRight
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
                     }
                     Text {
@@ -284,7 +284,7 @@ Scope {
                         width: ListView.view.width
                         wrapMode: Text.WordWrap
                         text: modelData[1] || "♪"
-                        color: index === Lyrics.index ? "#ffffff" : Qt.rgba(1, 1, 1, index < Lyrics.index ? 0.3 : 0.45)
+                        color: index === Lyrics.index ? ShellState.fg : Qt.rgba(1, 1, 1, index < Lyrics.index ? 0.3 : 0.45)
                         font.family: ShellState.uiFont
                         font.pixelSize: index === Lyrics.index ? 26 : 22
                         font.bold: true
@@ -328,7 +328,7 @@ Scope {
         property bool active: false
         signal clicked()
         text: glyph
-        color: !enabled ? Qt.rgba(1, 1, 1, 0.25) : active ? ShellState.accent : "#ffffff"
+        color: !enabled ? Qt.rgba(1, 1, 1, 0.25) : active ? ShellState.accent : ShellState.fg
         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: size
         MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: ctl.enabled; cursorShape: Qt.PointingHandCursor; onClicked: ctl.clicked() }
     }

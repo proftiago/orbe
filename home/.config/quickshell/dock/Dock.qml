@@ -151,7 +151,7 @@ Scope {
                                 readonly property bool firstExtra: !modelData.pinned && (index === 0 || root.items[index - 1].pinned)
                                 width: 52 + (firstExtra ? 14 : 0); height: 56
                                 // Separador entre fixados e abertos
-                                Rectangle { visible: cell.firstExtra; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: "#2c2c2e" }
+                                Rectangle { visible: cell.firstExtra; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: ShellState.s4 }
                                 Item {
                                     x: cell.firstExtra ? 14 : 0
                                     width: 52; height: 56
@@ -194,8 +194,8 @@ Scope {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         y: -34
                                         width: tipT.implicitWidth + 18; height: 24; radius: 12
-                                        color: "#1c1c1e"
-                                        Text { id: tipT; anchors.centerIn: parent; text: cell.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                        color: ShellState.s2
+                                        Text { id: tipT; anchors.centerIn: parent; text: cell.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                                     }
                                 }
                             }
@@ -220,7 +220,7 @@ Scope {
                 HyprlandFocusGrab { windows: [menu, dockWin]; active: menu.visible; onCleared: menu.visible = false }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 16; color: "#121212"
+                    radius: 16; color: ShellState.s1
                     Column {
                         id: mCol
                         x: 8; y: 8
@@ -242,8 +242,8 @@ Scope {
         signal clicked()
         width: parent ? parent.width : 180
         height: visible ? 34 : 0; radius: 12
-        color: miA.containsMouse ? "#1c1c1e" : "transparent"
-        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.glyph + "  " + mi.text; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+        color: miA.containsMouse ? ShellState.s2 : "transparent"
+        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.glyph + "  " + mi.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         MouseArea { id: miA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mi.clicked() }
     }
 }

@@ -20,7 +20,7 @@ Item {
     }
     Connections { target: ql.fm; function onQuickLookChanged() { if (ql.fm.quickLook) ql.eChanged() } }
 
-    Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.75 }
+    Rectangle { anchors.fill: parent; color: ShellState.bg; opacity: 0.75 }
     MouseArea { anchors.fill: parent; onClicked: ql.fm.quickLook = false }
 
     Rectangle {
@@ -28,8 +28,8 @@ Item {
         anchors.centerIn: parent
         width: parent.width * 0.78; height: parent.height * 0.82
         radius: 28
-        color: "#0d0d0d"
-        border.width: 1; border.color: "#1f1f1f"
+        color: ShellState.s0
+        border.width: 1; border.color: ShellState.s2
         scale: ql.fm.quickLook ? 1 : 0.94
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         MouseArea { anchors.fill: parent }          // clique no cartão não fecha
@@ -39,7 +39,7 @@ Item {
             x: 24; y: 18
             width: parent.width - 180; elide: Text.ElideMiddle
             text: ql.e?.name ?? ""
-            color: "#ffffff"; font.family: ql.fm.font; font.pixelSize: 15; font.bold: true
+            color: ShellState.fg; font.family: ql.fm.font; font.pixelSize: 15; font.bold: true
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16; y: 12
@@ -55,8 +55,8 @@ Item {
             }
             Rectangle {
                 width: 32; height: 32; radius: 16
-                color: cArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
-                Text { anchors.centerIn: parent; text: "󰅖"; color: "#ffffff"; font.family: ql.fm.iconFont; font.pixelSize: 15 }
+                color: cArea.containsMouse ? ShellState.s4 : ShellState.s2
+                Text { anchors.centerIn: parent; text: "󰅖"; color: ShellState.fg; font.family: ql.fm.iconFont; font.pixelSize: 15 }
                 MouseArea { id: cArea; anchors.fill: parent; hoverEnabled: true; onClicked: ql.fm.quickLook = false }
             }
         }
@@ -83,7 +83,7 @@ Item {
                     width: parent.width
                     text: ql.peek
                     wrapMode: Text.WrapAnywhere
-                    color: "#d0d0d0"; font.family: "monospace"; font.pixelSize: 13
+                    color: ShellState.fgSoft; font.family: "monospace"; font.pixelSize: 13
                 }
             }
             Column {

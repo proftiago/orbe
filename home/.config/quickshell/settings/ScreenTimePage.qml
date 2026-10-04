@@ -45,12 +45,12 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool sel: page.week === modelData.w
                 width: 120; height: 36; radius: 18
-                color: sel ? ShellState.accent : segArea.containsMouse ? "#1c1c1e" : "#121212"
+                color: sel ? ShellState.accent : segArea.containsMouse ? ShellState.s2 : ShellState.s1
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Text {
                     anchors.centerIn: parent
                     text: parent.modelData.t
-                    color: parent.sel ? ShellState.onAccent : "#ffffff"
+                    color: parent.sel ? ShellState.onAccent : ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: parent.sel
                 }
                 MouseArea { id: segArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.week = parent.modelData.w }
@@ -70,7 +70,7 @@ ColumnLayout {
                 }
                 Text {
                     text: ScreenTime.fmt(page.week ? page.totalSecs / Math.max(1, page.keys.length) : page.totalSecs)
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true
                 }
             }
             Item { Layout.fillWidth: true }
@@ -84,7 +84,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: page.week ? ScreenTime.fmt(page.totalSecs) : page.unlocks
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 20
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20
                 }
             }
         }
@@ -153,7 +153,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: ScreenTime.appName(parent.parent.parent.modelData.id)
                             elide: Text.ElideRight
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                         }
                         Text {
                             text: ScreenTime.fmt(parent.parent.parent.modelData.secs)
@@ -163,7 +163,7 @@ ColumnLayout {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 5; radius: 2.5
-                        color: "#2c2c2e"
+                        color: ShellState.s4
                         Rectangle {
                             width: parent.width * parent.parent.parent.modelData.secs / Math.max(1, page.apps[0]?.secs ?? 1)
                             height: parent.height; radius: 2.5
@@ -184,7 +184,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { text: I18n.t("Tela em tons de cinza"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                Text { text: I18n.t("Tela em tons de cinza"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("No horário abaixo (e no foco Dormir) as cores somem aos poucos, para ajudar a largar o computador")
@@ -194,7 +194,7 @@ ColumnLayout {
             }
             Rectangle {
                 implicitWidth: 52; implicitHeight: 30; radius: 15
-                color: Night.bedtime ? ShellState.accent : "#2c2c2e"
+                color: Night.bedtime ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
                     width: 24; height: 24; radius: 12; y: 3
@@ -230,13 +230,13 @@ ColumnLayout {
                                 anchors.fill: parent
                                 visible: parent.modelData !== "time"
                                 radius: 15
-                                color: stepArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                                color: stepArea.containsMouse ? ShellState.s4 : ShellState.s2
                             }
                             Text {
                                 id: timeText
                                 anchors.centerIn: parent
                                 text: parent.modelData === "time" ? Night.hhmm(bedRow.modelData.value) : parent.modelData
-                                color: "#ffffff"
+                                color: ShellState.fg
                                 font.family: ShellState.uiFont
                                 font.pixelSize: parent.modelData === "time" ? 18 : 16
                                 font.features: { "tnum": 1 }

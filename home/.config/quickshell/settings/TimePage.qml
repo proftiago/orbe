@@ -28,7 +28,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: clock.date.toLocaleString(page.loc, ShellState.clock24 ? "HH:mm:ss" : "hh:mm:ss AP")
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 30
+            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 30
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
@@ -53,12 +53,12 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1000   // empurra o interruptor para a direita
             spacing: 0
-            Text { text: sr.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { text: sr.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text { visible: sr.sub !== ""; text: sr.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         Rectangle {
             implicitWidth: 48; implicitHeight: 28; radius: 14
-            color: sr.on ? ShellState.accent : "#2c2c2e"
+            color: sr.on ? ShellState.accent : ShellState.s4
             Behavior on color { ColorAnimation { duration: 150 } }
             Rectangle {
                 width: 22; height: 22; radius: 11
@@ -80,7 +80,7 @@ ColumnLayout {
             on: page.info.ntp
             onToggled: { const on = !page.info.ntp; page.info = Object.assign({}, page.info, { ntp: on }); actJob.start(["time-ntp", on ? "on" : "off"], () => page.reload()) }
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         SwitchRow {
             Layout.fillWidth: true
             label: I18n.t("Relógio de 24 horas")
@@ -88,11 +88,11 @@ ColumnLayout {
             on: ShellState.clock24
             onToggled: ShellState.setClock24(!ShellState.clock24)
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         // Fuso horário
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: I18n.t("Fuso horário"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { Layout.fillWidth: true; text: I18n.t("Fuso horário"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text {
                 text: page.info.timezone.replace(/_/g, " ") + "  ▾"
                 color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
@@ -106,11 +106,11 @@ ColumnLayout {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 38; radius: 19
-                color: "#0d0d0d"
+                color: ShellState.s0
                 TextInput {
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                     clip: true
                     onTextChanged: page.filter = text.toLowerCase().replace(/ /g, "_")
                     onVisibleChanged: if (visible) forceActiveFocus()
@@ -126,11 +126,11 @@ ColumnLayout {
                 delegate: Rectangle {
                     required property string modelData
                     width: ListView.view.width; height: 36; radius: 12
-                    color: zArea.containsMouse ? "#1c1c1e" : "transparent"
+                    color: zArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.replace(/_/g, " ")
-                        color: parent.modelData === page.info.timezone ? ShellState.accent : "#ffffff"
+                        color: parent.modelData === page.info.timezone ? ShellState.accent : ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 13
                     }
                     MouseArea {
@@ -156,13 +156,13 @@ ColumnLayout {
                 Rectangle {
                     required property var modelData
                     implicitWidth: modelData.id === "date" ? 160 : 110; implicitHeight: 40; radius: 20
-                    color: "#0d0d0d"
+                    color: ShellState.s0
                     TextInput {
                         id: ti
                         objectName: parent.modelData.id
                         anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                         text: parent.modelData.id === "date" ? clock.date.toLocaleString(page.loc, "dd/MM/yyyy") : clock.date.toLocaleString(page.loc, "HH:mm")
                         onTextEdited: page[parent.modelData.id + "Text"] = text
                     }

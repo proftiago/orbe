@@ -71,7 +71,7 @@ Scope {
                         spacing: 0
                         Text {
                             text: Today.hello() + (Info.userName ? ", " + Info.userName.split(" ")[0] : "")
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 21; font.bold: true
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 21; font.bold: true
                         }
                         Text {
                             text: { const t = new Date(Today.now).toLocaleDateString(I18n.locale, I18n.locale.name.startsWith("pt") ? "dddd, d 'de' MMMM" : "dddd, MMMM d"); return t.charAt(0).toUpperCase() + t.slice(1) }
@@ -84,7 +84,7 @@ Scope {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: Info.weather ? Info.glyph(Info.weather.code, Info.weather.day) : ""; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26 }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { text: (Info.weather?.temp ?? "") + "°"; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
+                            Text { text: (Info.weather?.temp ?? "") + "°"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
                             Text { text: Info.weather && Info.weather.max !== undefined ? Info.weather.max + "° / " + Info.weather.min + "°" : ""; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
                         }
                     }
@@ -94,7 +94,7 @@ Scope {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: "󰖗  " + I18n.t("Chuva prevista para hoje")
-                    color: "#64d2ff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                    color: ShellState.cyan; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                 }
 
                 // Hoje
@@ -114,8 +114,8 @@ Scope {
                         Layout.fillWidth: true
                         spacing: 10
                         opacity: past ? 0.45 : 1
-                        Text { Layout.preferredWidth: ShellState.clock24 ? 46 : 70; text: Today.time(parent.modelData.start); color: Today.isClass(parent.modelData) ? ShellState.accent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: Today.title(parent.modelData); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.strikeout: parent.past }
+                        Text { Layout.preferredWidth: ShellState.clock24 ? 46 : 70; text: Today.time(parent.modelData.start); color: Today.isClass(parent.modelData) ? ShellState.accent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: Today.title(parent.modelData); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.strikeout: parent.past }
                     }
                 }
                 Text {
@@ -132,9 +132,9 @@ Scope {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 10
-                        Text { text: "󰄱"; color: Today.overdue(parent.modelData) ? "#ff9f0a" : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.text; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
-                        Text { visible: Today.overdue(parent.modelData); text: I18n.t("atrasada"); color: "#ff9f0a"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                        Text { text: "󰄱"; color: Today.overdue(parent.modelData) ? ShellState.orange : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                        Text { visible: Today.overdue(parent.modelData); text: I18n.t("atrasada"); color: ShellState.orange; font.family: ShellState.uiFont; font.pixelSize: 11 }
                     }
                 }
 
@@ -153,7 +153,7 @@ Scope {
                             Text { text: I18n.t("Aulas do mês"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             Text {
                                 text: (Today.month?.done ?? 0) + " " + I18n.t("de") + " " + (Today.month?.classes ?? 0) + " " + I18n.t("dadas")
-                                color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true
+                                color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true
                             }
                         }
                         Column {

@@ -9,7 +9,7 @@ import "../services"
 Rectangle {
     id: bar
     property var fm
-    color: "#000000"
+    color: ShellState.bg
 
     readonly property var favItems: fm.favorites.map(p => ({ name: p.split("/").filter(x => x).pop() || "/", path: p, icon: "folder", fav: true }))
 
@@ -24,7 +24,7 @@ Rectangle {
         signal rightClicked()
         width: parent ? parent.width : 0
         height: 40; radius: 20
-        color: sel ? ShellState.accent : plArea.containsMouse ? "#121212" : "transparent"
+        color: sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
         Image {
             id: plIcon
@@ -39,7 +39,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: pl.label
-            color: pl.sel ? ShellState.onAccent : "#ffffff"
+            color: pl.sel ? ShellState.onAccent : ShellState.fg
             font.family: bar.fm.font; font.pixelSize: 13; font.bold: pl.sel
         }
         MouseArea {
@@ -89,7 +89,7 @@ Rectangle {
             Text {
                 leftPadding: 10; topPadding: 6; bottomPadding: 10
                 text: I18n.t("Arquivos")
-                color: "#ffffff"; font.family: bar.fm.font; font.pixelSize: 22; font.bold: true
+                color: ShellState.fg; font.family: bar.fm.font; font.pixelSize: 22; font.bold: true
             }
 
             Place { label: I18n.t("Início"); icon: "user-home"; target: bar.fm.home; onClicked: bar.fm.navigate(target) }
@@ -132,7 +132,7 @@ Rectangle {
                     readonly property bool sel: bar.fm.path === target && !bar.fm.searching
                     width: col.width
                     height: 34; radius: 17
-                    color: sel ? ShellState.accent : tgArea.containsMouse ? "#121212" : "transparent"
+                    color: sel ? ShellState.accent : tgArea.containsMouse ? ShellState.s1 : "transparent"
                     Rectangle {
                         x: 18; anchors.verticalCenter: parent.verticalCenter
                         width: 12; height: 12; radius: 6
@@ -142,7 +142,7 @@ Rectangle {
                         x: 46; anchors.verticalCenter: parent.verticalCenter
                         text: I18n.t(({ red: "Vermelho", orange: "Laranja", yellow: "Amarelo", green: "Verde",
                                         blue: "Azul", purple: "Roxo", gray: "Cinza" })[tg.modelData])
-                        color: tg.sel ? ShellState.onAccent : "#ffffff"
+                        color: tg.sel ? ShellState.onAccent : ShellState.fg
                         font.family: bar.fm.font; font.pixelSize: 13; font.bold: tg.sel
                     }
                     Text {
@@ -187,8 +187,8 @@ Rectangle {
                         visible: vol.modelData.mounted && vol.modelData.canEject
                         anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
                         width: 28; height: 28; radius: 14
-                        color: ejArea.containsMouse ? "#2c2c2e" : "transparent"
-                        Text { anchors.centerIn: parent; text: "󰇪"; color: "#ffffff"; font.family: bar.fm.iconFont; font.pixelSize: 15 }
+                        color: ejArea.containsMouse ? ShellState.s4 : "transparent"
+                        Text { anchors.centerIn: parent; text: "󰇪"; color: ShellState.fg; font.family: bar.fm.iconFont; font.pixelSize: 15 }
                         MouseArea { id: ejArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.fm.ejectVolume(vol.modelData) }
                     }
                 }

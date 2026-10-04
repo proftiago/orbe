@@ -41,7 +41,7 @@ ColumnLayout {
                 required property int index
                 Layout.fillWidth: true
                 spacing: 10
-                Rectangle { visible: index > 0; Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                Rectangle { visible: index > 0; Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
                 // Linha normal
                 RowLayout {
                     visible: page.editing !== index
@@ -57,7 +57,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: modelData.text.replace(/\n/g, " ↵ ")
-                        color: "#c7c7c7"
+                        color: ShellState.fgSoft
                         elide: Text.ElideRight
                         font.family: ShellState.uiFont; font.pixelSize: 13
                     }
@@ -87,8 +87,8 @@ ColumnLayout {
         property string glyph
         signal clicked()
         implicitWidth: 32; implicitHeight: 32; radius: 16
-        color: ibArea.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+        color: ibArea.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: ib.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
         MouseArea { id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
     }
 
@@ -100,7 +100,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 40; radius: 20
-            color: "#1c1c1e"
+            color: ShellState.s2
             Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: ":"; color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
             TextInput {
                 id: keyInput
@@ -108,7 +108,7 @@ ColumnLayout {
                 verticalAlignment: TextInput.AlignVCenter
                 text: page.draftKey
                 onTextChanged: page.draftKey = text
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 14
                 KeyNavigation.tab: textInput
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !keyInput.text; text: I18n.t("nome (ex.: pix)"); color: ShellState.textFaint; font: keyInput.font }
@@ -117,15 +117,15 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: Math.max(80, textInput.contentHeight + 24); radius: 18
-            color: "#1c1c1e"
+            color: ShellState.s2
             TextEdit {
                 id: textInput
                 anchors.fill: parent; anchors.margins: 12; anchors.leftMargin: 16
                 text: page.draftText
                 onTextChanged: page.draftText = text
                 wrapMode: TextEdit.Wrap
-                color: "#ffffff"
-                selectionColor: "#3a3a3c"
+                color: ShellState.fg
+                selectionColor: ShellState.s5
                 font.family: ShellState.uiFont; font.pixelSize: 14
                 Text { visible: !textInput.text; text: I18n.t("o texto que será escrito"); color: ShellState.textFaint; font: textInput.font }
             }

@@ -36,7 +36,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: row.opt.label
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: row.app.font; font.pixelSize: 14
                 elide: Text.ElideRight
             }
@@ -50,7 +50,7 @@ Item {
             Text {
                 visible: row.opt.custom
                 text: "󰑐"
-                color: resetArea.containsMouse ? "#ffffff" : ShellState.textFaint
+                color: resetArea.containsMouse ? ShellState.fg : ShellState.textFaint
                 font.family: row.app.iconFont; font.pixelSize: 16
                 MouseArea {
                     id: resetArea
@@ -65,7 +65,7 @@ Item {
                 visible: row.opt.type === "bool"
                 implicitWidth: 48; implicitHeight: 28
                 radius: 14
-                color: row.opt.value ? ShellState.accent : "#2c2c2e"
+                color: row.opt.value ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
                     width: 22; height: 22; radius: 11
@@ -116,7 +116,7 @@ Item {
                 x: slider.frac * slider.width + 6
                 width: Math.max(0, slider.width - x)
                 height: 16; radius: 8
-                color: "#2c2c2e"
+                color: ShellState.s4
             }
             Rectangle {   // marcador
                 anchors.verticalCenter: parent.verticalCenter
@@ -161,13 +161,13 @@ Item {
                     required property var modelData
                     readonly property bool sel: String(row.opt.value) === String(modelData[0])
                     width: chipText.implicitWidth + 28; height: 34; radius: 17
-                    color: sel ? ShellState.accent : chipArea.containsMouse ? "#262626" : "#1c1c1e"
+                    color: sel ? ShellState.accent : chipArea.containsMouse ? ShellState.s3 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
                         id: chipText
                         anchors.centerIn: parent
                         text: parent.modelData[1]
-                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        color: parent.sel ? ShellState.onAccent : ShellState.fg
                         font.family: row.app.font; font.pixelSize: 12; font.bold: parent.sel
                     }
                     MouseArea {
@@ -189,7 +189,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 38; radius: 19
-                color: "#0d0d0d"
+                color: ShellState.s0
                 Text {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     text: "󰍉"
@@ -200,7 +200,7 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 38; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: row.app.font; font.pixelSize: 13
                     clip: true
                     onTextChanged: row.filter = text.toLowerCase()
@@ -217,11 +217,11 @@ Item {
                     required property var modelData
                     readonly property bool sel: String(row.opt.value) === String(modelData[0])
                     width: ListView.view.width; height: 36; radius: 12
-                    color: itArea.containsMouse ? "#1c1c1e" : "transparent"
+                    color: itArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData[1]
-                        color: parent.sel ? ShellState.accent : "#ffffff"
+                        color: parent.sel ? ShellState.accent : ShellState.fg
                         font.family: row.app.font; font.pixelSize: 13; font.bold: parent.sel
                     }
                     MouseArea {

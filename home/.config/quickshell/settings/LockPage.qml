@@ -27,7 +27,7 @@ ColumnLayout {
             Layout.maximumWidth: 360
             implicitHeight: width * 9 / 16
             radius: 18
-            color: "#000000"
+            color: ShellState.bg
             clip: true
             // A cena é desenhada em 1600×900 e reduzida para caber
             readonly property real k: width / 1600
@@ -102,7 +102,7 @@ ColumnLayout {
                     required property string modelData
                     readonly property bool sel: page.p.font === modelData
                     width: 92; height: 52; radius: 14
-                    color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.22) : fA.containsMouse ? "#262626" : "#1c1c1e"
+                    color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.22) : fA.containsMouse ? ShellState.s3 : ShellState.s2
                     border.width: sel ? 2 : 0
                     border.color: ShellState.accent
                     Text {
@@ -113,7 +113,7 @@ ColumnLayout {
                         font.family: parent.modelData || ShellState.uiFont
                         font.pixelSize: 19
                         font.weight: LockLook.weight
-                        color: "#ffffff"
+                        color: ShellState.fg
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -129,12 +129,12 @@ ColumnLayout {
             }
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         // Tamanho
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
-            Text { text: I18n.t("Tamanho"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { text: I18n.t("Tamanho"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Item {
                 id: track
                 Layout.fillWidth: true
@@ -142,7 +142,7 @@ ColumnLayout {
                 readonly property real lo: 0.6
                 readonly property real hi: 1.6
                 readonly property real frac: (page.p.size - lo) / (hi - lo)
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#2c2c2e" }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: ShellState.s4 }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * track.frac; height: 6; radius: 3; color: ShellState.accent }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -164,7 +164,7 @@ ColumnLayout {
             Text { text: Math.round(page.p.size * 100) + "%"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13; Layout.preferredWidth: 44 }
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         Choice {
             label: I18n.t("Espessura")
             key: "weight"
@@ -210,7 +210,7 @@ ColumnLayout {
         property var options: []
         Layout.fillWidth: true
         spacing: 14
-        Text { Layout.preferredWidth: 90; text: ch.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+        Text { Layout.preferredWidth: 90; text: ch.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
         Flow {
             Layout.fillWidth: true
             Layout.preferredWidth: 0
@@ -221,8 +221,8 @@ ColumnLayout {
                     required property var modelData
                     readonly property bool sel: page.p[ch.key] === modelData[0]
                     width: cT.implicitWidth + 28; height: 34; radius: 17
-                    color: sel ? ShellState.accent : cA.containsMouse ? "#262626" : "#1c1c1e"
-                    Text { id: cT; anchors.centerIn: parent; text: parent.modelData[1]; color: parent.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: parent.sel }
+                    color: sel ? ShellState.accent : cA.containsMouse ? ShellState.s3 : ShellState.s2
+                    Text { id: cT; anchors.centerIn: parent; text: parent.modelData[1]; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: parent.sel }
                     MouseArea { id: cA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: LockLook.set(ch.key, parent.modelData[0]) }
                 }
             }
@@ -239,12 +239,12 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1000
             spacing: 0
-            Text { text: sr.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { text: sr.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text { visible: sr.sub !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: sr.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         Rectangle {
             implicitWidth: 48; implicitHeight: 28; radius: 14
-            color: sr.on ? ShellState.accent : "#2c2c2e"
+            color: sr.on ? ShellState.accent : ShellState.s4
             Behavior on color { ColorAnimation { duration: 150 } }
             Rectangle {
                 width: 22; height: 22; radius: 11

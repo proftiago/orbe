@@ -71,8 +71,8 @@ Item {
         width: 260
         height: col.implicitHeight + 12
         radius: 18
-        color: "#161616"
-        border.width: 1; border.color: "#262626"
+        color: ShellState.s1
+        border.width: 1; border.color: ShellState.s3
         opacity: cm.shown ? 1 : 0
         scale: cm.shown ? 1 : 0.96
         transformOrigin: Item.TopLeft
@@ -107,7 +107,7 @@ Item {
                                 anchors.centerIn: parent
                                 visible: parent.on
                                 text: "󰄬"
-                                color: "#ffffff"
+                                color: ShellState.fg
                                 font.family: cm.fm.iconFont; font.pixelSize: 12
                             }
                             MouseArea {
@@ -128,22 +128,22 @@ Item {
                     required property var modelData
                     width: col.width
                     height: modelData ? 36 : 9
-                    Rectangle { visible: !parent.modelData; anchors.centerIn: parent; width: parent.width - 20; height: 1; color: "#262626" }
+                    Rectangle { visible: !parent.modelData; anchors.centerIn: parent; width: parent.width - 20; height: 1; color: ShellState.s3 }
                     Rectangle {
                         visible: parent.modelData !== null
                         anchors.fill: parent
                         radius: 12
-                        color: mArea.containsMouse ? (parent.modelData?.[4] ? "#3a1a1a" : "#262626") : "transparent"
+                        color: mArea.containsMouse ? (parent.modelData?.[4] ? "#3a1a1a" : ShellState.s3) : "transparent"
                         Text {
                             x: 12; anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData?.[0] ?? ""
-                            color: parent.parent.modelData?.[4] ? "#ff453a" : "#ffffff"
+                            color: parent.parent.modelData?.[4] ? ShellState.red : ShellState.fg
                             font.family: cm.fm.iconFont; font.pixelSize: 16
                         }
                         Text {
                             x: 42; anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData?.[1] ?? ""
-                            color: parent.parent.modelData?.[4] ? "#ff453a" : "#ffffff"
+                            color: parent.parent.modelData?.[4] ? ShellState.red : ShellState.fg
                             font.family: cm.fm.font; font.pixelSize: 13
                         }
                         Text {

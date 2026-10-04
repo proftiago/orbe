@@ -47,7 +47,7 @@ Column {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         text: clock.date.toLocaleString(root.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
-        color: "#ffffff"
+        color: ShellState.fg
         font.family: Theme.font
         font.pixelSize: 36
         TapHandler { onTapped: root.closeRequested() }
@@ -67,7 +67,7 @@ Column {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Info.weather ? Info.weather.temp + "° · " + Info.weather.desc : ""
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: Theme.font; font.pixelSize: 13
         }
         Text {
@@ -91,7 +91,7 @@ Column {
             width: 30; height: 30
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: area.containsMouse ? "#ffffff" : ShellState.textDim
+            color: area.containsMouse ? ShellState.fg : ShellState.textDim
             font.family: Theme.font
             font.pixelSize: 18
             Behavior on color { ColorAnimation { duration: 120 } }
@@ -110,7 +110,7 @@ Column {
             anchors.centerIn: parent
             text: root.cap(root.locale.standaloneMonthName(root.centerDate.getMonth(), Locale.LongFormat))
                   + " " + root.centerDate.getFullYear()
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: Theme.font
             font.pixelSize: 14
             font.bold: true
@@ -162,7 +162,7 @@ Column {
                     text: day.d.getDate() === 1
                         ? root.locale.standaloneMonthName(day.d.getMonth(), Locale.ShortFormat).replace(".", "").toUpperCase()
                         : root.locale.dayName(day.d.getDay(), Locale.NarrowFormat).toUpperCase()
-                    color: day.isToday ? root.accent : day.d.getDate() === 1 ? "#ffffff" : ShellState.textDim
+                    color: day.isToday ? root.accent : day.d.getDate() === 1 ? ShellState.fg : ShellState.textDim
                     font.family: Theme.font
                     font.pixelSize: 11
                     font.bold: true
@@ -188,7 +188,7 @@ Column {
                     Text {
                         anchors.centerIn: parent
                         text: day.d.getDate()
-                        color: day.isToday ? root.onAccentToday : "#ffffff"
+                        color: day.isToday ? root.onAccentToday : ShellState.fg
                         font.family: Theme.font
                         font.pixelSize: 16
                         font.bold: day.isToday
@@ -233,11 +233,11 @@ Column {
                 required property var modelData
                 readonly property bool now: Date.now() >= modelData.start && Date.now() < modelData.end
                 width: parent.width; height: 36; radius: 18
-                color: "#1c1c1e"
+                color: ShellState.s2
                 Rectangle {
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     width: 4; height: 16; radius: 2
-                    color: parent.now ? "#34c759" : root.accent
+                    color: parent.now ? ShellState.green : root.accent
                 }
                 Text {
                     id: evTime
@@ -254,7 +254,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     text: ScreenShare.active ? I18n.t("Compromisso") : parent.modelData.title
                     elide: Text.ElideRight
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: Theme.font; font.pixelSize: 13
                 }
             }

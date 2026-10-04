@@ -22,7 +22,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: inner.implicitHeight + card.padding * 2 - 6
         radius: 24
-        color: "#121212"
+        color: ShellState.s1
         ColumnLayout {
             id: inner
             x: card.padding; y: card.padding - 3

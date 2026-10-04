@@ -42,7 +42,7 @@ Rectangle {
     readonly property bool hasBattery: bat?.isLaptopBattery ?? false
     readonly property real level: bat?.percentage ?? 0     // 0..1
     readonly property bool plugged: !UPower.onBattery
-    readonly property color ringColor: plugged ? "#0a84ff"
+    readonly property color ringColor: plugged ? ShellState.blue
                                      : level <= 0.20 ? "#ff453a" : "#30d158"
 
     // Anel: trilho apagado + arco do nível, começando no topo
@@ -52,7 +52,7 @@ Rectangle {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            strokeColor: "#262626"
+            strokeColor: ShellState.s3
             strokeWidth: 2.5
             fillColor: "transparent"
             PathAngleArc {

@@ -298,7 +298,7 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: 48
         radius: 16
-        color: on && !adding ? ShellState.accent : area.containsMouse ? "#262626" : "#1c1c1e"
+        color: on && !adding ? ShellState.accent : area.containsMouse ? ShellState.s3 : ShellState.s2
         border.width: isSelected ? 2 : 0
         border.color: "#ffffff"
         Behavior on color { ColorAnimation { duration: 160 } }
@@ -322,7 +322,7 @@ Rectangle {
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: root.tileLabel(tile.tid)
-                color: tile.on && !tile.adding ? ShellState.onAccent : "#ffffff"
+                color: tile.on && !tile.adding ? ShellState.onAccent : ShellState.fg
                 font.family: root.font; font.pixelSize: 12; font.bold: true
             }
             Text {
@@ -356,12 +356,12 @@ Rectangle {
                 return Math.max(12 - bx, Math.min(root.width - 12 - bx - width, (tile.width - width) / 2))
             }
             width: tTipText.implicitWidth + 20; height: 26; radius: 13
-            color: "#2c2c2e"
+            color: ShellState.s4
             Text {
                 id: tTipText
                 anchors.centerIn: parent
                 text: root.tileLabel(tile.tid) + (tile.adding || root.tileSub(tile.tid) === "" ? "" : " · " + root.tileSub(tile.tid))
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 11
             }
         }
@@ -384,7 +384,7 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: 34
         radius: 17
-        color: "#1c1c1e"
+        color: ShellState.s2
         clip: true
 
         Rectangle {
@@ -425,7 +425,7 @@ Rectangle {
         readonly property bool isArmed: danger && root.armed === key
         implicitWidth: 30; implicitHeight: 30
         radius: 15
-        color: isArmed ? "#ff453a" : rbArea.containsMouse ? "#262626" : "#1c1c1e"
+        color: isArmed ? ShellState.red : rbArea.containsMouse ? ShellState.s3 : ShellState.s2
         Behavior on color { ColorAnimation { duration: 150 } }
         scale: rbArea.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 120 } }
@@ -445,12 +445,12 @@ Rectangle {
             width: tipText.implicitWidth + 20
             height: 26
             radius: 13
-            color: "#2c2c2e"
+            color: ShellState.s4
             Text {
                 id: tipText
                 anchors.centerIn: parent
                 text: rb.tip
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font
                 font.pixelSize: 11
             }
@@ -492,7 +492,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 text: I18n.t("Editar controles")
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 16; font.bold: true
             }
             Rectangle {
@@ -560,14 +560,14 @@ Rectangle {
             Item { Layout.fillWidth: true }
             Rectangle {
                 implicitWidth: sizeRow.implicitWidth + 24; implicitHeight: 36; radius: 18
-                color: sizeArea.containsMouse ? "#262626" : "#1c1c1e"
+                color: sizeArea.containsMouse ? ShellState.s3 : ShellState.s2
                 Row {
                     id: sizeRow; anchors.centerIn: parent; spacing: 6
                     Glyph { text: "󰊓"; color: "#ffffff"; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: (ShellState.qsTiles[root.selected]?.big ?? true) ? I18n.t("Diminuir") : I18n.t("Aumentar")
-                        color: "#ffffff"; font.family: root.font; font.pixelSize: 12; font.bold: true
+                        color: ShellState.fg; font.family: root.font; font.pixelSize: 12; font.bold: true
                     }
                 }
                 MouseArea { id: sizeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.resizeSelected() }
@@ -626,7 +626,7 @@ Rectangle {
             RoundButton { tip: I18n.t("Print de uma área"); icon: "󰹑"; onActivated: root.runAfterClose(root.scripts + "screenshot.sh area") }
             Item { Layout.fillWidth: true }
             Item { Layout.fillWidth: true }
-            Rectangle { implicitWidth: 1; implicitHeight: 20; color: "#2c2c2e" }
+            Rectangle { implicitWidth: 1; implicitHeight: 20; color: ShellState.s4 }
             Item { Layout.fillWidth: true }
             RoundButton { tip: I18n.t("Bloquear"); icon: "󰌾"; onActivated: root.runAfterClose("loginctl lock-session") }
             Item { Layout.fillWidth: true }
@@ -644,7 +644,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             visible: root.armed !== ""
             text: I18n.t("Clique de novo para ") + ({ logout: I18n.t("sair"), reboot: I18n.t("reiniciar"), poweroff: I18n.t("desligar") })[root.armed]
-            color: "#ff453a"
+            color: ShellState.red
             font.family: root.font; font.pixelSize: 11
         }
 
@@ -655,7 +655,7 @@ Rectangle {
         visible: root.showNotifs
         x: root.qsWidth; y: 20
         width: 1; height: root.height - 40
-        color: "#1c1c1e"
+        color: ShellState.s2
     }
     NotificationCenter {
         id: notifCenter

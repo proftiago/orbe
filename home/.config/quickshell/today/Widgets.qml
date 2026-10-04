@@ -46,7 +46,7 @@ Scope {
                         spacing: -4
                         Text {
                             text: { const d = new Date(Today.now); return ShellState.clock24 ? d.toLocaleTimeString(I18n.locale, "HH:mm") : ((d.getHours() % 12) || 12) + d.toLocaleTimeString(I18n.locale, ":mm") }
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 76; font.weight: Font.Light
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 76; font.weight: Font.Light
                             style: Text.Raised; styleColor: "#40000000"
                         }
                         Text {
@@ -73,7 +73,7 @@ Scope {
                                 Layout.fillWidth: true
                                 spacing: 10
                                 Rectangle { implicitWidth: 4; implicitHeight: 18; radius: 2; color: Today.isClass(parent.modelData) ? ShellState.accent : "#8e8e93" }
-                                Text { text: Today.time(parent.modelData.start); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                                Text { text: Today.time(parent.modelData.start); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; text: Today.title(parent.modelData); color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }
@@ -91,7 +91,7 @@ Scope {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: 10
-                                Text { text: "󰄱"; color: Today.overdue(parent.modelData) ? "#ff9f0a" : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                Text { text: "󰄱"; color: Today.overdue(parent.modelData) ? ShellState.orange : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.text; color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }

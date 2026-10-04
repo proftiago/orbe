@@ -44,12 +44,12 @@ ColumnLayout {
         spacing: 6
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 38; radius: 19; color: "#0d0d0d"
+            implicitHeight: 38; radius: 19; color: ShellState.s0
             Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
             TextInput {
                 anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                 verticalAlignment: TextInput.AlignVCenter
-                color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
+                color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
                 onTextChanged: page.filter = text.toLowerCase()
                 onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: fl.fonts.length + I18n.t(" fontes — buscar"); color: ShellState.textFaint; font: parent.font }
@@ -64,12 +64,12 @@ ColumnLayout {
             delegate: Rectangle {
                 required property string modelData
                 width: ListView.view.width; height: 40; radius: 12
-                color: fArea.containsMouse ? "#1c1c1e" : "transparent"
+                color: fArea.containsMouse ? ShellState.s2 : "transparent"
                 Text {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 28; elide: Text.ElideRight
                     text: parent.modelData
-                    color: parent.modelData === fl.current ? ShellState.accent : "#ffffff"
+                    color: parent.modelData === fl.current ? ShellState.accent : ShellState.fg
                     font.family: parent.modelData; font.pixelSize: 16
                 }
                 MouseArea {
@@ -89,7 +89,7 @@ ColumnLayout {
         property string value
         property string which
         Layout.fillWidth: true
-        Text { Layout.fillWidth: true; text: pr.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+        Text { Layout.fillWidth: true; text: pr.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
         Text {
             text: pr.value + "  󰅀"
             color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
@@ -109,8 +109,8 @@ ColumnLayout {
                 required property real modelData
                 readonly property bool sel: Math.abs(modelData - sc.current) < 0.01
                 width: 44; height: 32; radius: 16
-                color: sel ? ShellState.accent : szArea.containsMouse ? "#262626" : "#1c1c1e"
-                Text { anchors.centerIn: parent; text: parent.modelData; color: parent.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                color: sel ? ShellState.accent : szArea.containsMouse ? ShellState.s3 : ShellState.s2
+                Text { anchors.centerIn: parent; text: parent.modelData; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 MouseArea { id: szArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sc.chosen(parent.modelData) }
             }
         }
@@ -122,16 +122,16 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: page.sample
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 16
+            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 16
             wrapMode: Text.Wrap
         }
         Text { text: I18n.t("Barra, menus, este app, apps GTK e rofi"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         PickerRow { label: I18n.t("Fonte"); value: ShellState.uiFont; which: "ui" }
         FontList { which: "ui"; fonts: page.info.all; current: ShellState.uiFont; onChosen: f => page.setUi(f, page.info.uiSize) }
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: I18n.t("Tamanho nos apps"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { Layout.fillWidth: true; text: I18n.t("Tamanho nos apps"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             SizeChips { sizes: [9, 10, 11, 12, 13, 14]; current: page.info.uiSize; onChosen: s => page.setUi(ShellState.uiFont, s) }
         }
     }
@@ -142,16 +142,16 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             text: "$ ls -la ~/.config  →  0O 1lI {}[]() == != <= >="
-            color: "#ffffff"; font.family: page.info.mono_current || "monospace"; font.pixelSize: 13
+            color: ShellState.fg; font.family: page.info.mono_current || "monospace"; font.pixelSize: 13
             wrapMode: Text.Wrap
         }
         Text { text: I18n.t("kitty (os terminais abertos mudam na hora) e apps GTK"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         PickerRow { label: I18n.t("Fonte"); value: page.info.mono_current; which: "mono" }
         FontList { which: "mono"; fonts: page.info.mono; current: page.info.mono_current; onChosen: f => page.setMono(f, page.info.monoSize) }
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: I18n.t("Tamanho"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { Layout.fillWidth: true; text: I18n.t("Tamanho"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             SizeChips { sizes: [9, 10, 11, 12, 13, 14, 16]; current: page.info.monoSize; onChosen: s => page.setMono(page.info.mono_current, s) }
         }
     }
@@ -170,12 +170,12 @@ ColumnLayout {
             spacing: 10
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 40; radius: 20; color: "#0d0d0d"
+                implicitHeight: 40; radius: 20; color: ShellState.s0
                 TextInput {
                     id: nameInput
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; clip: true
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; clip: true
                     onAccepted: install()
                     Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Nome da fonte"); color: ShellState.textFaint; font: parent.font }
                 }

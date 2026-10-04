@@ -116,7 +116,7 @@ Scope {
         // Fundo escurecido (clique fora fecha)
         Rectangle {
             anchors.fill: parent
-            color: "#000000"
+            color: ShellState.bg
             opacity: root.shown ? 0.55 : 0
             Behavior on opacity { NumberAnimation { duration: 220 } }
             MouseArea { anchors.fill: parent; onClicked: root.close() }
@@ -151,14 +151,14 @@ Scope {
                 spacing: 18
                 Text {
                     text: I18n.t("Atalhos")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 26; font.bold: true
                 }
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 44
                     radius: 22
-                    color: "#0d0d0d"
+                    color: ShellState.s0
                     Text {
                         id: glass
                         x: 16; anchors.verticalCenter: parent.verticalCenter
@@ -171,8 +171,8 @@ Scope {
                         anchors.left: glass.right; anchors.leftMargin: 10
                         anchors.right: parent.right; anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        color: "#ffffff"
-                        selectionColor: "#3a3a3c"
+                        color: ShellState.fg
+                        selectionColor: ShellState.s5
                         font.family: ShellState.uiFont; font.pixelSize: 15
                         clip: true
                         focus: root.shown
@@ -194,14 +194,14 @@ Scope {
                     implicitWidth: editRow.implicitWidth + 28
                     implicitHeight: 44
                     radius: 22
-                    color: editArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                    color: editArea.containsMouse ? ShellState.s4 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Row {
                         id: editRow
                         anchors.centerIn: parent
                         spacing: 8
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏫"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Editar"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏫"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Editar"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                     }
                     MouseArea {
                         id: editArea
@@ -265,7 +265,7 @@ Scope {
                                         width: parent.width
                                         height: rows.implicitHeight + 12
                                         radius: 20
-                                        color: "#121212"
+                                        color: ShellState.s1
                                         Column {
                                             id: rows
                                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
@@ -282,7 +282,7 @@ Scope {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: rowItem.modelData.label
                                                         elide: Text.ElideRight
-                                                        color: "#ffffff"
+                                                        color: ShellState.fg
                                                         font.family: ShellState.uiFont; font.pixelSize: 13
                                                     }
                                                     // Teclinhas
@@ -300,12 +300,12 @@ Scope {
                                                                 radius: 8
                                                                 color: "#1f1f21"
                                                                 border.width: 1
-                                                                border.color: "#2c2c2e"
+                                                                border.color: ShellState.s4
                                                                 Text {
                                                                     id: keyText
                                                                     anchors.centerIn: parent
                                                                     text: parent.modelData
-                                                                    color: "#e6e6e6"
+                                                                    color: ShellState.fgSoft
                                                                     font.family: ShellState.uiFont; font.pixelSize: 12
                                                                 }
                                                             }

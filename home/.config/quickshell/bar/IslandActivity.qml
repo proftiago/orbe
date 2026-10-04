@@ -54,7 +54,7 @@ Item {
     component Label: Text {
         font.family: ShellState.uiFont
         font.pixelSize: 13
-        color: "#ffffff"
+        color: ShellState.fg
         anchors.verticalCenter: parent?.verticalCenter
     }
 
@@ -78,7 +78,7 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 150; height: 5; radius: 2.5
-                color: "#2c2c2e"
+                color: ShellState.s4
                 Rectangle {
                     width: parent.width * lv.v
                     height: parent.height; radius: 2.5
@@ -90,7 +90,7 @@ Item {
                 width: 28
                 horizontalAlignment: Text.AlignRight
                 text: Math.round(lv.v * 100)
-                color: lv.muted ? ShellState.textFaint : "#ffffff"
+                color: lv.muted ? ShellState.textFaint : ShellState.fg
             }
         }
     }
@@ -159,7 +159,7 @@ Item {
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
                 text: root.act?.summary ?? ""
-                color: "#a0a0a0"
+                color: ShellState.textDim
             }
         }
     }
@@ -174,7 +174,7 @@ Item {
             ClippingRectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 34; height: 22; radius: 5
-                color: "#2c2c2e"
+                color: ShellState.s4
                 Image {
                     anchors.fill: parent
                     source: root.act?.path ? "file://" + root.act.path : ""
@@ -210,7 +210,7 @@ Item {
             readonly property int mins: root.act?.minutes ?? 0
             readonly property int ending: root.act?.ending ?? 0
             readonly property bool hasLink: (root.act?.link ?? "") !== "" && ending === 0
-            Glyph { text: "󰃭"; color: parent.ending > 0 ? "#ff9f0a" : parent.mins > 0 ? ShellState.accent : root.green; font.pixelSize: 16 }
+            Glyph { text: "󰃭"; color: parent.ending > 0 ? ShellState.orange : parent.mins > 0 ? ShellState.accent : root.green; font.pixelSize: 16 }
             Label {
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
@@ -221,7 +221,7 @@ Item {
             Label {
                 text: parent.ending > 0 ? I18n.t("termina em") + " " + parent.ending + " min"
                     : parent.mins > 0 ? I18n.t("em ") + parent.mins + " min" : I18n.t("agora")
-                color: parent.ending > 0 ? "#ff9f0a" : parent.mins > 0 ? ShellState.textDim : root.green
+                color: parent.ending > 0 ? ShellState.orange : parent.mins > 0 ? ShellState.textDim : root.green
                 font.pixelSize: 12
             }
             // Link da reunião: um toque na ilha entra
@@ -250,7 +250,7 @@ Item {
             readonly property bool error: root.act?.level === "error"
             Glyph {
                 text: parent.recovered ? "󰑓" : "󰀦"
-                color: parent.recovered ? ShellState.accent : parent.error ? root.red : "#ff9f0a"
+                color: parent.recovered ? ShellState.accent : parent.error ? root.red : ShellState.orange
                 font.pixelSize: 16
             }
             Label {
@@ -294,7 +294,7 @@ Item {
         Row {
             spacing: 9
             readonly property bool scheduled: root.act?.scheduled ?? false
-            Glyph { text: "󰀠"; color: parent.scheduled ? ShellState.accent : "#ff9f0a"; font.pixelSize: 16 }
+            Glyph { text: "󰀠"; color: parent.scheduled ? ShellState.accent : ShellState.orange; font.pixelSize: 16 }
             Label {
                 width: Math.min(implicitWidth, 260)
                 elide: Text.ElideRight
@@ -339,7 +339,7 @@ Item {
         Row {
             spacing: 9
             readonly property int chars: root.act?.chars ?? 0
-            Glyph { text: parent.chars ? "󰊄" : "󰀦"; color: parent.chars ? root.green : "#ff9f0a"; font.pixelSize: 16 }
+            Glyph { text: parent.chars ? "󰊄" : "󰀦"; color: parent.chars ? root.green : ShellState.orange; font.pixelSize: 16 }
             Label {
                 text: parent.chars ? I18n.t("Texto copiado") : I18n.t("Nenhum texto encontrado")
                 font.weight: Font.DemiBold
@@ -359,7 +359,7 @@ Item {
         Row {
             spacing: 9
             readonly property bool on: root.act?.on ?? false
-            Glyph { text: parent.on ? "󰍹" : "󰶐"; color: parent.on ? "#0a84ff" : "#ffffff"; font.pixelSize: 16 }
+            Glyph { text: parent.on ? "󰍹" : "󰶐"; color: parent.on ? ShellState.blue : "#ffffff"; font.pixelSize: 16 }
             Label {
                 text: parent.on ? I18n.t("Tela compartilhada") : I18n.t("Compartilhamento encerrado")
                 font.weight: Font.DemiBold
@@ -381,7 +381,7 @@ Item {
             Glyph { visible: text !== ""; text: root.act?.glyph ?? ""; color: ShellState.accent; font.pixelSize: 16 }
             Label { text: (root.act?.hello ?? "") + ((root.act?.name ?? "") ? ", " + root.act.name : ""); font.weight: Font.DemiBold }
             Label {
-                color: "#a0a0a0"
+                color: ShellState.textDim
                 text: {
                     const a = root.act ?? {}
                     const parts = []
@@ -426,7 +426,7 @@ Item {
             Glyph { text: "󱎫"; color: ShellState.accent; font.pixelSize: 16 }
             Label { text: I18n.t("Esta semana"); font.weight: Font.DemiBold }
             Label {
-                color: "#a0a0a0"
+                color: ShellState.textDim
                 text: {
                     const a = root.act ?? {}
                     const parts = []
@@ -477,7 +477,7 @@ Item {
             ClippingRectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 22; radius: 6
-                color: "#2c2c2e"
+                color: ShellState.s4
                 Image {
                     anchors.fill: parent
                     source: root.act?.art ?? ""
@@ -497,7 +497,7 @@ Item {
                 width: Math.min(implicitWidth, 140)
                 elide: Text.ElideRight
                 text: root.act?.artist ?? ""
-                color: "#a0a0a0"
+                color: ShellState.textDim
                 font.pixelSize: 12
             }
         }
@@ -594,7 +594,7 @@ Item {
         id: rainView
         Row {
             spacing: 9
-            Glyph { text: "󰖗"; color: "#64d2ff"; font.pixelSize: 16 }
+            Glyph { text: "󰖗"; color: ShellState.cyan; font.pixelSize: 16 }
             Label { text: (root.act?.desc ?? "") + " " + I18n.t("às") + " " + (root.act?.time ?? ""); font.weight: Font.DemiBold }
             Label { text: (root.act?.prob ?? 0) + "%"; color: ShellState.textDim; font.pixelSize: 12 }
         }

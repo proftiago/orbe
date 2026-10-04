@@ -35,7 +35,7 @@ ColumnLayout {
         spacing: 8
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: pk.label; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { Layout.fillWidth: true; text: pk.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text {
                 text: page.nameOf(pk.value) + "  󰅀"
                 color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
@@ -48,11 +48,11 @@ ColumnLayout {
             spacing: 6
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 38; radius: 19; color: "#0d0d0d"
+                implicitHeight: 38; radius: 19; color: ShellState.s0
                 TextInput {
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; clip: true
                     onTextChanged: page.filter = text.toLowerCase()
                     onVisibleChanged: if (visible) forceActiveFocus()
                     Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Buscar idioma"); color: ShellState.textFaint; font: parent.font }
@@ -67,11 +67,11 @@ ColumnLayout {
                 delegate: Rectangle {
                     required property var modelData
                     width: ListView.view.width; height: 38; radius: 12
-                    color: lArea.containsMouse ? "#1c1c1e" : "transparent"
+                    color: lArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.name + "  "
-                        color: parent.modelData.id === pk.value ? ShellState.accent : "#ffffff"
+                        color: parent.modelData.id === pk.value ? ShellState.accent : ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 13
                     }
                     Text {
@@ -95,19 +95,19 @@ ColumnLayout {
         title: I18n.t("Idioma")
         Picker { label: I18n.t("Idioma do sistema"); which: "lang"; value: page.lang }
         Text { text: I18n.t("Menus e mensagens dos apps"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         Picker { label: I18n.t("Formatos regionais"); which: "formats"; value: page.formats }
         // Prévia dos formatos
         GridLayout {
             columns: 2; columnSpacing: 24; rowSpacing: 4
             Text { text: I18n.t("Data"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: new Date().toLocaleDateString(page.loc, Locale.LongFormat); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: new Date().toLocaleDateString(page.loc, Locale.LongFormat); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: I18n.t("Data curta"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: new Date().toLocaleDateString(page.loc, Locale.ShortFormat); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: new Date().toLocaleDateString(page.loc, Locale.ShortFormat); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: I18n.t("Número"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: Number(1234567.89).toLocaleString(page.loc, "f", 2); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: Number(1234567.89).toLocaleString(page.loc, "f", 2); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Text { text: I18n.t("Moeda"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
-            Text { text: Number(1234.5).toLocaleCurrencyString(page.loc); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+            Text { text: Number(1234.5).toLocaleCurrencyString(page.loc); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -132,8 +132,8 @@ ColumnLayout {
     Card {
         title: I18n.t("Teclado")
         RowLayout {
-            Text { text: "󰌌"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-            Text { Layout.fillWidth: true; text: I18n.t("Layout e variação do teclado"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+            Text { text: "󰌌"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+            Text { Layout.fillWidth: true; text: I18n.t("Layout e variação do teclado"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             PillButton { label: I18n.t("Abrir"); onActivated: page.app.page = "input" }
         }
     }

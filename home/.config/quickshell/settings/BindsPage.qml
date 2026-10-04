@@ -144,7 +144,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: rows.implicitHeight
                 radius: 24
-                color: "#121212"
+                color: ShellState.s1
                 clip: true
                 Column {
                     id: rows
@@ -162,7 +162,7 @@ ColumnLayout {
                             Rectangle {   // separador
                                 visible: bindRow.index > 0
                                 x: 20; width: parent.width - 40; height: 1
-                                color: "#1f1f1f"
+                                color: ShellState.s2
                             }
                             Column {
                                 x: 20; anchors.verticalCenter: parent.verticalCenter
@@ -170,7 +170,7 @@ ColumnLayout {
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
                                     text: bindRow.modelData.label
-                                    color: bindRow.modelData.editable ? "#ffffff" : ShellState.textDim
+                                    color: bindRow.modelData.editable ? ShellState.fg : ShellState.textDim
                                     font.family: page.app.font; font.pixelSize: 14
                                 }
                                 Text {
@@ -193,9 +193,9 @@ ColumnLayout {
                                     Rectangle {
                                         required property string modelData
                                         width: kText.implicitWidth + 16; height: 28; radius: 8
-                                        color: bindRow.isCap ? ShellState.accent : "#1c1c1e"
+                                        color: bindRow.isCap ? ShellState.accent : ShellState.s2
                                         border.width: bindRow.isCap ? 0 : 1
-                                        border.color: "#2c2c2e"
+                                        border.color: ShellState.s4
                                         SequentialAnimation on opacity {
                                             running: bindRow.isCap; loops: Animation.Infinite
                                             onRunningChanged: if (!running) parent.opacity = 1
@@ -206,7 +206,7 @@ ColumnLayout {
                                             anchors.centerIn: parent
                                             text: parent.modelData.replace("mouse:272", I18n.t("Clique esq.")).replace("mouse:273", I18n.t("Clique dir."))
                                                   .replace("mouse_down", I18n.t("Rolar ↓")).replace("mouse_up", I18n.t("Rolar ↑"))
-                                            color: bindRow.isCap ? ShellState.onAccent : "#ffffff"
+                                            color: bindRow.isCap ? ShellState.onAccent : ShellState.fg
                                             font.family: page.app.font; font.pixelSize: 12
                                         }
                                     }

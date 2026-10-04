@@ -100,7 +100,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 170
         radius: 24
-        color: "#121212"
+        color: ShellState.s1
 
         Item {
             id: map
@@ -130,14 +130,14 @@ ColumnLayout {
                     width: modelData.w * map.k - 4
                     height: modelData.h * map.k - 4
                     radius: 12
-                    color: isSel ? ShellState.accent : "#2c2c2e"
+                    color: isSel ? ShellState.accent : ShellState.s4
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Column {
                         anchors.centerIn: parent
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: mon.modelData.name
-                            color: mon.isSel ? ShellState.onAccent : "#ffffff"
+                            color: mon.isSel ? ShellState.onAccent : ShellState.fg
                             font.family: page.app.font; font.pixelSize: 13; font.bold: true
                         }
                         Text {
@@ -197,14 +197,14 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: page.countdown > 0
         implicitHeight: 64; radius: 20
-        color: "#1c1c1e"
+        color: ShellState.s2
         border.width: 1; border.color: ShellState.accent
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 12
             Text {
                 Layout.fillWidth: true
                 text: I18n.t("Manter estas configurações? Voltando em ") + page.countdown + " s"
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: page.app.font; font.pixelSize: 14
             }
             PageButton { label: I18n.t("Reverter"); onActivated: page.revert() }
@@ -227,14 +227,14 @@ ColumnLayout {
         visible: page.sel !== null
         implicitHeight: selCol.implicitHeight + 28
         radius: 24
-        color: "#121212"
+        color: ShellState.s1
         ColumnLayout {
             id: selCol
             x: 20; y: 14
             width: parent.width - 40
             spacing: 12
 
-            Text { text: I18n.t("Resolução e taxa de atualização"); color: "#ffffff"; font.family: page.app.font; font.pixelSize: 14 }
+            Text { text: I18n.t("Resolução e taxa de atualização"); color: ShellState.fg; font.family: page.app.font; font.pixelSize: 14 }
             Flow {
                 id: modeFlow
                 Layout.fillWidth: true
@@ -252,12 +252,12 @@ ColumnLayout {
                         required property var modelData
                         readonly property bool on: modeFlow.isOn(modelData)
                         width: mText.implicitWidth + 24; height: 32; radius: 16
-                        color: on ? ShellState.accent : mArea.containsMouse ? "#262626" : "#1c1c1e"
+                        color: on ? ShellState.accent : mArea.containsMouse ? ShellState.s3 : ShellState.s2
                         Text {
                             id: mText
                             anchors.centerIn: parent
                             text: parent.modelData.label
-                            color: parent.on ? ShellState.onAccent : "#ffffff"
+                            color: parent.on ? ShellState.onAccent : ShellState.fg
                             font.family: page.app.font; font.pixelSize: 12
                         }
                         MouseArea {
@@ -272,14 +272,14 @@ ColumnLayout {
                 Rectangle {
                     visible: page.sel && page.sel.modes.length > modeFlow.shown.length || modeFlow.all
                     width: moreT.implicitWidth + 24; height: 32; radius: 16
-                    color: moreA.containsMouse ? "#262626" : "transparent"
-                    border.width: 1; border.color: "#2c2c2e"
+                    color: moreA.containsMouse ? ShellState.s3 : "transparent"
+                    border.width: 1; border.color: ShellState.s4
                     Text { id: moreT; anchors.centerIn: parent; text: modeFlow.all ? I18n.t("Menos") : I18n.t("Mais") + " (" + ((page.sel?.modes.length ?? 0) - modeFlow.shown.length) + ")"; color: ShellState.textDim; font.family: page.app.font; font.pixelSize: 12 }
                     MouseArea { id: moreA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modeFlow.all = !modeFlow.all }
                 }
             }
 
-            Text { text: I18n.t("Escala"); color: "#ffffff"; font.family: page.app.font; font.pixelSize: 14; Layout.topMargin: 4 }
+            Text { text: I18n.t("Escala"); color: ShellState.fg; font.family: page.app.font; font.pixelSize: 14; Layout.topMargin: 4 }
             Row {
                 spacing: 6
                 Repeater {
@@ -288,11 +288,11 @@ ColumnLayout {
                         required property real modelData
                         readonly property bool on: page.sel && Math.abs(page.eff(page.sel).scale - modelData) < 0.01
                         width: 64; height: 32; radius: 16
-                        color: on ? ShellState.accent : sArea.containsMouse ? "#262626" : "#1c1c1e"
+                        color: on ? ShellState.accent : sArea.containsMouse ? ShellState.s3 : ShellState.s2
                         Text {
                             anchors.centerIn: parent
                             text: Math.round(parent.modelData * 100) + "%"
-                            color: parent.on ? ShellState.onAccent : "#ffffff"
+                            color: parent.on ? ShellState.onAccent : ShellState.fg
                             font.family: page.app.font; font.pixelSize: 12
                         }
                         MouseArea {
@@ -339,7 +339,7 @@ ColumnLayout {
             id: pbText
             anchors.centerIn: parent
             text: pb.label
-            color: pb.primary ? ShellState.onAccent : "#ffffff"
+            color: pb.primary ? ShellState.onAccent : ShellState.fg
             font.family: page.app.font; font.pixelSize: 13; font.bold: true
         }
         MouseArea { id: pbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pb.activated() }

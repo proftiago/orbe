@@ -504,7 +504,7 @@ Scope {
         title: I18n.t("Orbe Arquivos")
         implicitWidth: 1180
         implicitHeight: 740
-        color: "#000000"
+        color: ShellState.bg
 
         FilesWindow { anchors.fill: parent; fm: fm.fmRef }
     }

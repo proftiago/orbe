@@ -507,7 +507,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 44
             radius: 22
-            color: "#0d0d0d"
+            color: ShellState.s0
 
             Text {
                 id: glass
@@ -521,8 +521,8 @@ Item {
                 anchors.left: glass.right; anchors.leftMargin: 10
                 anchors.right: addBtn.left; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                color: "#ffffff"
-                selectionColor: "#3a3a3c"
+                color: ShellState.fg
+                selectionColor: ShellState.s5
                 font.family: root.font; font.pixelSize: 15
                 clip: true
                 onTextChanged: root.query = text
@@ -548,12 +548,12 @@ Item {
                 anchors.right: parent.right; anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 width: 32; height: 32; radius: 16
-                color: addArea.containsMouse ? "#2c2c2e" : "transparent"
+                color: addArea.containsMouse ? ShellState.s4 : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Text {
                     anchors.centerIn: parent
                     text: "󰐕"
-                    color: addArea.containsMouse ? "#ffffff" : ShellState.textDim
+                    color: addArea.containsMouse ? ShellState.fg : ShellState.textDim
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                 }
                 MouseArea {
@@ -619,11 +619,11 @@ Item {
                         anchors.fill: parent
                         visible: row.modelData.kind !== "app" && row.modelData.kind !== "appAction"
                         radius: 14
-                        color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.accent : "#1c1c1e"
+                        color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.accent : ShellState.s2
                         Text {
                             anchors.centerIn: parent
                             text: row.modelData.glyph ?? ""
-                            color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.onAccent : "#c7c7c7"
+                            color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.onAccent : ShellState.fgSoft
                             font.family: root.iconFont; font.pixelSize: 15
                         }
                     }
@@ -635,7 +635,7 @@ Item {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: row.modelData.title
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font
                         readonly property bool big: ["calc", "time", "date"].includes(row.modelData.kind)
                         font.pixelSize: big ? 16 : 13

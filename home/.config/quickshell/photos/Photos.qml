@@ -146,7 +146,7 @@ Scope {
         title: I18n.t("Orbe Fotos")
         implicitWidth: 1150
         implicitHeight: 760
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) { root.shown = false; root.current = -1 }
         readonly property bool narrow: width < 780
         readonly property real cell: { const c = Math.max(2, Math.round((gridArea.width) / 190)); return (gridArea.width - 4 * (c - 1)) / c }
@@ -170,7 +170,7 @@ Scope {
                 Layout.fillHeight: true
                 Layout.margins: 16
                 spacing: 4
-                Text { text: I18n.t("Fotos"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true; bottomPadding: 10; leftPadding: 4 }
+                Text { text: I18n.t("Fotos"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true; bottomPadding: 10; leftPadding: 4 }
                 Nav { v: "all"; glyph: "󰉏"; label: I18n.t("Todas"); count: root.photos.length }
                 Nav { v: "favs"; glyph: "󰋑"; label: I18n.t("Favoritas"); count: root.photos.filter(p => p.fav).length }
                 Nav { v: "albums"; glyph: "󰉋"; label: I18n.t("Álbuns"); count: root.albums.length }
@@ -184,7 +184,7 @@ Scope {
                     delegate: Nav { required property var modelData; width: ListView.view.width; v: "album:" + modelData.name; glyph: "󰉋"; label: modelData.name; count: modelData.count }
                 }
             }
-            Rectangle { visible: !win.narrow; Layout.fillHeight: true; implicitWidth: 1; color: "#141414" }
+            Rectangle { visible: !win.narrow; Layout.fillHeight: true; implicitWidth: 1; color: ShellState.s1 }
 
             // ---- Grade ----
             ColumnLayout {
@@ -196,7 +196,7 @@ Scope {
                     Layout.fillWidth: true
                     Text {
                         text: ({ all: I18n.t("Todas as fotos"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Google Drive" })[root.view] ?? root.view.slice(6)
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
                     }
                     Text { visible: root.view !== "albums"; text: root.shownPhotos.length; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 15; leftPadding: 6 }
                     Item { Layout.fillWidth: true }
@@ -212,8 +212,8 @@ Scope {
                             required property string modelData
                             readonly property bool sel: root.view === modelData
                             width: cT.implicitWidth + 22; height: 28; radius: 14
-                            color: sel ? ShellState.accent : "#121212"
-                            Text { id: cT; anchors.centerIn: parent; text: ({ all: I18n.t("Todas"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Drive" })[parent.modelData]; color: parent.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            color: sel ? ShellState.accent : ShellState.s1
+                            Text { id: cT; anchors.centerIn: parent; text: ({ all: I18n.t("Todas"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Drive" })[parent.modelData]; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = parent.modelData; if (root.view === "drive") root.loadDrive() } }
                         }
                     }
@@ -274,7 +274,7 @@ Scope {
                                 id: cover
                                 x: 4; y: 4
                                 width: parent.width - 8; height: width
-                                radius: 18; color: "#121212"; clip: true
+                                radius: 18; color: ShellState.s1; clip: true
                                 Image {
                                     anchors.fill: parent
                                     source: "file://" + parent.parent.modelData.cover + "?" + root.thumbsVersion
@@ -285,7 +285,7 @@ Scope {
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.view = "album:" + parent.parent.modelData.name }
                             }
-                            Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 6; width: parent.width - 16; elide: Text.ElideRight; text: parent.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                            Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 6; width: parent.width - 16; elide: Text.ElideRight; text: parent.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
                             Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 24; text: parent.modelData.count + " " + I18n.t("fotos"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
                         }
                     }
@@ -298,7 +298,7 @@ Scope {
             id: viewer
             anchors.fill: parent
             visible: root.cur !== null
-            color: "#000000"
+            color: ShellState.bg
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
 
             // Barra de cima
@@ -313,7 +313,7 @@ Scope {
                     leftPadding: 6
                     elide: Text.ElideMiddle
                     text: root.cur ? root.cur.name + "   ·   " + (root.current + 1) + " / " + root.shownPhotos.length : ""
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                 }
                 Repeater {
                     model: editor.active ? [] : [
@@ -423,11 +423,11 @@ Scope {
                     Layout.preferredWidth: 260
                     Layout.fillHeight: true
                     Layout.rightMargin: 12
-                    radius: 20; color: "#0d0d0d"
+                    radius: 20; color: ShellState.s0
                     Column {
                         x: 18; y: 18; width: parent.width - 36
                         spacing: 10
-                        Text { text: I18n.t("Informações"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                        Text { text: I18n.t("Informações"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                         Repeater {
                             model: !root.info ? [] : [
                                 [I18n.t("Data"), root.info.date.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$3/$2/$1")],
@@ -441,7 +441,7 @@ Scope {
                                 required property var modelData
                                 width: parent.width
                                 Text { text: modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
-                                Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: modelData[1]; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                                Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }
                     }
@@ -455,7 +455,7 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 16
                 width: Math.min(parent.width - 30, eRow.implicitWidth + 24); height: 56; radius: 28
-                color: "#121212"
+                color: ShellState.s1
                 Flickable {
                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                     contentWidth: eRow.implicitWidth
@@ -485,8 +485,8 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 84
             width: tT.implicitWidth + 32; height: 36; radius: 18
-            color: "#1c1c1e"; z: 30
-            Text { id: tT; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            color: ShellState.s2; z: 30
+            Text { id: tT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
     }
 
@@ -529,7 +529,7 @@ Scope {
         property int idx
         property real size
         width: size; height: size
-        radius: 6; color: "#121212"; clip: true
+        radius: 6; color: ShellState.s1; clip: true
         Image {
             anchors.fill: parent
             source: "file://" + th.p.thumb + "?" + root.thumbsVersion
@@ -540,7 +540,7 @@ Scope {
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
         }
-        Text { visible: th.p.fav; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6; text: "󰋑"; color: "#ffffff"; style: Text.Outline; styleColor: "#66000000"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+        Text { visible: th.p.fav; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6; text: "󰋑"; color: ShellState.fg; style: Text.Outline; styleColor: "#66000000"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         Rectangle { anchors.fill: parent; color: "#ffffff"; opacity: thA.containsMouse ? 0.08 : 0 }
         MouseArea { id: thA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.current = th.idx }
     }
@@ -553,9 +553,9 @@ Scope {
         readonly property bool sel: root.view === v
         Layout.fillWidth: true
         implicitHeight: 40; radius: 20
-        color: sel ? ShellState.accent : nvA.containsMouse ? "#121212" : "transparent"
-        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: nv.glyph; color: nv.sel ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-        Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; elide: Text.ElideRight; text: nv.label; color: nv.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.sel }
+        color: sel ? ShellState.accent : nvA.containsMouse ? ShellState.s1 : "transparent"
+        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: nv.glyph; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+        Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; elide: Text.ElideRight; text: nv.label; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.sel }
         Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; visible: nv.count > 0; text: nv.count; color: nv.sel ? ShellState.onAccent : ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
         MouseArea { id: nvA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = nv.v; if (nv.v === "drive") root.loadDrive() } }
     }
@@ -566,8 +566,8 @@ Scope {
         signal clicked()
         implicitWidth: 38; implicitHeight: 38; radius: 19
         width: 38; height: 38
-        color: active ? ShellState.accent : ibA.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+        color: active ? ShellState.accent : ibA.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
         MouseArea { id: ibA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
     }
     component NavArrow: Rectangle {
@@ -578,7 +578,7 @@ Scope {
         anchors.margins: 14
         width: 44; height: 44; radius: 22
         color: naA.containsMouse ? "#cc2c2c2e" : "#991c1c1e"
-        Text { anchors.centerIn: parent; text: na.glyph; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+        Text { anchors.centerIn: parent; text: na.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
         MouseArea { id: naA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: na.clicked() }
     }
     component Btn: Rectangle {
@@ -588,8 +588,8 @@ Scope {
         signal clicked()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: bT.implicitWidth + 26; height: 36; radius: 18
-        color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? "#2c2c2e" : "#1c1c1e")
-        Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+        color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? ShellState.s4 : ShellState.s2)
+        Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
         MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
     // Controle deslizante -50..50
@@ -600,13 +600,13 @@ Scope {
         signal moved(int v)
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 130; height: 36
-        Text { id: slG; anchors.verticalCenter: parent.verticalCenter; text: sl.glyph; color: sl.value ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+        Text { id: slG; anchors.verticalCenter: parent.verticalCenter; text: sl.glyph; color: sl.value ? ShellState.accent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
         Item {
             anchors.left: slG.right; anchors.leftMargin: 8; anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: 20
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: "#2c2c2e" }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.width / 2 - 1; width: 2; height: 10; color: "#3a3a3c" }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: ShellState.s4 }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.width / 2 - 1; width: 2; height: 10; color: ShellState.s5 }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; x: (sl.value + 50) / 100 * parent.width - 7; width: 14; height: 14; radius: 7; color: "#ffffff" }
             MouseArea {
                 anchors.fill: parent

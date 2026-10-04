@@ -24,11 +24,11 @@ ColumnLayout {
         property bool warn: true          // vermelho acima de 90% (só para discos)
         Layout.fillWidth: true
         implicitHeight: 12; radius: 6
-        color: "#2c2c2e"
+        color: ShellState.s4
         Rectangle {
             width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, parent.frac)))
             height: parent.height; radius: parent.radius
-            color: parent.warn && parent.frac > 0.9 ? "#ff453a" : ShellState.accent
+            color: parent.warn && parent.frac > 0.9 ? ShellState.red : ShellState.accent
             Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
         }
     }
@@ -42,8 +42,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 6
                 RowLayout {
-                    Text { text: "󰋊"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                    Text { Layout.fillWidth: true; text: modelData.mount === "/" ? I18n.t("Sistema (/)") : modelData.mount; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                    Text { text: "󰋊"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                    Text { Layout.fillWidth: true; text: modelData.mount === "/" ? I18n.t("Sistema (/)") : modelData.mount; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                     Text { text: modelData.usedH + " de " + modelData.sizeH; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
                 }
                 Bar_ { frac: modelData.used / modelData.size }
@@ -62,7 +62,7 @@ ColumnLayout {
                 spacing: 4
                 RowLayout {
                     Text { text: "󰉋"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-                    Text { Layout.fillWidth: true; text: modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                    Text { Layout.fillWidth: true; text: modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                     Text { text: modelData.human; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
                 }
                 Bar_ { implicitHeight: 6; warn: false; frac: page.info.dirs.length ? modelData.bytes / Math.max(1, page.info.dirs[0].bytes) : 0 }
@@ -84,7 +84,7 @@ ColumnLayout {
                     spacing: 0
                     Text {
                         text: modelData.label + (modelData.size ? "  ·  " + modelData.size : "")
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                     }
                     Text {
                         text: modelData.detail + (modelData.root ? I18n.t("  ·  󰌾 pede a senha") : "")
@@ -149,14 +149,14 @@ ColumnLayout {
                 spacing: 2
                 Text {
                     text: I18n.t("Copiar meus arquivos todo dia")
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                 }
                 Text {
                     Layout.fillWidth: true
                     text: bkRun.running ? I18n.t("Fazendo backup…")
                         : (page.bk?.ok === false ? "󰀦 " + I18n.t("Último backup com erro") : I18n.t("Último backup") + ": " + page.when(page.bk?.last))
                           + "  ·  Drive/" + (page.bk?.dest ?? "")
-                    color: page.bk?.ok === false ? "#ff9f0a" : ShellState.textDim
+                    color: page.bk?.ok === false ? ShellState.orange : ShellState.textDim
                     wrapMode: Text.WordWrap
                     font.family: ShellState.uiFont; font.pixelSize: 12
                 }
@@ -174,12 +174,12 @@ ColumnLayout {
                     readonly property bool isVault: modelData === "__vault"
                     readonly property bool sel: isVault ? (page.bk?.vault ?? false) : (page.bk?.folders ?? []).includes(modelData)
                     width: fText.implicitWidth + 28; height: 32; radius: 16
-                    color: sel ? ShellState.accent : fArea.containsMouse ? "#262626" : "#1c1c1e"
+                    color: sel ? ShellState.accent : fArea.containsMouse ? ShellState.s3 : ShellState.s2
                     Text {
                         id: fText
                         anchors.centerIn: parent
                         text: (parent.sel ? "󰄬 " : "") + (parent.isVault ? I18n.t("Cofre") : page.folderLabel(parent.modelData))
-                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        color: parent.sel ? ShellState.onAccent : ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                     MouseArea {
@@ -216,14 +216,14 @@ ColumnLayout {
                 onActivated: Quickshell.execDetached(["qs", "ipc", "call", "files", "open", Quickshell.env("HOME") + "/Google Drive/" + (page.bk?.dest ?? "")])
             }
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { text: I18n.t("Arrumar a pasta Downloads"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                Text { text: I18n.t("Arrumar a pasta Downloads"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("Todo dia, o que tem mais de 1 dia vai para pastas por tipo (Documentos, Imagens, Instaladores…). Instaladores com mais de 30 dias vão para a lixeira.")
@@ -240,7 +240,7 @@ ColumnLayout {
         property bool on: false
         signal toggled()
         implicitWidth: 48; implicitHeight: 28; radius: 14
-        color: on ? ShellState.accent : "#2c2c2e"
+        color: on ? ShellState.accent : ShellState.s4
         Behavior on color { ColorAnimation { duration: 150 } }
         Rectangle {
             width: 22; height: 22; radius: 11; y: 3

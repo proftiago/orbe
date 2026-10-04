@@ -146,7 +146,7 @@ Rectangle {
             id: pbText
             anchors.centerIn: parent
             text: pb.label
-            color: pb.primary ? ShellState.onAccent : "#ffffff"
+            color: pb.primary ? ShellState.onAccent : ShellState.fg
             font.family: root.font; font.pixelSize: 12; font.bold: true
         }
         MouseArea { id: pbArea; anchors.fill: parent; hoverEnabled: true; onClicked: pb.activated() }
@@ -168,7 +168,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "Wi-Fi"
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 16; font.bold: true
             }
             Glyph {
@@ -188,7 +188,7 @@ Rectangle {
             Rectangle {
                 implicitWidth: 44; implicitHeight: 26
                 radius: 13
-                color: root.radioOn ? ShellState.accent : "#2c2c2e"
+                color: root.radioOn ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
                     width: 20; height: 20; radius: 10
@@ -241,7 +241,7 @@ Rectangle {
                 width: list.width
                 height: 48 + (open ? extra.implicitHeight + 10 : 0)
                 radius: 16
-                color: open ? "#1c1c1e" : rowArea.containsMouse ? "#141414" : "transparent"
+                color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
                 clip: true
                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -276,7 +276,7 @@ Rectangle {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: row.net.ssid
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font; font.pixelSize: 13; font.bold: row.net.inUse
                     }
                     Text {
@@ -285,7 +285,7 @@ Rectangle {
                         text: root.connecting === row.net.ssid ? I18n.t("Conectando...")
                             : row.net.inUse ? I18n.t("Conectado")
                             : row.net.known ? I18n.t("Salva") : ""
-                        color: row.net.inUse ? "#30d158" : ShellState.textDim
+                        color: row.net.inUse ? ShellState.green : ShellState.textDim
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -294,7 +294,7 @@ Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: 0; height: 48
                     text: row.net.inUse ? "󰄬" : row.net.secure ? "󰌾" : ""
-                    color: row.net.inUse ? "#30d158" : ShellState.textFaint
+                    color: row.net.inUse ? ShellState.green : ShellState.textFaint
                     font.pixelSize: 15
                 }
 
@@ -310,7 +310,7 @@ Rectangle {
                     Text {
                         visible: root.error !== "" && row.open
                         text: root.error
-                        color: "#ff453a"
+                        color: ShellState.red
                         font.family: root.font; font.pixelSize: 11
                     }
 
@@ -319,9 +319,9 @@ Rectangle {
                         visible: row.needsPassword
                         width: parent.width; height: 38
                         radius: 12
-                        color: "#000000"
+                        color: ShellState.bg
                         border.width: pw.activeFocus ? 1 : 0
-                        border.color: "#3a3a3c"
+                        border.color: ShellState.s5
 
                         TextInput {
                             id: pw
@@ -329,8 +329,8 @@ Rectangle {
                             anchors.right: eye.left; anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             echoMode: showPw.checked ? TextInput.Normal : TextInput.Password
-                            color: "#ffffff"
-                            selectionColor: "#3a3a3c"
+                            color: ShellState.fg
+                            selectionColor: ShellState.s5
                             font.family: root.font; font.pixelSize: 13
                             clip: true
                             onAccepted: if (text.length > 0) root.connect(row.net, text)

@@ -22,11 +22,52 @@ Singleton {
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets })) }
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme })) }
+
+    // ---------- Tema (services/themes.json) ----------
+    // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
+    // (superfícies: cartões, botões, hover, bordas), fg..fgFaint (textos) e as
+    // cores de status. "noir" é o visual original do Orbe (preto puro).
+    property string theme: "noir"
+    property var themes: ({})              // { id: { name, bg, s0… } }
+    property var themeOrder: []
+    FileView {
+        id: themesFile
+        path: Qt.resolvedUrl("themes.json").toString().replace("file://", "")
+        blockLoading: true
+        printErrors: false
+        onLoaded: { try { const d = JSON.parse(text()); root.themes = d.themes; root.themeOrder = d.order } catch (e) {} }
+    }
+    readonly property var t: themes[theme] ?? themes.noir ?? ({ bg: "#000000", s0: "#0d0d0d", s1: "#121212", s2: "#1c1c1e", s3: "#262626", s4: "#2c2c2e", s5: "#3a3a3c",
+        fg: "#ffffff", fgSoft: "#c7c7c7", fgDim: "#8a8a8a", fgFaint: "#6b6b6b", accent: "#ffffff", accent2: "#8a8a8a", accent3: "#3a3a3c",
+        red: "#ff453a", orange: "#ff9f0a", yellow: "#ffd60a", green: "#30d158", blue: "#0a84ff", magenta: "#bf5af2", cyan: "#64d2ff" })
+    readonly property color bg: t.bg
+    readonly property color s0: t.s0
+    readonly property color s1: t.s1
+    readonly property color s2: t.s2
+    readonly property color s3: t.s3
+    readonly property color s4: t.s4
+    readonly property color s5: t.s5
+    readonly property color fg: t.fg
+    readonly property color fgSoft: contrast ? t.fg : t.fgSoft
+    readonly property color red: t.red
+    readonly property color orange: t.orange
+    readonly property color yellow: t.yellow
+    readonly property color green: t.green
+    readonly property color blue: t.blue
+    readonly property color magenta: t.magenta
+    readonly property color cyan: t.cyan
+    function setTheme(id) {
+        if (!(id in themes)) return
+        theme = id
+        savePrefs()
+        choose("theme", 0)                 // o destaque volta ao do tema (dá para trocar depois)
+        themeSync.restart()
+    }
 
     // Cinzas dos textos secundários (todas as telas usam estes dois)
-    readonly property color textDim: contrast ? "#d0d0d0" : "#8a8a8a"      // legendas, detalhes
-    readonly property color textFaint: contrast ? "#b0b0b0" : "#6b6b6b"    // dicas, textos de fundo
+    readonly property color textDim: contrast ? Qt.tint(t.fgDim, Qt.alpha(t.fg, 0.55)) : t.fgDim      // legendas, detalhes
+    readonly property color textFaint: contrast ? Qt.tint(t.fgFaint, Qt.alpha(t.fg, 0.5)) : t.fgFaint  // dicas, textos de fundo
     function setContrast(on) { contrast = on; savePrefs() }
     function setDock(on) { dock = on; savePrefs() }
     function setWidgets(on) { widgets = on; savePrefs() }
@@ -63,7 +104,8 @@ Singleton {
     })
     property string style: "black"
     readonly property var styleSpec: styles[style] ?? styles.black
-    readonly property color panel: styleSpec.panel          // fundo da ilha, bolinhas e menus
+    // fundo da ilha, bolinhas e menus: o fundo do tema (Vidro: translúcido; Suave: uma superfície)
+    readonly property color panel: style === "glass" ? Qt.alpha(t.bg, 0.55) : style === "soft" ? t.s2 : t.bg
     readonly property int panelRadius: styleSpec.radius     // cantos dos menus
     function setStyle(s) {
         if (!(s in styles)) return
@@ -119,10 +161,11 @@ Singleton {
 
     // Escolha atual: { mode: "basic" | "wallpaper", index }
     property var choice: ({ mode: "basic", index: 0 })
-    readonly property var palette: (choice.mode === "wallpaper" ? wallpaperPalettes[choice.index] : basicPalettes[choice.index])
+    readonly property var palette: (choice.mode === "theme" ? { name: t.name, primary: t.accent, secondary: t.accent2, tertiary: t.accent3 }
+                                   : choice.mode === "wallpaper" ? wallpaperPalettes[choice.index] : basicPalettes[choice.index])
                                    ?? basicPalettes[0]
     readonly property color accent: palette.primary
-    readonly property bool mono: choice.mode === "basic" && choice.index === 0
+    readonly property bool mono: (choice.mode === "basic" && choice.index === 0) || (choice.mode === "theme" && theme === "noir")
     // Texto/ícone sobre a cor de destaque: preto em cores claras, branco nas escuras
     readonly property color onAccent: luminance(accent) > 0.45 ? "#000000" : "#ffffff"
 
@@ -132,8 +175,9 @@ Singleton {
     Timer {
         id: themeSync
         interval: 800
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/apply-theme",
-                                              root.accent.toString().slice(0, 7)])
+        // Tema + destaque no terminal, GTK/Qt, bordas e ícones (hypr/scripts/orbe-theme)
+        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme",
+                                              root.theme, root.accent.toString().slice(0, 7)])
     }
 
     function choose(mode, index) {
@@ -159,6 +203,7 @@ Singleton {
             if (pr.contrast !== undefined) contrast = pr.contrast
             if (pr.dock !== undefined) dock = pr.dock
             if (pr.widgets !== undefined) widgets = pr.widgets
+            if (pr.theme) theme = pr.theme
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
@@ -174,6 +219,12 @@ Singleton {
         function scale(v: real): void { root.setUiScale(v) }
         // qs ipc call theme setStyle black | glass | soft
         function setStyle(name: string): void { root.setStyle(name) }
+        // qs ipc call theme set rose-pine | noir | catppuccin …
+        function set(id: string): void { root.setTheme(id) }
+        function current(): string { return root.theme }
+        function list(): string { return root.themeOrder.join(" ") }
+        // qs ipc call theme accent theme|basic|wallpaper N
+        function accent(mode: string, index: int): void { root.choose(mode, index) }
     }
     property int wallpaperVersion: 0     // muda a cada wallpaper novo (recarrega a prévia)
 

@@ -134,7 +134,7 @@ Scope {
         title: (root.cur?.name ?? "") + " — " + I18n.t("Orbe Visualizador")
         implicitWidth: 1100
         implicitHeight: 760
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) { root.shown = false; root.slideshow = false }
         readonly property bool chrome: !root.slideshow
 
@@ -166,14 +166,14 @@ Scope {
                 visible: win.chrome
                 Layout.fillWidth: true
                 implicitHeight: 54
-                color: "#0b0b0b"
+                color: ShellState.s0
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 10
                     spacing: 4
                     Column {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 0
-                        Text { width: parent.width; elide: Text.ElideMiddle; text: root.cur?.name ?? ""; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+                        Text { width: parent.width; elide: Text.ElideMiddle; text: root.cur?.name ?? ""; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                         Text {
                             text: root.items.length > 1 ? (root.index + 1) + " / " + root.items.length + "  ·  " + root.folder.replace(Quickshell.env("HOME"), "~") : root.folder.replace(Quickshell.env("HOME"), "~")
                             color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
@@ -195,14 +195,14 @@ Scope {
                         Rectangle {
                             required property var modelData
                             width: 38; height: 38; radius: 19
-                            color: bA.containsMouse ? "#2c2c2e" : "transparent"
-                            Text { anchors.centerIn: parent; text: parent.modelData[0]; color: parent.modelData[0] === "󰩹" && bA.containsMouse ? "#ff453a" : (parent.modelData[0] === "󰋼" && root.infoOn ? ShellState.accent : "#ffffff"); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+                            color: bA.containsMouse ? ShellState.s4 : "transparent"
+                            Text { anchors.centerIn: parent; text: parent.modelData[0]; color: parent.modelData[0] === "󰩹" && bA.containsMouse ? ShellState.red : (parent.modelData[0] === "󰋼" && root.infoOn ? ShellState.accent : ShellState.fg); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
                             MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData[2]() }
                             Rectangle {
                                 visible: bA.containsMouse
                                 anchors.top: parent.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-                                width: tipT.implicitWidth + 16; height: 26; radius: 13; color: "#2c2c2e"; z: 50
-                                Text { id: tipT; anchors.centerIn: parent; text: parent.parent.modelData[1]; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                width: tipT.implicitWidth + 16; height: 26; radius: 13; color: ShellState.s4; z: 50
+                                Text { id: tipT; anchors.centerIn: parent; text: parent.parent.modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             }
                         }
                     }
@@ -305,7 +305,7 @@ Scope {
                             color: aA.containsMouse ? "#cc2c2c2e" : "#80000000"
                             opacity: hov.hovered ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 150 } }
-                            Text { anchors.centerIn: parent; text: parent.modelData < 0 ? "󰅁" : "󰅂"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
+                            Text { anchors.centerIn: parent; text: parent.modelData < 0 ? "󰅁" : "󰅂"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
                             MouseArea { id: aA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.go(parent.modelData) }
                         }
                     }
@@ -315,7 +315,7 @@ Scope {
                         visible: !view.fitted
                         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                         width: zT.implicitWidth + 20; height: 28; radius: 14; color: "#cc1c1c1e"
-                        Text { id: zT; anchors.centerIn: parent; text: Math.round(view.s * 100) + "%"; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                        Text { id: zT; anchors.centerIn: parent; text: Math.round(view.s * 100) + "%"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     }
                 }
 
@@ -324,11 +324,11 @@ Scope {
                     visible: root.infoOn && win.chrome
                     Layout.preferredWidth: 260
                     Layout.fillHeight: true
-                    color: "#0b0b0b"
+                    color: ShellState.s0
                     Column {
                         x: 18; y: 18; width: parent.width - 36
                         spacing: 12
-                        Text { text: I18n.t("Informações"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                        Text { text: I18n.t("Informações"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                         Repeater {
                             model: {
                                 const i = root.info
@@ -347,7 +347,7 @@ Scope {
                                 required property var modelData
                                 width: parent.width
                                 Text { text: parent.modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
-                                Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: parent.modelData[1]; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                                Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: parent.modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }
                         Text {
@@ -365,7 +365,7 @@ Scope {
                 visible: win.chrome && root.items.length > 1
                 Layout.fillWidth: true
                 implicitHeight: 84
-                color: "#0b0b0b"
+                color: ShellState.s0
                 ListView {
                     id: strip
                     anchors.fill: parent; anchors.margins: 10
@@ -381,7 +381,7 @@ Scope {
                         required property var modelData
                         required property int index
                         width: 80; height: 64; radius: 10
-                        color: "#1c1c1e"
+                        color: ShellState.s2
                         border.width: index === root.index ? 2 : 0
                         border.color: ShellState.accent
                         clip: true
@@ -413,8 +413,8 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 100
             width: toT.implicitWidth + 32; height: 36; radius: 18
-            color: "#1c1c1e"; z: 30
-            Text { id: toT; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            color: ShellState.s2; z: 30
+            Text { id: toT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
     }
 }

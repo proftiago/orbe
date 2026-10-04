@@ -115,7 +115,7 @@ Scope {
         title: I18n.t("Orbe Digitalizar")
         implicitWidth: 1000
         implicitHeight: 700
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.shown = false }
         Shortcut { sequence: "Space"; enabled: !nameIn.activeFocus; onActivated: root.scan() }
@@ -134,12 +134,12 @@ Scope {
                 Layout.fillWidth: win.narrow
                 Layout.alignment: Qt.AlignTop
                 spacing: 14
-                Text { text: I18n.t("Digitalizar"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
+                Text { text: I18n.t("Digitalizar"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
 
                 // Scanner
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 56; radius: 18; color: "#121212"
+                    implicitHeight: 56; radius: 18; color: ShellState.s1
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 8
                         spacing: 10
@@ -150,7 +150,7 @@ Scope {
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: root.scanners.find(s => s.id === root.device)?.name ?? (root.searching ? I18n.t("Procurando scanner…") : I18n.t("Nenhum scanner encontrado"))
-                                color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
+                                color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
                             }
                             Text {
                                 visible: root.scanners.length > 1 || root.searching
@@ -179,15 +179,15 @@ Scope {
                         readonly property bool sel: root.mode === modelData[0]
                         Layout.fillWidth: true
                         implicitHeight: 50; radius: 16
-                        color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.2) : tA.containsMouse ? "#161616" : "#0e0e0e"
+                        color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.2) : tA.containsMouse ? ShellState.s1 : ShellState.s0
                         border.width: sel ? 1 : 0; border.color: ShellState.accent
                         Row {
                             anchors.verticalCenter: parent.verticalCenter; x: 14
                             spacing: 12
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[1]; color: parent.parent.sel ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[1]; color: parent.parent.sel ? ShellState.accent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
-                                Text { text: parent.parent.parent.modelData[2]; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                                Text { text: parent.parent.parent.modelData[2]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
                                 Text { text: parent.parent.parent.modelData[3]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             }
                         }
@@ -226,7 +226,7 @@ Scope {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 22; color: "#0b0b0b"
+                    radius: 22; color: ShellState.s0
                     GridView {
                         id: grid
                         anchors.fill: parent; anchors.margins: 14
@@ -253,7 +253,7 @@ Scope {
                                 Rectangle {
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 6
                                     width: 24; height: 24; radius: 12; color: "#cc000000"
-                                    Text { anchors.centerIn: parent; text: parent.parent.parent.index + 1; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                                    Text { anchors.centerIn: parent; text: parent.parent.parent.index + 1; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
                                 }
                             }
                             Row {
@@ -274,7 +274,7 @@ Scope {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: root.saved ? "󰄬" : "󰚫"
-                            color: root.saved ? "#30d158" : ShellState.textFaint
+                            color: root.saved ? ShellState.green : ShellState.textFaint
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 48
                         }
                         Text {
@@ -282,7 +282,7 @@ Scope {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             text: root.saved ? I18n.t("Salvo em") + " " + root.saved.replace(Quickshell.env("HOME"), "~") : I18n.t("As páginas digitalizadas aparecem aqui")
-                            color: root.saved ? "#ffffff" : ShellState.textFaint
+                            color: root.saved ? ShellState.fg : ShellState.textFaint
                             font.family: ShellState.uiFont; font.pixelSize: 13
                         }
                         Row {
@@ -305,13 +305,13 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 0
-                        implicitHeight: 42; radius: 21; color: "#1c1c1e"
+                        implicitHeight: 42; radius: 21; color: ShellState.s2
                         TextInput {
                             id: nameIn
                             readonly property string hint: I18n.t("Digitalização") + " " + new Date().toLocaleString(Qt.locale("C"), "yyyy-MM-dd HH'h'mm")
                             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                             verticalAlignment: TextInput.AlignVCenter
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                             clip: true
                             onAccepted: root.save()
                             Text { anchors.verticalCenter: parent.verticalCenter; visible: !nameIn.text; text: nameIn.hint; color: ShellState.textFaint; font: nameIn.font }
@@ -334,8 +334,8 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
             width: Math.min(parent.width - 40, toT.implicitWidth + 32); height: 36; radius: 18
-            color: "#1c1c1e"; z: 30
-            Text { id: toT; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); elide: Text.ElideRight; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            color: ShellState.s2; z: 30
+            Text { id: toT; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); elide: Text.ElideRight; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
     }
 
@@ -344,8 +344,8 @@ Scope {
         property string glyph
         signal clicked()
         width: 30; height: 30; radius: 15
-        color: smA.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: sm.glyph; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+        color: smA.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: sm.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         MouseArea { id: smA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sm.clicked() }
     }
     component Opt: Rectangle {
@@ -354,8 +354,8 @@ Scope {
         property bool on: false
         signal clicked()
         implicitWidth: opT.implicitWidth + 26; implicitHeight: 42; radius: 21
-        color: on ? ShellState.accent : opA.containsMouse ? "#262626" : "#1c1c1e"
-        Text { id: opT; anchors.centerIn: parent; text: op.text; color: op.on ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: op.on }
+        color: on ? ShellState.accent : opA.containsMouse ? ShellState.s3 : ShellState.s2
+        Text { id: opT; anchors.centerIn: parent; text: op.text; color: op.on ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: op.on }
         MouseArea { id: opA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: op.clicked() }
     }
     component Btn: Rectangle {
@@ -365,8 +365,8 @@ Scope {
         signal clicked()
         implicitWidth: bT.implicitWidth + 30; implicitHeight: 42; radius: 21
         width: implicitWidth; height: implicitHeight
-        color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? "#2c2c2e" : "#1c1c1e")
-        Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+        color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? ShellState.s4 : ShellState.s2)
+        Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
         MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
 }

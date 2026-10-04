@@ -84,7 +84,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: 4
                 text: "󰎆"
-                color: "#3a3a3c"
+                color: ShellState.s5
                 font.pixelSize: 34
             }
             Text {
@@ -131,7 +131,7 @@ Rectangle {
             ClippingRectangle {
                 implicitWidth: 76; implicitHeight: 76
                 radius: 18
-                color: "#1c1c1e"
+                color: ShellState.s2
                 Glyph {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
@@ -154,7 +154,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.p?.trackTitle || I18n.t("Sem título")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: root.font; font.pixelSize: 14; font.bold: true
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -164,7 +164,7 @@ Rectangle {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: root.p?.trackArtist ?? ""
-                    color: "#a0a0a0"
+                    color: ShellState.textDim
                     font.family: root.font; font.pixelSize: 12
                     elide: Text.ElideRight
                 }
@@ -314,7 +314,7 @@ Rectangle {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     text: Lyrics.current || "♪"
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: root.font; font.pixelSize: 15; font.bold: true
                 }
                 Text {

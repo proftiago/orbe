@@ -81,7 +81,7 @@ Scope {
         title: I18n.t("Orbe Monitor")
         implicitWidth: 1100
         implicitHeight: 720
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.shown = false }
 
@@ -96,7 +96,7 @@ Scope {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: I18n.t("Monitor"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
+                Text { text: I18n.t("Monitor"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
                 Item { implicitWidth: 8 }
                 Tab { text: I18n.t("Visão geral"); selected: root.tab === "overview"; onClicked: root.tab = "overview" }
                 Tab { text: I18n.t("Apps"); selected: root.tab === "apps"; onClicked: root.tab = "apps" }
@@ -179,13 +179,13 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 38; radius: 19
-                        color: "#121212"
+                        color: ShellState.s1
                         Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                         TextInput {
                             id: search
                             anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                             verticalAlignment: TextInput.AlignVCenter
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                             clip: true
                             onTextChanged: root.query = text
                             Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text; text: I18n.t("Buscar app"); color: ShellState.textFaint; font: search.font }
@@ -209,7 +209,7 @@ Scope {
                         readonly property bool isArmed: root.armed === modelData.name
                         width: ListView.view.width
                         height: 44; radius: 14
-                        color: isArmed ? "#3a1512" : rowArea.containsMouse ? "#121212" : "transparent"
+                        color: isArmed ? "#3a1512" : rowArea.containsMouse ? ShellState.s1 : "transparent"
                         MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 8
@@ -218,25 +218,25 @@ Scope {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: arow.modelData.name + (arow.modelData.count > 1 ? "  ·  " + arow.modelData.count + " " + I18n.t("processos") : "")
-                                color: "#ffffff"
+                                color: ShellState.fg
                                 font.family: ShellState.uiFont; font.pixelSize: 13
                             }
                             // Barra de CPU
                             Rectangle {
                                 visible: win.wide
                                 Layout.preferredWidth: 120; implicitHeight: 6; radius: 3
-                                color: "#1c1c1e"
+                                color: ShellState.s2
                                 Rectangle {
                                     width: parent.width * Math.min(1, arow.modelData.cpu / 100)
                                     height: parent.height; radius: 3
-                                    color: arow.modelData.cpu > 50 ? "#ff9f0a" : ShellState.accent
+                                    color: arow.modelData.cpu > 50 ? ShellState.orange : ShellState.accent
                                 }
                             }
                             Text {
                                 Layout.preferredWidth: 60
                                 horizontalAlignment: Text.AlignRight
                                 text: arow.modelData.cpu.toLocaleString(I18n.locale, "f", 1) + "%"
-                                color: arow.modelData.cpu > 50 ? "#ff9f0a" : "#c7c7c7"
+                                color: arow.modelData.cpu > 50 ? ShellState.orange : ShellState.fgSoft
                                 font.family: ShellState.uiFont; font.pixelSize: 12; font.features: { "tnum": 1 }
                             }
                             Text {
@@ -252,12 +252,12 @@ Scope {
                                 implicitHeight: 30; radius: 15
                                 visible: arow.modelData.mine && arow.modelData.pids.length > 0
                                 opacity: rowArea.containsMouse || kArea.containsMouse || arow.isArmed ? 1 : 0
-                                color: arow.isArmed ? "#ff453a" : kArea.containsMouse ? "#2c2c2e" : "transparent"
+                                color: arow.isArmed ? ShellState.red : kArea.containsMouse ? ShellState.s4 : "transparent"
                                 Text {
                                     id: killText
                                     anchors.centerIn: parent
                                     text: arow.isArmed ? I18n.t("Encerrar?") : "󰅖"
-                                    color: "#ffffff"
+                                    color: ShellState.fg
                                     font.family: arow.isArmed ? ShellState.uiFont : "JetBrainsMono Nerd Font"
                                     font.pixelSize: arow.isArmed ? 12 : 14
                                 }
@@ -285,7 +285,7 @@ Scope {
         // Os cartões dividem a altura da janela (mínimo 170)
         implicitHeight: Math.max(170, (flick.height - 28) / (win.wide ? 3 : 2))
         radius: 22
-        color: "#0d0d0d"
+        color: ShellState.s0
 
         ColumnLayout {
             anchors.fill: parent
@@ -302,12 +302,12 @@ Scope {
                         Rectangle {
                             required property int modelData
                             width: 10; height: 28; radius: 3
-                            color: "#1c1c1e"
+                            color: ShellState.s2
                             Rectangle {
                                 anchors.bottom: parent.bottom
                                 width: parent.width; radius: 3
                                 height: parent.height * Math.max(0.04, modelData / 100)
-                                color: modelData > 85 ? "#ff453a" : ShellState.accent
+                                color: modelData > 85 ? ShellState.red : ShellState.accent
                                 Behavior on height { NumberAnimation { duration: 400 } }
                             }
                         }
@@ -316,7 +316,7 @@ Scope {
             }
             Text {
                 text: card.value
-                color: card.warn ? "#ff453a" : "#ffffff"
+                color: card.warn ? ShellState.red : ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                 font.features: { "tnum": 1 }
             }
@@ -366,8 +366,8 @@ Scope {
         property bool selected: false
         signal clicked()
         implicitWidth: tbText.implicitWidth + 28; implicitHeight: 32; radius: 16
-        color: selected ? ShellState.accent : tbArea.containsMouse ? "#262626" : "#121212"
-        Text { id: tbText; anchors.centerIn: parent; text: tb.text; color: tb.selected ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: tb.selected }
+        color: selected ? ShellState.accent : tbArea.containsMouse ? ShellState.s3 : ShellState.s1
+        Text { id: tbText; anchors.centerIn: parent; text: tb.text; color: tb.selected ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: tb.selected }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
     }
 }

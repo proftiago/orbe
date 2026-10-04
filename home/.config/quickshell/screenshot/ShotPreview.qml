@@ -81,7 +81,7 @@ Scope {
                 anchors.fill: parent
                 anchors.margins: 4
                 radius: 14
-                color: "#1c1c1e"
+                color: ShellState.s2
                 Image {
                     id: img
                     anchors.fill: parent
@@ -94,7 +94,7 @@ Scope {
                 // Escurece um pouco com o mouse em cima, para os botões aparecerem
                 Rectangle {
                     anchors.fill: parent
-                    color: "#000000"
+                    color: ShellState.bg
                     opacity: hover.hovered ? 0.35 : 0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
@@ -150,7 +150,7 @@ Scope {
         Text {
             anchors.centerIn: parent
             text: b.glyph
-            color: a.containsMouse ? "#000000" : "#ffffff"
+            color: a.containsMouse ? "#000000" : ShellState.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 15
         }

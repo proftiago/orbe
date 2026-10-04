@@ -23,7 +23,7 @@ Rectangle {
     width: 340
     implicitHeight: col.implicitHeight + pad * 2
     radius: ShellState.panelRadius
-    color: embedded ? "transparent" : "#000000"
+    color: embedded ? "transparent" : ShellState.bg
 
     // Atualiza o "há X min" a cada 30s
     property real now: Date.now()
@@ -65,7 +65,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: I18n.t("Notificações")
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: root.embedded ? 14 : 16; font.bold: true
             }
             Text {
@@ -79,13 +79,13 @@ Rectangle {
                 implicitWidth: clearText.implicitWidth + 24
                 implicitHeight: 28
                 radius: 14
-                color: clearArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+                color: clearArea.containsMouse ? ShellState.s5 : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Text {
                     id: clearText
                     anchors.centerIn: parent
                     text: I18n.t("Limpar tudo")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: root.font; font.pixelSize: 11; font.bold: true
                 }
                 MouseArea { id: clearArea; anchors.fill: parent; hoverEnabled: true; onClicked: Notifs.clearAll() }
@@ -102,7 +102,7 @@ Rectangle {
                 visible: !root.embedded
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "󰌵"
-                color: "#3a3a3c"
+                color: ShellState.s5
                 font.family: root.iconFont; font.pixelSize: 30
             }
             Text {
@@ -118,13 +118,13 @@ Rectangle {
             Layout.fillWidth: true
             visible: Notifs.count > 0 && root.masked
             implicitHeight: 48; radius: 20
-            color: "#1c1c1e"
+            color: ShellState.s2
             Text {
                 x: 16; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - showPill.width - 40
                 text: "󰍹  " + Notifs.count + " " + (Notifs.count === 1 ? I18n.t("notificação oculta") : I18n.t("notificações ocultas"))
                 elide: Text.ElideRight
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: root.font; font.pixelSize: 12
             }
             Rectangle {
@@ -132,12 +132,12 @@ Rectangle {
                 anchors.right: parent.right; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: showText.implicitWidth + 22; height: 28; radius: 14
-                color: showArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+                color: showArea.containsMouse ? ShellState.s5 : ShellState.s4
                 Text {
                     id: showText
                     anchors.centerIn: parent
                     text: I18n.t("Mostrar")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: root.font; font.pixelSize: 11; font.bold: true
                 }
                 MouseArea { id: showArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.reveal = true }
@@ -175,7 +175,7 @@ Rectangle {
                         width: parent.width - lessBtn.width - clearGrp.width - 12
                         text: grp.modelData.app
                         elide: Text.ElideRight
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font; font.pixelSize: 13; font.bold: true
                         leftPadding: 4
                     }
@@ -208,12 +208,12 @@ Rectangle {
         signal clicked()
         anchors.verticalCenter: parent?.verticalCenter
         width: spText.implicitWidth + (glyph ? 14 : 20); height: 26; radius: 13
-        color: spArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+        color: spArea.containsMouse ? ShellState.s5 : ShellState.s4
         Text {
             id: spText
             anchors.centerIn: parent
             text: sp.text
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: sp.glyph ? root.iconFont : root.font
             font.pixelSize: sp.glyph ? 13 : 11; font.bold: !sp.glyph
         }
@@ -250,7 +250,7 @@ Rectangle {
             width: parent.width
             height: body.implicitHeight + 18 + (extras.visible ? extras.implicitHeight + 8 : 0)
             radius: 14
-            color: area.containsMouse ? "#262626" : "#1c1c1e"
+            color: area.containsMouse ? ShellState.s3 : ShellState.s2
             Behavior on color { ColorAnimation { duration: 120 } }
 
             MouseArea {
@@ -293,7 +293,7 @@ Rectangle {
                         width: Math.min(implicitWidth, parent.width - when.implicitWidth - (badge.visible ? badge.width + 6 : 0) - 6)
                         elide: Text.ElideRight
                         text: item.n.summary
-                        color: item.low ? "#a0a0a0" : "#ffffff"
+                        color: item.low ? ShellState.textDim : ShellState.fg
                         font.family: root.font; font.pixelSize: 12; font.bold: true
                     }
                     Rectangle {
@@ -323,7 +323,7 @@ Rectangle {
                     visible: text !== ""
                     text: item.n.body
                     textFormat: Text.StyledText
-                    color: item.low ? ShellState.textDim : "#c7c7c7"
+                    color: item.low ? ShellState.textDim : ShellState.fgSoft
                     font.family: root.font; font.pixelSize: 11
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -351,7 +351,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: "󰅖"
-                color: xArea.containsMouse ? "#ffffff" : ShellState.textFaint
+                color: xArea.containsMouse ? ShellState.fg : ShellState.textFaint
                 font.family: root.iconFont; font.pixelSize: 16
                 opacity: area.containsMouse || xArea.containsMouse ? 1 : 0.6
                 MouseArea {

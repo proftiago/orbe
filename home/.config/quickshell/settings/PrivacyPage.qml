@@ -28,7 +28,7 @@ ColumnLayout {
         property bool on: false
         signal toggled()
         implicitWidth: 48; implicitHeight: 28; radius: 14
-        color: on ? ShellState.accent : "#2c2c2e"
+        color: on ? ShellState.accent : ShellState.s4
         Behavior on color { ColorAnimation { duration: 150 } }
         Rectangle {
             width: 22; height: 22; radius: 11; y: 3
@@ -47,7 +47,7 @@ ColumnLayout {
             spacing: 14
             Text {
                 text: Privacy.vaultOpen ? "󰌿" : "󰌾"
-                color: Privacy.vaultOpen ? "#30d158" : ShellState.accent
+                color: Privacy.vaultOpen ? ShellState.green : ShellState.accent
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
             }
             ColumnLayout {
@@ -55,7 +55,7 @@ ColumnLayout {
                 spacing: 2
                 Text {
                     text: !Privacy.vaultExists ? I18n.t("Ainda não criada") : Privacy.vaultOpen ? I18n.t("Aberta") : I18n.t("Trancada")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 14
                 }
                 Text {
@@ -92,7 +92,7 @@ ColumnLayout {
                 Text {
                     text: Devices.phone ? Devices.phone.name + " · " + (Devices.connected ? I18n.t("por perto") : I18n.t("longe ou desconectado"))
                                         : I18n.t("Nenhum celular pareado")
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 14
                 }
                 Text {
@@ -135,12 +135,12 @@ ColumnLayout {
                 spacing: 12
                 Rectangle {
                     implicitWidth: 8; implicitHeight: 8; radius: 4
-                    color: modelData.kind === "camera" ? "#34c759" : "#ff9f0a"
+                    color: modelData.kind === "camera" ? ShellState.green : ShellState.orange
                 }
                 Text {
                     Layout.preferredWidth: 150
                     text: modelData.app
-                    color: "#ffffff"
+                    color: ShellState.fg
                     elide: Text.ElideRight
                     font.family: ShellState.uiFont; font.pixelSize: 13
                 }
@@ -155,7 +155,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignRight
                     text: page.day(modelData.start) + ", " + page.hm(modelData.start)
                           + " · " + (modelData.end ? page.dur(modelData.start, modelData.end) : I18n.t("agora"))
-                    color: modelData.end ? "#c7c7c7" : "#30d158"
+                    color: modelData.end ? ShellState.fgSoft : ShellState.green
                     font.family: ShellState.uiFont; font.pixelSize: 12
                     font.features: { "tnum": 1 }
                 }

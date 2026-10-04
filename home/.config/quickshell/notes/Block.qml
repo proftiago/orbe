@@ -59,9 +59,9 @@ Item {
             bottomPadding: 4
             wrapMode: TextEdit.Wrap
             textFormat: TextEdit.PlainText
-            color: "#ffffff"
+            color: ShellState.fg
             selectionColor: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.45)
-            selectedTextColor: "#ffffff"
+            selectedTextColor: ShellState.fg
             font.family: row.r.kind === "code" || row.r.kind === "fence" || row.r.kind === "table" ? n.mono : ShellState.uiFont
             // A primeira linha (título) já aparece grande enquanto digita
             readonly property bool titleLine: row.r.kind === "heading" || (row.index === 0 && row.r.kind === "text")
@@ -72,7 +72,7 @@ Item {
                 visible: ed.length === 0
                 y: ed.topPadding
                 text: row.index === 0 ? I18n.t("Título") : I18n.t("Digite / para inserir…")
-                color: row.index === 0 ? "#3a3a3c" : "#4a4a4c"
+                color: row.index === 0 ? ShellState.s5 : "#4a4a4c"
                 font: ed.font
             }
             Component.onCompleted: {
@@ -111,9 +111,9 @@ Item {
                           : row.r.kind === "table" ? 30
                           : Math.max(26, body.implicitHeight + (code ? 6 : 2))
 
-            Rectangle { visible: view.code; anchors.fill: parent; anchors.topMargin: -1; anchors.bottomMargin: -1; color: "#0d0d0d" }
+            Rectangle { visible: view.code; anchors.fill: parent; anchors.topMargin: -1; anchors.bottomMargin: -1; color: ShellState.s0 }
             Rectangle { visible: row.r.kind === "quote"; x: 2; width: 3; height: parent.height; radius: 1.5; color: ShellState.accent }
-            Rectangle { visible: row.r.kind === "rule"; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 1; color: "#2c2c2e" }
+            Rectangle { visible: row.r.kind === "rule"; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 1; color: ShellState.s4 }
 
             // Checklist
             Rectangle {
@@ -158,16 +158,16 @@ Item {
                         required property string modelData
                         width: view.width / Math.max(1, row.r.cols)
                         height: 30
-                        color: row.r.header ? "#121212" : "transparent"
+                        color: row.r.header ? ShellState.s1 : "transparent"
                         border.width: 1
-                        border.color: "#1f1f1f"
+                        border.color: ShellState.s2
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 10; width: parent.width - 20
                             elide: Text.ElideRight
                             text: parent.modelData
                             textFormat: Text.StyledText
-                            color: "#ffffff"
+                            color: ShellState.fg
                             linkColor: ShellState.accent
                             font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: row.r.header ?? false
                         }
@@ -185,7 +185,7 @@ Item {
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
                 linkColor: ShellState.accent
-                color: row.r.checked ? ShellState.textFaint : row.r.kind === "quote" ? "#c7c7c7" : "#ffffff"
+                color: row.r.checked ? ShellState.textFaint : row.r.kind === "quote" ? ShellState.fgSoft : ShellState.fg
                 font.strikeout: row.r.checked ?? false
                 font.family: view.code ? n.mono : ShellState.uiFont
                 font.pixelSize: row.r.kind === "heading" ? n.sizeFor(row.r.level) : row.r.kind === "code" ? 13 : 15

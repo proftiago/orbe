@@ -43,14 +43,14 @@ Column {
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 58; height: 58; radius: 29
-                    color: item.isArmed ? "#ff453a" : area.containsMouse ? "#3a3a3c" : "#1c1c1e"
+                    color: item.isArmed ? ShellState.red : area.containsMouse ? ShellState.s5 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 150 } }
                     scale: area.pressed ? 0.92 : area.containsMouse ? 1.06 : 1
                     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                     Text {
                         anchors.centerIn: parent
                         text: item.modelData.glyph
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 22
                     }
@@ -65,7 +65,7 @@ Column {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: item.isArmed ? I18n.t("Confirmar") : item.modelData.label
-                    color: item.isArmed ? "#ff453a" : "#c7c7c7"
+                    color: item.isArmed ? ShellState.red : ShellState.fgSoft
                     font.family: Theme.font
                     font.pixelSize: 12
                 }

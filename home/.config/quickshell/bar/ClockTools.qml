@@ -26,7 +26,7 @@ Row {
         Text {
             anchors.centerIn: parent
             text: btn.glyph
-            color: btn.filled ? root.onAccent : "#ffffff"
+            color: btn.filled ? root.onAccent : ShellState.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 14
         }
@@ -40,7 +40,7 @@ Row {
     }
     component Time: Text {
         anchors.verticalCenter: parent?.verticalCenter
-        color: "#ffffff"
+        color: ShellState.fg
         font.family: Theme.font
         font.pixelSize: 15
         font.features: { "tnum": 1 }
@@ -55,7 +55,7 @@ Row {
     // ---- Timer ----
     Rectangle {
         width: root.cardWidth; height: 44; radius: 22
-        color: "#1c1c1e"
+        color: ShellState.s2
         Row {
             anchors.verticalCenter: parent.verticalCenter
             x: 14
@@ -91,7 +91,7 @@ Row {
     // ---- Cronômetro ----
     Rectangle {
         width: root.cardWidth; height: 44; radius: 22
-        color: "#1c1c1e"
+        color: ShellState.s2
         Row {
             anchors.verticalCenter: parent.verticalCenter
             x: 14

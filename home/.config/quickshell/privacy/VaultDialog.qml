@@ -69,7 +69,7 @@ Scope {
         title: I18n.t("Orbe Cofre")
         implicitWidth: 420
         implicitHeight: 440
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) Privacy.dialogShown = false
 
         ColumnLayout {
@@ -102,7 +102,7 @@ Scope {
                 text: Privacy.recovery ? I18n.t("Cofre criado")
                     : !Privacy.vaultExists ? I18n.t("Pasta cofre")
                     : I18n.t("Abrir o cofre")
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
             }
             Text {
@@ -124,7 +124,7 @@ Scope {
                 Layout.fillWidth: true
                 implicitHeight: keyText.implicitHeight + 24
                 radius: 16
-                color: "#121212"
+                color: ShellState.s1
                 Text {
                     id: keyText
                     anchors.centerIn: parent
@@ -132,7 +132,7 @@ Scope {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WrapAnywhere
                     text: Privacy.recovery
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                 }
             }
@@ -142,16 +142,16 @@ Scope {
                 visible: Privacy.vaultExists && Privacy.recovery === "" && root.faceState === "failed"
                 Layout.fillWidth: true
                 implicitHeight: 44; radius: 22
-                color: "#121212"
+                color: ShellState.s1
                 border.width: root.passFailed ? 1 : 0
-                border.color: "#ff453a"
+                border.color: ShellState.red
                 TextInput {
                     id: pass
                     anchors.fill: parent
                     anchors.leftMargin: 18; anchors.rightMargin: 18
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: TextInput.Password
-                    color: "#ffffff"
+                    color: ShellState.fg
                     font.family: ShellState.uiFont; font.pixelSize: 14
                     text: root.password
                     onTextChanged: root.password = text
@@ -162,7 +162,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !pass.text
                         text: root.passFailed ? I18n.t("Senha incorreta") : I18n.t("Senha")
-                        color: root.passFailed ? "#ff453a" : ShellState.textFaint
+                        color: root.passFailed ? ShellState.red : ShellState.textFaint
                         font: pass.font
                     }
                 }
@@ -213,7 +213,7 @@ Scope {
             id: bText
             anchors.centerIn: parent
             text: b.text
-            color: b.primary ? ShellState.onAccent : "#ffffff"
+            color: b.primary ? ShellState.onAccent : ShellState.fg
             font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
         }
         MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }

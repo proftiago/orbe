@@ -16,6 +16,7 @@ hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("qs ipc call dock toggle"))   -- 
 hl.bind(mod .. " + N",        hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- notas
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notes quick"))   -- nota rápida pela ilha
 hl.bind(mod .. " + C",        hl.dsp.exec_cmd("qs ipc call calc toggle"))   -- calculadora
+hl.bind(mod .. " + T",        hl.dsp.exec_cmd("qs ipc call themepicker toggle"))   -- seletor de temas
 hl.bind(mod .. " + A",        hl.dsp.exec_cmd("qs ipc call aulas toggle"))   -- Orbe Aulas: alunos e cobrança
 hl.bind(mod .. " + B",        hl.dsp.exec_cmd("qs ipc call quadro toggle"))   -- Orbe Quadro: quadro branco
 hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   -- Orbe Gravador: gravar a aula

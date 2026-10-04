@@ -72,12 +72,12 @@ ColumnLayout {
                     required property var modelData
                     readonly property bool sel: page.cam?.name === modelData.name
                     implicitWidth: camText.implicitWidth + 28; implicitHeight: 34; radius: 17
-                    color: sel ? ShellState.accent : camArea.containsMouse ? "#262626" : "#1c1c1e"
+                    color: sel ? ShellState.accent : camArea.containsMouse ? ShellState.s3 : ShellState.s2
                     Text {
                         id: camText
                         anchors.centerIn: parent
                         text: parent.modelData.name
-                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        color: parent.sel ? ShellState.onAccent : ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.sel
                     }
                     MouseArea { id: camArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { page.preview = false; page.selected = parent.modelData.name } }
@@ -95,7 +95,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: width * 9 / 16
             radius: 18
-            color: "#0d0d0d"
+            color: ShellState.s0
             clip: true
             // Só existe com a prévia ligada (senão a câmera acende à toa)
             Loader {
@@ -135,7 +135,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: page.labels[row.c.name] ?? row.c.name
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 14
                     }
                     Text {
@@ -149,7 +149,7 @@ ColumnLayout {
                     Rectangle {
                         visible: row.c.type === "bool"
                         implicitWidth: 48; implicitHeight: 28; radius: 14
-                        color: row.c.value ? ShellState.accent : "#2c2c2e"
+                        color: row.c.value ? ShellState.accent : ShellState.s4
                         Rectangle {
                             width: 22; height: 22; radius: 11; y: 3
                             x: row.c.value ? parent.width - width - 3 : 3
@@ -169,12 +169,12 @@ ColumnLayout {
                             required property var modelData
                             readonly property bool sel: modelData.value === row.c.value
                             width: mText.implicitWidth + 26; height: 32; radius: 16
-                            color: sel ? ShellState.accent : mArea.containsMouse ? "#262626" : "#1c1c1e"
+                            color: sel ? ShellState.accent : mArea.containsMouse ? ShellState.s3 : ShellState.s2
                             Text {
                                 id: mText
                                 anchors.centerIn: parent
                                 text: page.menuLabel(row.c.name, parent.modelData)
-                                color: parent.sel ? ShellState.onAccent : "#ffffff"
+                                color: parent.sel ? ShellState.onAccent : ShellState.fg
                                 font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                             MouseArea { id: mArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.set(row.c.name, parent.modelData.value) }
@@ -188,7 +188,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: 20
                     property real frac: (row.c.value - row.c.min) / Math.max(1, row.c.max - row.c.min)
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 10; radius: 5; color: "#2c2c2e" }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 10; radius: 5; color: ShellState.s4 }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(height, parent.width * slider.frac); height: 10; radius: 5

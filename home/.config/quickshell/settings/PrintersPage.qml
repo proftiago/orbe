@@ -97,7 +97,7 @@ ColumnLayout {
                 required property int index
                 Layout.fillWidth: true
                 spacing: 10
-                Rectangle { visible: pc.index > 0; Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+                Rectangle { visible: pc.index > 0; Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 14
@@ -108,7 +108,7 @@ ColumnLayout {
                         spacing: 2
                         RowLayout {
                             spacing: 8
-                            Text { text: pc.modelData.info; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                            Text { text: pc.modelData.info; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                             Rectangle {
                                 visible: pc.modelData.default
                                 implicitWidth: dT.implicitWidth + 16; implicitHeight: 20; radius: 10
@@ -141,12 +141,12 @@ ColumnLayout {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: 8; radius: 4
-                                color: "#2c2c2e"
+                                color: ShellState.s4
                                 Rectangle { width: parent.width * Math.max(0.03, parent.parent.modelData.level / 100); height: parent.height; radius: 4; color: parent.parent.modelData.color }
                             }
                             Text {
                                 text: parent.modelData.name.replace(/\s*(ink|toner|cartridge)\s*/i, "") + " " + parent.modelData.level + "%"
-                                color: parent.modelData.level <= 15 ? "#ff9f0a" : ShellState.textFaint
+                                color: parent.modelData.level <= 15 ? ShellState.orange : ShellState.textFaint
                                 font.family: ShellState.uiFont; font.pixelSize: 11
                             }
                         }
@@ -160,7 +160,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 8
                         Text { text: "󰈙"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.title; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.title; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                         Text { text: parent.modelData.rank === "active" ? I18n.t("imprimindo") : I18n.t("aguardando"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         PillButton { label: I18n.t("Cancelar"); onActivated: page.run(["cancel", pc.modelData.name, String(parent.modelData.id)], () => page.reload()) }
                     }
@@ -212,7 +212,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     spacing: 1
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.parent.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.parent.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -224,7 +224,7 @@ ColumnLayout {
                         color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                 }
-                Text { visible: parent.modelData.added; text: I18n.t("Já instalada"); color: "#30d158"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                Text { visible: parent.modelData.added; text: I18n.t("Já instalada"); color: ShellState.green; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 PillButton {
                     visible: !parent.modelData.added
                     label: page.installing === parent.modelData.uri ? I18n.t("Instalando…") : I18n.t("Instalar")
@@ -244,21 +244,21 @@ ColumnLayout {
             visible: page.driverFor !== null
             Layout.fillWidth: true
             spacing: 6
-            Text { text: I18n.t("Drivers para") + " " + (page.driverFor?.model ?? ""); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+            Text { text: I18n.t("Drivers para") + " " + (page.driverFor?.model ?? ""); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
             Repeater {
                 model: page.driverList
                 Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 36; radius: 12
-                    color: dA.containsMouse ? "#262626" : "#1a1a1a"
-                    Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData.desc; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    color: dA.containsMouse ? ShellState.s3 : "#1a1a1a"
+                    Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData.desc; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     MouseArea { id: dA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.install(page.driverFor, parent.modelData.ppd) }
                 }
             }
             Text { visible: page.driverList.length === 0; text: I18n.t("Procurando drivers…"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#1f1f1f" }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
         // Pelo endereço
         Text { text: I18n.t("Não apareceu? Adicione pelo endereço IP da impressora (aparece no visor ou na página de configuração dela)"); Layout.fillWidth: true; Layout.preferredWidth: 0; wrapMode: Text.WordWrap; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
         RowLayout {
@@ -267,12 +267,12 @@ ColumnLayout {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
-                implicitHeight: 38; radius: 19; color: "#1c1c1e"
+                implicitHeight: 38; radius: 19; color: ShellState.s2
                 TextInput {
                     id: ipIn
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                     onTextChanged: page.ip = text
                     onAccepted: ipBtn.activated()
                     Text { anchors.verticalCenter: parent.verticalCenter; visible: !ipIn.text; text: "192.168.1.20"; color: ShellState.textFaint; font: ipIn.font }

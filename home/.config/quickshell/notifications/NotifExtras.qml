@@ -44,14 +44,14 @@ ColumnLayout {
         visible: root.replying
         implicitHeight: 36
         radius: 18
-        color: "#0d0d0d"
+        color: ShellState.s0
         TextInput {
             id: field
             anchors.left: parent.left; anchors.leftMargin: 14
             anchors.right: sendBtn.left; anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            color: "#ffffff"
-            selectionColor: "#3a3a3c"
+            color: ShellState.fg
+            selectionColor: ShellState.s5
             font.family: ShellState.uiFont; font.pixelSize: 13
             clip: true
             onAccepted: root.send()
@@ -68,7 +68,7 @@ ColumnLayout {
             anchors.right: parent.right; anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             width: 28; height: 28; radius: 14
-            color: field.text ? ShellState.accent : "#2c2c2e"
+            color: field.text ? ShellState.accent : ShellState.s4
             Text {
                 anchors.centerIn: parent
                 text: "󰒊"
@@ -95,7 +95,7 @@ ColumnLayout {
         implicitWidth: pillRow.implicitWidth + 22
         implicitHeight: 28
         radius: 14
-        color: pillArea.containsMouse ? "#3a3a3c" : "#2c2c2e"
+        color: pillArea.containsMouse ? ShellState.s5 : ShellState.s4
         Behavior on color { ColorAnimation { duration: 120 } }
         Row {
             id: pillRow
@@ -105,13 +105,13 @@ ColumnLayout {
                 visible: pill.glyph !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: pill.glyph
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: pill.text
-                color: "#ffffff"
+                color: ShellState.fg
                 font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
             }
         }

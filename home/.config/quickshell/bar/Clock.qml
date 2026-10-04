@@ -7,7 +7,7 @@ Text {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     text: clock.date.toLocaleString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")
-    color: "#ffffff"
+    color: ShellState.fg
     font.family: Theme.font
     font.pixelSize: Theme.fontSize
 }

@@ -54,7 +54,7 @@ Item {
             Behavior on scale { NumberAnimation { duration: 140 } }
             Rectangle { width: parent.width; height: parent.height / 2; color: sw.pal?.primary ?? "#ffffff" }
             Rectangle { y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.secondary ?? ShellState.textDim }
-            Rectangle { x: parent.width / 2; y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.tertiary ?? "#3a3a3c" }
+            Rectangle { x: parent.width / 2; y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; color: sw.pal?.tertiary ?? ShellState.s5 }
         }
         MouseArea {
             id: swArea
@@ -87,7 +87,7 @@ Item {
         Text {
             Layout.leftMargin: 4
             text: I18n.t("Estilo e cores")
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: root.font; font.pixelSize: 16; font.bold: true
         }
 
@@ -122,7 +122,7 @@ Item {
                             anchors.fill: parent
                             anchors.margins: styleCard.current ? 4 : 0
                             radius: styleCard.current ? 12 : 16
-                            color: "#1c1c1e"
+                            color: ShellState.s2
                             scale: styleArea.pressed ? 0.94 : styleArea.containsMouse ? 1.03 : 1
                             Behavior on scale { NumberAnimation { duration: 140 } }
                             Image {
@@ -172,7 +172,7 @@ Item {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: styleCard.spec.name
-                        color: styleCard.current ? "#ffffff" : ShellState.textDim
+                        color: styleCard.current ? ShellState.fg : ShellState.textDim
                     }
                 }
             }
@@ -183,7 +183,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: Math.round(width * 9 / 16)
             radius: 20
-            color: "#1c1c1e"
+            color: ShellState.s2
             Image {
                 anchors.fill: parent
                 // `?v=` força recarregar quando o wallpaper muda (mesmo caminho)
@@ -199,7 +199,7 @@ Item {
                 implicitWidth: newRow.implicitWidth + 24
                 implicitHeight: 32
                 radius: 16
-                color: newArea.containsMouse ? "#262626" : "#000000"
+                color: newArea.containsMouse ? ShellState.s3 : ShellState.bg
                 opacity: 0.9
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Row {
@@ -209,7 +209,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰑐"
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.iconFont; font.pixelSize: 15
                         RotationAnimation on rotation {
                             running: wallJob.running
@@ -221,7 +221,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: wallJob.running ? I18n.t("Baixando...") : I18n.t("Novo wallpaper")
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font; font.pixelSize: 12; font.bold: true
                     }
                 }
@@ -252,7 +252,7 @@ Item {
                     implicitWidth: tgtText.implicitWidth + 22
                     implicitHeight: 26
                     radius: 13
-                    color: sel ? ShellState.accent : tgtArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                    color: sel ? ShellState.accent : tgtArea.containsMouse ? ShellState.s4 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
                         id: tgtText
@@ -260,7 +260,7 @@ Item {
                         text: parent.modelData === "" ? I18n.t("Todos")
                             : parent.modelData.startsWith("eDP") ? I18n.t("Notebook")
                             : (Quickshell.screens.find(s => s.name === parent.modelData)?.model || I18n.t("Monitor"))
-                        color: parent.sel ? ShellState.onAccent : "#ffffff"
+                        color: parent.sel ? ShellState.onAccent : ShellState.fg
                         font.family: root.font; font.pixelSize: 11
                     }
                     MouseArea {
@@ -302,7 +302,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: thumb.current ? 4 : 0
                         radius: thumb.current ? 12 : 16
-                        color: "#1c1c1e"
+                        color: ShellState.s2
                         scale: tArea.pressed ? 0.92 : tArea.containsMouse ? 1.04 : 1
                         Behavior on anchors.margins { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         Behavior on scale { NumberAnimation { duration: 140 } }
@@ -337,13 +337,13 @@ Item {
                 implicitWidth: stopRow.implicitWidth + 20
                 implicitHeight: 26
                 radius: 13
-                color: stopArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                color: stopArea.containsMouse ? ShellState.s4 : ShellState.s2
                 Row {
                     id: stopRow
                     anchors.centerIn: parent
                     spacing: 6
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏤"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Parar animação"); color: "#ffffff"; font.family: root.font; font.pixelSize: 11 }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏤"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Parar animação"); color: ShellState.fg; font.family: root.font; font.pixelSize: 11 }
                 }
                 MouseArea {
                     id: stopArea
@@ -386,7 +386,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: vthumb.current ? 4 : 0
                         radius: vthumb.current ? 12 : 16
-                        color: "#1c1c1e"
+                        color: ShellState.s2
                         scale: vArea.pressed ? 0.92 : vArea.containsMouse ? 1.04 : 1
                         Behavior on scale { NumberAnimation { duration: 140 } }
                         Image {
@@ -403,7 +403,7 @@ Item {
                             anchors.margins: 5
                             width: 18; height: 18; radius: 9
                             color: "#99000000"
-                            Text { anchors.centerIn: parent; text: "󰐊"; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                            Text { anchors.centerIn: parent; text: "󰐊"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
                         }
                     }
                     MouseArea {
@@ -432,7 +432,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 38
                     radius: 19
-                    color: modelData.on ? ShellState.accent : dayArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                    color: modelData.on ? ShellState.accent : dayArea.containsMouse ? ShellState.s4 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Row {
                         anchors.centerIn: parent
@@ -440,13 +440,13 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData.glyph
-                            color: parent.parent.modelData.on ? ShellState.onAccent : "#ffffff"
+                            color: parent.parent.modelData.on ? ShellState.onAccent : ShellState.fg
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData.text
-                            color: parent.parent.modelData.on ? ShellState.onAccent : "#ffffff"
+                            color: parent.parent.modelData.on ? ShellState.onAccent : ShellState.fg
                             font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }

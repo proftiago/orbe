@@ -18,7 +18,7 @@ Rectangle {
             fm.request("peek", { path: e.path }, t => { if (pane.e && t !== null) pane.peek = t }, () => {})
     }
 
-    Rectangle { width: 1; height: parent.height; color: "#161616" }
+    Rectangle { width: 1; height: parent.height; color: ShellState.s1 }
 
     Flickable {
         anchors.fill: parent
@@ -44,7 +44,7 @@ Rectangle {
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 3
                 text: pane.many ? pane.many.length + I18n.t(" itens selecionados") : (pane.e?.name ?? (pane.fm.crumbs[pane.fm.crumbs.length - 1]?.name ?? ""))
-                color: "#ffffff"; font.family: pane.fm.font; font.pixelSize: 16; font.bold: true
+                color: ShellState.fg; font.family: pane.fm.font; font.pixelSize: 16; font.bold: true
             }
             Text {
                 Layout.fillWidth: true
@@ -61,14 +61,14 @@ Rectangle {
                 Layout.topMargin: 6
                 implicitHeight: info.implicitHeight + 24
                 radius: 18
-                color: "#121212"
+                color: ShellState.s1
                 GridLayout {
                     id: info
                     x: 14; y: 12
                     width: parent.width - 28
                     columns: 2; columnSpacing: 12; rowSpacing: 8
                     component K: Text { color: ShellState.textFaint; font.family: pane.fm.font; font.pixelSize: 12 }
-                    component V: Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: "#ffffff"; font.family: pane.fm.font; font.pixelSize: 12 }
+                    component V: Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: ShellState.fg; font.family: pane.fm.font; font.pixelSize: 12 }
                     K { text: I18n.t("Tamanho"); visible: !(pane.e?.dir ?? true) }
                     V { text: pane.e && !pane.e.dir ? pane.fm.human(pane.e.size) : ""; visible: !(pane.e?.dir ?? true) }
                     K { text: I18n.t("Modificado") }
@@ -87,7 +87,7 @@ Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: Math.min(peekText.implicitHeight + 24, 320)
                 radius: 18
-                color: "#121212"
+                color: ShellState.s1
                 clip: true
                 Text {
                     id: peekText
@@ -95,7 +95,7 @@ Rectangle {
                     width: parent.width - 24
                     text: pane.peek
                     wrapMode: Text.WrapAnywhere
-                    color: "#c7c7c7"; font.family: "monospace"; font.pixelSize: 11
+                    color: ShellState.fgSoft; font.family: "monospace"; font.pixelSize: 11
                 }
             }
 
@@ -109,13 +109,13 @@ Rectangle {
                     Rectangle {
                         required property var modelData
                         implicitWidth: btnRow.implicitWidth + 24; implicitHeight: 34; radius: 17
-                        color: bArea.containsMouse ? "#2c2c2e" : "#1c1c1e"
+                        color: bArea.containsMouse ? ShellState.s4 : ShellState.s2
                         Row {
                             id: btnRow
                             anchors.centerIn: parent
                             spacing: 6
-                            Text { text: modelData[0]; color: "#ffffff"; font.family: pane.fm.iconFont; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData[1]; color: "#ffffff"; font.family: pane.fm.font; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: modelData[0]; color: ShellState.fg; font.family: pane.fm.iconFont; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: modelData[1]; color: ShellState.fg; font.family: pane.fm.font; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData[2]() }
                     }

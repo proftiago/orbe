@@ -37,7 +37,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, stage.width - 60); elide: Text.ElideMiddle
                     text: gal.e?.name ?? ""
-                    color: "#ffffff"; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
+                    color: ShellState.fg; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
                 }
                 TagDots {
                     anchors.verticalCenter: parent.verticalCenter
@@ -77,7 +77,7 @@ Item {
             required property var modelData
             readonly property bool sel: gal.fm.isSel(modelData)
             width: 84; height: 84; radius: 14
-            color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.18) : m2.containsMouse ? "#121212" : "transparent"
+            color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.18) : m2.containsMouse ? ShellState.s1 : "transparent"
             border.width: sel ? 2 : 0; border.color: ShellState.accent
             FileIcon { anchors.centerIn: parent; size: 64; e: th.modelData }
             ItemMouse { id: m2; anchors.fill: parent; e: th.modelData; fm: gal.fm; menu: gal.menu; root: gal.root }

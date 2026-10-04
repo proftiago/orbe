@@ -62,12 +62,12 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 44; radius: 22
-        color: "#121212"
+        color: ShellState.s1
         Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
         TextInput {
             anchors.fill: parent; anchors.leftMargin: 44; anchors.rightMargin: 16
             verticalAlignment: TextInput.AlignVCenter
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
             clip: true
             onTextChanged: page.filter = text
             Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: page.list.length + I18n.t(" apps — buscar"); color: ShellState.textFaint; font: parent.font }
@@ -78,7 +78,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: col.implicitHeight
         radius: 24
-        color: "#121212"
+        color: ShellState.s1
         clip: true
         Column {
             id: col
@@ -93,12 +93,12 @@ ColumnLayout {
                     readonly property bool open: page.openId === a.id
                     width: col.width
                     height: 60 + (open ? details.implicitHeight + 12 : 0)
-                    color: open ? "#161616" : rowArea.containsMouse ? "#181818" : "transparent"
+                    color: open ? ShellState.s1 : rowArea.containsMouse ? "#181818" : "transparent"
                     clip: true
                     opacity: a.hidden && !open ? 0.45 : 1
                     Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                    Rectangle { visible: row.index > 0; x: 20; width: parent.width - 40; height: 1; color: "#1f1f1f" }
+                    Rectangle { visible: row.index > 0; x: 20; width: parent.width - 40; height: 1; color: ShellState.s2 }
                     MouseArea {
                         id: rowArea
                         width: parent.width; height: 60
@@ -120,7 +120,7 @@ ColumnLayout {
                         anchors.left: ic.right; anchors.leftMargin: 14
                         anchors.right: badge.left; anchors.rightMargin: 12
                         y: 30 - height / 2
-                        Text { width: parent.width; elide: Text.ElideRight; text: row.a.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: row.a.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             visible: text !== ""
@@ -160,8 +160,8 @@ ColumnLayout {
                             Layout.fillWidth: true
                             implicitHeight: pv.implicitHeight + 24
                             radius: 16
-                            color: "#1c1c1e"
-                            border.width: 1; border.color: "#ff453a"
+                            color: ShellState.s2
+                            border.width: 1; border.color: ShellState.red
                             ColumnLayout {
                                 id: pv
                                 x: 14; y: 12
@@ -170,7 +170,7 @@ ColumnLayout {
                                 Text {
                                     Layout.fillWidth: true
                                     text: I18n.t("Desinstalar ") + row.a.name + I18n.t("? Libera ") + (page.preview?.frees ?? "")
-                                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
+                                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
                                     wrapMode: Text.Wrap
                                 }
                                 Text {

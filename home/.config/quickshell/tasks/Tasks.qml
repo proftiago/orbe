@@ -156,7 +156,7 @@ Scope {
         title: I18n.t("Orbe Tarefas")
         implicitWidth: 1000
         implicitHeight: 680
-        color: "#000000"
+        color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
         Shortcut { sequence: "Escape"; onActivated: root.selected ? root.selected = null : root.shown = false }
         Shortcut { sequence: "Ctrl+N"; onActivated: addInput.forceActiveFocus() }
@@ -175,7 +175,7 @@ Scope {
                 Layout.fillHeight: true
                 Layout.margins: 16
                 spacing: 4
-                Text { text: I18n.t("Tarefas"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true; bottomPadding: 10; leftPadding: 4 }
+                Text { text: I18n.t("Tarefas"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true; bottomPadding: 10; leftPadding: 4 }
                 Nav { v: "today"; glyph: "󰃶"; label: I18n.t("Hoje") }
                 Nav { v: "week"; glyph: "󰸗"; label: I18n.t("Próximos 7 dias") }
                 Nav { v: "all"; glyph: "󰄱"; label: I18n.t("Todas") }
@@ -196,7 +196,7 @@ Scope {
                     font.family: ShellState.uiFont; font.pixelSize: 11
                 }
             }
-            Rectangle { visible: !win.narrow; Layout.fillHeight: true; implicitWidth: 1; color: "#141414" }
+            Rectangle { visible: !win.narrow; Layout.fillHeight: true; implicitWidth: 1; color: ShellState.s1 }
 
             // ---- Tarefas ----
             ColumnLayout {
@@ -207,7 +207,7 @@ Scope {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: root.viewName; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
+                    Text { text: root.viewName; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
                     Text { text: root.shownTasks.length; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 16; leftPadding: 6 }
                     Item { Layout.fillWidth: true }
                 }
@@ -222,8 +222,8 @@ Scope {
                             required property string modelData
                             readonly property bool sel: root.view === modelData
                             width: cT.implicitWidth + 22; height: 28; radius: 14
-                            color: sel ? ShellState.accent : "#121212"
-                            Text { id: cT; anchors.centerIn: parent; text: ({ today: I18n.t("Hoje"), week: I18n.t("7 dias"), all: I18n.t("Todas"), nodate: I18n.t("Sem data"), done: I18n.t("Feitas") })[parent.modelData] ?? parent.modelData.slice(5); color: parent.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            color: sel ? ShellState.accent : ShellState.s1
+                            Text { id: cT; anchors.centerIn: parent; text: ({ today: I18n.t("Hoje"), week: I18n.t("7 dias"), all: I18n.t("Todas"), nodate: I18n.t("Sem data"), done: I18n.t("Feitas") })[parent.modelData] ?? parent.modelData.slice(5); color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.view = parent.modelData }
                         }
                     }
@@ -234,13 +234,13 @@ Scope {
                     visible: root.view !== "done"
                     Layout.fillWidth: true
                     implicitHeight: 46; radius: 23
-                    color: "#121212"
+                    color: ShellState.s1
                     Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰐕"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
                     TextInput {
                         id: addInput
                         anchors.fill: parent; anchors.leftMargin: 44; anchors.rightMargin: 16
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14
                         clip: true
                         onAccepted: { root.addFrom(text); text = "" }
                         Text { anchors.verticalCenter: parent.verticalCenter; visible: !addInput.text; text: I18n.t("Nova tarefa… (ex.: Corrigir redações amanhã 15h !! #Aulas)"); color: ShellState.textFaint; font: addInput.font }
@@ -269,7 +269,7 @@ Scope {
                         readonly property var t: modelData
                         width: ListView.view.width
                         height: 52; radius: 14
-                        color: root.selected?.id === t.id ? "#161616" : rArea.containsMouse ? "#0e0e0e" : "transparent"
+                        color: root.selected?.id === t.id ? ShellState.s1 : rArea.containsMouse ? ShellState.s0 : "transparent"
                         MouseArea { id: rArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.selected = row.t }
                         // Caixinha (na cor da prioridade)
                         Rectangle {
@@ -290,7 +290,7 @@ Scope {
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: row.t.text
-                                color: row.t.done ? ShellState.textFaint : "#ffffff"
+                                color: row.t.done ? ShellState.textFaint : ShellState.fg
                                 font.strikeout: row.t.done
                                 font.family: ShellState.uiFont; font.pixelSize: 14
                             }
@@ -310,13 +310,13 @@ Scope {
                             Text {
                                 visible: row.t.due > 0 && row.t.hasTime && !row.t.done
                                 text: "󰀠"
-                                color: root.overdue(row.t) ? "#ff453a" : ShellState.textDim
+                                color: root.overdue(row.t) ? ShellState.red : ShellState.textDim
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                             }
                             Text {
                                 visible: row.t.due > 0
                                 text: root.dueLabel(row.t)
-                                color: root.overdue(row.t) ? "#ff453a" : ShellState.textDim
+                                color: root.overdue(row.t) ? ShellState.red : ShellState.textDim
                                 font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                         }
@@ -336,7 +336,7 @@ Scope {
                 visible: root.selected !== null && !win.narrow
                 Layout.preferredWidth: 300
                 Layout.fillHeight: true
-                color: "#0b0b0b"
+                color: ShellState.s0
                 Loader { anchors.fill: parent; active: parent.visible; sourceComponent: detail }
             }
         }
@@ -349,7 +349,7 @@ Scope {
             Rectangle {
                 anchors.centerIn: parent
                 width: Math.min(360, parent.width - 40); height: Math.min(520, parent.height - 40)
-                radius: 22; color: "#0b0b0b"
+                radius: 22; color: ShellState.s0
                 MouseArea { anchors.fill: parent }
                 Loader { anchors.fill: parent; active: parent.parent.visible; sourceComponent: detail }
             }
@@ -370,12 +370,12 @@ Scope {
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
-                implicitHeight: titleEd.contentHeight + 20; radius: 14; color: "#121212"
+                implicitHeight: titleEd.contentHeight + 20; radius: 14; color: ShellState.s1
                 TextEdit {
                     id: titleEd
                     anchors.fill: parent; anchors.margins: 10
                     wrapMode: TextEdit.Wrap
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 16; font.bold: true
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 16; font.bold: true
                     text: parent.parent.t?.text ?? ""
                     onActiveFocusChanged: if (!activeFocus && parent.parent.t && text.trim() && text !== parent.parent.t.text) root.update(parent.parent.t, { text: text.trim() })
                 }
@@ -403,12 +403,12 @@ Scope {
             RowLayout {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
                 Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 36; radius: 12; color: "#121212"
+                    Layout.fillWidth: true; implicitHeight: 36; radius: 12; color: ShellState.s1
                     TextInput {
                         id: whenEd
                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                         text: root.selected ? root.dueLabel(root.selected) : ""
                         onAccepted: {
                             const p = root.parse(text)
@@ -440,11 +440,11 @@ Scope {
             Text { Layout.leftMargin: 18; text: I18n.t("Lista"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
             Rectangle {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
-                implicitHeight: 36; radius: 12; color: "#121212"
+                implicitHeight: 36; radius: 12; color: ShellState.s1
                 TextInput {
                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                     text: root.selected?.list ?? ""
                     onAccepted: { root.update(root.selected, { list: text.trim().replace(/^#/, "") }); focus = false }
                     onActiveFocusChanged: if (!activeFocus && root.selected && text.trim().replace(/^#/, "") !== root.selected.list) root.update(root.selected, { list: text.trim().replace(/^#/, "") })
@@ -454,11 +454,11 @@ Scope {
             Text { Layout.leftMargin: 18; text: I18n.t("Anotações"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
             Rectangle {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.bottomMargin: 14
-                radius: 14; color: "#121212"
+                radius: 14; color: ShellState.s1
                 TextEdit {
                     anchors.fill: parent; anchors.margins: 12
                     wrapMode: TextEdit.Wrap
-                    color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
                     text: root.selected?.notes ?? ""
                     onActiveFocusChanged: if (!activeFocus && root.selected && text !== root.selected.notes) root.update(root.selected, { notes: text })
                 }
@@ -474,9 +474,9 @@ Scope {
         readonly property bool sel: root.view === v
         Layout.fillWidth: true
         implicitHeight: 40; radius: 20
-        color: sel ? ShellState.accent : nvArea.containsMouse ? "#121212" : "transparent"
-        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: nv.glyph; color: nv.sel ? ShellState.onAccent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-        Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; elide: Text.ElideRight; text: nv.label; color: nv.sel ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.sel }
+        color: sel ? ShellState.accent : nvArea.containsMouse ? ShellState.s1 : "transparent"
+        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: nv.glyph; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+        Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; elide: Text.ElideRight; text: nv.label; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.sel }
         Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; visible: nv.v !== "done" && root.count(nv.v) > 0; text: root.count(nv.v); color: nv.sel ? ShellState.onAccent : ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
         MouseArea { id: nvArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = nv.v; root.selected = null } }
     }
@@ -487,8 +487,8 @@ Scope {
         property color tint: ShellState.accent
         signal clicked()
         width: plT.implicitWidth + 22; height: 30; radius: 15
-        color: selected ? tint : plA.containsMouse ? "#262626" : "#1c1c1e"
-        Text { id: plT; anchors.centerIn: parent; text: pl.text; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: pl.selected }
+        color: selected ? tint : plA.containsMouse ? ShellState.s3 : ShellState.s2
+        Text { id: plT; anchors.centerIn: parent; text: pl.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: pl.selected }
         MouseArea { id: plA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.clicked() }
     }
     component Small: Rectangle {
@@ -496,8 +496,8 @@ Scope {
         property string glyph
         signal clicked()
         implicitWidth: 30; implicitHeight: 30; radius: 15
-        color: smA.containsMouse ? "#2c2c2e" : "transparent"
-        Text { anchors.centerIn: parent; text: sm.glyph; color: "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+        color: smA.containsMouse ? ShellState.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: sm.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         MouseArea { id: smA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sm.clicked() }
     }
 }

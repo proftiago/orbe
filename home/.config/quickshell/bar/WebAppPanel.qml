@@ -145,9 +145,9 @@ Item {
         Layout.fillWidth: true
         implicitHeight: 42
         radius: 21
-        color: "#0d0d0d"
+        color: ShellState.s0
         border.width: ti.activeFocus ? 1 : 0
-        border.color: "#3a3a3c"
+        border.color: ShellState.s5
         Text {
             id: fldIcon
             visible: fld.icon !== ""
@@ -166,8 +166,8 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: fld.icon !== "" ? 40 : 14; anchors.rightMargin: 14
             verticalAlignment: TextInput.AlignVCenter
-            color: "#ffffff"
-            selectionColor: "#3a3a3c"
+            color: ShellState.fg
+            selectionColor: ShellState.s5
             font.family: root.font; font.pixelSize: 13
             clip: true
             Keys.onEscapePressed: root.closeRequested()
@@ -203,7 +203,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: pb.icon !== ""
                 text: pb.icon
-                color: pb.primary ? ShellState.onAccent : "#ffffff"
+                color: pb.primary ? ShellState.onAccent : ShellState.fg
                 font.family: root.iconFont; font.pixelSize: 15
                 RotationAnimation on rotation {
                     running: pb.busy; loops: Animation.Infinite; from: 0; to: 360; duration: 900
@@ -213,7 +213,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: pb.label
-                color: pb.primary ? ShellState.onAccent : "#ffffff"
+                color: pb.primary ? ShellState.onAccent : ShellState.fg
                 font.family: root.font; font.pixelSize: 12; font.bold: true
             }
         }
@@ -235,7 +235,7 @@ Item {
         Text {
             Layout.leftMargin: 4
             text: I18n.t("Criar web app")
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: root.font; font.pixelSize: 16; font.bold: true
         }
 
@@ -264,7 +264,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 50
                 radius: 14
-                color: resArea.containsMouse ? "#1c1c1e" : "transparent"
+                color: resArea.containsMouse ? ShellState.s2 : "transparent"
                 border.width: resArea.containsMouse ? 1 : 0
                 border.color: ShellState.accent
                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -283,7 +283,7 @@ Item {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: res.modelData.name + (res.modelData.description ? "  ·  " + res.modelData.description : "")
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font; font.pixelSize: 13
                     }
                     Text {
@@ -312,12 +312,12 @@ Item {
             ClippingRectangle {
                 implicitWidth: 88; implicitHeight: 88
                 radius: 22
-                color: "#1c1c1e"
+                color: ShellState.s2
                 Text {
                     anchors.centerIn: parent
                     visible: !root.hasIcon
                     text: "󰖟"
-                    color: "#3a3a3c"
+                    color: ShellState.s5
                     font.family: root.iconFont; font.pixelSize: 40
                     SequentialAnimation on opacity {
                         running: iconJob.running; loops: Animation.Infinite
@@ -396,13 +396,13 @@ Item {
             Layout.leftMargin: 4
             visible: root.status !== ""
             text: root.status
-            color: root.statusError ? "#ff453a" : ShellState.textDim
+            color: root.statusError ? ShellState.red : ShellState.textDim
             font.family: root.font; font.pixelSize: 11
             wrapMode: Text.Wrap
         }
 
         // Web apps criados
-        Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: "#1c1c1e"; visible: root.apps.length > 0 }
+        Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: ShellState.s2; visible: root.apps.length > 0 }
         Text {
             Layout.leftMargin: 4
             visible: root.apps.length > 0
@@ -428,7 +428,7 @@ Item {
                 width: list.width
                 height: 48
                 radius: 14
-                color: appArea.containsMouse ? "#141414" : "transparent"
+                color: appArea.containsMouse ? ShellState.s1 : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
 
                 MouseArea {
@@ -458,14 +458,14 @@ Item {
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: app.modelData.name || app.modelData.id
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: root.font; font.pixelSize: 13
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
                         text: app.isArmed ? I18n.t("Clique no × de novo para apagar")
                                           : (app.modelData.url || "").replace(/^https?:\/\//, "")
-                        color: app.isArmed ? "#ff453a" : ShellState.textFaint
+                        color: app.isArmed ? ShellState.red : ShellState.textFaint
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
@@ -475,12 +475,12 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: 14
-                    color: app.isArmed ? "#ff453a" : delArea.containsMouse ? "#2c2c2e" : "transparent"
+                    color: app.isArmed ? ShellState.red : delArea.containsMouse ? ShellState.s4 : "transparent"
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
                         anchors.centerIn: parent
                         text: "󰅖"
-                        color: app.isArmed || delArea.containsMouse ? "#ffffff" : ShellState.textFaint
+                        color: app.isArmed || delArea.containsMouse ? ShellState.fg : ShellState.textFaint
                         font.family: root.iconFont; font.pixelSize: 15
                     }
                     MouseArea {

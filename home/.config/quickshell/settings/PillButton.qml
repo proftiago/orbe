@@ -14,7 +14,7 @@ Rectangle {
     implicitHeight: 38
     radius: 19
     opacity: enabled ? 1 : 0.4
-    color: danger ? (area.containsMouse ? "#d63a31" : "#ff453a")
+    color: danger ? (area.containsMouse ? ShellState.red : ShellState.red)
          : primary ? (area.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
          : (area.containsMouse ? "#2c2c2e" : "#1c1c1e")
     Behavior on color { ColorAnimation { duration: 120 } }

@@ -87,7 +87,7 @@ Scope {
 
         Rectangle {
             anchors.fill: parent
-            color: "#000000"
+            color: ShellState.bg
             opacity: root.shown ? 0.72 : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             MouseArea { anchors.fill: parent; onClicked: root.close() }
@@ -114,14 +114,14 @@ Scope {
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: Math.max(260, qText.implicitWidth + 60); implicitHeight: 40; radius: 20
-                color: "#1c1c1e"
+                color: ShellState.s2
                 opacity: root.query ? 1 : 0.6
                 Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                 Text {
                     id: qText
                     x: 42; anchors.verticalCenter: parent.verticalCenter
                     text: root.query || I18n.t("Digite para procurar uma janela")
-                    color: root.query ? "#ffffff" : ShellState.textFaint
+                    color: root.query ? ShellState.fg : ShellState.textFaint
                     font.family: ShellState.uiFont; font.pixelSize: 14
                 }
             }
@@ -159,7 +159,7 @@ Scope {
                                 id: card
                                 width: board.cardW; height: board.cardH
                                 radius: 16
-                                color: space.isNew ? "#0d0d0d" : "#111111"
+                                color: space.isNew ? ShellState.s0 : "#111111"
                                 border.width: drop.containsDrag ? 3 : space.current ? 2 : 0
                                 border.color: drop.containsDrag ? ShellState.accent : Qt.rgba(1, 1, 1, 0.5)
                                 clip: true
@@ -209,7 +209,7 @@ Scope {
                                         ClippingRectangle {
                                             anchors.fill: parent
                                             radius: 8
-                                            color: "#1c1c1e"
+                                            color: ShellState.s2
                                             border.width: (root.firstMatch && root.firstMatch.address === thumb.client.address) || dragArea.containsMouse ? 2 : 0
                                             border.color: ShellState.accent
                                             ScreencopyView {
@@ -245,8 +245,8 @@ Scope {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             anchors.top: parent.bottom; anchors.topMargin: 14
                                             width: Math.min(260, nameT.implicitWidth + 20); height: 26; radius: 13
-                                            color: "#1c1c1e"; z: 10
-                                            Text { id: nameT; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideRight; text: thumb.client.title; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                            color: ShellState.s2; z: 10
+                                            Text { id: nameT; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideRight; text: thumb.client.title; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                                         }
                                     }
                                 }
@@ -254,7 +254,7 @@ Scope {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: space.isNew ? I18n.t("Nova área") : I18n.t("Área") + " " + space.ws
-                                color: space.current ? "#ffffff" : ShellState.textDim
+                                color: space.current ? ShellState.fg : ShellState.textDim
                                 font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: space.current
                             }
                         }
