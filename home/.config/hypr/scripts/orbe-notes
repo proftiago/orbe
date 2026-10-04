@@ -7,7 +7,7 @@ O backup diário leva tudo para o Google Drive.
     orbe-notes list                    JSON {dir, folders, notes, vault: {exists, open}}
     orbe-notes new [PASTA] [MODELO] [ALUNO]   cria uma nota (de um modelo) e imprime o caminho
     orbe-notes templates               JSON com os nomes dos modelos (em .modelos/)
-    orbe-notes daily                   nota de hoje (pasta Diário); imprime o caminho
+    orbe-notes daily                   diário de hoje (pasta Diário, com roteiro); imprime o caminho
     orbe-notes quick TEXTO             nota rápida (vinda da ilha); imprime o caminho
     orbe-notes mkdir NOME | move NOTA PASTA | pin NOTA | icon NOTA EMOJI
     orbe-notes student AULA            nota do aluno (pasta Aulas) com a seção de hoje
@@ -18,6 +18,10 @@ O backup diário leva tudo para o Google Drive.
     orbe-notes restore-version NOTA V  volta a nota para a versão V (guarda a atual antes)
     orbe-notes trash                   JSON com as notas na lixeira
     orbe-notes untrash ID              restaura da lixeira
+    orbe-notes sh-trash NOTA           manda a nota para a lixeira
+    orbe-notes drop-if-empty NOTA      apaga a nota só se o arquivo estiver em branco
+    orbe-notes purge ID                apaga de vez uma nota da lixeira
+    orbe-notes empty-trash             apaga de vez todas as notas da lixeira
     orbe-notes pdf NOTA                exporta para ~/Documents/PDF; imprime o caminho
     orbe-notes lock NOTA | unlock NOTA move para o cofre / de volta
 """
@@ -138,16 +142,50 @@ def scan(base, m, vault=False):
     return out, folders
 
 
+def purge_empty():
+    """Notas em branco esquecidas (mais de 2 min): somem da lista."""
+    now = time.time()
+    for root, dirs, files in os.walk(DIR):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for name in files:
+            p = os.path.join(root, name)
+            try:
+                if name.endswith(".md") and now - os.path.getmtime(p) > 120 and os.path.getsize(p) < 64 \
+                        and not open(p, encoding="utf-8", errors="replace").read().strip():
+                    os.remove(p)
+            except OSError:
+                pass
+
+
+def journal_info():
+    d = os.path.join(DIR, _("Diário"))
+    days = set()
+    if os.path.isdir(d):
+        for f in os.listdir(d):
+            mm = re.match(r"(\d{4}-\d{2}-\d{2})\.md$", f)
+            if mm:
+                days.add(mm.group(1))
+    today = datetime.date.today()
+    day = today if today.isoformat() in days else today - datetime.timedelta(days=1)
+    streak = 0
+    while day.isoformat() in days:
+        streak += 1
+        day -= datetime.timedelta(days=1)
+    return {"folder": _("Diário"), "streak": streak, "today": today.isoformat() in days, "count": len(days)}
+
+
 def notes():
     os.makedirs(DIR, exist_ok=True)
     seed_templates()
+    purge_empty()
     m = meta()
     out, folders = scan(DIR, m)
     if vault_open() and os.path.isdir(VDIR):
         out += scan(VDIR, m, vault=True)[0]
     out.sort(key=lambda n: (not n["pinned"], -n["mtime"]))
     from_vault = os.path.exists(os.path.join(HOME, ".local/share/orbe/vault/gocryptfs.conf"))
-    return {"dir": DIR, "folders": folders, "notes": out, "vault": {"exists": from_vault, "open": vault_open()}}
+    return {"dir": DIR, "folders": folders, "notes": out, "vault": {"exists": from_vault, "open": vault_open()},
+            "journal": journal_info()}
 
 
 def safe_name(name):
@@ -193,7 +231,9 @@ def daily():
             title = f"{dias[today.weekday()]}, {today.strftime('%d/%m/%Y')}"
         else:
             title = today.strftime("%A, %B %d, %Y")
-        open(p, "w", encoding="utf-8").write(f"# {title}\n\n")
+        body = (f"# {title}\n\n{_('Humor:')} \n\n## {_('O que aconteceu hoje')}\n\n\n## {_('3 coisas boas')}\n1. \n2. \n3. \n\n"
+                f"## {_('O que aprendi')}\n\n\n## {_('Amanhã')}\n- [ ] \n")
+        open(p, "w", encoding="utf-8").write(body)
     return p
 
 
@@ -207,8 +247,8 @@ def student(event):
     head = "## " + time.strftime("%d/%m/%Y")
     lines = text.rstrip("\n").split("\n")
     if head not in lines:
-        lines += ["", head, ""]
-        line = len(lines) - 1
+        lines += ["", head, "### " + _("Conteúdo"), "- ", "", "### " + _("Dever de casa"), "- [ ] "]
+        line = len(lines) - 4
     else:
         i = lines.index(head)
         j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
@@ -297,6 +337,14 @@ def untrash(tid):
     shutil.move(f, dest)
     os.remove(info)
     return dest
+
+
+def purge(tid):
+    for f in (os.path.join(TRASH, "files", tid), os.path.join(TRASH, "info", tid + ".trashinfo")):
+        if os.path.isdir(f):
+            shutil.rmtree(f, ignore_errors=True)
+        elif os.path.exists(f):
+            os.remove(f)
 
 
 # ---------------------------------------------------------------- PDF
@@ -432,6 +480,21 @@ def main():
         out = trash()
     elif cmd == "untrash" and a:
         print(untrash(a[0]))
+    elif cmd == "drop-if-empty" and a:
+        # Só apaga se o arquivo NO DISCO estiver em branco (nunca uma nota com conteúdo)
+        p = a[0]
+        try:
+            if p.endswith(".md") and os.path.getsize(p) < 64 and not open(p, encoding="utf-8", errors="replace").read().strip():
+                os.remove(p)
+        except OSError:
+            pass
+    elif cmd == "sh-trash" and a:
+        subprocess.run(["gio", "trash", "--", a[0]], capture_output=True)
+    elif cmd == "purge" and a:
+        purge(os.path.basename(a[0]))
+    elif cmd == "empty-trash":
+        for n in trash():
+            purge(n["id"])
     elif cmd == "pdf" and a:
         print(pdf(a[0]))
     elif cmd == "lock" and a:

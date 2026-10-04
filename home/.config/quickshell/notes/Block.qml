@@ -31,7 +31,7 @@ Item {
 
     // Seta para recolher/abrir a seção (títulos)
     Text {
-        visible: row.r.kind === "heading" && (hoverZone.containsMouse || n.isFolded(row.index))
+        visible: row.r.kind === "heading" && !row.r.title && (hoverZone.containsMouse || n.isFolded(row.index))
         x: 4
         y: (row.r.kind === "heading" && !row.editing ? 10 : 0) + (n.sizeFor(row.r.level) - 12) / 2 + 2
         text: n.isFolded(row.index) ? "󰅂" : "󰅀"
@@ -63,8 +63,18 @@ Item {
             selectionColor: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.45)
             selectedTextColor: "#ffffff"
             font.family: row.r.kind === "code" || row.r.kind === "fence" || row.r.kind === "table" ? n.mono : ShellState.uiFont
-            font.pixelSize: row.r.kind === "heading" ? n.sizeFor(row.r.level) : 15
-            font.bold: row.r.kind === "heading"
+            // A primeira linha (título) já aparece grande enquanto digita
+            readonly property bool titleLine: row.r.kind === "heading" || (row.index === 0 && row.r.kind === "text")
+            font.pixelSize: row.r.kind === "heading" ? n.sizeFor(row.r.level) : titleLine ? n.sizeFor(1) : 15
+            font.bold: titleLine
+            // Linha vazia: dica (título na primeira; "/" nas outras)
+            Text {
+                visible: ed.length === 0
+                y: ed.topPadding
+                text: row.index === 0 ? I18n.t("Título") : I18n.t("Digite / para inserir…")
+                color: row.index === 0 ? "#3a3a3c" : "#4a4a4c"
+                font: ed.font
+            }
             Component.onCompleted: {
                 text = row.t
                 cursorPosition = Math.min(n.pendingCursor, length)

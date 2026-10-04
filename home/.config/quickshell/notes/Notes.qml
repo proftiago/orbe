@@ -30,6 +30,7 @@ Scope {
     property var folders: []
     property var templates: []
     property var vault: ({ exists: false, open: false })
+    property var journal: ({ folder: "", streak: 0, today: false, count: 0 })
     property string folder: ""             // "" todas | "__pinned" | "__trash" | "__vault" | pasta
     property string query: ""
     property string sortBy: "recent"       // recent | name | created
@@ -44,11 +45,11 @@ Scope {
     property var folded: ({})              // "nível|texto" dos títulos recolhidos
     property bool focusMode: false
     // Janela estreita: a lista de notas vira um painel que abre pelo botão
-    readonly property bool narrow: win.width < 800
+    readonly property bool narrow: win.width < 600
     property bool listShown: false
     onNarrowChanged: listShown = false
     property bool outlineOn: false
-    property bool menuOpen: moreMenu.visible || moveMenu.visible || iconMenu.visible || spellPop.visible || tplMenu.visible
+    property bool menuOpen: moreMenu.visible || moveMenu.visible || iconMenu.visible || spellPop.visible || tplMenu.visible || cardMenu.visible
     property string toast: ""
     property int words: 0
     property var trashItems: []
@@ -63,6 +64,8 @@ Scope {
         function quick(): void { quickNote.toggle() }
         function focusMode(): void { root.focusMode = !root.focusMode }
         function outline(): void { root.outlineOn = !root.outlineOn }
+        function lesson(): void { if (!root.shown) root.open(); root.openLesson() }
+        function daily(): void { if (!root.shown) root.open(); root.folder = root.journal.folder; root.openDaily() }
         // Testes
         function openPath(path: string, line: int): void { root.shown = true; root.relist(); root.select(path, line); focusLater.restart() }
         function debug(): string {
@@ -79,8 +82,8 @@ Scope {
         focusLater.restart()
         relist(() => {
             if (current) return
-            const first = shownNotes[0]
-            if (first && !first.title) select(first.path, 0)
+            const first = shownNotes[0] ?? notes[0]
+            if (first) select(first.path)
             else newNote()
         })
         loadTemplates()
@@ -90,10 +93,11 @@ Scope {
         shown = false; current = ""; blocks.clear()
         if (recorder.running || whisper.running) stopDictation()
     }
-    function say(t) { toast = t; toastTimer.restart() }
+    property var toastAction: null         // { label, act } — botão no aviso (ex.: Desfazer)
+    function say(t, action) { toast = t; toastAction = action ?? null; toastTimer.interval = action ? 6000 : 2600; toastTimer.restart() }
     // A janela acabou de abrir: devolve o foco à linha em edição
     Timer { id: focusLater; interval: 200; onTriggered: if (root.editor) root.editor.forceActiveFocus() }
-    Timer { id: toastTimer; interval: 2600; onTriggered: root.toast = "" }
+    Timer { id: toastTimer; interval: 2600; onTriggered: { root.toast = ""; root.toastAction = null } }
 
     // =================================================================
     // Script (orbe-notes)
@@ -106,6 +110,7 @@ Scope {
                 try {
                     const d = JSON.parse(text)
                     root.notes = d.notes; root.folders = d.folders; root.vault = d.vault
+                    if (d.journal) root.journal = d.journal
                 } catch (e) {}
                 if (lister.then) { const t = lister.then; lister.then = null; t() }
             }
@@ -185,6 +190,7 @@ Scope {
             flush(); dropIfEmpty()
             editIndex = -1; clearSel()
             current = p
+            noteFile.reload()                     // lê o arquivo novo agora (não o anterior)
             setText(noteFile.text().replace(/\n$/, ""))
             undoStack = []; redoStack = []; lastSnap = textOf()
             folded = ({}); updateMasks()
@@ -212,19 +218,48 @@ Scope {
         dirty = false
         Quickshell.execDetached([script, "snapshot", current])     // histórico (no máximo 1 a cada 10 min)
     }
+    // Nota nova que ficou em branco: some. Quem decide é o arquivo no disco (se a
+    // nota tem conteúdo lá, nunca é apagada, mesmo que a tela ainda não tenha carregado)
     function dropIfEmpty() {
-        if (current && textOf().trim() === "") Quickshell.execDetached(["rm", "-f", current])
+        if (current && !dirty && textOf().trim() === "") Quickshell.execDetached([script, "drop-if-empty", current])
     }
     Timer { id: wordsLater; interval: 800; onTriggered: root.countWords() }
     function countWords() { words = textOf().split(/\s+/).filter(w => /[\wÀ-ÿ]/.test(w)).length }
 
-    function removeNote() {
-        if (!current) return
-        Quickshell.execDetached(["gio", "trash", current])
-        current = ""; blocks.clear(); dirty = false; editIndex = -1
-        say(I18n.t("Na lixeira — dá para restaurar"))
-        relist(() => { if (shownNotes.length) select(shownNotes[0].path); else newNote() })
+    function removeNote(path) {
+        const p = path || current
+        if (!p) return
+        const wasCurrent = p === current
+        if (wasCurrent) { flush(); current = ""; blocks.clear(); dirty = false; editIndex = -1 }
+        run(["sh-trash", p], () => {
+            say(I18n.t("Nota apagada"), { label: I18n.t("Desfazer"), act: () => root.undoRemove(p) })
+            relist(() => { if (wasCurrent) { if (shownNotes.length) select(shownNotes[0].path); else if (notes.length) select(notes[0].path) } })
+        })
     }
+    // Desfazer: a nota mais recente com esse caminho volta da lixeira
+    function undoRemove(p) {
+        run(["trash"], r => {
+            let l = []
+            try { l = JSON.parse(r) } catch (e) {}
+            const it = l.find(x => x.path === p)
+            if (it) untrash(it.id)
+        })
+    }
+    function purgeTrash(id) { run(["purge", id], () => loadTrash()) }
+    function emptyTrash() { run(["empty-trash"], () => { loadTrash(); say(I18n.t("Lixeira esvaziada")) }) }
+    function relTime(t) {
+        const s = Date.now() / 1000 - t
+        if (s < 60) return I18n.t("agora")
+        const ago = v => I18n.isPortuguese ? "há " + v : v + " ago"
+        if (s < 3600) return ago(Math.floor(s / 60) + " min")
+        const d = new Date(t * 1000), today = new Date()
+        if (d.toDateString() === today.toDateString()) return ago(Math.floor(s / 3600) + " h")
+        const y = new Date(today); y.setDate(today.getDate() - 1)
+        if (d.toDateString() === y.toDateString()) return I18n.t("ontem")
+        if (s < 6 * 86400) return d.toLocaleDateString(I18n.locale, "dddd")
+        return d.toLocaleDateString(I18n.locale, d.getFullYear() === today.getFullYear() ? "d MMM" : "d MMM yyyy")
+    }
+    property var cardMenuNote: null        // clique direito numa nota da lista
     function togglePin() { if (current) { flush(); run(["pin", current], () => relist()) } }
     function moveTo(f) { if (current) { flush(); run(["move", current, f], p => { current = p; relist() }) } }
     function setIcon(e) { if (current) run(["icon", current, e], () => relist()) }
@@ -312,6 +347,7 @@ Scope {
     property int lastEdit: -1
     onEditIndexChanged: {
         if (lastEdit >= 0 && lastEdit !== editIndex) lineLeft(lastEdit)
+        if (slashLine >= 0 && slashLine !== editIndex) slashLine = -1
         lastEdit = editIndex
         if (editIndex < 0) keyCatcher.forceActiveFocus()
     }
@@ -324,6 +360,7 @@ Scope {
             updateMasks()
             edit(i + parts.length - 1, parts[parts.length - 1].length)
         } else {
+            slashCheck(i, text)
             const was = blocks.get(i).t
             blocks.setProperty(i, "t", text)
             if (/^\s*(```|\||#)/.test(was) || /^\s*(```|\||#)/.test(text)) updateMasks()
@@ -335,6 +372,7 @@ Scope {
         const ctrl = e.modifiers & Qt.ControlModifier
         const shift = e.modifiers & Qt.ShiftModifier
         const pos = ed.cursorPosition
+        if (slashKey(e)) { e.accepted = true; return }
         if (ctrl && e.key === Qt.Key_Z) { e.accepted = true; shift ? redo() : undo(); return }
         if (ctrl && e.key === Qt.Key_Y) { e.accepted = true; redo(); return }
         if (ctrl && e.key === Qt.Key_A && (ed.selectedText === ed.text || ed.text === "")) { e.accepted = true; selectAll(); return }
@@ -389,6 +427,105 @@ Scope {
             editIndex = -1
         }
     }
+    // Barra de formatação: envolve a seleção (negrito, itálico…) ou muda o tipo da linha
+    function wrapSel(a, b) {
+        const ed = editor
+        if (!ed) return
+        const s0 = ed.selectionStart, s1 = ed.selectionEnd
+        const sel = ed.text.slice(s0, s1)
+        b = b ?? a
+        // Já formatado: tira a marcação
+        if (sel.startsWith(a) && sel.endsWith(b) && sel.length >= a.length + b.length) {
+            ed.remove(s0, s1); ed.insert(s0, sel.slice(a.length, sel.length - b.length))
+            ed.select(s0, s1 - a.length - b.length)
+            return
+        }
+        ed.remove(s0, s1); ed.insert(s0, a + sel + b)
+        ed.select(s0 + a.length, s0 + a.length + sel.length)
+    }
+    function linkSel() {
+        const ed = editor
+        if (!ed) return
+        const s0 = ed.selectionStart, s1 = ed.selectionEnd
+        const sel = ed.text.slice(s0, s1)
+        ed.remove(s0, s1); ed.insert(s0, "[" + sel + "]()")
+        ed.cursorPosition = s0 + sel.length + 3
+    }
+    readonly property var lineKindRe: /^(\s*)(#{1,3}\s+|- \[[ xX]\] |[-*] |\d+\. |> )?/
+    function setLineType(prefix) {
+        const ed = editor
+        if (!ed) return
+        const m = ed.text.match(lineKindRe)
+        const cur = m[2] ?? ""
+        const body = ed.text.slice(m[0].length)
+        const pos = ed.cursorPosition - m[0].length
+        const np = cur.trim() === prefix.trim() ? "" : prefix      // de novo = volta a texto
+        ed.text = m[1] + np + body
+        ed.cursorPosition = Math.max(0, m[1].length + np.length + pos)
+    }
+
+    // Menu "/": digite / numa linha vazia e escolha o que inserir
+    property int slashLine: -1
+    property string slashQuery: ""
+    property int slashSel: 0
+    readonly property var slashItems: [
+        { g: "󰉫", t: I18n.t("Título"), k: "titulo heading h1", act: () => setSlashLine("# ") },
+        { g: "󰉬", t: I18n.t("Subtítulo"), k: "subtitulo heading h2", act: () => setSlashLine("## ") },
+        { g: "󰄲", t: I18n.t("Checklist"), k: "checklist tarefa todo", act: () => setSlashLine("- [ ] ") },
+        { g: "󰉹", t: I18n.t("Lista"), k: "lista bullet", act: () => setSlashLine("- ") },
+        { g: "󰉻", t: I18n.t("Lista numerada"), k: "numerada numbered", act: () => setSlashLine("1. ") },
+        { g: "󰝗", t: I18n.t("Citação"), k: "citacao quote", act: () => setSlashLine("> ") },
+        { g: "󰘦", t: I18n.t("Bloco de código"), k: "codigo code", act: () => slashLines(["```", "", "```"], 1) },
+        { g: "󰓫", t: I18n.t("Tabela"), k: "tabela table", act: () => slashLines(["| " + I18n.t("Coluna") + " 1 | " + I18n.t("Coluna") + " 2 | " + I18n.t("Coluna") + " 3 |", "| --- | --- | --- |", "|  |  |  |"], 2) },
+        { g: "󰇜", t: I18n.t("Linha divisória"), k: "linha divisor divider rule", act: () => slashLines(["---", ""], 1) },
+        { g: "󰃭", t: I18n.t("Data de hoje"), k: "data hoje date today", act: () => setSlashLine(new Date().toLocaleDateString(I18n.locale, "dddd, d 'de' MMMM 'de' yyyy").replace(/^./, c => c.toUpperCase()) + " ") },
+        { g: "󰥔", t: I18n.t("Hora"), k: "hora time", act: () => setSlashLine(new Date().toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP") + " ") },
+        { g: "󰌹", t: I18n.t("Link para outra nota"), k: "link nota wiki", act: () => setSlashLine("[[", 2) },
+        { g: "󰋩", t: I18n.t("Imagem da área de transferência"), k: "imagem image foto colar", act: () => { setSlashLine(""); paster.target = editor; paster.running = true } },
+        { g: "󰀠", t: I18n.t("Lembrete"), k: "lembrete reminder alarme", act: () => setSlashLine("- [ ]  @" + I18n.t("amanhã 9h"), 6) }
+    ]
+    readonly property var slashShown: {
+        const q = plain(slashQuery)
+        if (!q) return slashItems
+        // Primeiro os que começam com o que foi digitado, depois os que só contêm
+        const starts = slashItems.filter(x => plain(x.t).startsWith(q) || x.k.split(" ").some(k => k.startsWith(q)))
+        return starts.concat(slashItems.filter(x => !starts.includes(x) && (plain(x.t).includes(q) || x.k.includes(q))))
+    }
+    function slashCheck(i, text) {
+        const m = text.match(/^\/([^\s/]{0,20})$/)
+        if (m && i === editIndex) { slashLine = i; slashQuery = m[1]; slashSel = 0 }
+        else if (slashLine >= 0) slashLine = -1
+    }
+    function setSlashLine(text, cursor) {
+        const i = slashLine
+        slashLine = -1
+        if (i < 0) return
+        checkpoint()
+        blocks.setProperty(i, "t", text)
+        updateMasks(); changed()
+        editIndex = -1
+        edit(i, cursor ?? text.length)
+    }
+    function slashLines(lines, focusOffset) {
+        const i = slashLine
+        slashLine = -1
+        if (i < 0) return
+        checkpoint()
+        blocks.setProperty(i, "t", lines[0])
+        for (let k = 1; k < lines.length; k++) blocks.insert(i + k, { t: lines[k] })
+        updateMasks(); changed()
+        editIndex = -1
+        edit(i + focusOffset, 1e9)
+    }
+    function slashKey(e) {
+        if (slashLine < 0 || slashShown.length === 0) return false
+        if (e.key === Qt.Key_Down) { slashSel = (slashSel + 1) % slashShown.length; return true }
+        if (e.key === Qt.Key_Up) { slashSel = (slashSel - 1 + slashShown.length) % slashShown.length; return true }
+        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Tab) { slashShown[Math.min(slashSel, slashShown.length - 1)].act(); return true }
+        if (e.key === Qt.Key_Escape) { slashLine = -1; return true }
+        return false
+    }
+
     function prevVisible(i) { let j = i - 1; while (j > 0 && hiddenMask[j]) j--; return j }
     function nextVisible(i) { let j = i + 1; while (j < blocks.count - 1 && hiddenMask[j]) j++; return j }
 
@@ -635,6 +772,8 @@ Scope {
         const indent = (t.match(/^\s*/)[0].length / 2) | 0
         let m
         if ((m = t.match(/^(#{1,3})\s+(.*)$/))) return { kind: "heading", level: m[1].length, html: inline(m[2]) + (isFolded(i) ? '  <font color="#6b6b6b">…</font>' : "") }
+        // A primeira linha é o título da nota (mesmo sem #)
+        if (i === 0 && t.trim() !== "" && !/^\s*([-*>]|\d+\.|!\[|\|)/.test(t)) return { kind: "heading", level: 1, html: inline(t), title: true }
         if ((m = t.match(/^\s*- \[( |x|X)\]\s?(.*)$/))) return { kind: "check", indent: indent, checked: m[1] !== " ", html: inline(m[2]) }
         if ((m = t.match(/^\s*[-*]\s+(.*)$/))) return { kind: "bullet", indent: indent, marker: "•", html: inline(m[1]) }
         if ((m = t.match(/^\s*(\d+)\.\s+(.*)$/))) return { kind: "bullet", indent: indent, marker: m[1] + ".", html: inline(m[2]) }
@@ -648,7 +787,7 @@ Scope {
         if (src.startsWith("/")) return "file://" + src
         return "file://" + current.replace(/\/[^\/]*$/, "") + "/" + decodeURIComponent(src)
     }
-    function sizeFor(level) { return level === 1 ? 28 : level === 2 ? 22 : level === 3 ? 18 : 15 }
+    function sizeFor(level) { return level === 1 ? 26 : level === 2 ? 20 : level === 3 ? 17 : 15 }
     function openLink(link) {
         if (link.startsWith("tag:")) { query = "#" + link.slice(4); search.text = query; return }
         if (link.startsWith("note:")) {
@@ -736,6 +875,45 @@ Scope {
         })
     }
 
+    // Diário: humor do dia ("Humor: 🙂") e sequência de dias
+    readonly property bool inJournal: !!currentNote && journal.folder !== "" && currentNote.folder === journal.folder
+    readonly property var moods: ["😞", "😕", "😐", "🙂", "😄"]
+    property int moodVersion: 0
+    readonly property string mood: {
+        moodVersion
+        for (let i = 0; i < Math.min(blocks.count, 6); i++) {
+            const m = blocks.get(i).t.match(/^(?:Humor|Mood):\s*(\S*)/i)
+            if (m) return m[1]
+        }
+        return ""
+    }
+    function setMood(e) {
+        checkpoint()
+        let i = -1
+        for (let k = 0; k < Math.min(blocks.count, 6); k++) if (/^(?:Humor|Mood):/i.test(blocks.get(k).t)) { i = k; break }
+        const line = I18n.t("Humor:") + " " + e
+        if (i >= 0) blocks.setProperty(i, "t", line)
+        else { blocks.insert(Math.min(1, blocks.count), { t: line }) }
+        updateMasks(); changed(); moodVersion++
+    }
+
+    // Aula começando: aviso com "Abrir nota da aula"
+    property string lessonWarned: ""
+    Timer {
+        interval: 60000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            const t = Date.now()
+            const e = Info.events.find(x => !x.allDay && t >= x.start && t - x.start < 5 * 60000 && /^\s*aulas?\b/i.test(x.title))
+            if (!e) return
+            const k = e.start + "|" + e.title
+            if (root.lessonWarned === k) return
+            root.lessonWarned = k
+            const who = e.title.replace(/^\s*aulas?\s*(de\s+|com\s+)?/i, "").replace(/\(.*?\)/g, "").trim()
+            Quickshell.execDetached(["sh", "-c", 'a=$(notify-send -a "Orbe Notas" -i accessories-text-editor -A open="$3" "$1" "$2"); [ "$a" = open ] && qs ipc call notes lesson',
+                "sh", I18n.t("Aula começou") + (who ? " · " + who : ""), I18n.t("Anote o que vocês veem e o dever de casa"), I18n.t("Abrir nota da aula")])
+        }
+    }
+
     function ago(t) {
         const d = new Date(t * 1000), today = new Date()
         return d.toDateString() === today.toDateString()
@@ -760,6 +938,7 @@ Scope {
         Shortcut { sequence: "Ctrl+F"; onActivated: { root.focusMode = false; search.forceActiveFocus() } }
         Shortcut { sequence: "Ctrl+Shift+F"; onActivated: root.focusMode = !root.focusMode }
         Shortcut { sequence: "Ctrl+D"; onActivated: root.dictateIntoNote() }
+        Shortcut { sequence: "Ctrl+Del"; onActivated: root.removeNote() }
 
         // Recebe o teclado quando nenhuma linha está em edição (seleção, Esc, desfazer)
         Item {
@@ -774,8 +953,8 @@ Scope {
             // ============ Esquerda: busca, pastas, etiquetas, notas ============
             ColumnLayout {
                 visible: !root.focusMode && (!root.narrow || root.listShown)
-                Layout.preferredWidth: win.width >= 1000 ? 310 : 250
-                Layout.maximumWidth: win.width >= 1000 ? 310 : 250
+                Layout.preferredWidth: win.width >= 1000 ? 300 : 230
+                Layout.maximumWidth: win.width >= 1000 ? 300 : 230
                 Layout.fillWidth: false
                 Layout.fillHeight: true
                 Layout.margins: 16
@@ -789,11 +968,11 @@ Scope {
                         leftPadding: 4
                         text: I18n.t("Notas")
                         color: "#ffffff"
-                        font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true
+                        font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                     }
-                    IconBtn { glyph: "󰃭"; onClicked: root.openDaily() }                       // nota do dia
-                    IconBtn { glyph: "󰈛"; onClicked: { root.loadTemplates(); tplMenu.visible = !tplMenu.visible } }   // modelos
-                    IconBtn { glyph: "󰎜"; onClicked: root.newNote() }
+                    IconBtn { glyph: "󰃭"; tip: I18n.t("Diário de hoje"); onClicked: root.openDaily() }
+                    IconBtn { glyph: "󰈛"; tip: I18n.t("Nova nota de um modelo"); onClicked: { root.loadTemplates(); tplMenu.visible = !tplMenu.visible } }
+                    IconBtn { glyph: "󰎜"; tip: I18n.t("Nova nota (Ctrl+N)"); onClicked: root.newNote() }
                 }
 
                 Rectangle {
@@ -814,45 +993,66 @@ Scope {
                     }
                 }
 
-                // Pastas
-                Flow {
+                // Pastas (lista, como no Apple Notas)
+                Column {
                     Layout.fillWidth: true
-                    spacing: 6
-                    Chip { label: I18n.t("Todas"); selected: root.folder === ""; onClicked: root.folder = "" }
-                    Chip { label: "󰐃 " + I18n.t("Fixadas"); selected: root.folder === "__pinned"; onClicked: root.folder = "__pinned" }
-                    Repeater {
-                        model: root.folders
-                        Chip { required property string modelData; label: "󰉋 " + modelData; selected: root.folder === modelData; onClicked: root.folder = modelData }
+                    spacing: 1
+                    readonly property var counts: {
+                        const c = { "": 0, __pinned: 0 }
+                        for (const n of root.notes) {
+                            if (n.vault) continue
+                            c[""]++
+                            if (n.pinned) c.__pinned++
+                            c[n.folder] = (c[n.folder] || 0) + 1
+                        }
+                        return c
                     }
-                    Chip {
+                    FolderRow { glyph: "󰈙"; label: I18n.t("Todas as notas"); count: parent.counts[""] ?? 0; selected: root.folder === ""; onClicked: root.folder = "" }
+                    FolderRow { visible: (parent.counts.__pinned ?? 0) > 0; glyph: "󰐃"; label: I18n.t("Fixadas"); count: parent.counts.__pinned ?? 0; selected: root.folder === "__pinned"; onClicked: root.folder = "__pinned" }
+                    FolderRow {
+                        glyph: "󰃭"; label: I18n.t("Diário")
+                        badge: root.journal.streak > 1 ? "🔥 " + root.journal.streak : ""
+                        count: parent.counts[root.journal.folder] ?? 0
+                        selected: root.journal.folder !== "" && root.folder === root.journal.folder
+                        onClicked: { root.folder = root.journal.folder; root.openDaily() }
+                    }
+                    Repeater {
+                        model: root.folders.filter(f => f !== root.journal.folder)
+                        FolderRow { required property string modelData; glyph: "󰉋"; label: modelData; count: parent.counts[modelData] ?? 0; selected: root.folder === modelData; onClicked: root.folder = modelData }
+                    }
+                    FolderRow {
                         visible: root.vault.exists
-                        label: (root.vault.open ? "󰌿 " : "󰌾 ") + I18n.t("Cofre")
+                        glyph: root.vault.open ? "󰌿" : "󰌾"; label: I18n.t("Cofre")
                         selected: root.folder === "__vault"
                         onClicked: { if (!root.vault.open) Privacy.openVault(); root.folder = "__vault" }
                     }
-                    Chip { label: "󰩹"; selected: root.folder === "__trash"; onClicked: { root.folder = "__trash"; root.loadTrash() } }
+                    FolderRow { glyph: "󰩹"; label: I18n.t("Lixeira"); selected: root.folder === "__trash"; onClicked: { root.folder = "__trash"; root.loadTrash() } }
+                    // Nova pasta
                     Rectangle {
                         id: newFolder
                         property bool typing: false
-                        width: typing ? 140 : 32; height: 30; radius: 15
-                        color: "#1c1c1e"
-                        Text { visible: !newFolder.typing; anchors.centerIn: parent; text: "󰉗"; color: "#ffffff"; font.family: root.mono; font.pixelSize: 14 }
-                        MouseArea { visible: !newFolder.typing; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { newFolder.typing = true; folderInput.forceActiveFocus() } }
-                        TextInput {
-                            id: folderInput
+                        width: parent.width; height: 30; radius: 10
+                        color: nfArea.containsMouse && !typing ? "#0e0e0e" : "transparent"
+                        Text { visible: !newFolder.typing; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰉗  " + I18n.t("Nova pasta"); color: ShellState.textFaint; font.family: root.mono; font.pixelSize: 12 }
+                        MouseArea { id: nfArea; visible: !newFolder.typing; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { newFolder.typing = true; folderInput.forceActiveFocus() } }
+                        Rectangle {
                             visible: newFolder.typing
-                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12
-                            clip: true
-                            onAccepted: {
-                                const name = text.trim()
-                                text = ""; newFolder.typing = false
-                                if (name) root.run(["mkdir", name], n => { root.relist(); if (n) root.folder = n })
+                            anchors.fill: parent; radius: 10; color: "#1c1c1e"
+                            TextInput {
+                                id: folderInput
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12
+                                clip: true
+                                onAccepted: {
+                                    const name = text.trim()
+                                    text = ""; newFolder.typing = false
+                                    if (name) root.run(["mkdir", name], n => { root.relist(); if (n) root.folder = n })
+                                }
+                                Keys.onEscapePressed: { text = ""; newFolder.typing = false }
+                                onActiveFocusChanged: if (!activeFocus && !text) newFolder.typing = false
+                                Text { anchors.verticalCenter: parent.verticalCenter; visible: !folderInput.text; text: I18n.t("Nome da pasta"); color: ShellState.textFaint; font: folderInput.font }
                             }
-                            Keys.onEscapePressed: { text = ""; newFolder.typing = false }
-                            onActiveFocusChanged: if (!activeFocus && !text) newFolder.typing = false
-                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !folderInput.text; text: I18n.t("Nova pasta"); color: ShellState.textFaint; font: folderInput.font }
                         }
                     }
                 }
@@ -895,6 +1095,29 @@ Scope {
                     MouseArea { id: lessonArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openLesson() }
                 }
 
+                // Lixeira: esvaziar
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.folder === "__trash" && root.trashItems.length > 0
+                    Text {
+                        Layout.fillWidth: true
+                        leftPadding: 4
+                        text: root.trashItems.length + " " + (root.trashItems.length === 1 ? I18n.t("nota na lixeira") : I18n.t("notas na lixeira"))
+                        color: ShellState.textFaint
+                        font.family: ShellState.uiFont; font.pixelSize: 11
+                    }
+                    Text {
+                        text: emptyArm.running ? I18n.t("Clique de novo para apagar tudo") : "󰆴 " + I18n.t("Esvaziar")
+                        color: "#ff453a"
+                        font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: emptyArm.running
+                        Timer { id: emptyArm; interval: 3000 }
+                        MouseArea {
+                            anchors.fill: parent; anchors.margins: -6
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { if (emptyArm.running) { emptyArm.stop(); root.emptyTrash() } else emptyArm.start() }
+                        }
+                    }
+                }
                 // Ordem
                 RowLayout {
                     Layout.fillWidth: true
@@ -933,29 +1156,40 @@ Scope {
                         readonly property bool trash: root.folder === "__trash"
                         readonly property bool sel: !trash && modelData.path === root.current
                         width: ListView.view.width
-                        height: 64; radius: 16
+                        height: cardCol.implicitHeight + 18; radius: 14
                         color: sel ? "#1c1c1e" : nArea.containsMouse ? "#0e0e0e" : "transparent"
                         MouseArea {
                             id: nArea
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: card.trash ? root.untrash(card.modelData.id) : root.select(card.modelData.path)
+                            onClicked: m => {
+                                if (card.trash) return
+                                if (m.button === Qt.RightButton) {
+                                    root.cardMenuNote = card.modelData
+                                    const pt = mapToItem(null, m.x, m.y)
+                                    cardMenu.x = Math.min(pt.x, win.width - cardMenu.width - 10); cardMenu.y = Math.min(pt.y, win.height - cardMenu.height - 10)
+                                    cardMenu.visible = true
+                                } else root.select(card.modelData.path)
+                            }
                         }
                         Text {
                             id: icon
                             visible: (card.modelData.icon ?? "") !== ""
-                            x: 12; anchors.verticalCenter: parent.verticalCenter
+                            x: 10; y: 10
                             text: card.modelData.icon ?? ""
-                            font.pixelSize: 20
+                            font.pixelSize: 18
                         }
                         ColumnLayout {
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: icon.visible ? 44 : 14; width: parent.width - x - 14
-                            spacing: 3
+                            id: cardCol
+                            y: 9
+                            x: icon.visible ? 38 : 12
+                            width: parent.width - x - (actions.visible ? actions.width + 14 : 12)
+                            spacing: 2
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 5
                                 Text { visible: card.modelData.pinned ?? false; text: "󰐃"; color: ShellState.accent; font.family: root.mono; font.pixelSize: 11 }
                                 Text { visible: card.modelData.vault ?? false; text: "󰌾"; color: ShellState.accent; font.family: root.mono; font.pixelSize: 11 }
                                 Text {
@@ -965,9 +1199,19 @@ Scope {
                                     color: card.modelData.title ? "#ffffff" : ShellState.textDim
                                     font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
                                 }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Text {
+                                    text: card.trash ? I18n.t("Apagada") + " " + (card.modelData.deleted ?? "").replace("T", " ").slice(0, 16)
+                                        : root.relTime(card.modelData.mtime) + (card.modelData.folder && root.folder !== card.modelData.folder ? "  ·  " + card.modelData.folder : "")
+                                    color: ShellState.textFaint
+                                    font.family: ShellState.uiFont; font.pixelSize: 11
+                                }
                                 Rectangle {
                                     visible: (card.modelData.total ?? 0) > 0
-                                    implicitWidth: cText.implicitWidth + 12; implicitHeight: 18; radius: 9
+                                    implicitWidth: cText.implicitWidth + 10; implicitHeight: 16; radius: 8
                                     color: card.modelData.done === card.modelData.total ? "#1f3a26" : "#1c1c1e"
                                     Text {
                                         id: cText
@@ -977,22 +1221,29 @@ Scope {
                                         font.family: ShellState.uiFont; font.pixelSize: 10
                                     }
                                 }
-                                Text {
-                                    visible: card.trash && nArea.containsMouse
-                                    text: I18n.t("Restaurar")
-                                    color: ShellState.accent
-                                    font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
-                                }
+                                Item { Layout.fillWidth: true }
                             }
                             Text {
+                                visible: (card.modelData.preview ?? "") !== ""
                                 Layout.fillWidth: true
-                                text: card.trash ? (card.modelData.deleted ?? "").replace("T", " ").slice(0, 16) + (card.modelData.preview ? "  ·  " + card.modelData.preview : "")
-                                    : root.ago(card.modelData.mtime) + (card.modelData.folder && root.folder !== card.modelData.folder ? "  ·  " + card.modelData.folder : "")
-                                      + (card.modelData.preview ? "  ·  " + card.modelData.preview : "")
+                                text: card.modelData.preview ?? ""
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                                 color: ShellState.textDim
                                 font.family: ShellState.uiFont; font.pixelSize: 11
                             }
+                        }
+                        // Ações ao passar o mouse
+                        Row {
+                            id: actions
+                            visible: nArea.containsMouse || card.trash && nArea.containsMouse
+                            anchors.right: parent.right; anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            MiniBtn { visible: card.trash; glyph: "󰑓"; tip: I18n.t("Restaurar"); onClicked: root.untrash(card.modelData.id) }
+                            MiniBtn { visible: card.trash; glyph: "󰆴"; danger: true; tip: I18n.t("Apagar de vez"); onClicked: root.purgeTrash(card.modelData.id) }
+                            MiniBtn { visible: !card.trash; glyph: "󰩹"; danger: true; tip: I18n.t("Apagar"); onClicked: root.removeNote(card.modelData.path) }
                         }
                     }
                     Text {
@@ -1023,7 +1274,7 @@ Scope {
                     anchors.margins: 14
                     spacing: 4
                     // Janela estreita: mostra/esconde a lista de notas
-                    IconBtn { visible: root.narrow && !root.focusMode; glyph: "󰍜"; active: root.listShown; onClicked: root.listShown = !root.listShown }
+                    IconBtn { visible: root.narrow && !root.focusMode; glyph: "󰍜"; tip: I18n.t("Notas"); active: root.listShown; onClicked: root.listShown = !root.listShown }
                     Text {
                         Layout.fillWidth: true
                         leftPadding: 12
@@ -1050,15 +1301,50 @@ Scope {
                         }
                         MouseArea { id: dArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dictateIntoNote() }
                     }
-                    IconBtn { glyph: root.currentNote?.pinned ? "󰐃" : "󰤰"; active: root.currentNote?.pinned ?? false; onClicked: root.togglePin() }
-                    IconBtn { glyph: "󰉒"; onClicked: moveMenu.visible = !moveMenu.visible }
-                    IconBtn { glyph: "󰙅"; active: root.outlineOn; onClicked: root.outlineOn = !root.outlineOn }
-                    IconBtn { glyph: root.focusMode ? "󰘕" : "󰘖"; active: root.focusMode; onClicked: root.focusMode = !root.focusMode }
-                    IconBtn { glyph: "󰇙"; onClicked: moreMenu.visible = !moreMenu.visible }
+                    IconBtn { glyph: root.currentNote?.pinned ? "󰐃" : "󰤰"; tip: root.currentNote?.pinned ? I18n.t("Desafixar") : I18n.t("Fixar no topo"); active: root.currentNote?.pinned ?? false; onClicked: root.togglePin() }
+                    IconBtn { glyph: "󰉒"; tip: I18n.t("Mover para pasta"); onClicked: moveMenu.visible = !moveMenu.visible }
+                    IconBtn { glyph: "󰙅"; tip: I18n.t("Sumário"); active: root.outlineOn; onClicked: root.outlineOn = !root.outlineOn }
+                    IconBtn { glyph: root.focusMode ? "󰘕" : "󰘖"; tip: I18n.t("Modo foco (Ctrl+Shift+F)"); active: root.focusMode; onClicked: root.focusMode = !root.focusMode }
+                    IconBtn { glyph: "󰩹"; tip: I18n.t("Apagar nota"); onClicked: root.removeNote() }
+                    IconBtn { glyph: "󰇙"; tip: I18n.t("Mais"); onClicked: moreMenu.visible = !moreMenu.visible }
+                }
+
+                // Diário: humor e dias seguidos
+                Item {
+                    id: moodBar
+                    anchors.top: topBar.bottom
+                    anchors.left: parent.left; anchors.right: parent.right
+                    height: root.inJournal ? 48 : 0
+                    visible: root.inJournal
+                    Row {
+                        x: 40; anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Como foi o dia?"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12; rightPadding: 6 }
+                        Repeater {
+                            model: root.moods
+                            Rectangle {
+                                required property string modelData
+                                readonly property bool on: root.mood === modelData
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 36; height: 36; radius: 18
+                                color: on ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.25) : mdA.containsMouse ? "#1c1c1e" : "transparent"
+                                border.width: on ? 1 : 0; border.color: ShellState.accent
+                                Text { anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 19; opacity: parent.on || root.mood === "" || mdA.containsMouse ? 1 : 0.45 }
+                                MouseArea { id: mdA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setMood(parent.modelData) }
+                            }
+                        }
+                        Text {
+                            visible: root.journal.streak > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            leftPadding: 14
+                            text: "🔥 " + root.journal.streak + " " + (root.journal.streak === 1 ? I18n.t("dia seguido") : I18n.t("dias seguidos"))
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
+                        }
+                    }
                 }
 
                 RowLayout {
-                    anchors.top: topBar.bottom; anchors.topMargin: 4
+                    anchors.top: moodBar.bottom; anchors.topMargin: 4
                     anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                     spacing: 0
 
@@ -1113,10 +1399,10 @@ Scope {
                             }
                             Text {
                                 visible: blocks.count === 1 && root.editIndex !== 0 && (blocks.get(0)?.t ?? "") === ""
-                                x: 26; y: 2
-                                text: I18n.t("Escreva aqui… a primeira linha vira o título")
-                                color: ShellState.textFaint
-                                font.family: ShellState.uiFont; font.pixelSize: 15
+                                x: 26; y: 8
+                                text: I18n.t("Título")
+                                color: "#3a3a3c"
+                                font.family: ShellState.uiFont; font.pixelSize: 26; font.bold: true
                             }
                         }
                         // Arrastar arquivos/imagens para a nota
@@ -1187,7 +1473,7 @@ Scope {
                         { glyph: "󰈦", text: I18n.t("Exportar PDF"), act: () => root.exportPdf() },
                         { glyph: "󰄜", text: I18n.t("Enviar ao celular"), act: () => root.sendToPhone() },
                         { glyph: root.currentNote?.vault ? "󰌿" : "󰌾", text: root.currentNote?.vault ? I18n.t("Tirar do cofre") : I18n.t("Trancar no cofre"), act: () => root.lockNote() },
-                        { glyph: "󰩹", text: I18n.t("Apagar"), act: () => root.removeNote() }
+                        { glyph: "󰩹", text: I18n.t("Apagar nota") + "  (Ctrl+Del)", act: () => root.removeNote() }
                     ]
                 }
                 Menu_ {
@@ -1282,6 +1568,90 @@ Scope {
             }
         }
 
+        // Barra de formatação (aparece ao selecionar texto numa linha)
+        Rectangle {
+            id: formatBar
+            readonly property var ed: root.editor
+            readonly property bool hasSel: ed !== null && ed.selectedText.length > 0
+            readonly property point at: {
+                if (!hasSel) return Qt.point(0, 0)
+                ed.selectionStart; ed.selectionEnd
+                const r = ed.positionToRectangle(ed.selectionStart)
+                return ed.mapToItem(null, r.x, r.y)
+            }
+            visible: hasSel && !root.menuOpen
+            x: Math.max(8, Math.min(at.x - 30, win.width - width - 8))
+            y: at.y - height - 8 < 50 ? at.y + 30 : at.y - height - 8
+            width: fRow.implicitWidth + 12; height: 40; radius: 20
+            color: "#1c1c1e"; z: 45
+            border.width: 1; border.color: "#2c2c2e"
+            Row {
+                id: fRow
+                anchors.centerIn: parent
+                spacing: 0
+                FmtBtn { label: "B"; bold: true; tip: I18n.t("Negrito (Ctrl+B)"); onClicked: root.wrapSel("**") }
+                FmtBtn { label: "I"; italic: true; tip: I18n.t("Itálico (Ctrl+I)"); onClicked: root.wrapSel("*") }
+                FmtBtn { label: "S"; strike: true; tip: I18n.t("Riscado"); onClicked: root.wrapSel("~~") }
+                FmtBtn { glyph: "󰅩"; tip: I18n.t("Código"); onClicked: root.wrapSel("`") }
+                FmtBtn { glyph: "󰌹"; tip: I18n.t("Link"); onClicked: root.linkSel() }
+                Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: "#3a3a3c" }
+                FmtBtn { label: "H1"; tip: I18n.t("Título"); onClicked: root.setLineType("# ") }
+                FmtBtn { label: "H2"; tip: I18n.t("Subtítulo"); onClicked: root.setLineType("## ") }
+                FmtBtn { glyph: "󰉹"; tip: I18n.t("Lista"); onClicked: root.setLineType("- ") }
+                FmtBtn { glyph: "󰄲"; tip: I18n.t("Checklist"); onClicked: root.setLineType("- [ ] ") }
+                FmtBtn { glyph: "󰝗"; tip: I18n.t("Citação"); onClicked: root.setLineType("> ") }
+            }
+        }
+        // Menu "/" (inserir)
+        Rectangle {
+            id: slashPop
+            readonly property point at: {
+                if (root.slashLine < 0 || !root.editor) return Qt.point(0, 0)
+                root.slashQuery
+                return root.editor.mapToItem(null, 0, root.editor.height)
+            }
+            visible: root.slashLine >= 0 && root.slashShown.length > 0
+            x: Math.max(8, Math.min(at.x, win.width - width - 8))
+            y: at.y + height + 6 > win.height ? at.y - height - 34 : at.y + 4
+            width: 260; height: Math.min(340, spCol.implicitHeight + 16)
+            radius: 16; color: "#121212"; z: 45
+            border.width: 1; border.color: "#1f1f1f"
+            Flickable {
+                id: spFlick
+                anchors.fill: parent; anchors.margins: 8
+                contentHeight: spCol.implicitHeight
+                clip: true
+                Column {
+                    id: spCol
+                    width: parent.width
+                    Text { leftPadding: 10; bottomPadding: 4; text: I18n.t("Inserir"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Repeater {
+                        model: root.slashShown
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool hi: index === root.slashSel
+                            width: spCol.width; height: 34; radius: 10
+                            color: hi ? "#2c2c2e" : spArea.containsMouse ? "#1c1c1e" : "transparent"
+                            onHiChanged: if (hi) { const yy = y; if (yy < spFlick.contentY) spFlick.contentY = yy; else if (yy + height > spFlick.contentY + spFlick.height) spFlick.contentY = yy + height - spFlick.height }
+                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.g; color: ShellState.accent; font.family: root.mono; font.pixelSize: 15 }
+                            Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                            MouseArea { id: spArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.act() }
+                        }
+                    }
+                }
+            }
+        }
+        // Clique direito numa nota da lista
+        Menu_ {
+            id: cardMenu
+            items: !root.cardMenuNote ? [] : [
+                { glyph: "󰈈", text: I18n.t("Abrir"), act: () => root.select(root.cardMenuNote.path) },
+                { glyph: root.cardMenuNote.pinned ? "󰐄" : "󰐃", text: root.cardMenuNote.pinned ? I18n.t("Desafixar") : I18n.t("Fixar"),
+                  act: () => root.run(["pin", root.cardMenuNote.path], () => root.relist()) },
+                { glyph: "󰩹", text: I18n.t("Apagar"), act: () => root.removeNote(root.cardMenuNote.path) }
+            ]
+        }
         // Modelos
         Menu_ {
             id: tplMenu
@@ -1315,16 +1685,28 @@ Scope {
             anchors.fill: parent
             visible: root.menuOpen || historyPanel.visible
             z: 15
-            onClicked: { moreMenu.visible = false; moveMenu.visible = false; iconMenu.visible = false; spellPop.visible = false; tplMenu.visible = false; historyPanel.visible = false }
+            onClicked: { moreMenu.visible = false; moveMenu.visible = false; iconMenu.visible = false; spellPop.visible = false; tplMenu.visible = false; historyPanel.visible = false; cardMenu.visible = false }
         }
         // Aviso rápido
         Rectangle {
             visible: root.toast !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
-            width: toastText.implicitWidth + 32; height: 36; radius: 18
+            width: toastRow.implicitWidth + 32; height: 38; radius: 19
             color: "#1c1c1e"; z: 40
-            Text { id: toastText; anchors.centerIn: parent; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+            Row {
+                id: toastRow
+                anchors.centerIn: parent
+                spacing: 14
+                Text { id: toastText; anchors.verticalCenter: parent.verticalCenter; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                Text {
+                    visible: root.toastAction !== null
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.toastAction?.label ?? ""
+                    color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
+                    MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: { const a = root.toastAction; root.toast = ""; root.toastAction = null; if (a) a.act() } }
+                }
+            }
         }
     }
 
@@ -1332,12 +1714,92 @@ Scope {
     component IconBtn: Rectangle {
         id: ib
         property string glyph
+        property string tip: ""
         property bool active: false
         signal clicked()
         implicitWidth: 34; implicitHeight: 34; radius: 17
         color: ibArea.containsMouse ? "#2c2c2e" : "transparent"
         Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-        MouseArea { id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
+        property bool tipShown: false
+        MouseArea {
+            id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: { ib.tipShown = false; ib.clicked() }
+            onContainsMouseChanged: { ib.tipShown = false; if (containsMouse && ib.tip) tipDelay.restart(); else tipDelay.stop() }
+        }
+        // Nome do botão (depois de um instante com o mouse em cima)
+        Timer { id: tipDelay; interval: 450; onTriggered: ib.tipShown = true }
+        Rectangle {
+            visible: ib.tipShown && ibArea.containsMouse
+            anchors.top: parent.bottom; anchors.topMargin: 6
+            x: Math.min(0, (parent.width - width) / 2)
+            width: tipT.implicitWidth + 18; height: 26; radius: 13
+            color: "#2c2c2e"; z: 60
+            Text { id: tipT; anchors.centerIn: parent; text: ib.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+        }
+    }
+    component FolderRow: Rectangle {
+        id: fr
+        property string glyph
+        property string label
+        property int count: -1
+        property string badge: ""
+        property bool selected: false
+        signal clicked()
+        width: parent ? parent.width : 200
+        height: visible ? 32 : 0
+        radius: 10
+        color: selected ? "#1c1c1e" : frArea.containsMouse ? "#0e0e0e" : "transparent"
+        Text { id: frG; x: 10; anchors.verticalCenter: parent.verticalCenter; text: fr.glyph; color: fr.selected ? ShellState.accent : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+        Text {
+            anchors.left: frG.right; anchors.leftMargin: 10
+            anchors.right: frC.left; anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            elide: Text.ElideRight
+            text: fr.label + (fr.badge ? "  " + fr.badge : "")
+            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: fr.selected
+        }
+        Text { id: frC; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; visible: fr.count > 0; text: fr.count; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+        MouseArea { id: frArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fr.clicked() }
+    }
+    component FmtBtn: Rectangle {
+        id: fb
+        property string label: ""
+        property string glyph: ""
+        property string tip: ""
+        property bool bold: false
+        property bool italic: false
+        property bool strike: false
+        signal clicked()
+        width: 34; height: 34; radius: 17
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        color: fbArea.containsMouse ? "#2c2c2e" : "transparent"
+        Text {
+            anchors.centerIn: parent
+            text: fb.glyph || fb.label
+            color: "#ffffff"
+            font.family: fb.glyph ? "JetBrainsMono Nerd Font" : ShellState.uiFont
+            font.pixelSize: fb.glyph ? 15 : 13
+            font.bold: fb.bold || fb.label.startsWith("H"); font.italic: fb.italic; font.strikeout: fb.strike
+        }
+        // Não tira o foco da linha (a seleção continua)
+        MouseArea { id: fbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fb.clicked() }
+        Rectangle {
+            visible: fbArea.containsMouse && fb.tip !== ""
+            anchors.bottom: parent.top; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
+            width: fbT.implicitWidth + 16; height: 24; radius: 12; color: "#2c2c2e"
+            Text { id: fbT; anchors.centerIn: parent; text: fb.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+        }
+    }
+    component MiniBtn: Rectangle {
+        id: mb
+        property string glyph
+        property string tip: ""
+        property bool danger: false
+        signal clicked()
+        width: 28; height: 28; radius: 14
+        color: mbArea.containsMouse ? (danger ? "#3a1514" : "#2c2c2e") : "#141414"
+        Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? "#ff453a" : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+        MouseArea { id: mbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mb.clicked() }
     }
     component Chip: Rectangle {
         id: ch
