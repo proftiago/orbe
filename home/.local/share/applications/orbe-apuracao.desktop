@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Election Results
+Name[pt_BR]=Orbe Apuração
+GenericName=Election results
+GenericName[pt_BR]=Apuração das eleições
+Comment=Live Brazilian election results (TSE) on a left–right spectrum
+Comment[pt_BR]=Apuração das eleições ao vivo (TSE) no espectro esquerda–direita
+Exec=qs ipc call apuracao toggle
+Icon=orbe-apuracao
+Terminal=false
+Categories=Utility;
+Keywords=orbe;apuração;apuracao;eleição;eleições;tse;votos;presidente;governador;senador;
+StartupNotify=false

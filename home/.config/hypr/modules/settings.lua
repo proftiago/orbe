@@ -11,7 +11,7 @@ HYPR_SETTINGS = {
 
 hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "0x0", scale = 1.0 })
 hl.monitor({ output = "eDP-1", mode = "1366x768@60.00", position = "277x1080", scale = 1.0 })
-hl.config({ decoration = { active_opacity = 0.98 } })
+hl.config({ decoration = { active_opacity = 1 } })
 hl.config({ decoration = { inactive_opacity = 0.95 } })
 hl.config({ decoration = { rounding = 20 } })
 hl.config({ decoration = { shadow = { color = 0xb8000000 } } })
