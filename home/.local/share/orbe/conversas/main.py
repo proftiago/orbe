@@ -264,8 +264,9 @@ def main():
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (flags + " --blink-settings=preferredColorScheme=0").strip()
     QtWebEngineQuick.initialize()
     app = QApplication(sys.argv)
+    # Sem "organização": as sessões ficam em ~/.local/share/orbe-conversas (fora do
+    # backup do GitHub — têm os logins)
     app.setApplicationName("orbe-conversas")
-    app.setOrganizationName("orbe")
     app.setDesktopFileName("orbe-conversas")
     app.setWindowIcon(QIcon.fromTheme(APP_ICON))
     app.setQuitOnLastWindowClosed(False)   # fechar a janela só esconde (as notificações continuam)
