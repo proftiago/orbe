@@ -214,6 +214,15 @@ class Backend(QObject):
     def openExternal(self, url):
         subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    @pyqtSlot(str)
+    def chromeApp(self, url):
+        """Abre o serviço como app do Chrome (janela própria, com a conta Google do Chrome)."""
+        for b in ("google-chrome-stable", "google-chrome", "chromium"):
+            if subprocess.run(["which", b], capture_output=True).returncode == 0:
+                subprocess.Popen([b, "--app=" + url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+        self.openExternal(url)
+
     @pyqtSlot(str, str)
     def downloaded(self, name, path):
         subprocess.Popen(["notify-send", "-a", "Orbe Conversas", "-i", "folder-download",

@@ -30,6 +30,46 @@ Window {
     property string confirmRemove: ""
 
     function tr(pt, en) { return backend.pt ? pt : en }
+
+    // ---- Para onde vai uma janela nova ----
+    // Login (Google, Microsoft…) e popups de "entrar com…": janelinha dentro do app,
+    // na mesma sessão. Mesmo site do serviço: no próprio serviço. O resto: navegador.
+    readonly property var authHosts: ["accounts.google.com", "accounts.youtube.com", "login.microsoftonline.com", "login.live.com",
+        "login.microsoft.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com", "github.com", "auth.openai.com", "slack.com", "discord.com"]
+    function hostOf(u) { const m = String(u).match(/^[a-z]+:\/\/([^/:?#]+)/i); return m ? m[1].toLowerCase() : "" }
+    function baseOf(h) { const p = h.split("."); return p.slice(-2).join(".") }
+    function route(r, view, prof, serviceUrl) {
+        const h = hostOf(r.requestedUrl)
+        const dialog = r.destination === WebEngineNewWindowRequest.InNewDialog
+        if (dialog || authHosts.includes(h)) { openPopup(r, prof); return }
+        if (h && baseOf(h) === baseOf(hostOf(serviceUrl))) { view.url = r.requestedUrl; return }
+        backend.openExternal(r.requestedUrl.toString())
+    }
+    function openPopup(r, prof) {
+        const w = popupComp.createObject(win, { prof: prof })
+        r.openIn(w.view)
+    }
+    Component {
+        id: popupComp
+        Window {
+            id: pw
+            property var prof
+            property alias view: pv
+            width: 520; height: 680
+            visible: true
+            title: pv.title || win.title
+            color: win.t.bg
+            WebEngineView {
+                id: pv
+                anchors.fill: parent
+                profile: pw.prof
+                onWindowCloseRequested: pw.destroy()
+                onNewWindowRequested: r => win.openPopup(r, pw.prof)
+                onPermissionRequested: p => p.grant()
+            }
+            onClosing: pw.destroy()
+        }
+    }
     function selectService(id) { const i = services.findIndex(s => s.id === id); if (i >= 0) current = i }
     property var views: ({})           // id -> WebEngineView (cada página se registra)
     function viewAt(i) { return services[i] ? views[services[i].id] ?? null : null }
@@ -183,6 +223,9 @@ Window {
                     Component.onCompleted: {
                         const p = proto.instance()
                         p.httpUserAgent = backend.userAgent
+                        // Se apresenta como Google Chrome também nas "client hints"
+                        // (sem isso o motor diz "QtWebEngine" e o Google recusa o login)
+                        p.clientHints.fullVersionList = { "Google Chrome": "140.0.7339.80", "Chromium": "140.0.7339.80", "Not=A?Brand": "24.0.0.0" }
                         p.downloadPath = backend.downloadDir
                         prof = p
                     }
@@ -221,9 +264,36 @@ Window {
                         // Notificações, microfone e câmera (chamadas): libera
                         onPermissionRequested: p => p.grant()
                         // Links para fora abrem no navegador padrão
-                        onNewWindowRequested: r => backend.openExternal(r.requestedUrl.toString())
+                        onNewWindowRequested: r => win.route(r, web, page.prof, page.modelData.url)
                         onContextMenuRequested: r => { r.accepted = false }
                     }
+                    }
+                    // O Google recusou o login aqui dentro: oferece abrir como app do Chrome
+                    readonly property bool googleRejected: (page.view?.url.toString() ?? "").indexOf("accounts.google.com/v3/signin/rejected") >= 0
+                    Rectangle {
+                        visible: page.googleRejected
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom; anchors.bottomMargin: 24
+                        width: Math.min(parent.width - 40, rejRow.implicitWidth + 32); height: 56; radius: 28
+                        color: win.t.s2; border.color: win.t.s4
+                        z: 5
+                        Row {
+                            id: rejRow
+                            anchors.centerIn: parent
+                            spacing: 14
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: win.tr("O Google não deixou entrar por aqui.", "Google won't allow signing in here.")
+                                color: win.t.fg; font.pixelSize: 13
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: rejText.implicitWidth + 28; height: 36; radius: 18
+                                color: win.t.accent
+                                Text { id: rejText; anchors.centerIn: parent; text: win.tr("Abrir como app do Chrome", "Open as a Chrome app"); color: Qt.colorEqual(win.t.accent, "#ffffff") ? "#000000" : "#ffffff"; font.pixelSize: 13; font.bold: true }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.chromeApp(page.modelData.url) }
+                            }
+                        }
                     }
                     // Carregando
                     Rectangle {
