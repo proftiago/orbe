@@ -10,6 +10,8 @@
     orbe-print remove NOME | default NOME | test NOME | resume NOME
     orbe-print cancel NOME [JOB|all]
     orbe-print watch                acompanha a fila e avisa (notificação) quando termina ou dá erro
+    orbe-print print ARQUIVO [IMPRESSORA] [CÓPIAS] [PÁGINAS] [color|gray] [simples|frente-verso]
+                                    imprime (A4, ajustado à página); PÁGINAS: "" = todas, "1-3,5"
 
 O usuário está no grupo de administração do CUPS (sys), então lpadmin funciona
 direto; se o CUPS recusar, repete pelo pkexec (pede a senha/rosto).
@@ -249,6 +251,29 @@ def drivers(q):
 
 
 # ---------------------------------------------------------------- acompanhar
+def print_file(path, printer="", copies="1", pages="", color="color", sides="simples"):
+    """Manda para a impressora: sempre A4 e ajustado à página (os PDFs do Orbe
+    são A4; a fila pode estar em Carta). Imprime o número do trabalho."""
+    if not os.path.isfile(path):
+        sys.exit(_("Arquivo não encontrado"))
+    cmd = ["lp"]
+    if printer:
+        cmd += ["-d", printer]
+    cmd += ["-n", str(max(1, int(copies or 1))), "-o", "media=A4", "-o", "PageSize=A4", "-o", "fit-to-page",
+            "-t", os.path.basename(path)]
+    if pages.strip():
+        cmd += ["-P", pages.strip()]
+    if color == "gray":
+        cmd += ["-o", "print-color-mode=monochrome", "-o", "ColorModel=Gray"]
+    if sides == "frente-verso":
+        cmd += ["-o", "sides=two-sided-long-edge", "-o", "Duplex=DuplexNoTumble"]
+    code, out, err = run(*cmd, path, timeout=60)
+    if code != 0:
+        sys.exit(err.strip() or _("Não deu para imprimir"))
+    m = re.search(r"request id is (\S+)", out)
+    print(m.group(1) if m else out.strip())
+
+
 def watch():
     """Avisa quando um trabalho termina ou a impressora para com erro."""
     seen, warned = {}, set()
@@ -304,5 +329,7 @@ if __name__ == "__main__":
         run("cancel", "-a", a[0]) if (len(a) < 2 or a[1] == "all") else run("cancel", f"{a[0]}-{a[1]}")
     elif cmd == "watch":
         watch()
+    elif cmd == "print" and a:
+        print_file(*(a + [""] * 6)[:6]) if len(a) < 6 else print_file(*a[:6])
     else:
         sys.exit(__doc__)

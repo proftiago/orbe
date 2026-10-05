@@ -50,6 +50,7 @@ Scope {
             { page: 0, kind: "note", color: "#ff9f0a", rect: [420, 150, 440, 170], text: "Rever a concordância" },
             { page: 0, kind: "text", color: "#0a84ff", size: 16, rect: [72, 220, 400, 250], text: "Muito bom! 9,5" }]); root.dirty = true }
         function save(): void { root.save(false) }
+        function printDialog(): void { root.openPrint() }
     }
 
     function say(t) { toast = t; toastTimer.restart() }
@@ -94,6 +95,61 @@ Scope {
             say(copy ? I18n.t("Cópia salva:") + " " + p.replace(/^.*\//, "") : I18n.t("Salvo no PDF"))
         })
     }
+    // ---------- Imprimir (hypr/scripts/orbe-print) ----------
+    // Com anotações, imprime uma cópia temporária já com elas (orbe-pdf save)
+    property bool printOpen: false
+    property var printers: []
+    property string printer: ""
+    property int copies: 1
+    property string pageMode: "all"        // all | current | range
+    property string pageRange: ""
+    property bool gray: false
+    property bool duplex: false
+    readonly property int currentPage: Math.max(1, viewer.indexAt(10, viewer.contentY + viewer.height / 3) + 1)
+    readonly property string printScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-print"
+    function openPrint() {
+        if (!path) return
+        printOpen = true
+        printLister.running = true
+    }
+    Process {
+        id: printLister
+        command: [root.printScript, "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const d = JSON.parse(text)
+                    root.printers = (d.printers ?? []).map(p => p.name)
+                    if (!root.printers.includes(root.printer)) root.printer = d.default || root.printers[0] || ""
+                } catch (e) { root.printers = [] }
+            }
+        }
+    }
+    Process {
+        id: printJob
+        property string tmp: ""
+        stdout: StdioCollector { id: prOut }
+        stderr: StdioCollector { id: prErr }
+        onExited: code => {
+            if (printJob.tmp) Quickshell.execDetached(["sh", "-c", 'sleep 60; rm -f "$1"', "sh", printJob.tmp])
+            root.say(code === 0 ? I18n.t("Enviado para a impressora") : (prErr.text.trim().split("\n").pop() || I18n.t("Não deu para imprimir")))
+        }
+    }
+    function doPrint() {
+        const pages = pageMode === "current" ? String(currentPage) : pageMode === "range" ? pageRange.replace(/\s+/g, "") : ""
+        if (pageMode === "range" && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(pages)) { say(I18n.t("Páginas: use 1-3,5")); return }
+        printOpen = false
+        const send = file => {
+            printJob.tmp = file === path ? "" : file
+            printJob.command = [printScript, "print", file, root.printer, String(copies), pages, gray ? "gray" : "color", duplex ? "frente-verso" : "simples"]
+            printJob.running = true
+        }
+        if (annots.length) {
+            const tmp = Quickshell.env("XDG_RUNTIME_DIR") + "/orbe-imprimir-" + Date.now() + ".pdf"
+            run(["save", path, JSON.stringify(annots), tmp], p => { if (p) send(tmp); else say(I18n.t("Não deu para imprimir")) })
+        } else send(path)
+    }
+
     function pick() {
         Quickshell.execDetached(["sh", "-c", 'f=$(zenity --file-selection --file-filter="PDF | *.pdf *.PDF" 2>/dev/null) && qs ipc call reader open "$f"'])
     }
@@ -151,11 +207,12 @@ Scope {
         Shortcut { sequence: "Ctrl+Shift+S"; onActivated: root.save(true) }
         Shortcut { sequence: "Ctrl+Z"; onActivated: root.undo() }
         Shortcut { sequence: "Ctrl+O"; onActivated: root.pick() }
+        Shortcut { sequence: "Ctrl+P"; onActivated: root.openPrint() }
         Shortcut { sequence: "Ctrl+="; onActivated: root.setZoom(root.scale * 1.15) }
         Shortcut { sequence: "Ctrl+-"; onActivated: root.setZoom(root.scale / 1.15) }
         Shortcut { sequence: "Ctrl+0"; onActivated: root.setFit("width") }
         Shortcut { sequence: "Ctrl+9"; onActivated: root.setFit("page") }
-        Shortcut { sequence: "Escape"; onActivated: root.popup ? root.popup = "" : noteEditor.visible ? noteEditor.visible = false : root.close() }
+        Shortcut { sequence: "Escape"; onActivated: root.printOpen ? root.printOpen = false : root.popup ? root.popup = "" : noteEditor.visible ? noteEditor.visible = false : root.close() }
 
         RowLayout {
             anchors.fill: parent
@@ -228,6 +285,7 @@ Scope {
                         onClicked: root.save(false)
                         Rectangle { visible: root.dirty; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4; width: 8; height: 8; radius: 4; color: ShellState.accent }
                     }
+                    IconBtn { Layout.alignment: Qt.AlignHCenter; visible: root.path !== ""; glyph: "󰐪"; tip: I18n.t("Imprimir"); keys: "Ctrl+P"; onClicked: root.openPrint() }
                     IconBtn { Layout.alignment: Qt.AlignHCenter; visible: root.path !== ""; glyph: "󰈖"; tip: I18n.t("Salvar cópia corrigida"); keys: "Ctrl+Shift+S"; onClicked: root.save(true) }
                 }
             }
@@ -561,6 +619,113 @@ Scope {
             }
         }
 
+        // ---- Imprimir ----
+        Rectangle {
+            anchors.fill: parent
+            visible: root.printOpen
+            z: 45
+            color: Qt.rgba(0, 0, 0, 0.55)
+            MouseArea { anchors.fill: parent; onClicked: root.printOpen = false }
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 40)
+                height: prCol.implicitHeight + 40
+                radius: 22
+                color: ShellState.s1
+                border.color: ShellState.s4
+                MouseArea { anchors.fill: parent }
+                ColumnLayout {
+                    id: prCol
+                    x: 20; y: 20
+                    width: parent.width - 40
+                    spacing: 14
+                    RowLayout {
+                        spacing: 10
+                        Text { text: "󰐪"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
+                        ColumnLayout {
+                            spacing: 0
+                            Text { text: I18n.t("Imprimir"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true }
+                            Text {
+                                Layout.maximumWidth: prCol.width - 40
+                                elide: Text.ElideMiddle
+                                text: root.path.replace(/^.*\//, "") + " · " + root.pages.length + " " + I18n.t("páginas") + (root.annots.length ? " · " + I18n.t("com as anotações") : "")
+                                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11
+                            }
+                        }
+                    }
+                    PrRow {
+                        label: I18n.t("Impressora")
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Repeater {
+                                model: root.printers
+                                PrPill { required property string modelData; text: modelData.replace(/_/g, " "); on: root.printer === modelData; onPicked: root.printer = modelData }
+                            }
+                            Text { visible: root.printers.length === 0; text: I18n.t("Nenhuma impressora (Configurações › Impressoras)"); color: ShellState.orange; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                        }
+                    }
+                    PrRow {
+                        label: I18n.t("Cópias")
+                        Row {
+                            spacing: 8
+                            PrPill { text: "−"; onPicked: root.copies = Math.max(1, root.copies - 1) }
+                            Text { anchors.verticalCenter: parent.verticalCenter; width: 28; horizontalAlignment: Text.AlignHCenter; text: root.copies; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                            PrPill { text: "+"; onPicked: root.copies = Math.min(99, root.copies + 1) }
+                        }
+                    }
+                    PrRow {
+                        label: I18n.t("Páginas")
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            PrPill { text: I18n.t("Todas"); on: root.pageMode === "all"; onPicked: root.pageMode = "all" }
+                            PrPill { text: I18n.t("Esta") + " (" + root.currentPage + ")"; on: root.pageMode === "current"; onPicked: root.pageMode = "current" }
+                            PrPill { text: I18n.t("Escolher"); on: root.pageMode === "range"; onPicked: { root.pageMode = "range"; rangeIn.forceActiveFocus() } }
+                            Rectangle {
+                                visible: root.pageMode === "range"
+                                width: 110; height: 32; radius: 16
+                                color: ShellState.s2; border.color: ShellState.s4
+                                TextInput {
+                                    id: rangeIn
+                                    anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    text: root.pageRange
+                                    onTextEdited: root.pageRange = text
+                                    onAccepted: root.doPrint()
+                                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
+                                    Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: "1-3, 5"; color: ShellState.textFaint; font: parent.font }
+                                }
+                            }
+                        }
+                    }
+                    PrRow {
+                        label: I18n.t("Cor")
+                        Row {
+                            spacing: 6
+                            PrPill { text: I18n.t("Colorida"); on: !root.gray; onPicked: root.gray = false }
+                            PrPill { text: I18n.t("Preto e branco"); on: root.gray; onPicked: root.gray = true }
+                        }
+                    }
+                    PrRow {
+                        label: I18n.t("Lados")
+                        Row {
+                            spacing: 6
+                            PrPill { text: I18n.t("Um lado"); on: !root.duplex; onPicked: root.duplex = false }
+                            PrPill { text: I18n.t("Frente e verso"); on: root.duplex; onPicked: root.duplex = true }
+                        }
+                    }
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: I18n.t("Papel A4, ajustado à página."); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Item { Layout.fillWidth: true }
+                        Btn { text: I18n.t("Cancelar"); onClicked: root.printOpen = false }
+                        Btn { text: I18n.t("Imprimir"); primary: true; enabled: root.printer !== ""; opacity: enabled ? 1 : 0.4; onClicked: root.doPrint() }
+                    }
+                }
+            }
+        }
+
         // Texto / comentário
         Rectangle {
             id: noteEditor
@@ -667,6 +832,27 @@ Scope {
         Layout.topMargin: 6; Layout.bottomMargin: 6
         implicitWidth: 26; implicitHeight: 1
         color: ShellState.s3
+    }
+    component PrRow: RowLayout {
+        property string label
+        default property alias content: prSlot.data
+        Layout.fillWidth: true
+        spacing: 12
+        Text { Layout.preferredWidth: 78; Layout.alignment: Qt.AlignTop; topPadding: 7; text: parent.label; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
+        Item { id: prSlot; Layout.fillWidth: true; implicitHeight: childrenRect.height }
+    }
+    component PrPill: Rectangle {
+        id: pp
+        property string text
+        property bool on: false
+        signal picked()
+        implicitWidth: ppT.implicitWidth + 24
+        implicitHeight: 32
+        width: implicitWidth; height: implicitHeight
+        radius: 16
+        color: on ? Qt.alpha(ShellState.accent, 0.22) : ppA.containsMouse ? ShellState.s4 : ShellState.s2
+        Text { id: ppT; anchors.centerIn: parent; text: pp.text; color: pp.on ? ShellState.accent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: pp.on }
+        MouseArea { id: ppA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pp.picked() }
     }
     component MenuRow: Rectangle {
         id: mr

@@ -125,6 +125,7 @@ ShellRoot {
         function toggle(): void { readerApp.get().ipc.toggle() }
         function demo(): void { readerApp.get().ipc.demo() }
         function save(): void { readerApp.get().ipc.save() }
+        function printDialog(): void { readerApp.get().ipc.printDialog() }
     }
     IpcHandler {
         target: "photos"
