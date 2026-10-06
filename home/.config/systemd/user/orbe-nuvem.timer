@@ -1,0 +1,9 @@
+[Unit]
+Description=Orbe: procurar mudanças da nuvem ao ligar e a cada hora
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Traz para o PC as mudanças feitas no Orbe pelo Claude na nuvem (claude.ai/code,
+# pelo celular). Lá ele trabalha no repositório ~/Orbe (GitHub proftiago/orbe)
+# e deixa o resultado num ramo "claude/…" ou "nuvem". Aqui:
+#
+#   orbe-nuvem check   procura ramos novos; se houver, pergunta numa notificação
+#   orbe-nuvem list    mostra os ramos pendentes e os arquivos de cada um
+#   orbe-nuvem apply   aplica todos os ramos pendentes (sem perguntar)
+#
+# Aplicar = registrar o estado atual do PC (orbe-backup --no-push), juntar o
+# ramo no git, copiar os arquivos de home/ para a home de verdade, enviar ao
+# GitHub e apagar o ramo. Se o ramo brigar com algo mudado aqui, nada é
+# aplicado e a notificação avisa.
+set -euo pipefail
+REPO="$HOME/Orbe"
+SCRIPTS="$HOME/.config/hypr/scripts"
+cd "$REPO"
+
+pending() {
+    git fetch -q --prune origin 2>/dev/null || return 0
+    git for-each-ref --format='%(refname:short)' refs/remotes/origin |
+        grep -E '^origin/(claude/|nuvem)' |
+        while read -r b; do
+            [ -n "$(git rev-list HEAD.."$b" 2>/dev/null)" ] && echo "$b"
+        done
+}
+
+apply_branch() {
+    local b="$1" files f rel
+    files=$(git diff --name-status HEAD..."$b")
+    if ! git merge -q --no-edit "$b" 2>/dev/null; then
+        git merge --abort 2>/dev/null || true
+        notify-send -a Orbe -i dialog-warning "Mudança da nuvem não aplicada" \
+            "O ramo ${b#origin/} mexe em arquivos que também mudaram neste PC. Abra o Claude no PC para resolver."
+        return 1
+    fi
+    # Copia para a home o que o ramo mudou dentro de home/
+    while IFS=$'\t' read -r st f rest; do
+        case "$st" in R*) f="$rest" ;; esac       # renomeado: vale o nome novo
+        [[ "$f" == home/* ]] || continue
+        rel="${f#home/}"
+        if [ -e "$REPO/$f" ]; then
+            mkdir -p "$(dirname "$HOME/$rel")"
+            cp -p "$REPO/$f" "$HOME/$rel"
+        elif [[ "$st" == D* ]]; then
+            rm -f "$HOME/$rel"
+        fi
+    done <<< "$files"
+    git push -q origin HEAD 2>/dev/null || true
+    git push -q origin --delete "${b#origin/}" 2>/dev/null || true
+    # Hyprland relê a configuração; o Quickshell recarrega sozinho ao ver arquivos novos
+    if grep -q 'home/.config/hypr/' <<< "$files"; then hyprctl reload config-only >/dev/null 2>&1 || true; fi
+    echo "aplicado: ${b#origin/}"
+}
+
+apply_all() {
+    local bs n=0
+    bs=$(pending)
+    [ -n "$bs" ] || { echo "Nada da nuvem para aplicar."; return 0; }
+    "$SCRIPTS/orbe-backup" --no-push >/dev/null
+    for b in $bs; do apply_branch "$b" && n=$((n + 1)); done
+    [ "$n" -gt 0 ] && notify-send -a Orbe -i cloud "Mudanças da nuvem aplicadas" "$n conjunto(s) de mudanças feitas pelo Claude no celular já estão no sistema."
+    return 0
+}
+
+case "${1:-check}" in
+    list)
+        for b in $(pending); do
+            echo "== ${b#origin/}  ($(git log -1 --format='%cr: %s' "$b"))"
+            git diff --stat HEAD..."$b" | sed 's/^/   /'
+        done ;;
+    apply) apply_all ;;
+    check)
+        bs=$(pending)
+        [ -n "$bs" ] || exit 0
+        n=$(wc -l <<< "$bs")
+        msg=$(for b in $bs; do git log -1 --format='• %s' "$b"; done)
+        act=$(notify-send -a Orbe -i cloud -w -A aplicar="Aplicar agora" -A depois="Depois" \
+              "Mudanças do Claude na nuvem ($n)" "$msg" || true)
+        [ "$act" = "aplicar" ] && apply_all ;;
+    *) echo "uso: orbe-nuvem check|list|apply" >&2; exit 2 ;;
+esac

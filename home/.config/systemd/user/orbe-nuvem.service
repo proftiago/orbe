@@ -1,0 +1,8 @@
+[Unit]
+Description=Orbe: trazer mudanças feitas pelo Claude na nuvem (celular)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/orbe-nuvem check
+TimeoutStartSec=infinity
