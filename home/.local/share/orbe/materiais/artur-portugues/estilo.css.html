@@ -1,0 +1,86 @@
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #1d2b4f;       /* azul-marinho: títulos e linhas */
+    --text: #24262b;
+    --mut: #5f636c;
+    --faint: #9a9ea6;
+    --line: #d9dbe0;
+    --gold: #c08a1e;      /* detalhe fino */
+    --red: #b3261e;
+    --green: #2f7d4a;
+    --tint: #f6f7f9;      /* fundo bem claro, pouca tinta */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.45; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3, .mont { font-family: "Montserrat", sans-serif; }
+  b, strong { font-weight: 650; }
+  p { margin: 0 0 6px; }
+
+  /* Cabeçalho e rodapé */
+  .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; border-bottom: 1.2px solid var(--ink); margin-bottom: 14px; font-size: 7.6pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .hd .brand { font-family: "Montserrat"; font-weight: 800; }
+  .hd .tag { border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px; font-weight: 700; letter-spacing: .1em; }
+  .hd .sp { flex: 1; }
+  .ft { position: absolute; left: 16mm; right: 16mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--faint); border-top: .6px solid var(--line); padding-top: 5px; }
+
+  .kicker { font-family: "Montserrat"; font-size: 8pt; font-weight: 800; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; margin-bottom: 2px; }
+  h2 { font-size: 20pt; font-weight: 800; color: var(--ink); margin: 0 0 12px; letter-spacing: -.01em; line-height: 1.12; }
+  h2 small { font-weight: 600; color: var(--mut); font-size: 13pt; }
+  h3 { font-size: 10.5pt; font-weight: 800; color: var(--ink); margin: 12px 0 6px; }
+
+  /* Caixas (contorno, sem fundo chapado) */
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin: 0 0 10px; }
+  .resumo { border: 1.4px solid var(--ink); border-radius: 8px; padding: 9px 12px 9px; margin-bottom: 11px; }
+  .resumo .lbl, .box .lbl, .tip .lbl, .err .lbl { font-family: "Montserrat"; font-weight: 800; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .resumo .lbl { color: var(--ink); }
+  .resumo ul { margin: 0; padding-left: 16px; }
+  .resumo li { margin: 1px 0; }
+  .tip { border-left: 3px solid var(--ink); padding: 6px 12px; margin: 0 0 9px; background: var(--tint); border-radius: 0 6px 6px 0; }
+  .tip .lbl { color: var(--ink); }
+  .err { border-left: 3px solid var(--red); padding: 6px 12px; margin: 0 0 9px; border-radius: 0 6px 6px 0; border-top: .6px solid #efd2cf; border-bottom: .6px solid #efd2cf; border-right: .6px solid #efd2cf; }
+  .err .lbl { color: var(--red); }
+  .wrong { text-decoration: line-through; color: var(--red); }
+  .right { color: var(--green); font-weight: 650; }
+
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 9pt; }
+  th { text-align: left; font-family: "Montserrat"; font-size: 7.6pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border-bottom: 1.4px solid var(--ink); padding: 5px 7px; }
+  td { padding: 4.5px 7px; border-bottom: .6px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .muted { color: var(--mut); }
+  .small { font-size: 8.4pt; }
+  .pt { font-size: 7.8pt; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; border: 1px solid var(--ink); border-radius: 10px; padding: 0 7px; font-size: 8pt; margin: 1px 2px; color: var(--ink); }
+
+  /* Exercícios */
+  .ex { margin: 0 0 12px; }
+  .ex .q { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 6px; }
+  .ex .q .t { font-family: "Montserrat"; font-weight: 800; color: var(--ink); font-size: 10pt; }
+  .ex .q .t span { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1.4px solid var(--ink); border-radius: 50%; font-size: 8pt; margin-right: 6px; }
+  ol.items { margin: 0; padding-left: 20px; }
+  ol.items li { margin: 0 0 6.5px; padding-left: 2px; }
+  .gap { display: inline-block; min-width: 34mm; border-bottom: 1px solid #8d919a; height: 13px; vertical-align: bottom; }
+  .gap.s { min-width: 18mm; } .gap.l { min-width: 50mm; }
+  .opt { display: inline-block; margin: 0 8px 0 2px; }
+  .opt i { font-style: normal; display: inline-block; width: 13px; height: 13px; line-height: 12px; border: 1px solid #8d919a; border-radius: 50%; text-align: center; font-size: 7pt; margin-right: 3px; color: var(--mut); }
+  .tf { display: inline-block; width: 22px; height: 15px; border: 1px solid #8d919a; border-radius: 3px; margin-right: 6px; vertical-align: -3px; }
+  .wline { border-bottom: 1px solid #b9bcc3; height: 22px; }
+
+  /* Ilustrações */
+  svg { display: block; }
+  .ink { stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+  .icon { border: 1px solid var(--line); border-radius: 8px; padding: 12px 4px 8px; text-align: center; }
+  .icon svg { margin: 0 auto 3px; }
+  .icon b { display: block; font-size: 10.5pt; color: var(--ink); }
+  .icon span { font-size: 7.6pt; color: var(--mut); }
+
+  /* Capa */
+  .cover { padding: 0; }
+  .cover .frame { position: absolute; inset: 11mm; border: 1.4px solid var(--ink); }
+  .cover .in { position: absolute; inset: 11mm; padding: 16mm 15mm; display: flex; flex-direction: column; }
+</style>

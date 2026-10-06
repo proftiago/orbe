@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fast Fluent — Artur — Português — Professor</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #1d2b4f;       /* azul-marinho: títulos e linhas */
+    --text: #24262b;
+    --mut: #5f636c;
+    --faint: #9a9ea6;
+    --line: #d9dbe0;
+    --gold: #c08a1e;      /* detalhe fino */
+    --red: #b3261e;
+    --green: #2f7d4a;
+    --tint: #f6f7f9;      /* fundo bem claro, pouca tinta */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.45; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3, .mont { font-family: "Montserrat", sans-serif; }
+  b, strong { font-weight: 650; }
+  p { margin: 0 0 6px; }
+
+  /* Cabeçalho e rodapé */
+  .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; border-bottom: 1.2px solid var(--ink); margin-bottom: 14px; font-size: 7.6pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .hd .brand { font-family: "Montserrat"; font-weight: 800; }
+  .hd .tag { border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px; font-weight: 700; letter-spacing: .1em; }
+  .hd .sp { flex: 1; }
+  .ft { position: absolute; left: 16mm; right: 16mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--faint); border-top: .6px solid var(--line); padding-top: 5px; }
+
+  .kicker { font-family: "Montserrat"; font-size: 8pt; font-weight: 800; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; margin-bottom: 2px; }
+  h2 { font-size: 20pt; font-weight: 800; color: var(--ink); margin: 0 0 12px; letter-spacing: -.01em; line-height: 1.12; }
+  h2 small { font-weight: 600; color: var(--mut); font-size: 13pt; }
+  h3 { font-size: 10.5pt; font-weight: 800; color: var(--ink); margin: 12px 0 6px; }
+
+  /* Caixas (contorno, sem fundo chapado) */
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin: 0 0 10px; }
+  .resumo { border: 1.4px solid var(--ink); border-radius: 8px; padding: 9px 12px 9px; margin-bottom: 11px; }
+  .resumo .lbl, .box .lbl, .tip .lbl, .err .lbl { font-family: "Montserrat"; font-weight: 800; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .resumo .lbl { color: var(--ink); }
+  .resumo ul { margin: 0; padding-left: 16px; }
+  .resumo li { margin: 1px 0; }
+  .tip { border-left: 3px solid var(--ink); padding: 6px 12px; margin: 0 0 9px; background: var(--tint); border-radius: 0 6px 6px 0; }
+  .tip .lbl { color: var(--ink); }
+  .err { border-left: 3px solid var(--red); padding: 6px 12px; margin: 0 0 9px; border-radius: 0 6px 6px 0; border-top: .6px solid #efd2cf; border-bottom: .6px solid #efd2cf; border-right: .6px solid #efd2cf; }
+  .err .lbl { color: var(--red); }
+  .wrong { text-decoration: line-through; color: var(--red); }
+  .right { color: var(--green); font-weight: 650; }
+
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 9pt; }
+  th { text-align: left; font-family: "Montserrat"; font-size: 7.6pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border-bottom: 1.4px solid var(--ink); padding: 5px 7px; }
+  td { padding: 4.5px 7px; border-bottom: .6px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .muted { color: var(--mut); }
+  .small { font-size: 8.4pt; }
+  .pt { font-size: 7.8pt; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; border: 1px solid var(--ink); border-radius: 10px; padding: 0 7px; font-size: 8pt; margin: 1px 2px; color: var(--ink); }
+
+  /* Exercícios */
+  .ex { margin: 0 0 12px; }
+  .ex .q { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 6px; }
+  .ex .q .t { font-family: "Montserrat"; font-weight: 800; color: var(--ink); font-size: 10pt; }
+  .ex .q .t span { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1.4px solid var(--ink); border-radius: 50%; font-size: 8pt; margin-right: 6px; }
+  ol.items { margin: 0; padding-left: 20px; }
+  ol.items li { margin: 0 0 6.5px; padding-left: 2px; }
+  .gap { display: inline-block; min-width: 34mm; border-bottom: 1px solid #8d919a; height: 13px; vertical-align: bottom; }
+  .gap.s { min-width: 18mm; } .gap.l { min-width: 50mm; }
+  .opt { display: inline-block; margin: 0 8px 0 2px; }
+  .opt i { font-style: normal; display: inline-block; width: 13px; height: 13px; line-height: 12px; border: 1px solid #8d919a; border-radius: 50%; text-align: center; font-size: 7pt; margin-right: 3px; color: var(--mut); }
+  .tf { display: inline-block; width: 22px; height: 15px; border: 1px solid #8d919a; border-radius: 3px; margin-right: 6px; vertical-align: -3px; }
+  .wline { border-bottom: 1px solid #b9bcc3; height: 22px; }
+
+  /* Ilustrações */
+  svg { display: block; }
+  .ink { stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+  .icon { border: 1px solid var(--line); border-radius: 8px; padding: 12px 4px 8px; text-align: center; }
+  .icon svg { margin: 0 auto 3px; }
+  .icon b { display: block; font-size: 10.5pt; color: var(--ink); }
+  .icon span { font-size: 7.6pt; color: var(--mut); }
+
+  /* Capa */
+  .cover { padding: 0; }
+  .cover .frame { position: absolute; inset: 11mm; border: 1.4px solid var(--ink); }
+  .cover .in { position: absolute; inset: 11mm; padding: 16mm 15mm; display: flex; flex-direction: column; }
+
+  .ans-gap { color: #2f7d4a; font-family: "Montserrat"; font-weight: 700; font-size: 8.8pt; text-align: center; height: auto; line-height: 13px; padding: 0 4px; }
+  .opt.ok { color: #2f7d4a; font-weight: 700; }
+  .opt.ok i { border: 1.6px solid #2f7d4a; background: #2f7d4a; color: #ffffff; font-weight: 800; }
+  .ans-tf { color: #2f7d4a; font-family: "Montserrat"; font-weight: 800; font-size: 8pt; text-align: center; line-height: 13px; border-color: #2f7d4a !important; }
+  .ans-note { font-size: 8.2pt; color: #2f7d4a; border-left: 2px solid #2f7d4a; padding: 2px 8px; margin: 4px 0 8px 0; }
+</style>
+</head>
+<body>
+<!-- Apostila do Artur — Língua Portuguesa (morfologia, sintaxe, frase/oração/período, sintagma, sujeito, predicado).
+     montar.py junta este corpo ao estilo do caderno do Eduardo e gera a versão do aluno e a do professor. -->
+
+<!-- ============================================================ CAPA -->
+<div class="page cover">
+  <div class="frame"></div>
+  <div class="in">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start">
+      <div>
+        <div class="mont" style="font-weight:800; letter-spacing:.24em; font-size:10pt; color:var(--ink)">FAST FLUENT</div>
+        <div class="mont" style="font-weight:600; letter-spacing:.42em; font-size:7.6pt; color:var(--mut)">IDIOMAS</div>
+      </div>
+      <div class="mont" style="border:1.4px solid var(--ink); padding:4px 10px; font-weight:800; font-size:8pt; letter-spacing:.18em; color:var(--ink)">APOSTILA DO PROFESSOR</div>
+    </div>
+
+    <div style="margin-top:28mm">
+      <div class="kicker">Material de estudo · Língua Portuguesa · Gramática · <span style="color:#2f7d4a">Com gabarito</span></div>
+      <div style="width:22mm; height:2px; background:var(--gold); margin:9px 0 14px"></div>
+      <h1 style="font-size:31pt; line-height:1.06; font-weight:800; color:var(--ink); margin:0; letter-spacing:-.02em">Morfologia,<br>Sintaxe &amp;<br>Análise da Oração</h1>
+      <div class="mont" style="font-size:15pt; font-weight:600; color:var(--mut); margin-top:8px">Frase, oração e período · Sintagma · Sujeito · Predicado</div>
+      <p style="max-width:118mm; margin-top:14px; font-size:10.5pt; color:var(--text)"><b>Versão do professor, com gabarito completo</b> da apostila do Artur — respostas em verde e notas de correção. Apostila com explicações claras, exemplos, esquemas visuais e exercícios para entender como as palavras se organizam em frases, orações e períodos.</p>
+    </div>
+
+    <!-- Ilustração em traço: árvore de uma oração -->
+    <div style="flex:1; display:flex; align-items:center; justify-content:center">
+      <svg width="150mm" height="66mm" viewBox="0 0 600 264">
+        <g class="ink" stroke-width="1.6">
+          <rect x="230" y="10" width="140" height="36" rx="18"/>
+          <path d="M300 46 L170 96 M300 46 L430 96"/>
+          <rect x="100" y="96" width="140" height="36" rx="18"/>
+          <rect x="360" y="96" width="140" height="36" rx="18"/>
+          <path d="M170 132 L95 180 M170 132 L170 180 M170 132 L245 180"/>
+          <path d="M430 132 L395 180 M430 132 L480 180"/>
+        </g>
+        <g font-family="Montserrat" font-weight="800" font-size="13" fill="#1d2b4f" text-anchor="middle">
+          <text x="300" y="33">ORAÇÃO</text>
+          <text x="170" y="119">SUJEITO</text>
+          <text x="430" y="119">PREDICADO</text>
+        </g>
+        <g font-family="Inter" font-size="15" fill="#24262b" text-anchor="middle" font-style="italic">
+          <text x="95" y="204">Os</text><text x="170" y="204">alunos</text><text x="245" y="204">atentos</text>
+          <text x="395" y="204">leram</text><text x="480" y="204">o texto.</text>
+        </g>
+        <g font-family="Inter" font-size="10.5" fill="#5f636c" text-anchor="middle">
+          <text x="95" y="224">artigo</text><text x="170" y="224">substantivo</text><text x="245" y="224">adjetivo</text>
+          <text x="395" y="224">verbo</text><text x="480" y="224">art. + subst.</text>
+        </g>
+        <line x1="60" y1="244" x2="540" y2="244" stroke="#c08a1e" stroke-width="1.5"/>
+      </svg>
+    </div>
+
+    <table style="font-size:9.4pt; margin:0 0 10px">
+      <tr><th style="width:12mm">Nº</th><th>Conteúdo</th><th style="width:12mm">Nº</th><th>Conteúdo</th></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">01</td><td>Morfologia x Sintaxe</td><td class="mont" style="color:var(--gold); font-weight:800">04</td><td>Sujeito</td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">02</td><td>Frase, oração e período</td><td class="mont" style="color:var(--gold); font-weight:800">05</td><td>Predicado</td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">03</td><td>Sintagma</td><td class="mont" style="color:var(--gold); font-weight:800">06</td><td>Revisão e análise completa</td></tr>
+    </table>
+
+    <div style="display:flex; gap:12mm; border-top:1px solid var(--line); padding-top:9px; font-size:10pt">
+      <div><span class="muted small">Aluno</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Artur</b></div>
+      <div><span class="muted small">Professor</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Tiago</b></div>
+      <div><span class="muted small">Disciplina</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Língua Portuguesa</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ COMO USAR -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Como usar esta apostila</span></div>
+  <div class="kicker">Antes de começar</div>
+  <h2>Como usar esta apostila</h2>
+
+  <div class="two" style="margin-bottom:12px">
+    <div class="resumo" style="margin:0"><div class="lbl">Resumo rápido</div>Os pontos mais importantes da unidade, em três linhas. Leia primeiro.</div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Caixa de teoria</div>A regra explicada em tópicos curtos, com exemplos.</div>
+    <div class="tip" style="margin:0"><div class="lbl">Dica de prova</div>Um atalho para identificar a resposta mais rápido.</div>
+    <div class="err" style="margin:0"><div class="lbl">Erro comum</div>A confusão mais frequente — <span class="wrong">errado</span> → <span class="right">certo</span>.</div>
+  </div>
+
+  <h3>Como estudar melhor</h3>
+  <table>
+    <tr><th style="width:9mm">1</th><td>Cada unidade tem <b>teoria numa página</b> e <b>exercícios na página seguinte</b>.</td></tr>
+    <tr><th>2</th><td>Leia o <b>resumo rápido</b> e os <b>exemplos</b> antes de fazer os exercícios.</td></tr>
+    <tr><th>3</th><td>Nos exercícios, <b>sublinhe</b> o verbo de cada frase primeiro — quase toda análise começa por ele.</td></tr>
+    <tr><th>4</th><td>Use os <b>esquemas</b> (árvores e quadros) para enxergar como a frase se organiza.</td></tr>
+    <tr><th>5</th><td>No fim, faça a <b>revisão</b> e marque o <b>checklist</b>.</td></tr>
+  </table>
+
+  <h3>Sumário</h3>
+  <table>
+    <tr><th style="width:12mm">Nº</th><th>Unidade</th><th style="width:28mm">Teoria</th><th style="width:28mm">Exercícios</th></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">01</td><td>Morfologia x Sintaxe</td><td>p. 1</td><td>p. 2</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">02</td><td>Frase, oração e período (frase nominal)</td><td>p. 3</td><td>p. 4</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">03</td><td>Sintagma</td><td>p. 5</td><td>p. 6</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">04</td><td>Sujeito</td><td>p. 7</td><td>p. 8</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">05</td><td>Predicado</td><td>p. 9</td><td>p. 10</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">06</td><td>Revisão — texto e análise completa</td><td colspan="2">p. 11–12</td></tr>
+    <tr><td class="mont" style="color:var(--gold);font-weight:800">✓</td><td>Checklist de revisão</td><td colspan="2">p. 13</td></tr>
+  </table>
+
+  <div class="box"><div class="lbl" style="color:var(--ink)">O caminho da análise</div>
+    <svg width="100%" height="80" viewBox="0 0 640 80">
+      <defs><marker id="arC" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Inter" font-size="10.5" fill="#24262b" text-anchor="middle">
+        <rect x="6" y="14" width="140" height="40" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="76" y="31" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">1. ACHE O VERBO</text><text x="76" y="46" font-size="9.5" fill="#5f636c">quantas orações?</text>
+        <rect x="166" y="14" width="140" height="40" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="236" y="31" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">2. ACHE O SUJEITO</text><text x="236" y="46" font-size="9.5" fill="#5f636c">quem? o quê?</text>
+        <rect x="326" y="14" width="140" height="40" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="396" y="31" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">3. O RESTO</text><text x="396" y="46" font-size="9.5" fill="#5f636c">é o predicado</text>
+        <rect x="486" y="14" width="148" height="40" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="560" y="31" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">4. CLASSIFIQUE</text><text x="560" y="46" font-size="9.5" fill="#5f636c">tipo de sujeito/predicado</text>
+        <g stroke="#1d2b4f" stroke-width="1.3" marker-end="url(#arC)"><line x1="146" y1="34" x2="164" y2="34"/><line x1="306" y1="34" x2="324" y2="34"/><line x1="466" y1="34" x2="484" y2="34"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>—</span></div>
+</div>
+
+<!-- ============================================================ 1 TEORIA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 1 · Teoria</span></div>
+  <div class="kicker">Unidade 1</div>
+  <h2>Morfologia x Sintaxe</h2>
+  <div class="resumo"><div class="lbl">Resumo rápido</div><ul>
+    <li><b>Morfologia</b> estuda a palavra <b>sozinha</b>: a que <b>classe</b> ela pertence e como ela <b>varia</b>.</li>
+    <li><b>Sintaxe</b> estuda a palavra <b>dentro da oração</b>: qual <b>função</b> ela exerce (sujeito, predicado…).</li>
+    <li>Morfologia pergunta <b>"o que a palavra é?"</b>; sintaxe pergunta <b>"o que ela faz na frase?"</b></li></ul></div>
+
+  <h3 style="margin-top:4px">A mesma frase, dois olhares</h3>
+  <div class="box">
+    <svg width="100%" height="104" viewBox="0 0 640 104">
+      <g font-family="Montserrat" font-weight="800" font-size="9" fill="#c08a1e"><text x="6" y="16">MORFOLOGIA</text><text x="6" y="98">SINTAXE</text></g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c" text-anchor="middle">
+        <text x="140" y="16">artigo</text><text x="220" y="16">substantivo</text><text x="310" y="16">adjetivo</text><text x="400" y="16">verbo</text><text x="470" y="16">artigo</text><text x="545" y="16">substantivo</text>
+      </g>
+      <g font-family="Inter" font-size="16" fill="#24262b" text-anchor="middle" font-style="italic">
+        <text x="140" y="56">O</text><text x="220" y="56">menino</text><text x="310" y="56">curioso</text><text x="400" y="56">leu</text><text x="470" y="56">o</text><text x="545" y="56">livro.</text>
+      </g>
+      <g class="ink" stroke-width="1.4"><path d="M120 68 v8 h220 v-8"/><path d="M380 68 v8 h200 v-8"/></g>
+      <g font-family="Inter" font-size="10" fill="#24262b" text-anchor="middle"><text x="230" y="94"><tspan font-weight="700">sujeito</tspan> (núcleo: menino)</text><text x="480" y="94"><tspan font-weight="700">predicado</tspan> (núcleo: leu)</text></g>
+    </svg>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3 style="margin-top:2px">As 10 classes de palavras</h3>
+      <table class="small">
+        <tr><th>Classe</th><th>O que faz</th><th>Exemplo</th></tr>
+        <tr><td><b>substantivo</b></td><td>nomeia seres, coisas, ideias</td><td>escola, Ana, alegria</td></tr>
+        <tr><td><b>adjetivo</b></td><td>caracteriza o substantivo</td><td>bonito, difícil</td></tr>
+        <tr><td><b>artigo</b></td><td>determina o substantivo</td><td>o, a, um, uma</td></tr>
+        <tr><td><b>numeral</b></td><td>indica quantidade/ordem</td><td>três, primeiro</td></tr>
+        <tr><td><b>pronome</b></td><td>substitui/acompanha o nome</td><td>ele, meu, este</td></tr>
+        <tr><td><b>verbo</b></td><td>ação, estado, fenômeno</td><td>correr, ser, chover</td></tr>
+        <tr><td><b>advérbio</b></td><td>circunstância (tempo, lugar…)</td><td>ontem, aqui, muito</td></tr>
+        <tr><td><b>preposição</b></td><td>liga palavras</td><td>de, em, para, com</td></tr>
+        <tr><td><b>conjunção</b></td><td>liga orações/termos</td><td>e, mas, porque</td></tr>
+        <tr><td><b>interjeição</b></td><td>expressa emoção</td><td>ai!, oba!, ufa!</td></tr>
+      </table>
+      <p class="small muted"><b>Variáveis</b> (mudam de forma): as 6 primeiras. <b>Invariáveis</b>: advérbio, preposição, conjunção, interjeição.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:2px">Os termos da oração (sintaxe)</h3>
+      <table class="small">
+        <tr><th>Grupo</th><th>Termos</th></tr>
+        <tr><td><b>Essenciais</b></td><td>sujeito e predicado</td></tr>
+        <tr><td><b>Integrantes</b></td><td>objeto direto, objeto indireto, complemento nominal, agente da passiva</td></tr>
+        <tr><td><b>Acessórios</b></td><td>adjunto adnominal, adjunto adverbial, aposto</td></tr>
+      </table>
+      <div class="box small"><b>Uma palavra, várias funções.</b> A classe não muda, mas a função depende da frase:<br>
+        <i><u>O livro</u> caiu.</i> → sujeito<br><i>Eu li <u>o livro</u>.</i> → objeto direto<br>Nos dois casos, <i>livro</i> é <b>substantivo</b>.</div>
+      <div class="box small" style="margin:0"><b>Morfossintaxe</b> = os dois olhares juntos. Em <i>"O menino curioso"</i>: <b>curioso</b> é <b>adjetivo</b> (morfologia) e <b>adjunto adnominal</b> (sintaxe).</div>
+    </div>
+  </div>
+
+  <div class="err"><div class="lbl">Erro comum</div>Dizer que <i>livro</i> é "sujeito" como se fosse a classe dele. <span class="right">Sujeito é função (sintaxe); substantivo é classe (morfologia).</span></div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>1</span></div>
+</div>
+
+<!-- ============================================================ 1 EXERCÍCIOS -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 1 · Exercícios</span></div>
+  <div class="kicker">Unidade 1</div>
+  <h2>Morfologia x Sintaxe <small>— Exercícios</small></h2>
+
+  <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique morfologicamente cada palavra.</span><span class="pt">8 pts — 1 cada</span></div>
+    <p style="text-align:center; font-size:11pt; margin:6px 0 10px"><i>"O aluno atento respondeu rapidamente à pergunta difícil."</i></p>
+    <div class="two" style="gap:6px 18px">
+      <div>1. O → <span class="gap l ans-gap">artigo</span></div><div>5. rapidamente → <span class="gap l ans-gap">substantivo</span></div>
+      <div>2. aluno → <span class="gap l ans-gap">adjetivo</span></div><div>6. à → <span class="gap l ans-gap">verbo</span></div>
+      <div>3. atento → <span class="gap l ans-gap">advérbio</span></div><div>7. pergunta → <span class="gap l ans-gap">preposição + artigo (crase)</span></div>
+      <div>4. respondeu → <span class="gap l ans-gap">substantivo</span></div><div>8. difícil → <span class="gap l ans-gap">adjetivo</span></div>
+    </div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>A frase fala de morfologia (M) ou de sintaxe (S)?</span><span class="pt">6 pts — 1 cada</span></div>
+    <ol class="items">
+      <li><span class="gap s ans-gap">M</span> "Casa" é um substantivo.</li>
+      <li><span class="gap s ans-gap">S</span> "Os alunos" é o sujeito da oração.</li>
+      <li><span class="gap s ans-gap">M</span> "Belo" está no masculino singular.</li>
+      <li><span class="gap s ans-gap">S</span> "Na escola" é adjunto adverbial de lugar.</li>
+      <li><span class="gap s ans-gap">M</span> "Correu" está no pretérito perfeito.</li>
+      <li><span class="gap s ans-gap">S</span> Em "Ana está feliz", "feliz" é predicativo do sujeito.</li>
+    </ol></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>C</span>Escreva a classe gramatical de cada palavra.</span><span class="pt">6 pts — 1 cada</span></div>
+    <div class="three" style="margin-top:6px">
+      <div>1. ontem → <span class="gap ans-gap">advérbio</span></div><div>2. e → <span class="gap ans-gap">conjunção</span></div><div>3. três → <span class="gap ans-gap">numeral</span></div>
+      <div>4. ele → <span class="gap ans-gap">pronome</span></div><div>5. ai! → <span class="gap ans-gap">interjeição</span></div><div>6. de → <span class="gap ans-gap">preposição</span></div>
+    </div></div>
+
+  <div class="box small" style="display:flex; gap:12px; align-items:center; margin-top:14px">
+    <svg width="38" height="38" viewBox="0 0 40 40"><g class="ink"><circle cx="20" cy="20" r="16"/><path d="M13 20 l5 5 9 -11"/></g></svg>
+    <div><b>Autocorreção:</b> na parte B, pergunte: a frase fala da palavra <b>sozinha</b> (classe, gênero, número, tempo)? → M. Fala do <b>papel dela na oração</b>? → S.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>2</span></div>
+</div>
+
+<!-- ============================================================ 2 TEORIA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 2 · Teoria</span></div>
+  <div class="kicker">Unidade 2</div>
+  <h2>Frase, oração e período</h2>
+  <div class="resumo"><div class="lbl">Resumo rápido</div><ul>
+    <li><b>Frase</b>: todo enunciado com sentido completo — <b>com ou sem verbo</b>.</li>
+    <li><b>Oração</b>: enunciado organizado em torno de um <b>verbo</b> (ou locução verbal).</li>
+    <li><b>Período</b>: frase com <b>uma</b> oração (<b>simples</b>) ou <b>mais de uma</b> (<b>composto</b>). Conte os verbos!</li></ul></div>
+
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">Frase nominal x frase verbal</h3>
+      <table class="small">
+        <tr><th>Tipo</th><th>Tem verbo?</th><th>Exemplos</th></tr>
+        <tr><td><b>Frase nominal</b></td><td>não</td><td><i>Fogo! · Silêncio, por favor. · Que dia lindo! · Bom dia.</i></td></tr>
+        <tr><td><b>Frase verbal</b> (= oração)</td><td>sim</td><td><i>O sol nasceu. · Choveu.</i></td></tr>
+      </table>
+      <p class="small muted">A frase nominal é comum em <b>avisos, títulos, exclamações e cumprimentos</b>: <i>Proibido fumar. · Perigo! · Feliz aniversário!</i></p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Quem está dentro de quem?</h3>
+      <svg width="100%" height="140" viewBox="0 0 300 140">
+        <rect x="4" y="6" width="292" height="128" rx="14" class="ink" stroke-width="1.6"/>
+        <text x="16" y="24" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">FRASE</text>
+        <rect x="16" y="34" width="110" height="88" rx="10" fill="none" stroke="#9a9ea6" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="71" y="56" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="9" fill="#5f636c">NOMINAL</text>
+        <text x="71" y="74" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Que calor!</text>
+        <text x="71" y="90" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Atenção!</text>
+        <text x="71" y="108" text-anchor="middle" font-family="Inter" font-size="8" fill="#5f636c">sem verbo</text>
+        <rect x="138" y="34" width="148" height="88" rx="10" fill="none" stroke="#1d2b4f" stroke-width="1.6"/>
+        <text x="212" y="56" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="9" fill="#1d2b4f">VERBAL = ORAÇÃO</text>
+        <text x="212" y="74" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">O calor aumentou.</text>
+        <text x="212" y="90" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Prestem atenção!</text>
+        <text x="212" y="108" text-anchor="middle" font-family="Inter" font-size="8" fill="#5f636c">com verbo</text>
+      </svg>
+      <p class="small muted">Toda oração é frase, mas <b>nem toda frase é oração</b>.</p>
+    </div>
+  </div>
+
+  <h3>Período simples x período composto</h3>
+  <div class="box">
+    <svg width="100%" height="96" viewBox="0 0 640 96">
+      <g font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f"><text x="6" y="18">PERÍODO SIMPLES</text><text x="6" y="64">PERÍODO COMPOSTO</text></g>
+      <g font-family="Inter" font-size="12" fill="#24262b" font-style="italic"><text x="150" y="18">Artur <tspan font-weight="800" text-decoration="underline">estudou</tspan> para a prova.</text>
+        <text x="150" y="64">Artur <tspan font-weight="800" text-decoration="underline">estudou</tspan> | e <tspan font-weight="800" text-decoration="underline">tirou</tspan> uma ótima nota.</text></g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c"><text x="470" y="18">1 verbo → 1 oração</text><text x="470" y="64">2 verbos → 2 orações</text></g>
+      <g class="ink" stroke-width="1.2"><path d="M150 28 h250"/><path d="M150 74 h112 M272 74 h170"/></g>
+      <text x="206" y="90" text-anchor="middle" font-family="Inter" font-size="8.5" fill="#5f636c">1ª oração</text>
+      <text x="356" y="90" text-anchor="middle" font-family="Inter" font-size="8.5" fill="#5f636c">2ª oração</text>
+    </svg>
+  </div>
+  <table class="small">
+    <tr><td style="width:50%"><b>Período simples</b> (ou oração absoluta): <i>As crianças brincam no parque.</i></td><td><b>Período composto</b>: <i>Cheguei, tomei banho e dormi.</i> (3 orações)</td></tr>
+  </table>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">"Vou estudar" tem dois verbos, então tem duas orações.</span> → <span class="right">Locução verbal (vou estudar, estava correndo, tinha feito) conta como um verbo só: 1 oração.</span></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>Para contar as orações, <b>sublinhe os verbos e locuções verbais</b>: o número de verbos é o número de orações. Nenhum verbo? É frase nominal.</div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>3</span></div>
+</div>
+
+<!-- ============================================================ 2 EXERCÍCIOS -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 2 · Exercícios</span></div>
+  <div class="kicker">Unidade 2</div>
+  <h2>Frase, oração e período <small>— Exercícios</small></h2>
+
+  <div class="ex"><div class="q"><span class="t"><span>A</span>Frase nominal (FN) ou frase verbal (FV)?</span><span class="pt">6 pts — 1 cada</span></div>
+    <div class="two" style="gap:6px 18px">
+      <div><span class="gap s ans-gap">FN</span> Que calor!</div><div><span class="gap s ans-gap">FN</span> Silêncio!</div>
+      <div><span class="gap s ans-gap">FV</span> O sol brilhou forte hoje.</div><div><span class="gap s ans-gap">FV</span> Os meninos jogaram bola.</div>
+      <div><span class="gap s ans-gap">FN</span> Atenção, alunos!</div><div><span class="gap s ans-gap">FN</span> Bom dia, professor.</div>
+    </div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>Quantas orações? O período é simples ou composto?</span><span class="pt">6 pts — 1 cada</span></div>
+    <table>
+      <tr><th>Período</th><th style="width:22mm">Orações</th><th style="width:36mm">Simples / composto</th></tr>
+      <tr><td>1. Pedro estudou para a prova.</td><td><span class="gap s ans-gap">1</span></td><td><span class="gap ans-gap">simples</span></td></tr>
+      <tr><td>2. Pedro estudou, mas não passou.</td><td><span class="gap s ans-gap">2</span></td><td><span class="gap ans-gap">composto</span></td></tr>
+      <tr><td>3. Eu vou viajar amanhã.</td><td><span class="gap s ans-gap">1</span></td><td><span class="gap ans-gap">simples</span></td></tr>
+      <tr><td>4. Cheguei, tomei banho e dormi.</td><td><span class="gap s ans-gap">3</span></td><td><span class="gap ans-gap">composto</span></td></tr>
+      <tr><td>5. Quero que você venha à festa.</td><td><span class="gap s ans-gap">2</span></td><td><span class="gap ans-gap">composto</span></td></tr>
+      <tr><td>6. As crianças estão brincando no parque.</td><td><span class="gap s ans-gap">1</span></td><td><span class="gap ans-gap">simples</span></td></tr>
+    </table><div class="ans-note"><b>Professor:</b> 3 e 6: locução verbal (<i>vou viajar</i>, <i>estão brincando</i>) = 1 oração. 5: <i>quero</i> + <i>venha</i> = 2 orações.</div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>C</span>Verdadeiro (V) ou Falso (F)?</span><span class="pt">4 pts — 1 cada</span></div>
+    <ol class="items">
+      <li><span class="tf ans-tf">F</span>Toda frase é uma oração.</li>
+      <li><span class="tf ans-tf">V</span>Toda oração tem verbo.</li>
+      <li><span class="tf ans-tf">V</span>O período simples tem uma só oração.</li>
+      <li><span class="tf ans-tf">F</span>"Vou estudar" tem duas orações.</li>
+    </ol></div>
+
+  <div class="box small" style="display:flex; gap:12px; align-items:center">
+    <svg width="38" height="38" viewBox="0 0 40 40"><g class="ink"><circle cx="20" cy="20" r="16"/><path d="M13 20 l5 5 9 -11"/></g></svg>
+    <div><b>Autocorreção:</b> na parte B, sublinhe os verbos de cada período antes de contar. Locução verbal = 1.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>4</span></div>
+</div>
+
+<!-- ============================================================ 3 TEORIA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 3 · Teoria</span></div>
+  <div class="kicker">Unidade 3</div>
+  <h2>Sintagma</h2>
+  <div class="resumo"><div class="lbl">Resumo rápido</div><ul>
+    <li><b>Sintagma</b> é um <b>grupo de palavras</b> que funciona junto, organizado em torno de uma palavra principal: o <b>núcleo</b>.</li>
+    <li>O nome do sintagma vem da classe do núcleo: <b>nominal</b> (substantivo), <b>verbal</b> (verbo), <b>adjetival</b>, <b>adverbial</b>.</li>
+    <li>Toda oração = <b>sintagma nominal</b> (sujeito) + <b>sintagma verbal</b> (predicado).</li></ul></div>
+
+  <h3 style="margin-top:4px">A oração em sintagmas</h3>
+  <div class="box">
+    <svg width="100%" height="168" viewBox="0 0 640 168">
+      <g class="ink" stroke-width="1.5">
+        <rect x="270" y="4" width="100" height="28" rx="14"/>
+        <path d="M320 32 L170 62 M320 32 L470 62"/>
+        <rect x="100" y="62" width="140" height="28" rx="14"/><rect x="400" y="62" width="140" height="28" rx="14"/>
+        <path d="M170 90 L90 120 M170 90 L170 120 M170 90 L250 120"/>
+        <path d="M470 90 L420 120 M470 90 L530 120"/>
+      </g>
+      <g font-family="Montserrat" font-weight="800" font-size="10.5" fill="#1d2b4f" text-anchor="middle">
+        <text x="320" y="22">ORAÇÃO</text><text x="170" y="80">SN (sujeito)</text><text x="470" y="80">SV (predicado)</text>
+      </g>
+      <g font-family="Inter" font-size="14" fill="#24262b" text-anchor="middle" font-style="italic">
+        <text x="90" y="140">Os</text><text x="170" y="140" font-weight="800">alunos</text><text x="250" y="140">dedicados</text>
+        <text x="420" y="140" font-weight="800">estudaram</text><text x="530" y="140">muito.</text>
+      </g>
+      <g font-family="Inter" font-size="9" fill="#5f636c" text-anchor="middle">
+        <text x="90" y="158">determinante</text><text x="170" y="158" fill="#c08a1e" font-weight="700">NÚCLEO</text><text x="250" y="158">modificador</text>
+        <text x="420" y="158" fill="#c08a1e" font-weight="700">NÚCLEO</text><text x="530" y="158">SAdv</text>
+      </g>
+    </svg>
+  </div>
+
+  <table>
+    <tr><th>Sintagma</th><th>Núcleo</th><th>Exemplos (núcleo sublinhado)</th></tr>
+    <tr><td><b>Nominal (SN)</b></td><td>substantivo ou pronome</td><td><i>os <u>jogadores</u> brasileiros · <u>ela</u> · uma bela <u>tarde</u> de sol</i></td></tr>
+    <tr><td><b>Verbal (SV)</b></td><td>verbo</td><td><i><u>leu</u> o livro · <u>chegou</u> cedo · <u>estava</u> animado</i></td></tr>
+    <tr><td><b>Adjetival (SAdj)</b></td><td>adjetivo</td><td><i>muito <u>cansado</u> · <u>cheio</u> de energia</i></td></tr>
+    <tr><td><b>Adverbial (SAdv)</b></td><td>advérbio</td><td><i>bem <u>cedo</u> · bastante <u>longe</u></i></td></tr>
+  </table>
+
+  <div class="box small"><b>Como achar o núcleo?</b> É a palavra que <b>não pode sair</b> sem que o grupo perca o sentido principal. Em <i>"os jogadores brasileiros"</i>, tire <i>os</i> e <i>brasileiros</i>: ainda sobra <i>jogadores</i>. Tire <i>jogadores</i>: o grupo desmorona.</div>
+
+  <div class="err"><div class="lbl">Erro comum</div>Achar que o núcleo é a <b>primeira</b> palavra. <span class="wrong">"muito cansado" → núcleo "muito"</span> → <span class="right">núcleo "cansado" (o adjetivo); "muito" só intensifica.</span></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>Primeiro ache o <b>núcleo</b>; a <b>classe do núcleo</b> dá o nome do sintagma.</div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>5</span></div>
+</div>
+
+<!-- ============================================================ 3 EXERCÍCIOS -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 3 · Exercícios</span></div>
+  <div class="kicker">Unidade 3</div>
+  <h2>Sintagma <small>— Exercícios</small></h2>
+
+  <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva o núcleo de cada sintagma.</span><span class="pt">6 pts — 1 cada</span></div>
+    <div class="two" style="gap:6px 18px">
+      <div>1. os jogadores brasileiros → <span class="gap ans-gap">jogadores</span></div><div>4. chegou cedo → <span class="gap ans-gap">chegou</span></div>
+      <div>2. muito cansado → <span class="gap ans-gap">cansado</span></div><div>5. bastante longe → <span class="gap ans-gap">longe</span></div>
+      <div>3. a nova escola da cidade → <span class="gap ans-gap">escola</span></div><div>6. uma bela tarde de sol → <span class="gap ans-gap">tarde</span></div>
+    </div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique: SN, SV, SAdj ou SAdv.</span><span class="pt">6 pts — 1 cada</span></div>
+    <div class="two" style="gap:6px 18px">
+      <div><span class="gap s ans-gap">SN</span> a menina de tranças</div><div><span class="gap s ans-gap">SAdv</span> bem devagar</div>
+      <div><span class="gap s ans-gap">SV</span> leu o livro</div><div><span class="gap s ans-gap">SN</span> todos os professores</div>
+      <div><span class="gap s ans-gap">SAdj</span> muito alegre</div><div><span class="gap s ans-gap">SV</span> estava animado</div>
+    </div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>C</span>Divida cada oração em SN (sujeito) e SV (predicado).</span><span class="pt">6 pts — 1 cada parte</span></div>
+    <ol class="items">
+      <li><i>Os alunos da turma organizaram a feira.</i><br>SN: <span class="gap l ans-gap">Os alunos da turma</span> &nbsp; SV: <span class="gap l ans-gap">organizaram a feira</span></li>
+      <li><i>Minha irmã mais nova adora chocolate.</i><br>SN: <span class="gap l ans-gap">Minha irmã mais nova</span> &nbsp; SV: <span class="gap l ans-gap">adora chocolate</span></li>
+      <li><i>O cachorro do vizinho latiu a noite toda.</i><br>SN: <span class="gap l ans-gap">O cachorro do vizinho</span> &nbsp; SV: <span class="gap l ans-gap">latiu a noite toda</span></li>
+    </ol></div>
+
+  <div class="box small" style="display:flex; gap:12px; align-items:center">
+    <svg width="38" height="38" viewBox="0 0 40 40"><g class="ink"><circle cx="20" cy="20" r="16"/><path d="M13 20 l5 5 9 -11"/></g></svg>
+    <div><b>Autocorreção:</b> na parte C, o SV sempre começa no <b>verbo</b>. Ache o verbo: tudo antes dele (nessas frases) é o SN.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>6</span></div>
+</div>
+
+<!-- ============================================================ 4 TEORIA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 4 · Teoria</span></div>
+  <div class="kicker">Unidade 4</div>
+  <h2>Sujeito</h2>
+  <div class="resumo"><div class="lbl">Resumo rápido</div><ul>
+    <li><b>Sujeito</b> é o termo sobre o qual se declara algo; o verbo <b>concorda</b> com ele.</li>
+    <li>Para achar: pergunte ao verbo <b>"Quem…?"</b> ou <b>"O que…?"</b>.</li>
+    <li>Tipos: <b>simples, composto, oculto, indeterminado</b> — e há <b>orações sem sujeito</b>.</li></ul></div>
+
+  <table>
+    <tr><th style="width:21%">Tipo</th><th>Como reconhecer</th><th style="width:35%">Exemplo</th></tr>
+    <tr><td><b>Simples</b></td><td>um núcleo</td><td><i><u>O professor</u> explicou a matéria.</i></td></tr>
+    <tr><td><b>Composto</b></td><td>dois ou mais núcleos</td><td><i><u>Lucas e Marina</u> venceram.</i></td></tr>
+    <tr><td><b>Oculto</b> (desinencial)</td><td>não aparece, mas a terminação do verbo mostra quem é</td><td><i>Chegamos cedo.</i> → (nós)</td></tr>
+    <tr><td><b>Indeterminado</b></td><td>existe, mas não dá para saber quem é: verbo na 3ª pessoa do plural sem referência, ou verbo + <b>se</b> (sem objeto direto)</td><td><i>Roubaram minha bicicleta.</i><br><i>Precisa-se de vendedores.</i></td></tr>
+    <tr><td><b>Oração sem sujeito</b></td><td>verbos impessoais: fenômenos da natureza; <b>haver</b> = existir; <b>fazer/ser</b> indicando tempo</td><td><i>Choveu muito. · Há alunos na sala. · Faz dois anos. · São dez horas.</i></td></tr>
+  </table>
+
+  <h3>Qual é o tipo de sujeito? Siga as setas</h3>
+  <div class="box">
+    <svg width="100%" height="142" viewBox="0 0 640 142">
+      <defs><marker id="ar4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Inter" font-size="10" fill="#24262b">
+        <rect x="6" y="6" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="25" text-anchor="middle">Verbo de natureza / haver / tempo?</text>
+        <rect x="6" y="56" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="75" text-anchor="middle">O sujeito aparece escrito?</text>
+        <rect x="6" y="106" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="125" text-anchor="middle">A terminação mostra quem é?</text>
+        <g stroke="#1d2b4f" stroke-width="1.3" fill="none" marker-end="url(#ar4)"><line x1="196" y1="21" x2="252" y2="21"/><line x1="196" y1="71" x2="252" y2="71"/><line x1="196" y1="121" x2="252" y2="121"/><line x1="101" y1="36" x2="101" y2="54"/><line x1="101" y1="86" x2="101" y2="104"/><path d="M196 128 h20 v8 h300 v-14" /></g>
+        <g font-size="9" fill="#5f636c"><text x="224" y="15" text-anchor="middle">sim</text><text x="224" y="65" text-anchor="middle">sim</text><text x="224" y="115" text-anchor="middle">sim</text><text x="108" y="49">não</text><text x="108" y="99">não</text><text x="350" y="134" text-anchor="middle">não</text></g>
+        <g font-family="Montserrat" font-weight="800" font-size="10.5" fill="#1d2b4f"><text x="258" y="25">ORAÇÃO SEM SUJEITO</text><text x="258" y="75">SIMPLES (1 núcleo) ou COMPOSTO (2+)</text><text x="258" y="125">OCULTO</text><text x="430" y="125">INDETERMINADO</text></g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="two">
+    <div class="err" style="margin:0"><div class="lbl">Erro comum</div><span class="wrong">Houveram muitos problemas.</span> → <span class="right">Houve muitos problemas.</span> <b>Haver</b> no sentido de existir não tem sujeito: fica sempre no singular.</div>
+    <div class="tip" style="margin:0"><div class="lbl">Dica de prova</div>O sujeito pode vir <b>depois</b> do verbo (posposto): <i>Chegaram <u>os convidados</u>.</i> Pergunte "Quem chegou?" — <i>os convidados</i>.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>7</span></div>
+</div>
+
+<!-- ============================================================ 4 EXERCÍCIOS -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 4 · Exercícios</span></div>
+  <div class="kicker">Unidade 4</div>
+  <h2>Sujeito <small>— Exercícios</small></h2>
+
+  <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva o sujeito (ou "—" se não houver) e classifique-o.</span><span class="pt">8 pts — 1 cada</span></div>
+    <table>
+      <tr><th>Oração</th><th style="width:44mm">Sujeito</th><th style="width:44mm">Tipo</th></tr>
+      <tr><td>1. O professor explicou a matéria.</td><td><span class="gap ans-gap">O professor</span></td><td><span class="gap ans-gap">simples</span></td></tr>
+      <tr><td>2. Lucas e Marina venceram o torneio.</td><td><span class="gap ans-gap">Lucas e Marina</span></td><td><span class="gap ans-gap">composto</span></td></tr>
+      <tr><td>3. Chegamos cedo à escola.</td><td><span class="gap ans-gap">(nós)</span></td><td><span class="gap ans-gap">oculto</span></td></tr>
+      <tr><td>4. Roubaram a bicicleta do Pedro.</td><td><span class="gap ans-gap">—</span></td><td><span class="gap ans-gap">indeterminado</span></td></tr>
+      <tr><td>5. Choveu muito ontem.</td><td><span class="gap ans-gap">—</span></td><td><span class="gap ans-gap">oração sem sujeito</span></td></tr>
+      <tr><td>6. Há muitos livros na estante.</td><td><span class="gap ans-gap">—</span></td><td><span class="gap ans-gap">oração sem sujeito</span></td></tr>
+      <tr><td>7. Precisa-se de professores.</td><td><span class="gap ans-gap">—</span></td><td><span class="gap ans-gap">indeterminado</span></td></tr>
+      <tr><td>8. Surgiram dúvidas durante a aula.</td><td><span class="gap ans-gap">dúvidas</span></td><td><span class="gap ans-gap">simples (posposto)</span></td></tr>
+    </table><div class="ans-note"><b>Professor:</b> 7: verbo transitivo indireto + <i>se</i> → sujeito indeterminado. 8: sujeito posposto (<i>Quem surgiu? dúvidas</i>).</div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>Escolha a forma verbal correta.</span><span class="pt">5 pts — 1 cada</span></div>
+    <ol class="items">
+      <li>Os alunos e a professora <span class="opt"><i>a</i>foi</span><span class="opt ok"><i>b</i>foram</span> ao museu.</li>
+      <li>Já <span class="opt ok"><i>a</i>faz</span><span class="opt"><i>b</i>fazem</span> dois anos que me mudei.</li>
+      <li><span class="opt ok"><i>a</i>Houve</span><span class="opt"><i>b</i>Houveram</span> muitos problemas na viagem.</li>
+      <li><span class="opt"><i>a</i>Chegou</span><span class="opt ok"><i>b</i>Chegaram</span> os resultados da prova.</li>
+      <li>A turma toda <span class="opt ok"><i>a</i>saiu</span><span class="opt"><i>b</i>saíram</span> cedo.</li>
+    </ol><div class="ans-note"><b>Professor:</b> 2 e 3: <i>fazer</i> (tempo) e <i>haver</i> (existir) são impessoais → singular. 4: sujeito posposto plural. 5: <i>turma</i> é singular.</div></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>C</span>Verdadeiro (V) ou Falso (F)?</span><span class="pt">4 pts — 1 cada</span></div>
+    <ol class="items">
+      <li><span class="tf ans-tf">V</span>O sujeito oculto pode ser identificado pela terminação do verbo.</li>
+      <li><span class="tf ans-tf">F</span>Em "Choveu ontem", o sujeito é indeterminado.</li>
+      <li><span class="tf ans-tf">F</span>O sujeito sempre vem antes do verbo.</li>
+      <li><span class="tf ans-tf">V</span>O sujeito composto tem dois ou mais núcleos.</li>
+    </ol></div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>8</span></div>
+</div>
+
+<!-- ============================================================ 5 TEORIA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 5 · Teoria</span></div>
+  <div class="kicker">Unidade 5</div>
+  <h2>Predicado</h2>
+  <div class="resumo"><div class="lbl">Resumo rápido</div><ul>
+    <li><b>Predicado</b> é tudo o que se declara sobre o sujeito; ele sempre contém o <b>verbo</b>.</li>
+    <li>O tipo depende do <b>núcleo</b>: um <b>verbo de ação</b> (verbal), um <b>estado/qualidade</b> (nominal) ou <b>os dois</b> (verbo-nominal).</li>
+    <li><b>Verbos de ligação</b>: ser, estar, parecer, permanecer, ficar, continuar, andar, virar, tornar-se.</li></ul></div>
+
+  <h3 style="margin-top:4px">Os três tipos, com o núcleo em destaque</h3>
+  <div class="box">
+    <svg width="100%" height="150" viewBox="0 0 640 150">
+      <g font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f"><text x="6" y="22">VERBAL</text><text x="6" y="72">NOMINAL</text><text x="6" y="122">VERBO-NOMINAL</text></g>
+      <g font-family="Inter" font-size="13" fill="#24262b" font-style="italic">
+        <text x="130" y="22">O time <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">venceu</tspan> a partida.</text>
+        <text x="130" y="72">A prova <tspan fill="#5f636c">estava</tspan> <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">fácil</tspan>.</text>
+        <text x="130" y="122">Os alunos <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">saíram</tspan> <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">felizes</tspan>.</text>
+      </g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c">
+        <text x="400" y="16">núcleo: verbo de ação</text><text x="400" y="30">(verbo significativo)</text>
+        <text x="400" y="66">núcleo: o predicativo (estado)</text><text x="400" y="80">verbo de ligação só liga</text>
+        <text x="400" y="116">dois núcleos: verbo de ação</text><text x="400" y="130">+ predicativo do sujeito</text>
+      </g>
+      <g stroke="#d9dbe0" stroke-width="1"><line x1="6" y1="44" x2="634" y2="44"/><line x1="6" y1="94" x2="634" y2="94"/></g>
+    </svg>
+  </div>
+
+  <table>
+    <tr><th>Tipo</th><th>Verbo</th><th>Núcleo</th><th>Exemplo</th></tr>
+    <tr><td><b>Verbal</b></td><td>significativo (ação)</td><td>o verbo</td><td><i>O menino <u>comeu</u> todo o bolo.</i></td></tr>
+    <tr><td><b>Nominal</b></td><td>de ligação</td><td>o predicativo do sujeito</td><td><i>Minha mãe parece <u>cansada</u>.</i></td></tr>
+    <tr><td><b>Verbo-nominal</b></td><td>significativo</td><td>verbo + predicativo</td><td><i>As crianças <u>voltaram</u> <u>exaustas</u>.</i></td></tr>
+  </table>
+
+  <div class="box small"><b>Teste do verbo de ligação:</b> troque o verbo por <b>ser</b> ou <b>estar</b>. Se a frase continua falando de um <b>estado ou qualidade</b> do sujeito, o verbo é de ligação: <i>Ana <u>continua</u> doente → Ana <u>está</u> doente.</i> ✔ &nbsp; Já em <i>Ana <u>continua</u> o trabalho</i>, "continua" é ação (verbo significativo).</div>
+
+  <div class="err"><div class="lbl">Erro comum</div>Achar que <b>ficar, andar, virar</b> são sempre de ação. <span class="right">"O céu <u>ficou</u> escuro" — "ficou" liga o sujeito a um estado: predicado nominal.</span></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>No verbo-nominal, dá para "desdobrar" em duas frases: <i>Os alunos saíram felizes</i> = <i>Os alunos saíram</i> + <i>Os alunos estavam felizes</i>.</div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>9</span></div>
+</div>
+
+<!-- ============================================================ 5 EXERCÍCIOS -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Unidade 5 · Exercícios</span></div>
+  <div class="kicker">Unidade 5</div>
+  <h2>Predicado <small>— Exercícios</small></h2>
+
+  <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique o predicado: verbal (PV), nominal (PN) ou verbo-nominal (PVN).</span><span class="pt">6 pts — 1 cada</span></div>
+    <ol class="items">
+      <li><span class="gap s ans-gap">PV</span> O time venceu a partida.</li>
+      <li><span class="gap s ans-gap">PN</span> A prova estava fácil.</li>
+      <li><span class="gap s ans-gap">PVN</span> Os alunos saíram felizes da aula.</li>
+      <li><span class="gap s ans-gap">PN</span> Minha mãe parece cansada.</li>
+      <li><span class="gap s ans-gap">PV</span> O menino comeu todo o bolo.</li>
+      <li><span class="gap s ans-gap">PVN</span> As crianças voltaram exaustas da excursão.</li>
+    </ol></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>Escreva o verbo de ligação e o predicativo do sujeito.</span><span class="pt">4 pts — 1 cada</span></div>
+    <table>
+      <tr><th>Oração</th><th style="width:40mm">Verbo de ligação</th><th style="width:40mm">Predicativo</th></tr>
+      <tr><td>1. O céu ficou escuro.</td><td><span class="gap ans-gap">ficou</span></td><td><span class="gap ans-gap">escuro</span></td></tr>
+      <tr><td>2. Ana continua doente.</td><td><span class="gap ans-gap">continua</span></td><td><span class="gap ans-gap">doente</span></td></tr>
+      <tr><td>3. Os alunos estavam ansiosos.</td><td><span class="gap ans-gap">estavam</span></td><td><span class="gap ans-gap">ansiosos</span></td></tr>
+      <tr><td>4. Ele virou médico.</td><td><span class="gap ans-gap">virou</span></td><td><span class="gap ans-gap">médico</span></td></tr>
+    </table></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>C</span>Separe o sujeito e o predicado.</span><span class="pt">6 pts — 1 cada parte</span></div>
+    <ol class="items">
+      <li><i>O diretor da escola anunciou as férias.</i><br>Sujeito: <span class="gap l ans-gap">O diretor da escola</span> &nbsp; Predicado: <span class="gap l ans-gap">anunciou as férias</span></li>
+      <li><i>Muito felizes ficaram os vencedores.</i><br>Sujeito: <span class="gap l ans-gap">os vencedores</span> &nbsp; Predicado: <span class="gap l ans-gap">Muito felizes ficaram (nominal)</span></li>
+      <li><i>Os estudantes chegaram cansados.</i><br>Sujeito: <span class="gap l ans-gap">Os estudantes</span> &nbsp; Predicado: <span class="gap l ans-gap">chegaram cansados (verbo-nominal)</span></li>
+    </ol><div class="ans-note"><b>Professor:</b> 2: ordem inversa — <i>Quem ficou muito feliz? os vencedores</i>. Aceite o predicado sem a classificação entre parênteses.</div></div>
+
+  <div class="box small" style="display:flex; gap:12px; align-items:center">
+    <svg width="38" height="38" viewBox="0 0 40 40"><g class="ink"><circle cx="20" cy="20" r="16"/><path d="M13 20 l5 5 9 -11"/></g></svg>
+    <div><b>Autocorreção:</b> na C2, a ordem está invertida. Pergunte "Quem ficou muito feliz?" para achar o sujeito.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>10</span></div>
+</div>
+
+<!-- ============================================================ 6 REVISÃO: TEXTO -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Revisão · Texto</span></div>
+  <div class="kicker">Unidade 6 · Revisão</div>
+  <h2>O passeio ao museu</h2>
+  <div class="tip"><div class="lbl">Dica de prova</div>Leia o texto todo antes. Para cada questão, <b>copie o trecho</b> pedido e só então analise — sublinhando o verbo primeiro.</div>
+
+  <div class="box" style="font-size:10.4pt; line-height:1.75; border-color:#b9bcc3">
+    <p><sup class="muted">1</sup> Na sexta-feira, os alunos da turma visitaram o museu da cidade. <sup class="muted">2</sup> Que experiência incrível! <sup class="muted">3</sup> O guia era muito simpático e explicou cada obra com paciência. <sup class="muted">4</sup> Depois da visita, todos voltaram animados para a escola. <sup class="muted">5</sup> Choveu um pouco no caminho, mas ninguém reclamou.</p>
+  </div>
+
+  <div class="ex" style="margin-top:12px"><div class="q"><span class="t"><span>A</span>Responda com base no texto.</span><span class="pt">8 pts — 1 cada</span></div>
+    <ol class="items" style="line-height:1.7">
+      <li>Copie do texto uma <b>frase nominal</b>.<br><span class="gap l ans-gap">Que experiência incrível!</span></li>
+      <li>Quantas orações há no período 3? O período é simples ou composto?<br><span class="gap l ans-gap">2 orações · período composto</span></li>
+      <li>Qual é o sujeito de "visitaram o museu da cidade"? Qual é o núcleo?<br><span class="gap l ans-gap">os alunos da turma · núcleo: alunos</span></li>
+      <li>Classifique o predicado de "O guia era muito simpático".<br><span class="gap l ans-gap">predicado nominal</span></li>
+      <li>Classifique o predicado de "todos voltaram animados para a escola".<br><span class="gap l ans-gap">predicado verbo-nominal</span></li>
+      <li>Que tipo de oração é "Choveu um pouco no caminho"?<br><span class="gap l ans-gap">oração sem sujeito</span></li>
+      <li>Classifique morfologicamente a palavra "ninguém".<br><span class="gap l ans-gap">pronome (indefinido)</span></li>
+      <li>Copie do texto um <b>sintagma adjetival</b>.<br><span class="gap l ans-gap">muito simpático</span></li>
+    </ol><div class="ans-note"><b>Professor:</b> 2: <i>O guia era muito simpático</i> | <i>e explicou cada obra com paciência</i>. 3: aceite também "os alunos da turma (simples)". 8: aceite "animados".</div></div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>11</span></div>
+</div>
+
+<!-- ============================================================ 6 REVISÃO: ANÁLISE COMPLETA -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Revisão · Análise completa</span></div>
+  <div class="kicker">Unidade 6 · Revisão</div>
+  <h2>Análise completa da oração</h2>
+  <p class="muted">Agora junte tudo: para cada palavra, diga <b>o que ela é</b> (morfologia) e <b>o que ela faz</b> na oração (sintaxe).</p>
+
+  <div class="box" style="text-align:center; font-size:15pt; padding:14px"><i>"Os jogadores cansados voltaram felizes."</i></div>
+
+  <div class="ex"><div class="q"><span class="t"><span>B</span>Complete o quadro.</span><span class="pt">10 pts — 1 cada</span></div>
+    <table>
+      <tr><th style="width:26%">Palavra</th><th>Morfologia (classe)</th><th>Sintaxe (função)</th></tr>
+      <tr><td><b>Os</b></td><td><span class="gap l ans-gap">artigo</span></td><td><span class="gap l ans-gap">adjunto adnominal</span></td></tr>
+      <tr><td><b>jogadores</b></td><td><span class="gap l ans-gap">substantivo</span></td><td><span class="gap l ans-gap">núcleo do sujeito</span></td></tr>
+      <tr><td><b>cansados</b></td><td><span class="gap l ans-gap">adjetivo</span></td><td><span class="gap l ans-gap">adjunto adnominal</span></td></tr>
+      <tr><td><b>voltaram</b></td><td><span class="gap l ans-gap">verbo</span></td><td><span class="gap l ans-gap">núcleo verbal do predicado</span></td></tr>
+      <tr><td><b>felizes</b></td><td><span class="gap l ans-gap">adjetivo</span></td><td><span class="gap l ans-gap">predicativo do sujeito</span></td></tr>
+    </table></div>
+
+  <div class="two">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Banco de respostas</div>
+      <b>Classes:</b> artigo · substantivo · adjetivo · verbo<br>
+      <b>Funções:</b> núcleo do sujeito · adjunto adnominal · núcleo verbal do predicado · predicativo do sujeito</div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">E o predicado?</div>
+      "voltaram felizes" tem <b>dois núcleos</b> (o verbo de ação e o predicativo).<br>Logo, é um predicado <b>verbo-nominal</b>.</div>
+  </div>
+
+  <div class="box small" style="display:flex; gap:14px; align-items:center; margin-top:12px">
+    <svg width="64" height="64" viewBox="0 0 64 64"><g class="ink" stroke-width="2"><path d="M10 14 h20 a6 6 0 0 1 6 6 v34 a5 5 0 0 0 -5 -5 h-21z"/><path d="M54 14 h-20 a6 6 0 0 0 -6 6 v34 a5 5 0 0 1 5 -5 h21z"/><path d="M15 24 h14 M15 30 h14 M39 24 h10 M39 30 h10"/></g></svg>
+    <div><b>Para ir além:</b> escolha uma frase de um livro que você gosta e faça o mesmo quadro: classe e função de cada palavra. Quanto mais frases reais você analisa, mais rápido fica.</div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>12</span></div>
+</div>
+
+<!-- ============================================================ CHECKLIST -->
+<div class="page">
+  <div class="hd"><span class="brand">Fast Fluent Idiomas</span><span class="tag" style="border-color:#2f7d4a;color:#2f7d4a">Professor · Gabarito</span><span class="sp"></span><span>Revisão final</span></div>
+  <div class="kicker">Antes da prova</div>
+  <h2>Checklist de revisão</h2>
+  <p class="muted">Marque o que você já domina. Se algo ficou em branco, volte à página indicada.</p>
+  <table>
+    <tr><th style="width:9mm"></th><th>Eu consigo…</th><th style="width:16mm">Página</th></tr>
+    <tr><td><span class="tf"></span></td><td>explicar a diferença entre <b>morfologia</b> (classe) e <b>sintaxe</b> (função)</td><td>1</td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer as <b>10 classes de palavras</b></td><td>1</td></tr>
+    <tr><td><span class="tf"></span></td><td>diferenciar <b>frase nominal</b> de <b>frase verbal</b></td><td>3</td></tr>
+    <tr><td><span class="tf"></span></td><td>contar as orações de um período (locução verbal = 1 verbo)</td><td>3</td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o período em <b>simples</b> ou <b>composto</b></td><td>3</td></tr>
+    <tr><td><span class="tf"></span></td><td>achar o <b>núcleo</b> de um sintagma e dar o nome dele (SN, SV, SAdj, SAdv)</td><td>5</td></tr>
+    <tr><td><span class="tf"></span></td><td>achar o sujeito perguntando <b>"quem?" / "o quê?"</b> ao verbo</td><td>7</td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o sujeito: simples, composto, oculto, indeterminado</td><td>7</td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer <b>orações sem sujeito</b> (chover, haver = existir, fazer/ser + tempo)</td><td>7</td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer os <b>verbos de ligação</b></td><td>9</td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o predicado: verbal, nominal ou verbo-nominal</td><td>9</td></tr>
+    <tr><td><span class="tf"></span></td><td>fazer a <b>análise completa</b> de uma oração (classe + função)</td><td>12</td></tr>
+  </table>
+
+  <div class="two" style="margin-top:6px">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">No dia da prova</div>
+      • Leia cada enunciado <b>duas vezes</b>.<br>• Comece sempre <b>sublinhando o verbo</b>.<br>• Pergunte "quem?" ao verbo para achar o sujeito.<br>• Reserve 5 minutos para <b>revisar</b>.</div>
+    <div class="box" style="margin:0; display:flex; gap:12px; align-items:center">
+      <svg width="64" height="64" viewBox="0 0 64 64"><g class="ink" stroke-width="2"><circle cx="32" cy="32" r="22"/><path d="M22 33 l7 7 14 -16"/></g></svg>
+      <div><b>Bom trabalho, Artur!</b><br><span class="muted small">Analisar frases é como montar um quebra-cabeça: com prática, as peças se encaixam sozinhas.</span></div>
+    </div>
+  </div>
+  <div class="ft"><span>Fast Fluent Idiomas — Material exclusivo para uso didático</span><span>13</span></div>
+</div>
+
+</body>
+</html>
