@@ -19,6 +19,7 @@ Rectangle {
     readonly property color ink: ShellState.fg
     readonly property int fs: 13
 
+    GlassRim { anchors.fill: parent; strength: 0.5 }
     // Linha fina embaixo, como no macOS
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(ShellState.fg, 0.06) }
 

@@ -12,6 +12,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import "../services"
+import "../bar"
 
 Scope {
     id: root
@@ -163,6 +164,7 @@ Scope {
                     radius: ShellState.mac ? 20 : 24
                     color: ShellState.mac ? Qt.alpha(ShellState.bg, 0.55) : ShellState.panel
                     border.width: 1; border.color: ShellState.mac ? Qt.alpha(ShellState.fg, 0.14) : "#14ffffff"
+                    GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
                     Row {
                         id: row

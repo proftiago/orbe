@@ -286,6 +286,8 @@ PanelWindow {
               : bar.open ? calendar.implicitHeight + 32 : bar.islandHeight
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
             NumberAnimation {
@@ -598,14 +600,18 @@ PanelWindow {
         x: bar.mac ? bar.width - width - 8 : squeezed ? bar.width - width - 10 : sideX
         y: bar.mac ? bar.panelTop : squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
         // No Mac a bolinha fica na barra de menu: aqui só o painel aberto
-        opacity: !bar.mac || bar.ballOpen || bar.qsClosing ? 1 : 0
+        // Atrás da ilha aberta (o vidro é transparente) ela some
+        opacity: bar.mac ? (bar.ballOpen || bar.qsClosing ? 1 : 0) : (bar.pillOpen && !bar.ballOpen ? 0 : 1)
         visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
         height: bar.qsOpen ? qs.implicitHeight * bar.qsScale : bar.wifiOpen ? wifi.implicitHeight
               : bar.btOpen ? bt.implicitHeight : ball.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
             NumberAnimation {
@@ -694,12 +700,15 @@ PanelWindow {
         id: mediaBox
         x: bar.mac ? bar.width - width - 8 : bar.width / 2 - bar.restHalf - 8 - width
         y: bar.mac ? bar.panelTop : bar.topGap
-        opacity: !bar.mac || bar.mediaOpen || bar.mediaClosing ? 1 : 0
+        opacity: bar.mac ? (bar.mediaOpen || bar.mediaClosing ? 1 : 0) : (bar.pillOpen && !bar.mediaOpen ? 0 : 1)
         visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
         width:  bar.mediaOpen ? mediaPanel.width : mediaBall.width
         height: bar.mediaOpen ? mediaPanel.implicitHeight : mediaBall.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
             NumberAnimation {

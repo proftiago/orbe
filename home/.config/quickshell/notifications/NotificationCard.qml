@@ -8,6 +8,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Notifications
 import "../services"
+import "../bar"
 
 Item {
     id: card
@@ -65,6 +66,7 @@ Item {
         height: content.implicitHeight + 28 + (extras.visible ? extras.implicitHeight + 10 : 0)
         radius: 16
         color: ShellState.panel
+        GlassRim { anchors.fill: parent; radius: parent.radius; strength: 0.8; z: 10 }
 
         // Mesma sombra de flutuação das janelas e do OSD
         layer.enabled: true

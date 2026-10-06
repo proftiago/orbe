@@ -29,11 +29,18 @@ hl.config({
             color          = 0x80000000,
             color_inactive = 0x40000000,
         },
+        -- Vidro no jeito do iOS: desfoque largo, cores do fundo realçadas
+        -- (vibrancy) e um granulado quase invisível que tira o aspecto "plástico"
         blur = {
-            enabled  = true,
-            size     = 4,
-            passes   = 2,
-            vibrancy = 0.17,
+            enabled           = true,
+            size              = 9,
+            passes            = 3,
+            vibrancy          = 0.3,
+            vibrancy_darkness = 0.15,
+            brightness        = 0.92,
+            contrast          = 1.0,
+            noise             = 0.012,
+            popups            = true,
         },
     },
 
