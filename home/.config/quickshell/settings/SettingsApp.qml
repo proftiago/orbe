@@ -468,6 +468,121 @@ Scope {
                             }
                         }
 
+                        // Estilo do sistema (na Aparência): Orbe (ilha) ou Mac (barra de menu + dock)
+                        ColumnLayout {
+                            visible: !app.query && app.page === "look"
+                            Layout.fillWidth: true
+                            spacing: 8
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 8; Layout.rightMargin: 8
+                                Text { text: I18n.t("Estilo do sistema"); color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                Text { text: I18n.t("Super + T: também no menu de temas"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: layoutRow.implicitHeight + 32
+                                radius: 24
+                                color: ShellState.s1
+                                Row {
+                                    id: layoutRow
+                                    x: 16; y: 16
+                                    width: parent.width - 32
+                                    spacing: 14
+                                    Repeater {
+                                        model: [{ id: "orbe", name: "Orbe", desc: I18n.t("Ilha no topo, sem barras de título") },
+                                                { id: "mac", name: "Orbe Mac", desc: I18n.t("Barra de menu, dock e botões coloridos") }]
+                                        Rectangle {
+                                            id: lc
+                                            required property var modelData
+                                            readonly property bool sel: ShellState.layout === modelData.id
+                                            width: (layoutRow.width - 14) / 2
+                                            height: 150
+                                            radius: 18
+                                            color: lcA.containsMouse ? ShellState.s2 : "transparent"
+                                            border.width: sel ? 2 : 1
+                                            border.color: sel ? ShellState.accent : ShellState.s3
+                                            // Miniatura: área de trabalho com a barra de cada estilo
+                                            Rectangle {
+                                                id: mini
+                                                x: 12; y: 12
+                                                width: parent.width - 24; height: 92
+                                                radius: 10
+                                                clip: true
+                                                gradient: Gradient {
+                                                    GradientStop { position: 0; color: Qt.tint(ShellState.s2, Qt.alpha(ShellState.accent, 0.25)) }
+                                                    GradientStop { position: 1; color: ShellState.s0 }
+                                                }
+                                                // Orbe: ilha e bolinhas
+                                                Row {
+                                                    visible: lc.modelData.id === "orbe"
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    y: 6; spacing: 4
+                                                    Rectangle { width: 10; height: 10; radius: 5; color: ShellState.bg }
+                                                    Rectangle { width: 46; height: 10; radius: 5; color: ShellState.bg }
+                                                    Rectangle { width: 10; height: 10; radius: 5; color: ShellState.bg }
+                                                }
+                                                // Mac: barra de menu, janela com os 3 botões e dock
+                                                Rectangle {
+                                                    visible: lc.modelData.id === "mac"
+                                                    width: parent.width; height: 8
+                                                    color: Qt.alpha(ShellState.bg, 0.8)
+                                                    Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 5; height: 5; radius: 2.5; color: ShellState.fg }
+                                                    Rectangle { x: 15; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 3; radius: 1.5; color: ShellState.fgSoft }
+                                                    Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 3; radius: 1.5; color: ShellState.fgSoft }
+                                                }
+                                                Rectangle {
+                                                    x: parent.width * 0.16; y: lc.modelData.id === "mac" ? 16 : 22
+                                                    width: parent.width * 0.68; height: lc.modelData.id === "mac" ? 50 : 60
+                                                    radius: 6
+                                                    color: ShellState.s1
+                                                    border.width: 1; border.color: ShellState.s3
+                                                    Rectangle {
+                                                        visible: lc.modelData.id === "mac"
+                                                        width: parent.width; height: 9; radius: 6
+                                                        color: ShellState.s2
+                                                        Row {
+                                                            x: 5; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                                                            Rectangle { width: 4; height: 4; radius: 2; color: "#ff5f57" }
+                                                            Rectangle { width: 4; height: 4; radius: 2; color: "#febc2e" }
+                                                            Rectangle { width: 4; height: 4; radius: 2; color: "#28c840" }
+                                                        }
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    visible: lc.modelData.id === "mac"
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                                                    width: 70; height: 14; radius: 5
+                                                    color: Qt.alpha(ShellState.bg, 0.6)
+                                                    border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.15)
+                                                    Row {
+                                                        anchors.centerIn: parent; spacing: 3
+                                                        Repeater { model: 6; Rectangle { width: 8; height: 8; radius: 2.5; color: [ShellState.blue, ShellState.green, ShellState.orange, ShellState.red, ShellState.magenta, ShellState.cyan][index] } }
+                                                    }
+                                                }
+                                            }
+                                            Text {
+                                                x: 14; y: mini.y + mini.height + 8
+                                                text: lc.modelData.name
+                                                color: ShellState.fg
+                                                font.family: app.font; font.pixelSize: 13; font.bold: true
+                                            }
+                                            Text {
+                                                x: 14; y: mini.y + mini.height + 26
+                                                width: parent.width - 28
+                                                elide: Text.ElideRight
+                                                text: lc.modelData.desc
+                                                color: ShellState.textDim
+                                                font.family: app.font; font.pixelSize: 11
+                                            }
+                                            MouseArea { id: lcA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.setLayout(lc.modelData.id) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // Tema (na Aparência): as paletas de services/themes.json
                         ColumnLayout {
                             visible: !app.query && app.page === "look"

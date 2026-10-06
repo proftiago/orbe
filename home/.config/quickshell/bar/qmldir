@@ -27,3 +27,4 @@ EmojiPanel 1.0 EmojiPanel.qml
 SystemPanel 1.0 SystemPanel.qml
 ThemesPanel 1.0 ThemesPanel.qml
 FloatShadow 1.0 FloatShadow.qml
+MacMenuBar 1.0 MacMenuBar.qml

@@ -15,3 +15,6 @@ require("modules.rules")
 -- Ajustes feitos pelo app Configurações (quickshell/settings). Fica por último
 -- para valer sobre os módulos acima. pcall: sem o arquivo, segue normal.
 pcall(require, "modules.settings")
+
+-- Estilo do sistema (Orbe ou Mac), gerado por scripts/orbe-style
+pcall(require, "modules.style")

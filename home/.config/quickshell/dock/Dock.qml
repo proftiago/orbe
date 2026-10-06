@@ -30,14 +30,14 @@ Scope {
 
     IpcHandler {
         target: "dock"
-        function toggle(): void { if (!ShellState.dock) return; root.forced = !root.forced; if (root.forced) root.refresh() }
+        function toggle(): void { if (!ShellState.dock || ShellState.mac) return; root.forced = !root.forced; if (root.forced) root.refresh() }
     }
 
     // Janelas abertas (atualiza com os eventos do Hyprland)
     Process {
         id: lister
         command: ["hyprctl", "clients", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text).filter(c => c.mapped && c.workspace.id > 0) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text).filter(c => c.mapped && (c.workspace.id > 0 || c.workspace.name === "special:minimizado")) } catch (e) {} } }
     }
     function refresh() { if (!lister.running) lister.running = true }
     Connections {
@@ -78,6 +78,15 @@ Scope {
     // Clique: abre; se já aberto, vai até a janela (e alterna entre as dele)
     function activate(it) {
         if (!it.wins.length) { launch(it); return }
+        // Minimizada (botão amarelo do estilo Mac): volta para a área de trabalho atual
+        const mini = it.wins.find(w => w.workspace.name === "special:minimizado")
+        if (mini) {
+            const ws = Hyprland.focusedMonitor?.activeWorkspace?.id ?? 1
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = "${ws}", window = "address:${mini.address}" })`)
+            Hyprland.dispatch(`hl.dsp.focus({ window = "address:${mini.address}" })`)
+            refreshLater.restart()
+            return
+        }
         const sorted = it.wins.slice().sort((a, b) => a.focusHistoryID - b.focusHistoryID)
         const focusedIdx = sorted.findIndex(w => w.focusHistoryID === 0)
         const w = focusedIdx === 0 && sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0]
@@ -87,20 +96,21 @@ Scope {
     function closeAll(it) { for (const w of it.wins) Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${w.address}" })`) }
 
     Variants {
-        model: ShellState.dock ? Quickshell.screens : []
+        model: ShellState.dock || ShellState.mac ? Quickshell.screens : []
         Scope {
             id: perScreen
             required property var modelData
             readonly property var hmon: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
             readonly property bool fullscreen: hmon?.activeWorkspace?.hasFullscreen ?? false
             property bool hovering: false
-            readonly property bool show: !fullscreen && (hovering || menu.visible || (root.forced && Hyprland.focusedMonitor?.name === modelData.name))
+            // No estilo Mac o dock fica sempre à vista (e reserva o espaço dele)
+            readonly property bool show: !fullscreen && (ShellState.mac || hovering || menu.visible || (root.forced && Hyprland.focusedMonitor?.name === modelData.name))
             onShowChanged: if (show) root.refresh()
 
             // Faixa invisível na borda de baixo
             PanelWindow {
                 screen: perScreen.modelData
-                visible: !perScreen.fullscreen && !perScreen.show
+                visible: !perScreen.fullscreen && !perScreen.show && !ShellState.mac
                 anchors { bottom: true; left: true; right: true }
                 implicitHeight: 3
                 exclusionMode: ExclusionMode.Ignore
@@ -117,8 +127,24 @@ Scope {
                 visible: perScreen.show || bar.y < dockWin.height
                 anchors { bottom: true }
                 implicitWidth: bar.width + 40
-                implicitHeight: 96
-                exclusionMode: ExclusionMode.Ignore
+                implicitHeight: ShellState.mac ? 140 : 96
+                exclusionMode: ShellState.mac && !perScreen.fullscreen ? ExclusionMode.Normal : ExclusionMode.Ignore
+                exclusiveZone: 76
+                // Ampliação do Mac: posição do mouse na janela (-1 = fora)
+                property real mx: -1
+                HoverHandler {
+                    enabled: ShellState.mac
+                    onPointChanged: dockWin.mx = hovered && point.position.y > dockWin.height - 80 ? point.position.x : -1
+                    onHoveredChanged: if (!hovered) dockWin.mx = -1
+                }
+                // Centros dos ícones sem ampliação (base fixa: a ampliação não mexe neles)
+                readonly property real baseW: root.items.length * 58 - 6 + (root.items.some(i => !i.pinned) && root.items.some(i => i.pinned) ? 14 : 0)
+                function zoom(index, extra) {
+                    if (!ShellState.mac || mx < 0) return 1
+                    const c = (width - baseW) / 2 + index * 58 + 26 + extra
+                    const d = Math.abs(mx - c)
+                    return 1 + 0.65 * Math.max(0, Math.cos(Math.min(1, d / 150) * Math.PI / 2))
+                }
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "orbe-dock"
                 color: "transparent"
@@ -134,13 +160,14 @@ Scope {
                     y: perScreen.show ? parent.height - height - 10 : parent.height + 4
                     Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     width: row.implicitWidth + 20; height: 66
-                    radius: 24
-                    color: ShellState.panel
-                    border.width: 1; border.color: "#14ffffff"
+                    radius: ShellState.mac ? 20 : 24
+                    color: ShellState.mac ? Qt.alpha(ShellState.bg, 0.55) : ShellState.panel
+                    border.width: 1; border.color: ShellState.mac ? Qt.alpha(ShellState.fg, 0.14) : "#14ffffff"
 
                     Row {
                         id: row
-                        anchors.centerIn: parent
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                         spacing: 6
                         Repeater {
                             model: root.items
@@ -149,20 +176,22 @@ Scope {
                                 required property var modelData
                                 required property int index
                                 readonly property bool firstExtra: !modelData.pinned && (index === 0 || root.items[index - 1].pinned)
-                                width: 52 + (firstExtra ? 14 : 0); height: 56
+                                readonly property bool afterSep: !modelData.pinned && root.items.some(i => i.pinned)
+                                readonly property real z_: dockWin.zoom(index, afterSep ? 14 : 0)
+                                width: 52 + 42 * (z_ - 1) + (firstExtra ? 14 : 0); height: 56
                                 // Separador entre fixados e abertos
                                 Rectangle { visible: cell.firstExtra; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: ShellState.s4 }
                                 Item {
                                     x: cell.firstExtra ? 14 : 0
-                                    width: 52; height: 56
+                                    width: 52 + 42 * (cell.z_ - 1); height: 56
                                     Image {
                                         id: ic
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        y: 4 - (iArea.containsMouse ? 4 : 0)
-                                        Behavior on y { NumberAnimation { duration: 120 } }
-                                        width: 42; height: 42
+                                        y: 46 - height - (iArea.containsMouse && !ShellState.mac ? 4 : 0)
+                                        Behavior on y { enabled: !ShellState.mac; NumberAnimation { duration: 120 } }
+                                        width: 42 * cell.z_; height: width
                                         source: cell.modelData.icon && cell.modelData.icon.startsWith("/") ? "file://" + cell.modelData.icon : Quickshell.iconPath(cell.modelData.icon || "application-x-executable", "application-x-executable")
-                                        sourceSize: Qt.size(84, 84)
+                                        sourceSize: Qt.size(128, 128)
                                         scale: iArea.pressed ? 0.9 : 1
                                         Behavior on scale { NumberAnimation { duration: 90 } }
                                     }
@@ -172,8 +201,11 @@ Scope {
                                         anchors.bottom: parent.bottom; anchors.bottomMargin: 1
                                         spacing: 3
                                         Repeater {
-                                            model: Math.min(2, cell.modelData.wins.length)
-                                            Rectangle { width: 5; height: 5; radius: 2.5; color: cell.modelData.wins.some(w => w.focusHistoryID === 0) ? ShellState.accent : "#c7c7c7" }
+                                            model: ShellState.mac ? Math.min(1, cell.modelData.wins.length) : Math.min(2, cell.modelData.wins.length)
+                                            Rectangle {
+                                                width: ShellState.mac ? 4 : 5; height: width; radius: width / 2
+                                                color: ShellState.mac ? ShellState.fgSoft : cell.modelData.wins.some(w => w.focusHistoryID === 0) ? ShellState.accent : "#c7c7c7"
+                                            }
                                         }
                                     }
                                     MouseArea {
@@ -192,7 +224,7 @@ Scope {
                                     Rectangle {
                                         visible: iArea.containsMouse && !menu.visible
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        y: -34
+                                        y: ic.y - 34
                                         width: tipT.implicitWidth + 18; height: 24; radius: 12
                                         color: ShellState.s2
                                         Text { id: tipT; anchors.centerIn: parent; text: cell.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }

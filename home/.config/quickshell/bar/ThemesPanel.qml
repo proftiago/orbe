@@ -83,6 +83,33 @@ Column {
             font.pixelSize: 15
             font.bold: true
         }
+        // Estilo do sistema: Orbe (ilha) ou Mac (barra de menu + dock)
+        Rectangle {
+            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+            width: segRow.implicitWidth + 6; height: 28; radius: 14
+            color: ShellState.s2
+            Row {
+                id: segRow
+                x: 3; anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: [{ id: "orbe", label: "Orbe" }, { id: "mac", label: "Mac" }]
+                    Rectangle {
+                        required property var modelData
+                        readonly property bool sel: ShellState.layout === modelData.id
+                        width: segT.implicitWidth + 22; height: 22; radius: 11
+                        color: sel ? (ShellState.mono ? ShellState.s4 : ShellState.accent) : segA.containsMouse ? ShellState.s3 : "transparent"
+                        Text {
+                            id: segT
+                            anchors.centerIn: parent
+                            text: parent.modelData.label
+                            color: parent.sel && !ShellState.mono ? ShellState.onAccent : ShellState.fg
+                            font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.sel
+                        }
+                        MouseArea { id: segA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.setLayout(parent.modelData.id) }
+                    }
+                }
+            }
+        }
         // Tela cheia (seletor grande)
         Rectangle {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter

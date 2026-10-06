@@ -25,13 +25,17 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    readonly property int topGap: 6
-    readonly property int islandHeight: 34
+    // Estilo Mac: barra de menu fina colada no topo; os painéis descem dela
+    readonly property bool mac: ShellState.mac
+    readonly property int topGap: mac ? 0 : 6
+    readonly property int islandHeight: mac ? 28 : 34
+    // Onde os painéis abertos começam (no Mac, logo abaixo da barra de menu)
+    readonly property int panelTop: mac ? islandHeight + 6 : topGap
     // Menu rápido menor em telas baixas (notebook); no monitor externo, tamanho normal
     readonly property real qsScale: (screen?.height ?? 1080) < 900 ? 0.86 : 1
     readonly property int shadowPad: 40   // espaço para a sombra (FloatShadow) não ser cortada
     // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
-    readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
+    readonly property int maxPanel: (screen?.height ?? 1080) - panelTop - shadowPad - 16 - (mac ? 90 : 0)
 
     // Ilha fechada: as bolinhas ficam presas a essa posição, e a ilha aberta
     // cresce por cima delas
@@ -144,7 +148,7 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
-    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
+    implicitHeight: Math.min(screen?.height ?? 1080, panelTop + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
                                       launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40, themesPanel.implicitHeight + 40,
                                       webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
@@ -156,7 +160,16 @@ PanelWindow {
     color: "transparent"
 
     // Só a ilha e a bolinha/menu recebem cliques
-    mask: Region { item: pill; Region { item: ballBox } Region { item: mediaBox } }
+    mask: Region { item: pill; Region { item: ballBox } Region { item: mediaBox } Region { item: macBar } }
+
+    MacMenuBar {
+        id: macBar
+        bar: bar
+        visible: bar.mac
+        width: bar.width
+        height: bar.mac ? bar.islandHeight : 0
+        z: 3
+    }
 
     // Cafeína: segura o bloqueio/apagar da tela enquanto ligada
     IdleInhibitor {
@@ -242,9 +255,15 @@ PanelWindow {
     FloatShadow { target: pill; screenWidth: bar.width; lift: bar.pillOpen ? 1 : pillHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: bar.topGap
+        // No Mac: o calendário desce do relógio (direita); o resto, do centro
+        x: bar.mac && (bar.open || bar.styleOpen || bar.themesOpen || bar.powerOpen) ? bar.width - width - 8 : (bar.width - width) / 2
+        y: bar.mac ? bar.panelTop : bar.topGap
         z: 2   // por cima das bolinhas quando aberta
+        // No Mac a ilha fechada some (a barra de menu faz o papel dela); só
+        // aparece com painel aberto ou atividade ao vivo
+        opacity: !bar.mac || bar.pillOpen || bar.closing || bar.activityShown ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 160 } }
         width:  bar.themesOpen ? themesPanel.implicitWidth + 40
               : bar.sysOpen ? sysPanel.implicitWidth + 40
               : bar.emojiOpen ? emoji.implicitWidth + 32
@@ -316,7 +335,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: pillHover.hovered && !bar.pillOpen ? 1.12 : 1
+        scale: pillHover.hovered && !bar.pillOpen && !bar.mac ? 1.12 : 1
         Behavior on scale { HopScale {} }
 
         // Recorta o conteúdo no formato da ilha enquanto ela anima (o clip da
@@ -576,8 +595,11 @@ PanelWindow {
         // borda direita e desce para abrir logo abaixo da ilha, sem cobrir o relógio
         readonly property real sideX: bar.width / 2 + bar.restHalf + 8
         readonly property bool squeezed: bar.width - width - 10 < sideX
-        x: squeezed ? bar.width - width - 10 : sideX
-        y: squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
+        x: bar.mac ? bar.width - width - 8 : squeezed ? bar.width - width - 10 : sideX
+        y: bar.mac ? bar.panelTop : squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
+        // No Mac a bolinha fica na barra de menu: aqui só o painel aberto
+        opacity: !bar.mac || bar.ballOpen || bar.qsClosing ? 1 : 0
+        visible: opacity > 0
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
         height: bar.qsOpen ? qs.implicitHeight * bar.qsScale : bar.wifiOpen ? wifi.implicitHeight
@@ -608,7 +630,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: ballHover.hovered && !bar.ballOpen ? 1.15 : 1
+        scale: ballHover.hovered && !bar.ballOpen && !bar.mac ? 1.15 : 1
         Behavior on scale { HopScale {} }
         // Só com a bolinha fechada (aberta, os cliques são do painel)
         TapHandler {
@@ -670,8 +692,10 @@ PanelWindow {
     FloatShadow { target: mediaBox; screenWidth: bar.width; lift: bar.mediaOpen ? 1 : mediaHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: mediaBox
-        x: bar.width / 2 - bar.restHalf - 8 - width
-        y: bar.topGap
+        x: bar.mac ? bar.width - width - 8 : bar.width / 2 - bar.restHalf - 8 - width
+        y: bar.mac ? bar.panelTop : bar.topGap
+        opacity: !bar.mac || bar.mediaOpen || bar.mediaClosing ? 1 : 0
+        visible: opacity > 0
         width:  bar.mediaOpen ? mediaPanel.width : mediaBall.width
         height: bar.mediaOpen ? mediaPanel.implicitHeight : mediaBall.height
         radius: Math.min(height / 2, ShellState.panelRadius)
@@ -699,7 +723,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: mediaHover.hovered && !bar.mediaOpen ? 1.15 : 1
+        scale: mediaHover.hovered && !bar.mediaOpen && !bar.mac ? 1.15 : 1
         Behavior on scale { HopScale {} }
         TapHandler {
             enabled: !bar.mediaOpen
