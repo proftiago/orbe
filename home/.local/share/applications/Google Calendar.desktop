@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Calendar
+Comment=Web app — calendar.google.com
+Exec=/home/tiago/.config/hypr/scripts/launch-webapp "https://calendar.google.com/calendar/u/0/r"
+Terminal=false
+Type=Application
+Icon=google-calendar
+StartupNotify=true
+StartupWMClass=chrome-calendar.google.com__calendar_u_0_r-Default
+Categories=Network;WebBrowser;
+X-WebApp-URL=https://calendar.google.com/calendar/u/0/r
