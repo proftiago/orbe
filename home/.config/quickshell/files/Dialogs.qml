@@ -114,7 +114,7 @@ Item {
                         id: aIcon
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         width: 28; height: 28
-                        source: Quickshell.iconPath(parent.modelData.icon[0] ?? "application-x-executable", "application-x-executable")
+                        source: ShellState.icon(parent.modelData.icon[0] ?? "application-x-executable", "application-x-executable")
                         sourceSize: Qt.size(56, 56)
                     }
                     Text {

@@ -30,7 +30,7 @@ Rectangle {
             id: plIcon
             x: 14; anchors.verticalCenter: parent.verticalCenter
             width: 20; height: 20
-            source: Quickshell.iconPath(pl.icon, "folder")
+            source: ShellState.icon(pl.icon, "folder")
             sourceSize: Qt.size(40, 40)
         }
         Text {

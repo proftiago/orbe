@@ -6,8 +6,8 @@
     <g fill="#ececef"><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(0)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(45)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(90)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(135)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(180)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(225)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(270)"/><rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate(315)"/></g>
     <circle r="118" fill="#ececef"/>
     <circle r="78" fill="url(#bg)"/>
-    <circle r="50" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round"
+    <circle r="50" fill="none" stroke="#c4a7e7" stroke-width="16" stroke-linecap="round"
             stroke-dasharray="262 52" transform="rotate(-20)"/>
-    <circle r="20" fill="#ffffff"/>
+    <circle r="20" fill="#c4a7e7"/>
   </g>
 </svg>

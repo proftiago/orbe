@@ -186,7 +186,19 @@ Singleton {
     }
     // Sobe quando o orbe-theme termina: as pastas (MacTahoe-accent) foram recoloridas
     property int iconRev: 0
-    Process { id: themeApply; onExited: root.iconRev++ }
+    Process { id: themeApply; onExited: { folderList.reload(); root.iconRev++ } }
+    readonly property string folderDir: Quickshell.env("HOME") + "/.local/share/icons/MacTahoe-accent/places/scalable/"
+    property var folderNames: ({})
+    FileView {
+        id: folderList
+        path: Quickshell.env("HOME") + "/.local/share/icons/MacTahoe-accent/folders.json"
+        onLoaded: { try { const m = {}; for (const n of JSON.parse(text())) m[n] = true; root.folderNames = m } catch (e) {} }
+    }
+    // Ícone do tema; pastas vêm do SVG recolorido (muda na hora com o tema)
+    function icon(name, fallback) {
+        if (name && folderNames[name]) return "file://" + folderDir + name + ".svg?" + iconRev
+        return Quickshell.iconPath(name, fallback)
+    }
 
     function choose(mode, index) {
         choice = { mode: mode, index: index }

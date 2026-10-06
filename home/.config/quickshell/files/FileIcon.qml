@@ -45,13 +45,7 @@ Item {
         id: themed
         anchors.fill: parent
         visible: !pic.visible
-        // Pastas: o SVG recolorido do tema (o cache de ícones do Qt não percebe a troca)
-        property bool own: root.e?.dir ?? false
-        source: own ? "file://" + Quickshell.env("HOME") + "/.local/share/icons/MacTahoe-accent/places/scalable/"
-                      + root.iconName + ".svg?" + ShellState.iconRev
-                    : Quickshell.iconPath(root.iconName, root.e?.dir ? "folder" : "text-x-generic")
-        onStatusChanged: if (status === Image.Error && own) own = false
-        Connections { target: ShellState; function onIconRevChanged() { themed.own = root.e?.dir ?? false } }
+        source: ShellState.icon(root.iconName, root.e?.dir ? "folder" : "text-x-generic")
         sourceSize: Qt.size(root.size * 2, root.size * 2)
         fillMode: Image.PreserveAspectFit
         asynchronous: true

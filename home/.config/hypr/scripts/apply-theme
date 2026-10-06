@@ -84,6 +84,9 @@ def write_icon_theme(variant, accent=None):
             svg = re.sub(re.escape(FOLDER_BLUE), cor, svg, flags=re.I)
             open(os.path.join(places, f), "w", encoding="utf-8").write(svg)
         dirs = "places/scalable"
+        # Lista para o Quickshell (o cache de ícones do Qt não percebe a troca)
+        import json
+        json.dump(sorted(f[:-4] for f in os.listdir(places)), open(os.path.join(d, "folders.json"), "w"))
     with open(os.path.join(d, "index.theme"), "w") as f:
         f.write("[Icon Theme]\n"
                 f"Name={ICON_THEME}\n"

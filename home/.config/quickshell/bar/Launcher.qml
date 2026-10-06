@@ -610,7 +610,7 @@ Item {
                     Image {
                         anchors.fill: parent
                         visible: row.modelData.kind === "app" || row.modelData.kind === "appAction"
-                        source: visible ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : ""
+                        source: visible ? ShellState.icon(row.modelData.icon, "application-x-executable") : ""
                         sourceSize: Qt.size(56, 56)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
