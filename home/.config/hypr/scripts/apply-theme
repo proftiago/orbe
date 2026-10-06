@@ -47,15 +47,51 @@ def icon_variant(hexc):
     return "blue"
 
 
-def write_icon_theme(variant):
+FOLDER_SRC = "/usr/share/icons/MacTahoe-blue-dark/places/scalable"
+FOLDER_BLUE = "#006efd"          # azul das pastas no MacTahoe-blue
+
+
+def folder_color(hexc):
+    """Cor das pastas: o destaque; tons quase brancos/pretos viram um cinza visível."""
+    r, g, b = (int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = min(max(l, 0.30), 0.72)
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
+
+
+def write_icon_theme(variant, accent=None):
+    """Tema MacTahoe-accent: herda a variante mais próxima e, com o destaque,
+    traz as pastas recoloridas na cor exata (places/scalable)."""
     d = os.path.join(HOME, ".local/share/icons", ICON_THEME)
+    places = os.path.join(d, "places/scalable")
     os.makedirs(d, exist_ok=True)
+    dirs = ""
+    if accent and os.path.isdir(FOLDER_SRC):
+        cor = folder_color(accent.lstrip("#"))
+        os.makedirs(places, exist_ok=True)
+        for f in os.listdir(places):
+            os.remove(os.path.join(places, f))
+        for f in os.listdir(FOLDER_SRC):
+            if not f.endswith(".svg") or not re.match(r"(folder|user-|inode-directory|network-workgroup)", f):
+                continue
+            try:
+                svg = open(os.path.join(FOLDER_SRC, f), encoding="utf-8").read()
+            except OSError:
+                continue
+            if FOLDER_BLUE not in svg.lower():
+                continue
+            svg = re.sub(re.escape(FOLDER_BLUE), cor, svg, flags=re.I)
+            open(os.path.join(places, f), "w", encoding="utf-8").write(svg)
+        dirs = "places/scalable"
     with open(os.path.join(d, "index.theme"), "w") as f:
         f.write("[Icon Theme]\n"
                 f"Name={ICON_THEME}\n"
                 "Comment=MacTahoe na cor de destaque (gerado por hypr/scripts/apply-theme)\n"
                 f"Inherits=MacTahoe-{variant}-dark,MacTahoe-dark,Adwaita,hicolor\n"
-                "Directories=\n")
+                f"Directories={dirs}\n")
+        if dirs:
+            f.write("\n[places/scalable]\nContext=Places\nSize=64\nMinSize=8\nMaxSize=512\nType=Scalable\n")
 
 
 def set_ini(path, key, value):
@@ -156,7 +192,7 @@ def main():
         sys.exit("matugen falhou: " + r.stderr.strip())
 
     variant = icon_variant(hexc)
-    write_icon_theme(variant)
+    write_icon_theme(variant, hexc)
     write_app_icons("#" + hexc)
     for ini in ("gtk-3.0", "gtk-4.0"):
         set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", ICON_THEME)

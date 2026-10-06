@@ -147,7 +147,7 @@ def main():
     write(os.path.join(HOME, ".config/hypr/modules/colors.lua"), hypr_colors(t, acc))
 
     # Ícones na cor de destaque (MacTahoe) e os ícones dos apps do Orbe
-    at.write_icon_theme(at.icon_variant(acc[1:]))
+    at.write_icon_theme(at.icon_variant(acc[1:]), acc)
     at.write_app_icons(acc)
     for ini in ("gtk-3.0", "gtk-4.0"):
         at.set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", at.ICON_THEME)

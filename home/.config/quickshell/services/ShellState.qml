@@ -178,9 +178,15 @@ Singleton {
         id: themeSync
         interval: 800
         // Tema + destaque no terminal, GTK/Qt, bordas e ícones (hypr/scripts/orbe-theme)
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme",
-                                              root.theme, root.accent.toString().slice(0, 7)])
+        onTriggered: {
+            themeApply.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme",
+                                  root.theme, root.accent.toString().slice(0, 7)]
+            themeApply.running = true
+        }
     }
+    // Sobe quando o orbe-theme termina: as pastas (MacTahoe-accent) foram recoloridas
+    property int iconRev: 0
+    Process { id: themeApply; onExited: root.iconRev++ }
 
     function choose(mode, index) {
         choice = { mode: mode, index: index }
