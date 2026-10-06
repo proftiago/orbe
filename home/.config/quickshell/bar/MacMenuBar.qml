@@ -65,6 +65,16 @@ Rectangle {
         }
     }
 
+    // Menu Janela (ao lado do nome do app)
+    MenuButton {
+        id: winBtn
+        anchors.left: left.right
+        visible: !!Hyprland.activeToplevel
+        active: winMenu.visible
+        onClicked: winMenu.visible = !winMenu.visible
+        Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Janela"); color: mb.ink; font.family: ShellState.uiFont; font.pixelSize: mb.fs }
+    }
+
     // ---- Direita ----
     Row {
         id: right
@@ -162,8 +172,8 @@ Rectangle {
         }
         // Data e hora (calendário)
         MenuButton {
-            active: mb.bar.open
-            onClicked: mb.bar.open = !mb.bar.open
+            active: mb.bar.centerOpen
+            onClicked: mb.bar.centerOpen = !mb.bar.centerOpen
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: {
@@ -231,6 +241,7 @@ Rectangle {
                 Item_ { text: I18n.t("Sobre este Orbe"); onClicked: mb.ipc(["settings", "openPage", "about"]) }
                 Sep_ {}
                 Item_ { text: I18n.t("Configurações…"); onClicked: mb.ipc(["settings", "open"]) }
+                Item_ { text: I18n.t("Launchpad"); onClicked: mb.ipc(["launchpad", "toggle"]) }
                 Item_ { text: I18n.t("Loja de apps…"); onClicked: mb.ipc(["store", "toggle"]) }
                 Sep_ {}
                 Item_ { text: I18n.t("Forçar encerrar o app"); enabled: !!Hyprland.activeToplevel; onClicked: Hyprland.dispatch("hl.dsp.window.close()") }
@@ -243,6 +254,57 @@ Rectangle {
             }
         }
     }
+    // ---- Menu Janela ----
+    PopupWindow {
+        id: winMenu
+        anchor.window: mb.bar
+        anchor.rect.x: winBtn.mapToItem(mb.bar.contentItem, 0, 0).x
+        anchor.rect.y: mb.height + 4
+        implicitWidth: 270
+        implicitHeight: winCol.implicitHeight + 12
+        color: "transparent"
+        visible: false
+        HyprlandFocusGrab { windows: [winMenu]; active: winMenu.visible; onCleared: winMenu.visible = false }
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: ShellState.panel
+            border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.08)
+            GlassRim { anchors.fill: parent; radius: parent.radius; strength: 0.7 }
+            Column {
+                id: winCol
+                x: 6; y: 6
+                width: parent.width - 12
+                WItem { text: I18n.t("Minimizar"); keys: "󰘳 M"; onClicked: Hyprland.dispatch('hl.dsp.window.move({ workspace = "special:minimizado", follow = false })') }
+                WItem { text: I18n.t("Maximizar"); onClicked: Hyprland.dispatch('hl.dsp.window.fullscreen({ mode = "maximized" })') }
+                WItem { text: I18n.t("Tela cheia"); keys: "󰘳 F"; onClicked: Hyprland.dispatch("hl.dsp.window.fullscreen()") }
+                Sep_ {}
+                WItem { text: I18n.t("Flutuar / encaixar"); onClicked: Hyprland.dispatch('hl.dsp.window.float({ action = "toggle" })') }
+                WItem { text: I18n.t("Centralizar"); onClicked: Hyprland.dispatch("hl.dsp.window.center()") }
+                WItem { text: I18n.t("Fixar em todas as áreas"); onClicked: Hyprland.dispatch("hl.dsp.window.pin()") }
+                Sep_ {}
+                WItem { text: I18n.t("Mover para a próxima área de trabalho"); onClicked: Hyprland.dispatch('hl.dsp.window.move({ workspace = "r+1" })') }
+                WItem { text: I18n.t("Mover para a área anterior"); onClicked: Hyprland.dispatch('hl.dsp.window.move({ workspace = "r-1" })') }
+                Sep_ {}
+                WItem { text: I18n.t("Mostrar todas as janelas"); keys: "󰘳 Tab"; onClicked: mb.ipc(["overview", "toggle"]) }
+                WItem { text: I18n.t("Fechar janela"); keys: "󰘳 W"; onClicked: Hyprland.dispatch("hl.dsp.window.close()") }
+            }
+        }
+    }
+    component WItem: Rectangle {
+        id: wi
+        property string text
+        property string keys: ""
+        signal clicked()
+        width: parent ? parent.width : 240
+        height: 28; radius: 6
+        color: wiA.containsMouse ? (ShellState.mono ? ShellState.s3 : ShellState.accent) : "transparent"
+        readonly property color ink: wiA.containsMouse && !ShellState.mono ? ShellState.onAccent : ShellState.fg
+        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: wi.text; color: wi.ink; font.family: ShellState.uiFont; font.pixelSize: 13 }
+        Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: wi.keys; color: Qt.alpha(wi.ink, 0.55); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+        MouseArea { id: wiA; anchors.fill: parent; hoverEnabled: true; onClicked: { winMenu.visible = false; wi.clicked() } }
+    }
+
     function ipc(args) {
         logoMenu.visible = false
         Quickshell.execDetached(["qs", "-c", Quickshell.env("HOME") + "/.config/quickshell", "ipc", "call"].concat(args))

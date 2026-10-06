@@ -140,6 +140,7 @@ Scope {
                 }
                 // Centros dos ícones sem ampliação (base fixa: a ampliação não mexe neles)
                 readonly property real baseW: root.items.length * 58 - 6 + (root.items.some(i => !i.pinned) && root.items.some(i => i.pinned) ? 14 : 0)
+                                              + (ShellState.mac ? 58 : 0)        // botão do Launchpad
                 function zoom(index, extra) {
                     if (!ShellState.mac || mx < 0) return 1
                     const c = (width - baseW) / 2 + index * 58 + 26 + extra
@@ -171,6 +172,42 @@ Scope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                         spacing: 6
+                        // Estilo Mac: Launchpad (todos os apps) no começo do dock
+                        Item {
+                            visible: ShellState.mac
+                            readonly property real z_: dockWin.zoom(0, 0)
+                            width: 52 + 42 * (z_ - 1); height: 56
+                            Rectangle {
+                                id: lpIcon
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 46 - height
+                                width: 42 * parent.z_; height: width; radius: width * 0.24
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Qt.lighter(ShellState.accent, 1.25) }
+                                    GradientStop { position: 1; color: Qt.darker(ShellState.accent, 1.35) }
+                                }
+                                Grid {
+                                    anchors.centerIn: parent
+                                    columns: 3; spacing: parent.width * 0.08
+                                    Repeater { model: 9; Rectangle { width: lpIcon.width * 0.14; height: width; radius: width / 2; color: Qt.alpha("#ffffff", 0.9) } }
+                                }
+                                scale: lpA.pressed ? 0.9 : 1
+                                Behavior on scale { NumberAnimation { duration: 90 } }
+                            }
+                            MouseArea {
+                                id: lpA
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: Quickshell.execDetached(["qs", "-c", Quickshell.env("HOME") + "/.config/quickshell", "ipc", "call", "launchpad", "toggle"])
+                            }
+                            Rectangle {
+                                visible: lpA.containsMouse
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: lpIcon.y - 34
+                                width: lpT.implicitWidth + 18; height: 24; radius: 12
+                                color: ShellState.s2
+                                Text { id: lpT; anchors.centerIn: parent; text: "Launchpad"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            }
+                        }
                         Repeater {
                             model: root.items
                             Item {
@@ -179,7 +216,7 @@ Scope {
                                 required property int index
                                 readonly property bool firstExtra: !modelData.pinned && (index === 0 || root.items[index - 1].pinned)
                                 readonly property bool afterSep: !modelData.pinned && root.items.some(i => i.pinned)
-                                readonly property real z_: dockWin.zoom(index, afterSep ? 14 : 0)
+                                readonly property real z_: dockWin.zoom(index, (afterSep ? 14 : 0) + (ShellState.mac ? 58 : 0))
                                 width: 52 + 42 * (z_ - 1) + (firstExtra ? 14 : 0); height: 56
                                 // Separador entre fixados e abertos
                                 Rectangle { visible: cell.firstExtra; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: ShellState.s4 }

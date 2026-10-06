@@ -21,6 +21,7 @@ Scope {
     property bool loading: false
     property string selected: ""           // aluno aberto
     property bool settingsOpen: false
+    property string tab: "alunos"          // alunos | auloes
     property string toast: ""
     readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-info"
 
@@ -28,6 +29,8 @@ Scope {
     QtObject {
         id: ipcApi
         function toggle(): void { root.shown = !root.shown; if (root.shown) root.load() }
+        // qs ipc call aulas auloes: abre direto na aba de aulões
+        function auloes(): void { root.tab = "auloes"; if (!root.shown) { root.shown = true; root.load() } }
         function summary(): string { return JSON.stringify(root.students.map(s => ({ n: s.classes.length, total: s.total }))) }
     }
     function say(t) { toast = t; toastTimer.restart() }
@@ -155,14 +158,36 @@ Scope {
                 spacing: 8
                 Text { text: I18n.t("Aulas"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
                 Text { visible: root.loading; text: "󰔟"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                // Alunos | Aulões
+                Rectangle {
+                    Layout.leftMargin: 10
+                    implicitWidth: tabRow.implicitWidth + 6; implicitHeight: 34; radius: 17
+                    color: ShellState.s1
+                    Row {
+                        id: tabRow
+                        x: 3; anchors.verticalCenter: parent.verticalCenter
+                        Repeater {
+                            model: [["alunos", I18n.t("Alunos")], ["auloes", I18n.t("Aulões")]]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool on: root.tab === modelData[0]
+                                width: tbT.implicitWidth + 26; height: 28; radius: 14
+                                color: on ? ShellState.accent : tbA.containsMouse ? ShellState.s3 : "transparent"
+                                Text { id: tbT; anchors.centerIn: parent; text: parent.modelData[1]; color: parent.on ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.on }
+                                MouseArea { id: tbA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = parent.modelData[0] }
+                            }
+                        }
+                    }
+                }
                 Item { Layout.fillWidth: true }
-                Small { glyph: "󰅁"; onClicked: root.move(-1) }
-                Text { text: root.monthName(); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true; leftPadding: 6; rightPadding: 6 }
-                Small { glyph: "󰅂"; onClicked: root.move(1) }
-                Small { glyph: "󰒓"; onClicked: root.settingsOpen = !root.settingsOpen }
+                Small { visible: root.tab === "alunos"; glyph: "󰅁"; onClicked: root.move(-1) }
+                Text { visible: root.tab === "alunos"; text: root.monthName(); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true; leftPadding: 6; rightPadding: 6 }
+                Small { visible: root.tab === "alunos"; glyph: "󰅂"; onClicked: root.move(1) }
+                Small { visible: root.tab === "alunos"; glyph: "󰒓"; onClicked: root.settingsOpen = !root.settingsOpen }
             }
             // Resumo do mês
             RowLayout {
+                visible: root.tab === "alunos"
                 Layout.fillWidth: true
                 spacing: 10
                 Stat { label: I18n.t("Alunos"); value: root.students.length }
@@ -171,7 +196,15 @@ Scope {
                 Item { Layout.fillWidth: true }
             }
 
+            Auloes {
+                visible: root.tab === "auloes"
+                app: root
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+
             RowLayout {
+                visible: root.tab === "alunos"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 14

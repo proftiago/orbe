@@ -6,8 +6,8 @@
     "decoration:shadow:color": 184,
     "decoration:shadow:offset": 11,
     "general:gaps_out": 16,
-    "decoration:active_opacity": 0.88,
-    "decoration:inactive_opacity": 0.8,
+    "decoration:active_opacity": 1,
+    "decoration:inactive_opacity": 0.95,
     "general:gaps_in": 8
   },
   "monitors": {

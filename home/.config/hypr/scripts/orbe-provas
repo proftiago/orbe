@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Lê o calendário de testes e provas da escola (print/foto da tabela DIA |
+DISCIPLINA, como o do CSA-NL) e devolve as avaliações em JSON.
+
+    orbe-provas ler IMAGEM [IMAGEM…]   -> [{"turma", "data", "tipo", "materia"}]
+    orbe-provas sugerir [MINUTOS]       lê avaliações (JSON) da entrada e devolve,
+                                        para cada uma, horários livres de aulão
+                                        na agenda: [{…, "opcoes": [{inicio, fim, feriado}]}]
+
+A tabela é cortada linha a linha (pelas linhas da grade) e cada célula é lida
+com o tesseract (português). A turma vem do título ("7º ANO…").
+"""
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from PIL import Image, ImageOps
+
+
+def ocr(img, psm=7):
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        img.save(f.name)
+        r = subprocess.run(["tesseract", f.name, "-", "-l", "por", "--psm", str(psm)],
+                           capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def runs(mask):
+    """Índices onde mask é verdadeiro, agrupados em faixas: [(início, fim)]."""
+    out, start = [], None
+    for i, v in enumerate(mask):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            out.append((start, i)); start = None
+    if start is not None:
+        out.append((start, len(mask)))
+    return out
+
+
+def school_year_date(dd, mm, ref):
+    """Data dd/mm no ano letivo da imagem (o ano vem do título; senão, o atual)."""
+    return dt.date(ref, int(mm), int(dd))
+
+
+def read(path):
+    im = Image.open(path).convert("L")
+    a = np.asarray(im)
+    h, w = a.shape
+    dark = a < 110
+    # Linhas da grade: faixas horizontais com muito preto (> 55% da largura)
+    hl = runs(dark.sum(axis=1) > w * 0.55)
+    ys = [(s + e) // 2 for s, e in hl]
+    # Colunas: linhas verticais (preto em boa parte da altura da tabela)
+    if len(ys) < 3:
+        return []
+    top, bot = ys[0], ys[-1]
+    vl = runs(dark[top:bot].sum(axis=0) > (bot - top) * 0.6)
+    xs = [(s + e) // 2 for s, e in vl]
+    if len(xs) < 3:
+        return []
+    x0, x1, x2 = xs[0], xs[1], xs[-1]
+
+    hc = im.crop((0, 0, w, top))
+    head = ocr(ImageOps.autocontrast(hc.resize((hc.width * 2, hc.height * 2), Image.LANCZOS)), psm=6)
+    turma = ""
+    m = re.search(r"(\d)\s*[º°o]?\s*ANO", head, re.I) or re.search(r"(\d)\s*ano", os.path.basename(path), re.I)
+    if m:
+        turma = m.group(1) + "º ano"
+    ym = re.search(r"/\s*(20\d\d)", head)
+    year = int(ym.group(1)) if ym else dt.date.today().year
+
+    out = []
+    for ya, yb in zip(ys, ys[1:]):
+        if yb - ya < 25:
+            continue
+        def cell(xa, xb):
+            c = im.crop((xa + 4, ya + 4, xb - 4, yb - 4))
+            c = c.resize((c.width * 3, c.height * 3), Image.LANCZOS)
+            return ocr(ImageOps.autocontrast(c), psm=6)
+        day = cell(x0, x1)
+        dm = re.search(r"(\d{1,2})\s*/\s*(\d{1,2})", day)
+        if not dm:
+            continue                      # cabeçalho (DIA | DISCIPLINA)
+        txt = " ".join(cell(x1, x2).split())
+        try:
+            d = school_year_date(dm.group(1), dm.group(2), year)
+        except ValueError:
+            continue
+        for line in re.split(r"(?=\b(?:2a\.?\s*chamada|Teste de|PROVA de|Redação\s+\d+)\b)", txt, flags=re.I):
+            line = line.strip(" —-|")
+            if not line:
+                continue
+            tipo = ("2ª chamada" if re.match(r"2a", line, re.I) else
+                    "Prova" if re.match(r"prova", line, re.I) else
+                    "Teste" if re.match(r"teste", line, re.I) else
+                    "Redação" if re.match(r"reda", line, re.I) else "")
+            mat = re.sub(r"^(2a\.?\s*chamada|Teste|PROVA|Redação\s*\d*)\s*(de)?\s*", "", line, flags=re.I).strip()
+            out.append({"turma": turma, "data": d.isoformat(), "tipo": tipo, "materia": mat.upper()})
+    return out
+
+
+# ---------------------------------------------------------------- aulões
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    return dt.date(y, (h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1)
+
+
+def holidays(y):
+    p = easter(y)
+    fixed = [(1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (11, 20), (12, 25)]
+    return {dt.date(y, m, d) for m, d in fixed} | {p - dt.timedelta(days=47), p - dt.timedelta(days=48),
+                                                   p - dt.timedelta(days=2), p + dt.timedelta(days=60)}
+
+
+def busy_between(a, b):
+    r = subprocess.run([os.path.join(os.path.expanduser("~"), ".config/hypr/scripts/orbe-info"), "calendar-range",
+                        a.isoformat(), b.isoformat()], capture_output=True, text=True)
+    try:
+        evs = json.loads(r.stdout).get("events", [])
+    except ValueError:
+        evs = []
+    return [(e["start"] / 1000, e["end"] / 1000) for e in evs if not e.get("allDay")]
+
+
+def suggest(exams, minutes=120):
+    exams = sorted(exams, key=lambda e: e["data"])
+    if not exams:
+        return []
+    first = dt.date.fromisoformat(exams[0]["data"]) - dt.timedelta(days=4)
+    last = dt.date.fromisoformat(exams[-1]["data"]) + dt.timedelta(days=1)
+    busy = busy_between(first, last)
+    hol = holidays(first.year) | holidays(last.year)
+    dur = minutes * 60
+    out = []
+    for ex in exams:
+        d = dt.date.fromisoformat(ex["data"])
+        opts = []
+        for back in (1, 2, 3, 4):
+            day = d - dt.timedelta(days=back)
+            if day <= dt.date.today():
+                continue
+            weekend = day.weekday() >= 5
+            lo, hi = (9, 19) if weekend or day in hol else (13, 20)   # de manhã os alunos estão na escola
+            t = dt.datetime.combine(day, dt.time(lo)).timestamp()
+            end = dt.datetime.combine(day, dt.time(hi)).timestamp()
+            while t + dur <= end:
+                if all(t + dur <= bs or t >= be for bs, be in busy):
+                    opts.append({"inicio": int(t), "fim": int(t + dur), "feriado": day in hol, "fds": weekend})
+                    break                              # um horário por dia (o primeiro livre)
+                t += 1800
+            if len(opts) >= 3:
+                break
+        # O primeiro horário fica reservado para não sugerir dois aulões juntos
+        if opts:
+            busy.append((opts[0]["inicio"], opts[0]["fim"]))
+        out.append({**ex, "opcoes": opts})
+    return out
+
+
+def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "sugerir":
+        mins = int(sys.argv[2]) if len(sys.argv) > 2 else 120
+        print(json.dumps(suggest(json.load(sys.stdin), mins), ensure_ascii=False))
+        return
+    if len(sys.argv) < 3 or sys.argv[1] != "ler":
+        sys.exit("uso: orbe-provas ler IMAGEM [IMAGEM…] | sugerir [MINUTOS]")
+    res = []
+    for p in sys.argv[2:]:
+        res += read(os.path.expanduser(p))
+    print(json.dumps(res, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

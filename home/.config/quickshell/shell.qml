@@ -23,6 +23,7 @@ import "reader"
 import "agenda"
 import "overview"
 import "dock"
+import "launchpad"
 import "aulas"
 import "quadro"
 import "gravador"
@@ -91,6 +92,7 @@ ShellRoot {
     Overview {}
     ThemePicker {}
     Dock {}
+    Launchpad {}
     Morning {}
     Widgets {}
 
@@ -175,6 +177,7 @@ ShellRoot {
         target: "aulas"
         function toggle(): void { aulasApp.get().ipc.toggle() }
         function summary(): string { return aulasApp.get().ipc.summary() }
+        function auloes(): void { aulasApp.get().ipc.auloes() }
     }
     IpcHandler {
         target: "tasks"

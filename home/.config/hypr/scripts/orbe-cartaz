@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Cartaz de aulão no modelo do Curso Meta 10 (o mesmo do aulão de inglês do 7º ano).
+
+    orbe-cartaz --titulo "Aulão de Inglês" --turma "7º ano" --data "TERÇA · 13/10" \\
+                --hora "17:00 ÀS 19:00" [--telefone "(21) 98163-5572"] [--saida ARQ.jpeg]
+
+Usa ~/.local/share/orbe/aulas/cartaz-base.jpeg (o cartaz original) e cobre o
+título, a faixa preta e o telefone. Sem --saida, salva em
+~/Pictures/Aulões/<titulo>-<turma>-<data>.jpeg e imprime o caminho.
+"""
+import argparse
+import html
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+HOME = os.path.expanduser("~")
+BASE = os.path.join(HOME, ".local/share/orbe/aulas/cartaz-base.jpeg")
+
+PAGE = """<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1254px;height:1254px;overflow:hidden;background:#000}
+.abs{position:absolute}
+img{position:absolute;left:0;top:0;width:1254px;height:1254px}
+.feather{filter:blur(5px)}
+.patch{left:0;top:0;width:1254px;height:1254px;
+  background:linear-gradient(90deg,#fee118 0%,#fede17 12%,#fed614 45%,#fed217 100%);
+  clip-path:polygon(-20px 372px,288px 372px,302px 300px,1280px 300px,1280px 592px,1000px 592px,962px 604px,382px 604px,352px 668px,-20px 672px)}
+.title{left:20px;width:1214px;text-align:center;font-family:'Pacifico';color:#fff;line-height:1;white-space:nowrap;
+  -webkit-text-stroke:14px #e60404;paint-order:stroke fill;
+  text-shadow:0 2px 0 #b80000,0 4px 0 #b80000,0 6px 0 #a00000,0 8px 0 #a00000,0 10px 0 #8a0000,0 12px 0 #8a0000,0 14px 0 #700000,0 18px 14px rgba(0,0,0,.35)}
+.t1{top:300px;font-size:132px;transform:rotate(-4deg)}
+.t2{top:440px;font-size:118px;transform:rotate(-4deg)}
+.cover{background:#020200;border-radius:22px}
+.date{left:380px;width:500px;text-align:center;color:#fff;font-family:'Anton';transform:skewX(-8deg);line-height:1;white-space:nowrap}
+.d1{top:618px;font-size:64px;letter-spacing:2px}
+.d2{top:688px;font-size:40px;letter-spacing:1px}
+.phone{left:458px;top:870px;color:#fff;font-family:'Oswald';font-weight:700;line-height:1;white-space:nowrap;
+  text-shadow:0 3px 0 rgba(120,0,0,.55)}
+.phone .ddd{font-size:58px;font-weight:600;margin-right:10px}
+.phone .num{font-size:78px;letter-spacing:-1px}
+</style></head><body>
+<img src="base.jpeg">
+<div class="abs feather"><div class="abs patch"></div></div>
+<div class="abs" style="left:900px;top:586px;width:225px;height:24px;background:#fed217;filter:blur(3px)"></div>
+<div class="abs title t1" id="t1">{T1}</div>
+<div class="abs title t2" id="t2">{T2}</div>
+<div class="abs cover" style="left:388px;top:608px;width:488px;height:128px;filter:blur(2px)"></div>
+<div class="abs" style="left:398px;top:716px;width:78px;height:30px;background:#020200;border-radius:14px;filter:blur(2px)"></div>
+<div class="abs date d1" id="d1">{D1}</div>
+<div class="abs date d2" id="d2">{D2}</div>
+<div class="abs" style="left:452px;top:874px;width:470px;height:78px;background:#cb030e;border-radius:8px;filter:blur(1.5px)"></div>
+<div class="abs phone"><span class="ddd">{DDD}</span><span class="num">{NUM}</span></div>
+<script>
+// Diminui a letra até caber (títulos longos: "Aulão de Geography")
+function fit(id, max) {
+  const e = document.getElementById(id); let s = parseFloat(getComputedStyle(e).fontSize)
+  const r = document.createRange(); r.selectNodeContents(e)
+  while (r.getBoundingClientRect().width > max && s > 30) { s -= 2; e.style.fontSize = s + "px" }
+}
+fit("t1", 1180); fit("t2", 1100); fit("d1", 470); fit("d2", 470)
+</script>
+</body></html>
+"""
+
+
+def slug(s):
+    s = re.sub(r"[^\w\s-]", "", s, flags=re.U).strip()
+    return re.sub(r"\s+", "-", s)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--titulo", required=True)
+    ap.add_argument("--turma", default="")
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--hora", required=True)
+    ap.add_argument("--telefone", default="(21) 98163-5572")
+    ap.add_argument("--saida")
+    a = ap.parse_args()
+
+    m = re.match(r"\s*(\(\d+\))\s*(.+)", a.telefone)
+    ddd, num = (m.group(1), m.group(2)) if m else ("", a.telefone)
+    page = PAGE
+    for k, v in {"T1": a.titulo, "T2": a.turma, "D1": a.data, "D2": a.hora, "DDD": ddd, "NUM": num}.items():
+        page = page.replace("{" + k + "}", html.escape(v))
+
+    out = a.saida or os.path.join(HOME, "Pictures/Aulões",
+                                  f"{slug(a.titulo)}-{slug(a.turma)}-{slug(a.data.replace('/', '-'))}.jpeg")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(BASE, os.path.join(d, "base.jpeg"))
+        open(os.path.join(d, "index.html"), "w").write(page)
+        png = os.path.join(d, "out.png")
+        subprocess.run(["google-chrome-stable", "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        f"--user-data-dir={d}/profile", "--window-size=1254,1254", "--virtual-time-budget=2000",
+                        f"--screenshot={png}", "file://" + os.path.join(d, "index.html")],
+                       capture_output=True, timeout=90)
+        subprocess.run(["magick", png, "-quality", "92", out], check=True)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()
