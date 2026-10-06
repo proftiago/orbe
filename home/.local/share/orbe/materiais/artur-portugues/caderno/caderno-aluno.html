@@ -1,0 +1,1788 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fast Fluent — Artur — Caderno de Gramática — Aluno</title>
+<style>
+  
+  :root {
+    --ink: #1d2b4f;       /* azul-marinho: títulos e linhas */
+    --text: #24262b;
+    --mut: #5f636c;
+    --faint: #9a9ea6;
+    --line: #d9dbe0;
+    --gold: #c08a1e;      /* detalhe fino */
+    --red: #b3261e;
+    --green: #2f7d4a;
+    --tint: #f6f7f9;      /* fundo bem claro, pouca tinta */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.45; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3, .mont { font-family: "Montserrat", sans-serif; }
+  b, strong { font-weight: 650; }
+  p { margin: 0 0 6px; }
+
+  /* Cabeçalho e rodapé */
+  .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; border-bottom: 1.2px solid var(--ink); margin-bottom: 14px; font-size: 7.6pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .hd .brand { font-family: "Montserrat"; font-weight: 800; }
+  .hd .tag { border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px; font-weight: 700; letter-spacing: .1em; }
+  .hd .sp { flex: 1; }
+  .ft { position: absolute; left: 16mm; right: 16mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--faint); border-top: .6px solid var(--line); padding-top: 5px; }
+
+  .kicker { font-family: "Montserrat"; font-size: 8pt; font-weight: 800; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; margin-bottom: 2px; }
+  h2 { font-size: 20pt; font-weight: 800; color: var(--ink); margin: 0 0 12px; letter-spacing: -.01em; line-height: 1.12; }
+  h2 small { font-weight: 600; color: var(--mut); font-size: 13pt; }
+  h3 { font-size: 10.5pt; font-weight: 800; color: var(--ink); margin: 12px 0 6px; }
+
+  /* Caixas (contorno, sem fundo chapado) */
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin: 0 0 10px; }
+  .resumo { border: 1.4px solid var(--ink); border-radius: 8px; padding: 9px 12px 9px; margin-bottom: 11px; }
+  .resumo .lbl, .box .lbl, .tip .lbl, .err .lbl { font-family: "Montserrat"; font-weight: 800; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .resumo .lbl { color: var(--ink); }
+  .resumo ul { margin: 0; padding-left: 16px; }
+  .resumo li { margin: 1px 0; }
+  .tip { border-left: 3px solid var(--ink); padding: 6px 12px; margin: 0 0 9px; background: var(--tint); border-radius: 0 6px 6px 0; }
+  .tip .lbl { color: var(--ink); }
+  .err { border-left: 3px solid var(--red); padding: 6px 12px; margin: 0 0 9px; border-radius: 0 6px 6px 0; border-top: .6px solid #efd2cf; border-bottom: .6px solid #efd2cf; border-right: .6px solid #efd2cf; }
+  .err .lbl { color: var(--red); }
+  .wrong { text-decoration: line-through; color: var(--red); }
+  .right { color: var(--green); font-weight: 650; }
+
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 9pt; }
+  th { text-align: left; font-family: "Montserrat"; font-size: 7.6pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border-bottom: 1.4px solid var(--ink); padding: 5px 7px; }
+  td { padding: 4.5px 7px; border-bottom: .6px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .muted { color: var(--mut); }
+  .small { font-size: 8.4pt; }
+  .pt { font-size: 7.8pt; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; border: 1px solid var(--ink); border-radius: 10px; padding: 0 7px; font-size: 8pt; margin: 1px 2px; color: var(--ink); }
+
+  /* Exercícios */
+  .ex { margin: 0 0 12px; }
+  .ex .q { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 6px; }
+  .ex .q .t { font-family: "Montserrat"; font-weight: 800; color: var(--ink); font-size: 10pt; }
+  .ex .q .t span { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1.4px solid var(--ink); border-radius: 50%; font-size: 8pt; margin-right: 6px; }
+  ol.items { margin: 0; padding-left: 20px; }
+  ol.items li { margin: 0 0 6.5px; padding-left: 2px; }
+  .gap { display: inline-block; min-width: 34mm; border-bottom: 1px solid #8d919a; height: 13px; vertical-align: bottom; }
+  .gap.s { min-width: 18mm; } .gap.l { min-width: 50mm; }
+  .opt { display: inline-block; margin: 0 8px 0 2px; }
+  .opt i { font-style: normal; display: inline-block; width: 13px; height: 13px; line-height: 12px; border: 1px solid #8d919a; border-radius: 50%; text-align: center; font-size: 7pt; margin-right: 3px; color: var(--mut); }
+  .tf { display: inline-block; width: 22px; height: 15px; border: 1px solid #8d919a; border-radius: 3px; margin-right: 6px; vertical-align: -3px; }
+  .wline { border-bottom: 1px solid #b9bcc3; height: 22px; }
+
+  /* Ilustrações */
+  svg { display: block; }
+  .ink { stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+  .icon { border: 1px solid var(--line); border-radius: 8px; padding: 12px 4px 8px; text-align: center; }
+  .icon svg { margin: 0 auto 3px; }
+  .icon b { display: block; font-size: 10.5pt; color: var(--ink); }
+  .icon span { font-size: 7.6pt; color: var(--mut); }
+
+  /* Capa */
+  .cover { padding: 0; }
+  .cover .frame { position: absolute; inset: 11mm; border: 1.4px solid var(--ink); }
+  .cover .in { position: absolute; inset: 11mm; padding: 16mm 15mm; display: flex; flex-direction: column; }
+
+  @page { size: A4; margin: 21mm 16mm 17mm;
+    @top-left { content: "FAST FLUENT IDIOMAS  ·  CADERNO DE GRAMÁTICA"; font: 800 7pt Montserrat; letter-spacing: .14em; color: #1d2b4f; border-bottom: 1.2px solid #1d2b4f; vertical-align: bottom; padding-bottom: 5px; margin-bottom: 4mm; }
+    @top-right { content: "ALUNO · ARTUR"; font: 700 7pt Montserrat; letter-spacing: .1em; color: #1d2b4f; border-bottom: 1.2px solid #1d2b4f; vertical-align: bottom; padding-bottom: 5px; margin-bottom: 4mm; }
+    @bottom-left { content: "Fast Fluent Idiomas — Material exclusivo para uso didático"; font: 7pt Inter; color: #9a9ea6; vertical-align: top; padding-top: 4mm; }
+    @bottom-right { content: counter(page); font: 700 8pt Montserrat; color: #1d2b4f; vertical-align: top; padding-top: 4mm; } }
+  @page :first { margin: 0; @top-left { content: none } @top-right { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+  body { font-size: 10pt; line-height: 1.5; }
+  .cover { position: relative; width: 210mm; height: 297mm; break-after: page; overflow: hidden; }
+  .unit { break-before: page; position: relative; }
+  .unit p { text-align: justify; hyphens: auto; }
+  .parte-capa { break-before: page; height: 240mm; display: flex; flex-direction: column; justify-content: center; padding: 0 8mm; border-left: 3px solid #c08a1e; }
+  .parte-capa h1 { font-size: 34pt; font-weight: 800; color: #1d2b4f; margin: 4px 0 14px; letter-spacing: -.02em; }
+  .parte-capa p { font-size: 11pt; line-height: 1.6; max-width: 140mm; }
+  h2 { font-size: 21pt; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; break-after: avoid; }
+  .resumo, .box, .tip, .err, table tr, svg, .ex .q, ol.items li, .two > div, .three > div { break-inside: avoid; }
+  table { break-inside: auto; }
+  .ex .q { break-after: avoid; }
+  ol.small { padding-left: 18px; margin: 0 0 8px; } ol.small li { margin-bottom: 2px; }
+  .exs { margin-top: 18px; border-top: 2px solid #1d2b4f; padding-top: 4px; }
+  .exs::before { content: "EXERCÍCIOS"; display: block; font-family: Montserrat; font-weight: 800; font-size: 8pt; letter-spacing: .2em; color: #c08a1e; margin: 2px 0 10px; }
+  .ex { margin-bottom: 16px; }
+  ol.items li { margin-bottom: 8px; }
+  .sumario td { padding: 3px 7px; } .sumario tr.parte td { font-family: Montserrat; font-weight: 800; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: #c08a1e; padding-top: 9px; }
+  .pg { font-family: Montserrat; font-weight: 700; color: #1d2b4f; }
+  .mk { position: absolute; left: 0; top: 0; font-size: 2pt; color: #fff; }
+  .prof { display: none; }
+</style>
+</head>
+<body>
+<!-- CAPA -->
+<div class="cover">
+  <div class="frame"></div>
+  <div class="in">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start">
+      <div>
+        <div class="mont" style="font-weight:800; letter-spacing:.24em; font-size:10pt; color:var(--ink)">FAST FLUENT</div>
+        <div class="mont" style="font-weight:600; letter-spacing:.42em; font-size:7.6pt; color:var(--mut)">IDIOMAS</div>
+      </div>
+      <div class="mont" style="border:1.4px solid var(--ink); padding:4px 10px; font-weight:800; font-size:8pt; letter-spacing:.18em; color:var(--ink)">CADERNO DO ALUNO</div>
+    </div>
+
+    <div style="margin-top:24mm">
+      <div class="kicker">Língua Portuguesa · Caderno de Gramática</div>
+      <div style="width:22mm; height:2px; background:var(--gold); margin:9px 0 14px"></div>
+      <h1 style="font-size:33pt; line-height:1.05; font-weight:800; color:var(--ink); margin:0; letter-spacing:-.02em">Morfologia<br>&amp; Sintaxe</h1>
+      <div class="mont" style="font-size:14pt; font-weight:600; color:var(--mut); margin-top:10px">Das classes de palavras à análise do período composto</div>
+      <p style="max-width:120mm; margin-top:14px; font-size:10.5pt">Caderno preparado para o <b>Artur</b>: teoria completa, explicada passo a passo, com exemplos, dicas de prova e exercícios ao fim de cada assunto.</p>
+    </div>
+
+    <div style="flex:1; display:flex; align-items:center; justify-content:center">
+      <svg width="150mm" height="70mm" viewBox="0 0 600 280">
+        <g class="ink" stroke-width="1.6">
+          <rect x="235" y="8" width="130" height="34" rx="17"/>
+          <path d="M300 42 L160 92 M300 42 L440 92"/>
+          <rect x="95" y="92" width="130" height="34" rx="17"/>
+          <rect x="375" y="92" width="130" height="34" rx="17"/>
+          <path d="M160 126 L90 176 M160 126 L160 176 M160 126 L230 176"/>
+          <path d="M440 126 L370 176 M440 126 L440 176 M440 126 L520 176"/>
+        </g>
+        <g font-family="Montserrat" font-weight="800" font-size="12.5" fill="#1d2b4f" text-anchor="middle">
+          <text x="300" y="30">ORAÇÃO</text><text x="160" y="114">SUJEITO</text><text x="440" y="114">PREDICADO</text>
+        </g>
+        <g font-family="Inter" font-size="14.5" fill="#24262b" text-anchor="middle" font-style="italic">
+          <text x="90" y="200">Os</text><text x="160" y="200">alunos</text><text x="230" y="200">atentos</text>
+          <text x="370" y="200">leram</text><text x="440" y="200">o livro</text><text x="520" y="200">ontem.</text>
+        </g>
+        <g font-family="Inter" font-size="10" fill="#5f636c" text-anchor="middle">
+          <text x="90" y="220">adj. adnominal</text><text x="160" y="220">núcleo</text><text x="230" y="220">adj. adnominal</text>
+          <text x="370" y="220">VTD</text><text x="440" y="220">objeto direto</text><text x="520" y="220">adj. adverbial</text>
+        </g>
+        <line x1="40" y1="250" x2="560" y2="250" stroke="#c08a1e" stroke-width="1.5"/>
+      </svg>
+    </div>
+
+    <table style="font-size:9.2pt; margin:0 0 10px">
+      <tr><th style="width:24mm">Parte</th><th>Conteúdo</th></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">I</td><td>Morfologia — as 10 classes de palavras, flexões e usos</td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">II</td><td>Sintaxe da oração — sujeito, predicado, termos integrantes e acessórios, vocativo</td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">III</td><td>Período composto — coordenação e subordinação</td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">✓</td><td>Revisão geral, análise completa e checklist</td></tr>
+    </table>
+
+    <div style="display:flex; gap:12mm; border-top:1px solid var(--line); padding-top:9px; font-size:10pt">
+      <div><span class="muted small">Aluno</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Artur</b></div>
+      <div><span class="muted small">Professor</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Tiago</b></div>
+      <div><span class="muted small">Disciplina</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Língua Portuguesa</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- COMO USAR + SUMÁRIO -->
+<section class="unit">
+  <div class="kicker">Antes de começar</div>
+  <h2>Como usar este caderno</h2>
+  <p>Este caderno explica a gramática da língua portuguesa <b>passo a passo</b>: primeiro as <b>palavras</b> (morfologia), depois a <b>oração</b> (sintaxe) e, por fim, o <b>período composto</b>. Cada assunto traz a explicação completa, exemplos e exercícios logo em seguida. Leia com calma, faça os exercícios no próprio caderno e volte às caixas de resumo sempre que tiver dúvida.</p>
+
+  <div class="two" style="margin:10px 0 12px">
+    <div class="resumo" style="margin:0"><div class="lbl">Resumo</div>Os pontos essenciais do assunto, em poucas linhas.</div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Explicação</div>A regra completa, com tabelas e exemplos.</div>
+    <div class="tip" style="margin:0"><div class="lbl">Dica de prova</div>Um atalho para reconhecer a resposta.</div>
+    <div class="err" style="margin:0"><div class="lbl">Erro comum</div>A confusão mais frequente — <span class="wrong">errado</span> → <span class="right">certo</span>.</div>
+  </div>
+
+  <h3>Sumário</h3>
+  <table class="sumario">
+    <tr><th style="width:14mm">Nº</th><th>Assunto</th><th style="width:16mm">Página</th></tr>
+    <tr class="parte"><td colspan="3">Parte I — Morfologia</td></tr>
+    <tr><td>1</td><td>Morfologia e sintaxe: dois olhares sobre a palavra</td><td><span class="pg">4</span></td></tr>
+    <tr><td>2</td><td>Substantivo</td><td><span class="pg">6</span></td></tr>
+    <tr><td>3</td><td>Artigo e adjetivo</td><td><span class="pg">9</span></td></tr>
+    <tr><td>4</td><td>Numeral e pronome</td><td><span class="pg">11</span></td></tr>
+    <tr><td>5</td><td>Verbo</td><td><span class="pg">13</span></td></tr>
+    <tr><td>6</td><td>Advérbio, preposição, conjunção e interjeição</td><td><span class="pg">15</span></td></tr>
+    <tr class="parte"><td colspan="3">Parte II — Sintaxe da oração</td></tr>
+    <tr><td>7</td><td>Frase, oração e período</td><td><span class="pg">18</span></td></tr>
+    <tr><td>8</td><td>Sintagma</td><td><span class="pg">21</span></td></tr>
+    <tr><td>9</td><td>Sujeito</td><td><span class="pg">23</span></td></tr>
+    <tr><td>10</td><td>Transitividade verbal e predicado</td><td><span class="pg">26</span></td></tr>
+    <tr><td>11</td><td>Termos integrantes: objetos, complemento nominal e agente da passiva</td><td><span class="pg">29</span></td></tr>
+    <tr><td>12</td><td>Predicativo do sujeito e do objeto</td><td><span class="pg">34</span></td></tr>
+    <tr><td>13</td><td>Termos acessórios e vocativo</td><td><span class="pg">36</span></td></tr>
+    <tr class="parte"><td colspan="3">Parte III — Período composto</td></tr>
+    <tr><td>14</td><td>Coordenação</td><td><span class="pg">41</span></td></tr>
+    <tr><td>15</td><td>Subordinação</td><td><span class="pg">43</span></td></tr>
+    <tr class="parte"><td colspan="3">Fechamento</td></tr>
+    <tr><td>16</td><td>Revisão geral e análise completa</td><td><span class="pg">46</span></td></tr>
+    <tr><td>✓</td><td>Checklist de revisão</td><td><span class="pg">49</span></td></tr>
+  </table>
+
+</section>
+
+<!-- PARTE I — MORFOLOGIA -->
+<div class="parte-capa">
+  <div class="kicker">Parte I</div>
+  <h1>Morfologia</h1>
+  <p>A morfologia estuda as <b>palavras isoladas</b>: a que <b>classe</b> pertencem, como se <b>formam</b> e como <b>variam</b> (gênero, número, grau, pessoa, tempo, modo). Conhecer bem as classes de palavras é a base para entender a sintaxe, porque cada função na oração costuma ser ocupada por certas classes.</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="unit" id="u1"><span class="mk">@@u1@@</span>
+  <div class="kicker">Unidade 1</div>
+  <h2>Morfologia e sintaxe: dois olhares sobre a palavra</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Morfologia</b>: a palavra <b>sozinha</b> — classe gramatical, estrutura e flexões.</li>
+    <li><b>Sintaxe</b>: a palavra <b>dentro da oração</b> — a função que ela exerce (sujeito, objeto, adjunto…).</li>
+    <li>Morfologia pergunta <b>"o que a palavra é?"</b>; sintaxe pergunta <b>"o que ela faz na frase?"</b>.</li></ul></div>
+
+  <p>Imagine um jogador de futebol. Ele <b>é</b> uma pessoa (isso não muda), mas em campo <b>joga</b> numa posição: atacante, zagueiro, goleiro. Com as palavras acontece o mesmo: <i>livro</i> é sempre um <b>substantivo</b> (morfologia), mas na oração pode ser <b>sujeito</b>, <b>objeto direto</b>, <b>núcleo de um aposto</b>… (sintaxe). Quando juntamos os dois olhares, fazemos uma <b>análise morfossintática</b>.</p>
+
+  <div class="box">
+    <svg width="100%" height="104" viewBox="0 0 640 104">
+      <g font-family="Montserrat" font-weight="800" font-size="9" fill="#c08a1e"><text x="6" y="16">MORFOLOGIA</text><text x="6" y="98">SINTAXE</text></g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c" text-anchor="middle">
+        <text x="140" y="16">artigo</text><text x="220" y="16">substantivo</text><text x="310" y="16">adjetivo</text><text x="400" y="16">verbo</text><text x="470" y="16">artigo</text><text x="545" y="16">substantivo</text>
+      </g>
+      <g font-family="Inter" font-size="16" fill="#24262b" text-anchor="middle" font-style="italic">
+        <text x="140" y="56">O</text><text x="220" y="56">menino</text><text x="310" y="56">curioso</text><text x="400" y="56">leu</text><text x="470" y="56">o</text><text x="545" y="56">livro.</text>
+      </g>
+      <g class="ink" stroke-width="1.4"><path d="M120 68 v8 h220 v-8"/><path d="M380 68 v8 h200 v-8"/></g>
+      <g font-family="Inter" font-size="10" fill="#24262b" text-anchor="middle"><text x="230" y="94"><tspan font-weight="700">sujeito</tspan> (núcleo: menino)</text><text x="480" y="94"><tspan font-weight="700">predicado</tspan> (núcleo: leu)</text></g>
+    </svg>
+  </div>
+
+  <h3>As 10 classes de palavras</h3>
+  <table class="small">
+    <tr><th>Classe</th><th>O que faz</th><th>Exemplos</th><th>Varia?</th></tr>
+    <tr><td><b>Substantivo</b></td><td>dá nome a seres, objetos, lugares, sentimentos, ações</td><td>escola, Ana, alegria, corrida</td><td>sim</td></tr>
+    <tr><td><b>Artigo</b></td><td>vem antes do substantivo, determinando-o ou não</td><td>o, a, os, as, um, uma</td><td>sim</td></tr>
+    <tr><td><b>Adjetivo</b></td><td>caracteriza o substantivo (qualidade, estado, origem)</td><td>bonito, difícil, carioca</td><td>sim</td></tr>
+    <tr><td><b>Numeral</b></td><td>indica quantidade, ordem, multiplicação, fração</td><td>dois, segundo, dobro, metade</td><td>sim</td></tr>
+    <tr><td><b>Pronome</b></td><td>substitui ou acompanha o substantivo, indicando a pessoa do discurso</td><td>eu, ele, meu, este, alguém</td><td>sim</td></tr>
+    <tr><td><b>Verbo</b></td><td>indica ação, estado ou fenômeno da natureza, situado no tempo</td><td>correr, ser, chover</td><td>sim</td></tr>
+    <tr><td><b>Advérbio</b></td><td>indica circunstância (tempo, lugar, modo, intensidade…)</td><td>ontem, aqui, bem, muito</td><td>não</td></tr>
+    <tr><td><b>Preposição</b></td><td>liga duas palavras, estabelecendo relação entre elas</td><td>de, em, para, com, por</td><td>não</td></tr>
+    <tr><td><b>Conjunção</b></td><td>liga orações ou termos de mesma função</td><td>e, mas, porque, quando</td><td>não</td></tr>
+    <tr><td><b>Interjeição</b></td><td>expressa emoção, sensação, apelo</td><td>ai!, oba!, ufa!, psiu!</td><td>não</td></tr>
+  </table>
+  <p class="small muted">As seis primeiras são <b>variáveis</b> (mudam de forma: <i>menino/menina/meninos</i>; <i>estudo/estudei/estudarão</i>). As quatro últimas são <b>invariáveis</b>.</p>
+
+  <h3>Os termos da oração (visão geral da sintaxe)</h3>
+  <table class="small">
+    <tr><th>Grupo</th><th>Termos</th><th>Para que servem</th></tr>
+    <tr><td><b>Essenciais</b></td><td>sujeito, predicado</td><td>a "espinha" da oração</td></tr>
+    <tr><td><b>Integrantes</b></td><td>objeto direto, objeto indireto, complemento nominal, agente da passiva</td><td>completam o sentido de verbos e nomes</td></tr>
+    <tr><td><b>Acessórios</b></td><td>adjunto adnominal, adjunto adverbial, aposto</td><td>acrescentam informações</td></tr>
+    <tr><td><b>Independente</b></td><td>vocativo</td><td>chama o ouvinte; fica fora da estrutura</td></tr>
+  </table>
+  <p class="small">Cada um desses termos tem uma unidade própria na Parte II.</p>
+
+  <div class="err"><div class="lbl">Erro comum</div>Dizer que <i>livro</i> "é sujeito" como se fosse a classe dele. <span class="right">Sujeito é <b>função</b> (sintaxe); substantivo é <b>classe</b> (morfologia).</span></div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique morfologicamente cada palavra.</span><span class="pt">8 pts</span></div>
+      <p style="text-align:center; font-size:11pt; margin:6px 0 10px"><i>"O aluno atento respondeu rapidamente à pergunta difícil."</i></p>
+      <div class="two" style="gap:6px 18px">
+        <div>1. O → <span class="gap l"></span></div><div>5. rapidamente → <span class="gap l"></span></div>
+        <div>2. aluno → <span class="gap l"></span></div><div>6. à → <span class="gap l"></span></div>
+        <div>3. atento → <span class="gap l"></span></div><div>7. pergunta → <span class="gap l"></span></div>
+        <div>4. respondeu → <span class="gap l"></span></div><div>8. difícil → <span class="gap l"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>A afirmação é de morfologia (M) ou de sintaxe (S)?</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li><span class="gap s"></span> "Casa" é um substantivo comum.</li>
+        <li><span class="gap s"></span> "Os alunos" é o sujeito da oração.</li>
+        <li><span class="gap s"></span> "Belo" está no masculino singular.</li>
+        <li><span class="gap s"></span> "Na escola" é adjunto adverbial de lugar.</li>
+        <li><span class="gap s"></span> "Correu" está no pretérito perfeito do indicativo.</li>
+        <li><span class="gap s"></span> Em "Ana está feliz", "feliz" é predicativo do sujeito.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 SUBSTANTIVO -->
+<section class="unit" id="u2"><span class="mk">@@u2@@</span>
+  <div class="kicker">Unidade 2</div>
+  <h2>Substantivo</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Substantivo</b> é a palavra que <b>nomeia</b>: pessoas, lugares, objetos, animais, sentimentos, ações, ideias.</li>
+    <li>Classifica-se em comum/próprio, concreto/abstrato, simples/composto, primitivo/derivado e coletivo.</li>
+    <li>Flexiona-se em <b>gênero</b> (masculino/feminino), <b>número</b> (singular/plural) e <b>grau</b> (aumentativo/diminutivo).</li></ul></div>
+
+  <h3>Classificação</h3>
+  <table>
+    <tr><th style="width:22%">Tipo</th><th>Definição</th><th style="width:30%">Exemplos</th></tr>
+    <tr><td><b>Comum</b></td><td>nomeia qualquer ser da espécie, de modo geral</td><td>cidade, menino, rio</td></tr>
+    <tr><td><b>Próprio</b></td><td>nomeia um ser específico; escreve-se com inicial maiúscula</td><td>Niterói, Artur, Amazonas</td></tr>
+    <tr><td><b>Concreto</b></td><td>nomeia seres que existem por si (reais ou imaginários)</td><td>mesa, cachorro, fada, Deus</td></tr>
+    <tr><td><b>Abstrato</b></td><td>nomeia o que depende de outro ser: sentimentos, qualidades, ações, estados</td><td>saudade, beleza, corrida, fome</td></tr>
+    <tr><td><b>Simples</b> / <b>composto</b></td><td>um radical / dois ou mais radicais</td><td>flor / couve-flor, girassol</td></tr>
+    <tr><td><b>Primitivo</b> / <b>derivado</b></td><td>não vem de outra palavra / vem de outra palavra</td><td>pedra / pedreiro, pedregulho</td></tr>
+    <tr><td><b>Coletivo</b></td><td>no singular, indica um conjunto de seres da mesma espécie</td><td>cardume, enxame, turma</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <h3 style="margin-top:2px">Coletivos importantes</h3>
+      <table class="small">
+        <tr><td>abelhas → <b>enxame</b></td><td>lobos → <b>alcateia</b></td></tr>
+        <tr><td>peixes → <b>cardume</b></td><td>bois → <b>boiada, manada</b></td></tr>
+        <tr><td>estrelas → <b>constelação</b></td><td>músicos → <b>orquestra, banda</b></td></tr>
+        <tr><td>alunos → <b>turma, classe</b></td><td>ilhas → <b>arquipélago</b></td></tr>
+        <tr><td>livros → <b>biblioteca</b></td><td>aves → <b>bando</b></td></tr>
+        <tr><td>navios → <b>frota</b></td><td>soldados → <b>tropa, exército</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="box small" style="margin-top:26px"><b>Concreto ou abstrato? O teste.</b><br>Pergunte: "isso existe por si mesmo, ou depende de alguém que sinta, faça ou tenha?"<br><i>Saudade</i> depende de alguém sentir → <b>abstrato</b>.<br><i>Fada</i> existe por si (mesmo imaginária) → <b>concreto</b>.<br><i>Corrida</i> depende de alguém correr → <b>abstrato</b>.</div>
+    </div>
+  </div>
+
+  <h3>Flexão de gênero</h3>
+  <p>A maioria dos substantivos tem uma forma para cada gênero: são os <b>biformes</b> (<i>menino/menina, ator/atriz, cavalo/égua</i>). Alguns têm <b>uma forma só</b> para os dois gêneros — os <b>uniformes</b>:</p>
+  <table class="small">
+    <tr><th>Uniforme</th><th>Como funciona</th><th>Exemplos</th></tr>
+    <tr><td><b>Epiceno</b></td><td>nomes de animais; distingue-se com "macho/fêmea"</td><td>a cobra macho, a onça fêmea, o jacaré fêmea</td></tr>
+    <tr><td><b>Sobrecomum</b></td><td>uma só forma e um só artigo para os dois sexos</td><td>a criança, a testemunha, o indivíduo, a vítima</td></tr>
+    <tr><td><b>Comum de dois gêneros</b></td><td>uma só forma; o <b>artigo</b> mostra o gênero</td><td>o/a estudante, o/a artista, o/a jovem, o/a colega</td></tr>
+  </table>
+  <p class="small">Femininos que costumam cair: <i>ator → atriz · imperador → imperatriz · herói → heroína · réu → ré · boi → vaca · cavalo → égua · bode → cabra · cão → cadela · leão → leoa · ladrão → ladra</i>.</p>
+
+  <h3>Flexão de número (plural)</h3>
+  <table class="small">
+    <tr><th>Terminação</th><th>Regra</th><th>Exemplos</th></tr>
+    <tr><td>vogal ou ditongo</td><td>+ S</td><td>casa → casas · herói → heróis</td></tr>
+    <tr><td>-R, -Z, -S (oxítonas)</td><td>+ ES</td><td>mar → mares · luz → luzes · país → países</td></tr>
+    <tr><td>-S (paroxítonas/proparoxítonas)</td><td>invariável</td><td>o lápis → os lápis · o ônibus → os ônibus</td></tr>
+    <tr><td>-AL, -EL, -OL, -UL</td><td>troca L por IS</td><td>animal → animais · papel → papéis · anzol → anzóis</td></tr>
+    <tr><td>-IL (oxítonas)</td><td>troca IL por IS</td><td>funil → funis · barril → barris</td></tr>
+    <tr><td>-IL (paroxítonas)</td><td>troca IL por EIS</td><td>fóssil → fósseis · réptil → répteis</td></tr>
+    <tr><td>-M</td><td>troca M por NS</td><td>homem → homens · jardim → jardins</td></tr>
+    <tr><td>-ÃO</td><td>-ÕES, -ÃES ou -ÃOS (é preciso decorar)</td><td>limão → limões · pão → pães · mão → mãos · cidadão → cidadãos</td></tr>
+  </table>
+
+  <h3>Flexão de grau</h3>
+  <p>O grau indica <b>aumento</b> ou <b>diminuição</b> do ser. Pode ser <b>sintético</b> (com sufixo: <i>casarão, casinha</i>) ou <b>analítico</b> (com adjetivo: <i>casa grande, casa pequena</i>). Às vezes o grau expressa <b>carinho</b> (<i>filhinho</i>) ou <b>desprezo</b> (<i>gentalha, livreco</i>), e não tamanho.</p>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">os lápiz · os cidadões · a vítima macho</span> → <span class="right">os lápis · os cidadãos · a vítima (sobrecomum não leva "macho")</span></div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique: comum ou próprio · concreto ou abstrato.</span><span class="pt">5 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>1. Brasil → <span class="gap l"></span></div><div>4. alegria → <span class="gap l"></span></div>
+        <div>2. saudade → <span class="gap l"></span></div><div>5. Artur → <span class="gap l"></span></div>
+        <div>3. mesa → <span class="gap l"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Escreva o coletivo.</span><span class="pt">6 pts</span></div>
+      <div class="three">
+        <div>abelhas → <span class="gap"></span></div><div>lobos → <span class="gap"></span></div><div>peixes → <span class="gap"></span></div>
+        <div>estrelas → <span class="gap"></span></div><div>ilhas → <span class="gap"></span></div><div>navios → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Escreva o feminino.</span><span class="pt">5 pts</span></div>
+      <div class="three">
+        <div>o ator → <span class="gap"></span></div><div>o cavalo → <span class="gap"></span></div><div>o boi → <span class="gap"></span></div>
+        <div>o herói → <span class="gap"></span></div><div>o réu → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Escreva o plural.</span><span class="pt">6 pts</span></div>
+      <div class="three">
+        <div>pão → <span class="gap"></span></div><div>mão → <span class="gap"></span></div><div>animal → <span class="gap"></span></div>
+        <div>papel → <span class="gap"></span></div><div>o lápis → <span class="gap"></span></div><div>cidadão → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>Epiceno, sobrecomum ou comum de dois gêneros?</span><span class="pt">5 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>a criança → <span class="gap l"></span></div><div>o/a artista → <span class="gap l"></span></div>
+        <div>o/a estudante → <span class="gap l"></span></div><div>a testemunha → <span class="gap l"></span></div>
+        <div>a cobra → <span class="gap l"></span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 3 ARTIGO E ADJETIVO -->
+<section class="unit" id="u3"><span class="mk">@@u3@@</span>
+  <div class="kicker">Unidade 3</div>
+  <h2>Artigo e adjetivo</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Artigo</b> antecede o substantivo: <b>definido</b> (o, a, os, as) — ser específico; <b>indefinido</b> (um, uma, uns, umas) — ser qualquer.</li>
+    <li><b>Adjetivo</b> caracteriza o substantivo e concorda com ele em gênero e número.</li>
+    <li>Locução adjetiva = preposição + substantivo com valor de adjetivo (<i>amor <u>de mãe</u> = amor materno</i>).</li></ul></div>
+
+  <h3>Artigo</h3>
+  <p>O artigo <b>definido</b> indica um ser já conhecido ou específico (<i>Comprei <u>o</u> livro que você indicou</i>); o <b>indefinido</b>, um ser qualquer, ainda não identificado (<i>Comprei <u>um</u> livro</i>). O artigo também <b>transforma outras palavras em substantivo</b> — é a substantivação: <i><u>O</u> amanhã é incerto. <u>O</u> sim dela me alegrou.</i></p>
+  <h3>Artigo combinado com preposição</h3>
+  <table class="small">
+    <tr><th>Preposição</th><th>+ o / a / os / as</th><th>+ um / uma</th></tr>
+    <tr><td><b>de</b></td><td>do, da, dos, das</td><td>dum, duma</td></tr>
+    <tr><td><b>em</b></td><td>no, na, nos, nas</td><td>num, numa</td></tr>
+    <tr><td><b>por</b> (per)</td><td>pelo, pela, pelos, pelas</td><td>—</td></tr>
+    <tr><td><b>a</b></td><td>ao, aos · <b>à, às</b> (crase: a + a)</td><td>—</td></tr>
+  </table>
+
+  <h3>Adjetivo</h3>
+  <p>O adjetivo atribui ao substantivo uma <b>qualidade</b> (<i>aluno inteligente</i>), um <b>estado</b> (<i>porta aberta</i>), um <b>tipo</b> (<i>energia solar</i>) ou uma <b>origem</b> — os adjetivos <b>pátrios</b> (<i>carioca, niteroiense, brasileiro</i>). Ele <b>concorda</b> com o substantivo: <i>menino estudioso, meninas estudiosas</i>.</p>
+
+  <div class="two">
+    <div>
+      <h3 style="margin-top:2px">Locuções adjetivas</h3>
+      <table class="small">
+        <tr><th>Locução</th><th>Adjetivo</th></tr>
+        <tr><td>de mãe / de pai</td><td>materno / paterno</td></tr>
+        <tr><td>de criança</td><td>infantil, pueril</td></tr>
+        <tr><td>de chuva</td><td>pluvial</td></tr>
+        <tr><td>do sol / da lua</td><td>solar / lunar</td></tr>
+        <tr><td>da noite</td><td>noturno</td></tr>
+        <tr><td>de ouro / de prata</td><td>áureo / argênteo</td></tr>
+        <tr><td>de cavalo</td><td>equino</td></tr>
+        <tr><td>da cidade / do campo</td><td>urbano / rural</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:2px">Grau do adjetivo</h3>
+      <table class="small">
+        <tr><th>Grau</th><th>Exemplo</th></tr>
+        <tr><td>Comparativo de <b>igualdade</b></td><td>Ana é <b>tão</b> alta <b>quanto</b> Bia.</td></tr>
+        <tr><td>Comparativo de <b>superioridade</b></td><td>Ana é <b>mais</b> alta <b>(do) que</b> Bia.</td></tr>
+        <tr><td>Comparativo de <b>inferioridade</b></td><td>Ana é <b>menos</b> alta <b>(do) que</b> Bia.</td></tr>
+        <tr><td>Superlativo absoluto <b>analítico</b></td><td>A prova foi <b>muito</b> fácil.</td></tr>
+        <tr><td>Superlativo absoluto <b>sintético</b></td><td>A prova foi <b>facílima</b>.</td></tr>
+        <tr><td>Superlativo <b>relativo</b></td><td>Ele é <b>o mais</b> rápido <b>da turma</b>.</td></tr>
+      </table>
+      <p class="small muted">Formas especiais: bom → <b>melhor</b>, <b>ótimo</b> · mau → <b>pior</b>, <b>péssimo</b> · grande → <b>maior</b>, <b>máximo</b> · pequeno → <b>menor</b>, <b>mínimo</b>.</p>
+    </div>
+  </div>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">Ele é mais melhor que eu.</span> → <span class="right">Ele é melhor que eu.</span> "Melhor" já é comparativo: não leva "mais".</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva a combinação ou contração.</span><span class="pt">5 pts</span></div>
+      <div class="three">
+        <div>de + a → <span class="gap s"></span></div><div>em + o → <span class="gap s"></span></div><div>por + a → <span class="gap s"></span></div>
+        <div>a + o → <span class="gap s"></span></div><div>em + uma → <span class="gap s"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Troque a locução adjetiva por um adjetivo.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>amor de mãe → amor <span class="gap"></span></li>
+        <li>voz de criança → voz <span class="gap"></span></li>
+        <li>luz do sol → luz <span class="gap"></span></li>
+        <li>vida da cidade → vida <span class="gap"></span></li>
+        <li>passeio da noite → passeio <span class="gap"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Identifique o grau do adjetivo destacado.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Ela é <b>mais alta</b> que o irmão. → <span class="gap l"></span></li>
+        <li>O filme foi <b>muito bom</b>. → <span class="gap l"></span></li>
+        <li>A prova foi <b>facílima</b>. → <span class="gap l"></span></li>
+        <li>Ele é <b>o mais rápido</b> da turma. → <span class="gap l"></span></li>
+        <li>Ana é <b>tão alta quanto</b> Bia. → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 NUMERAL E PRONOME -->
+<section class="unit" id="u4"><span class="mk">@@u4@@</span>
+  <div class="kicker">Unidade 4</div>
+  <h2>Numeral e pronome</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Numeral</b>: cardinal (dois), ordinal (segundo), multiplicativo (dobro), fracionário (metade).</li>
+    <li><b>Pronome</b> indica as <b>pessoas do discurso</b>: 1ª (quem fala), 2ª (com quem se fala), 3ª (de quem se fala).</li>
+    <li>Tipos: pessoais, possessivos, demonstrativos, indefinidos, interrogativos e relativos.</li></ul></div>
+
+  <h3>Numeral</h3>
+  <table class="small">
+    <tr><th>Tipo</th><th>Indica</th><th>Exemplos</th></tr>
+    <tr><td><b>Cardinal</b></td><td>quantidade</td><td>um, doze, cem, mil</td></tr>
+    <tr><td><b>Ordinal</b></td><td>ordem, posição</td><td>primeiro, décimo, centésimo</td></tr>
+    <tr><td><b>Multiplicativo</b></td><td>multiplicação</td><td>dobro, triplo, quádruplo</td></tr>
+    <tr><td><b>Fracionário</b></td><td>divisão, fração</td><td>meio, metade, terço, quarto</td></tr>
+  </table>
+
+  <h3>Pronomes pessoais</h3>
+  <table class="small">
+    <tr><th>Pessoa</th><th>Caso reto (sujeito)</th><th>Oblíquo átono</th><th>Oblíquo tônico (com preposição)</th></tr>
+    <tr><td>1ª sing.</td><td>eu</td><td>me</td><td>mim, comigo</td></tr>
+    <tr><td>2ª sing.</td><td>tu</td><td>te</td><td>ti, contigo</td></tr>
+    <tr><td>3ª sing.</td><td>ele, ela</td><td>o, a, lhe, se</td><td>ele, ela, si, consigo</td></tr>
+    <tr><td>1ª plur.</td><td>nós</td><td>nos</td><td>nós, conosco</td></tr>
+    <tr><td>2ª plur.</td><td>vós</td><td>vos</td><td>vós, convosco</td></tr>
+    <tr><td>3ª plur.</td><td>eles, elas</td><td>os, as, lhes, se</td><td>eles, elas, si, consigo</td></tr>
+  </table>
+  <p class="small">Os pronomes <b>de tratamento</b> (você, senhor, Vossa Excelência, Vossa Senhoria, Vossa Majestade) referem-se à pessoa com quem se fala, mas o verbo vai para a <b>3ª pessoa</b>: <i>Você <u>vai</u>? Vossa Excelência <u>aceita</u>?</i></p>
+
+  <div class="two">
+    <div class="box small" style="margin:0"><b>Eu ou mim?</b><br>Antes de <b>verbo no infinitivo</b>, quando é sujeito, use <b>eu</b>: <i>Este livro é para <u>eu</u> ler.</i><br>Depois de <b>preposição</b>, sem verbo em seguida, use <b>mim</b>: <i>Este livro é para <u>mim</u>. Entre <u>mim</u> e você.</i></div>
+    <div class="box small" style="margin:0"><b>O, a ou lhe?</b><br><b>o, a, os, as</b> substituem o objeto <b>direto</b>: <i>Encontrei Pedro → Encontrei-<u>o</u>.</i><br><b>lhe, lhes</b> substituem o objeto <b>indireto</b> (a alguém): <i>Entreguei o livro à professora → Entreguei-<u>lhe</u> o livro.</i></div>
+  </div>
+
+  <h3>Os outros pronomes</h3>
+  <table class="small">
+    <tr><th style="width:18%">Tipo</th><th>Função</th><th style="width:40%">Exemplos</th></tr>
+    <tr><td><b>Possessivos</b></td><td>indicam posse</td><td>meu, teu, seu, nosso, vosso (e flexões)</td></tr>
+    <tr><td><b>Demonstrativos</b></td><td>situam no espaço, no tempo ou no texto</td><td>este, esse, aquele, isto, isso, aquilo</td></tr>
+    <tr><td><b>Indefinidos</b></td><td>referem-se à 3ª pessoa de modo vago</td><td>alguém, ninguém, tudo, nada, algum, nenhum, todo, outro, cada, qualquer</td></tr>
+    <tr><td><b>Interrogativos</b></td><td>fazem perguntas</td><td>que? quem? qual? quanto?</td></tr>
+    <tr><td><b>Relativos</b></td><td>retomam um termo anterior e iniciam outra oração</td><td>que, quem, o qual, cujo, onde</td></tr>
+  </table>
+  <div class="box small"><b>Este, esse ou aquele?</b><br><b>Espaço:</b> este (perto de quem fala) · esse (perto de quem ouve) · aquele (longe dos dois).<br><b>Tempo:</b> este (presente: <i>este ano</i>) · esse (passado/futuro próximo) · aquele (passado distante).<br><b>Texto:</b> esse/isso retoma o que já foi dito; este/isto anuncia o que vai ser dito.</div>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">Isso é para mim fazer. · Entre eu e você.</span> → <span class="right">Isso é para eu fazer. · Entre mim e você.</span></div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique o numeral.</span><span class="pt">5 pts</span></div>
+      <div class="three">
+        <div>primeiro → <span class="gap"></span></div><div>dobro → <span class="gap"></span></div><div>metade → <span class="gap"></span></div>
+        <div>doze → <span class="gap"></span></div><div>terço → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique o pronome destacado.</span><span class="pt">7 pts</span></div>
+      <ol class="items">
+        <li><b>Ele</b> chegou cedo. → <span class="gap l"></span></li>
+        <li>Entreguei-<b>lhe</b> o livro. → <span class="gap l"></span></li>
+        <li>Este caderno é <b>meu</b>. → <span class="gap l"></span></li>
+        <li><b>Alguém</b> ligou? → <span class="gap l"></span></li>
+        <li><b>Quem</b> bateu à porta? → <span class="gap l"></span></li>
+        <li>O livro <b>que</b> li era ótimo. → <span class="gap l"></span></li>
+        <li><b>Esse</b> lápis é seu? → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Escolha a forma correta.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Este livro é para <span class="opt"><i>a</i>eu</span><span class="opt"><i>b</i>mim</span> ler.</li>
+        <li>Não há nada entre <span class="opt"><i>a</i>eu</span><span class="opt"><i>b</i>mim</span> e ela.</li>
+        <li>Encontrei Pedro na rua e cumprimentei-<span class="opt"><i>a</i>o</span><span class="opt"><i>b</i>lhe</span>.</li>
+        <li>Quanto à professora, entreguei-<span class="opt"><i>a</i>a</span><span class="opt"><i>b</i>lhe</span> o trabalho.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 VERBO -->
+<section class="unit" id="u5"><span class="mk">@@u5@@</span>
+  <div class="kicker">Unidade 5</div>
+  <h2>Verbo</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Verbo</b> indica ação (<i>correr</i>), estado (<i>ser, estar</i>) ou fenômeno da natureza (<i>chover</i>), situando-o no <b>tempo</b>.</li>
+    <li>Flexiona-se em <b>pessoa, número, tempo, modo</b> e <b>voz</b>.</li>
+    <li>Três conjugações: <b>1ª -AR</b> (cantar), <b>2ª -ER</b> (vender, e também <i>pôr</i>), <b>3ª -IR</b> (partir).</li></ul></div>
+
+  <h3>Os três modos</h3>
+  <table class="small">
+    <tr><th>Modo</th><th>Expressa</th><th>Exemplo</th></tr>
+    <tr><td><b>Indicativo</b></td><td>certeza, fato real</td><td>Eu <b>estudo</b> todos os dias.</td></tr>
+    <tr><td><b>Subjuntivo</b></td><td>dúvida, desejo, hipótese</td><td>Talvez eu <b>estude</b>. · Se eu <b>estudasse</b>…</td></tr>
+    <tr><td><b>Imperativo</b></td><td>ordem, pedido, conselho</td><td><b>Estude</b> para a prova!</td></tr>
+  </table>
+
+  <h3>Os tempos do indicativo (verbo <i>estudar</i>, 1ª pessoa)</h3>
+  <table class="small">
+    <tr><th>Tempo</th><th>Forma</th><th>Uso</th></tr>
+    <tr><td><b>Presente</b></td><td>eu estudo</td><td>ação atual ou habitual</td></tr>
+    <tr><td><b>Pretérito perfeito</b></td><td>eu estudei</td><td>ação concluída no passado</td></tr>
+    <tr><td><b>Pretérito imperfeito</b></td><td>eu estudava</td><td>ação habitual ou em curso no passado</td></tr>
+    <tr><td><b>Pretérito mais-que-perfeito</b></td><td>eu estudara (= tinha estudado)</td><td>passado anterior a outro passado</td></tr>
+    <tr><td><b>Futuro do presente</b></td><td>eu estudarei</td><td>ação que vai acontecer</td></tr>
+    <tr><td><b>Futuro do pretérito</b></td><td>eu estudaria</td><td>ação condicionada, hipotética</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <h3 style="margin-top:2px">Tempos do subjuntivo</h3>
+      <table class="small">
+        <tr><td><b>Presente</b></td><td>que eu estude</td></tr>
+        <tr><td><b>Pretérito imperfeito</b></td><td>se eu estudasse</td></tr>
+        <tr><td><b>Futuro</b></td><td>quando/se eu estudar</td></tr>
+      </table>
+      <h3>Imperativo</h3>
+      <table class="small">
+        <tr><td><b>Afirmativo</b></td><td>estuda (tu), estude (você), estudemos, estudai, estudem</td></tr>
+        <tr><td><b>Negativo</b></td><td>não estudes, não estude, não estudemos…</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:2px">Formas nominais</h3>
+      <table class="small">
+        <tr><td><b>Infinitivo</b></td><td>estudar</td><td><i>Estudar é importante.</i></td></tr>
+        <tr><td><b>Gerúndio</b></td><td>estudando</td><td><i>Ela passou a tarde estudando.</i></td></tr>
+        <tr><td><b>Particípio</b></td><td>estudado</td><td><i>Matéria estudada, prova feita.</i></td></tr>
+      </table>
+      <div class="box small"><b>Locução verbal</b> = verbo auxiliar + forma nominal, funcionando como um verbo só: <i>vou estudar, estava estudando, tinha estudado, foi estudado</i>. Conta como <b>um</b> verbo (uma oração).</div>
+    </div>
+  </div>
+
+  <h3>Classificação quanto à conjugação</h3>
+  <table class="small">
+    <tr><td style="width:22%"><b>Regulares</b></td><td>seguem o modelo, sem alterar o radical: <i>cantar, vender, partir</i></td></tr>
+    <tr><td><b>Irregulares</b></td><td>alteram o radical ou as terminações: <i>fazer → faço, fiz · dizer → digo, disse</i></td></tr>
+    <tr><td><b>Anômalos</b></td><td>mudam profundamente de radical: <i>ser (sou, fui, era) · ir (vou, fui, ia)</i></td></tr>
+    <tr><td><b>Defectivos</b></td><td>não têm todas as formas: <i>abolir, colorir, falir</i> (não se diz "eu falo" de falir)</td></tr>
+  </table>
+
+  <h3>Vozes verbais</h3>
+  <table class="small">
+    <tr><th>Voz</th><th>O sujeito…</th><th>Exemplo</th></tr>
+    <tr><td><b>Ativa</b></td><td>pratica a ação</td><td><i>Os alunos <u>fizeram</u> o trabalho.</i></td></tr>
+    <tr><td><b>Passiva analítica</b></td><td>sofre a ação (ser + particípio)</td><td><i>O trabalho <u>foi feito</u> pelos alunos.</i></td></tr>
+    <tr><td><b>Passiva sintética</b></td><td>sofre a ação (verbo + se)</td><td><i><u>Vendem-se</u> casas.</i> (= casas são vendidas)</td></tr>
+    <tr><td><b>Reflexiva</b></td><td>pratica e sofre a ação</td><td><i>Ele <u>se cortou</u> com a faca.</i></td></tr>
+  </table>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">Se eu ver você amanhã… · Quando ele vir aqui…</span> → <span class="right">Se eu vir você amanhã… (futuro do subjuntivo de ver) · Quando ele vier aqui… (de vir)</span></div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Identifique o tempo e o modo do verbo destacado.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>Eu <b>estudava</b> todos os dias. → <span class="gap l"></span></li>
+        <li>Se eu <b>estudasse</b>, passaria. → <span class="gap l"></span></li>
+        <li>Amanhã <b>viajaremos</b>. → <span class="gap l"></span></li>
+        <li>Quando você <b>chegar</b>, me avise. → <span class="gap l"></span></li>
+        <li>Quando cheguei, ele já <b>saíra</b>. → <span class="gap l"></span></li>
+        <li>Eu <b>compraria</b> aquele livro. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Qual a forma nominal destacada?</span><span class="pt">3 pts</span></div>
+      <ol class="items">
+        <li><b>Cantando</b>, ela trabalhava. → <span class="gap"></span></li>
+        <li><b>Estudar</b> é importante. → <span class="gap"></span></li>
+        <li><b>Terminada</b> a aula, saímos. → <span class="gap"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Escreva o imperativo afirmativo para "você".</span><span class="pt">4 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>estudar → <span class="gap"></span></div><div>fazer → <span class="gap"></span></div>
+        <div>ir → <span class="gap"></span></div><div>ser → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Identifique a voz verbal.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>O jardineiro regou as plantas. → <span class="gap l"></span></li>
+        <li>As plantas foram regadas pelo jardineiro. → <span class="gap l"></span></li>
+        <li>Alugam-se apartamentos. → <span class="gap l"></span></li>
+        <li>A menina penteou-se diante do espelho. → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 PALAVRAS INVARIÁVEIS -->
+<section class="unit" id="u6"><span class="mk">@@u6@@</span>
+  <div class="kicker">Unidade 6</div>
+  <h2>Advérbio, preposição, conjunção e interjeição</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li>São as <b>palavras invariáveis</b>: não mudam de gênero, número ou tempo.</li>
+    <li><b>Advérbio</b> modifica verbo, adjetivo ou outro advérbio, indicando circunstância.</li>
+    <li><b>Preposição</b> liga palavras; <b>conjunção</b> liga orações (ou termos de mesma função); <b>interjeição</b> expressa emoção.</li></ul></div>
+
+  <h3>Advérbio</h3>
+  <p>O advérbio acrescenta uma <b>circunstância</b>: <i>Ele fala <u>bem</u></i> (modifica o verbo), <i>estou <u>muito</u> cansado</i> (modifica o adjetivo), <i>chegou <u>muito</u> cedo</i> (modifica outro advérbio). Quando é formado por mais de uma palavra, chama-se <b>locução adverbial</b>: <i>às pressas, de repente, à noite, sem dúvida</i>.</p>
+  <table class="small">
+    <tr><th>Tipo</th><th>Exemplos</th></tr>
+    <tr><td><b>Tempo</b></td><td>hoje, ontem, amanhã, cedo, tarde, já, sempre, nunca, à noite</td></tr>
+    <tr><td><b>Lugar</b></td><td>aqui, aí, ali, lá, perto, longe, dentro, fora</td></tr>
+    <tr><td><b>Modo</b></td><td>bem, mal, assim, depressa, devagar, e a maioria em <b>-mente</b> (rapidamente)</td></tr>
+    <tr><td><b>Intensidade</b></td><td>muito, pouco, bastante, mais, menos, tão, demais</td></tr>
+    <tr><td><b>Afirmação</b> / <b>negação</b></td><td>sim, certamente, realmente / não, nunca, jamais</td></tr>
+    <tr><td><b>Dúvida</b></td><td>talvez, quiçá, provavelmente, acaso</td></tr>
+  </table>
+  <div class="box small"><b>Advérbio ou adjetivo?</b> <i>Ela fala <u>alto</u></i> → modifica o verbo "fala": advérbio (invariável). <i>Ela é <u>alta</u></i> → caracteriza "ela": adjetivo (varia). Teste: o adjetivo concorda; o advérbio não muda.</div>
+
+  <h3>Preposição</h3>
+  <p>Liga dois termos, subordinando o segundo ao primeiro e criando relações de sentido. <b>Essenciais</b>: a, ante, após, até, com, contra, de, desde, em, entre, para, perante, por, sem, sob, sobre, trás. <b>Acidentais</b> (palavras de outras classes usadas como preposição): conforme, segundo, durante, mediante, exceto. <b>Locuções prepositivas</b>: <i>apesar de, em vez de, antes de, por causa de</i>.</p>
+  <table class="small">
+    <tr><th>Relação</th><th>Exemplo</th><th>Relação</th><th>Exemplo</th></tr>
+    <tr><td>matéria</td><td>copo <b>de</b> vidro</td><td>companhia</td><td>saiu <b>com</b> o pai</td></tr>
+    <tr><td>lugar</td><td>mora <b>em</b> Niterói</td><td>instrumento</td><td>escreveu <b>a</b> lápis</td></tr>
+    <tr><td>destino</td><td>viajou <b>para</b> Lisboa</td><td>causa</td><td>tremia <b>de</b> frio</td></tr>
+    <tr><td>posse</td><td>livro <b>de</b> Ana</td><td>finalidade</td><td>estudou <b>para</b> a prova</td></tr>
+  </table>
+
+  <h3>Conjunção</h3>
+  <p>Liga <b>orações</b> ou termos de mesma função. As <b>coordenativas</b> ligam elementos independentes; as <b>subordinativas</b> ligam uma oração dependente a outra (estudadas em detalhe na Parte III).</p>
+  <table class="small">
+    <tr><th>Coordenativa</th><th>Ideia</th><th>Conjunções</th></tr>
+    <tr><td><b>Aditiva</b></td><td>soma</td><td>e, nem, não só… mas também</td></tr>
+    <tr><td><b>Adversativa</b></td><td>oposição</td><td>mas, porém, contudo, todavia, entretanto, no entanto</td></tr>
+    <tr><td><b>Alternativa</b></td><td>alternância, escolha</td><td>ou… ou, ora… ora, quer… quer</td></tr>
+    <tr><td><b>Conclusiva</b></td><td>conclusão</td><td>logo, portanto, por isso, pois (depois do verbo)</td></tr>
+    <tr><td><b>Explicativa</b></td><td>explicação</td><td>porque, que, pois (antes do verbo)</td></tr>
+  </table>
+
+  <h3>Interjeição</h3>
+  <p>Expressa emoções, sensações e apelos, quase sempre com ponto de exclamação: <i>ai!</i> (dor), <i>oba! eba!</i> (alegria), <i>ufa!</i> (alívio), <i>psiu!</i> (pedido de silêncio), <i>socorro!</i> (pedido de ajuda), <i>credo!</i> (espanto), <i>bravo!</i> (aplauso). Quando formada por mais de uma palavra, é <b>locução interjetiva</b>: <i>Meu Deus! Ai de mim!</i></p>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique o advérbio destacado.</span><span class="pt">7 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div><b>Talvez</b> eu vá. → <span class="gap"></span></div><div>Estou <b>muito</b> cansado. → <span class="gap"></span></div>
+        <div>Ele fala <b>bem</b>. → <span class="gap"></span></div><div><b>Não</b> quero. → <span class="gap"></span></div>
+        <div>Moro <b>aqui</b>. → <span class="gap"></span></div><div><b>Sim</b>, eu vou. → <span class="gap"></span></div>
+        <div>Chegou <b>cedo</b>. → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Que relação a preposição estabelece?</span><span class="pt">5 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>copo <b>de</b> vidro → <span class="gap"></span></div><div>tremia <b>de</b> frio → <span class="gap"></span></div>
+        <div>saiu <b>com</b> o pai → <span class="gap"></span></div><div>escreveu <b>a</b> lápis → <span class="gap"></span></div>
+        <div>viajou <b>para</b> Lisboa → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Classifique a conjunção coordenativa destacada.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Estudei, <b>mas</b> não entendi. → <span class="gap l"></span></li>
+        <li>Choveu muito; <b>portanto</b>, o jogo foi adiado. → <span class="gap l"></span></li>
+        <li>Leve o casaco, <b>porque</b> vai esfriar. → <span class="gap l"></span></li>
+        <li><b>Ou</b> você estuda, <b>ou</b> não sai. → <span class="gap l"></span></li>
+        <li>Ele lavou a louça <b>e</b> arrumou a sala. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Que sentimento a interjeição expressa?</span><span class="pt">4 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>Ufa! → <span class="gap"></span></div><div>Oba! → <span class="gap"></span></div>
+        <div>Ai! → <span class="gap"></span></div><div>Psiu! → <span class="gap"></span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- PARTE II — SINTAXE DA ORAÇÃO -->
+<div class="parte-capa">
+  <div class="kicker">Parte II</div>
+  <h1>Sintaxe da oração</h1>
+  <p>A sintaxe estuda como as palavras se <b>combinam</b> para formar frases e que <b>função</b> cada uma exerce. Nesta parte você vai aprender a reconhecer frase, oração e período, a dividir a oração em sintagmas e a identificar todos os termos: sujeito, predicado, objetos, complemento nominal, agente da passiva, predicativos, adjuntos, aposto e vocativo.</p>
+</div>
+
+<!-- ============================================================ 7 FRASE, ORAÇÃO, PERÍODO -->
+<section class="unit" id="u7"><span class="mk">@@u7@@</span>
+  <div class="kicker">Unidade 7</div>
+  <h2>Frase, oração e período</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Frase</b>: todo enunciado com sentido completo — <b>com ou sem verbo</b>.</li>
+    <li><b>Oração</b>: enunciado organizado em torno de um <b>verbo</b> (ou locução verbal).</li>
+    <li><b>Período</b>: frase formada por <b>uma</b> oração (<b>simples</b>) ou por <b>mais de uma</b> (<b>composto</b>). Conte os verbos!</li></ul></div>
+
+  <h3>Frase</h3>
+  <p>Frase é qualquer enunciado que transmite uma mensagem completa numa situação de comunicação. Ela pode ser longa ou ter uma única palavra (<i>Socorro!</i>). O que importa é o <b>sentido completo</b>, marcado na fala pela entonação e na escrita pela pontuação final (. ! ? …).</p>
+  <div class="two">
+    <div>
+      <table class="small">
+        <tr><th>Tipo</th><th>Tem verbo?</th><th>Exemplos</th></tr>
+        <tr><td><b>Frase nominal</b></td><td>não</td><td><i>Fogo! · Silêncio, por favor. · Que dia lindo! · Bom dia.</i></td></tr>
+        <tr><td><b>Frase verbal</b> (= oração)</td><td>sim</td><td><i>O sol nasceu. · Choveu.</i></td></tr>
+      </table>
+      <p class="small muted">A frase nominal é comum em <b>avisos, títulos, exclamações e cumprimentos</b>: <i>Proibido fumar. · Perigo! · Feliz aniversário!</i></p>
+    </div>
+    <div>
+      <svg width="100%" height="140" viewBox="0 0 300 140">
+        <rect x="4" y="6" width="292" height="128" rx="14" class="ink" stroke-width="1.6"/>
+        <text x="16" y="24" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">FRASE</text>
+        <rect x="16" y="34" width="110" height="88" rx="10" fill="none" stroke="#9a9ea6" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="71" y="56" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="9" fill="#5f636c">NOMINAL</text>
+        <text x="71" y="74" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Que calor!</text>
+        <text x="71" y="90" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Atenção!</text>
+        <text x="71" y="108" text-anchor="middle" font-family="Inter" font-size="8" fill="#5f636c">sem verbo</text>
+        <rect x="138" y="34" width="148" height="88" rx="10" fill="none" stroke="#1d2b4f" stroke-width="1.6"/>
+        <text x="212" y="56" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="9" fill="#1d2b4f">VERBAL = ORAÇÃO</text>
+        <text x="212" y="74" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">O calor aumentou.</text>
+        <text x="212" y="90" text-anchor="middle" font-family="Inter" font-size="9" fill="#24262b" font-style="italic">Prestem atenção!</text>
+        <text x="212" y="108" text-anchor="middle" font-family="Inter" font-size="8" fill="#5f636c">com verbo</text>
+      </svg>
+      <p class="small muted">Toda oração é frase, mas <b>nem toda frase é oração</b>.</p>
+    </div>
+  </div>
+
+  <h3>Tipos de frase quanto à intenção</h3>
+  <table class="small">
+    <tr><th>Tipo</th><th>Intenção</th><th>Exemplo</th></tr>
+    <tr><td><b>Declarativa</b> (afirmativa ou negativa)</td><td>informar, declarar</td><td><i>A aula começou. · A aula não começou.</i></td></tr>
+    <tr><td><b>Interrogativa</b> (direta ou indireta)</td><td>perguntar</td><td><i>Que horas são? · Quero saber que horas são.</i></td></tr>
+    <tr><td><b>Exclamativa</b></td><td>expressar emoção</td><td><i>Que golaço!</i></td></tr>
+    <tr><td><b>Imperativa</b></td><td>ordenar, pedir, aconselhar</td><td><i>Feche a porta, por favor.</i></td></tr>
+    <tr><td><b>Optativa</b></td><td>expressar desejo</td><td><i>Boa sorte na prova! · Deus te acompanhe.</i></td></tr>
+  </table>
+
+  <h3>Oração</h3>
+  <p>Oração é o enunciado que se organiza em torno de um <b>verbo</b>. Normalmente tem <b>sujeito</b> e <b>predicado</b>, mas existem orações sem sujeito (<i>Choveu.</i>). Uma oração <b>nem sempre é frase</b>: em <i>"Quando cheguei, todos dormiam"</i>, a oração <i>"quando cheguei"</i> sozinha não tem sentido completo.</p>
+
+  <h3>Período</h3>
+  <p>Período é a frase formada por uma ou mais orações, e termina com ponto final, de exclamação, de interrogação, reticências (às vezes dois-pontos). Para saber quantas orações há, <b>conte os verbos</b> (cada locução verbal conta como um só).</p>
+  <div class="box">
+    <svg width="100%" height="96" viewBox="0 0 640 96">
+      <g font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f"><text x="6" y="18">PERÍODO SIMPLES</text><text x="6" y="64">PERÍODO COMPOSTO</text></g>
+      <g font-family="Inter" font-size="12" fill="#24262b" font-style="italic"><text x="150" y="18">Artur <tspan font-weight="800" text-decoration="underline">estudou</tspan> para a prova.</text>
+        <text x="150" y="64">Artur <tspan font-weight="800" text-decoration="underline">estudou</tspan> | e <tspan font-weight="800" text-decoration="underline">tirou</tspan> uma ótima nota.</text></g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c"><text x="470" y="18">1 verbo → 1 oração</text><text x="470" y="64">2 verbos → 2 orações</text></g>
+      <g class="ink" stroke-width="1.2"><path d="M150 28 h250"/><path d="M150 74 h112 M272 74 h170"/></g>
+      <text x="206" y="90" text-anchor="middle" font-family="Inter" font-size="8.5" fill="#5f636c">1ª oração</text>
+      <text x="356" y="90" text-anchor="middle" font-family="Inter" font-size="8.5" fill="#5f636c">2ª oração</text>
+    </svg>
+  </div>
+  <p>O período simples também se chama <b>oração absoluta</b>. No período composto, as orações podem ser <b>independentes</b> entre si (coordenação) ou uma pode <b>depender</b> da outra (subordinação) — veremos isso na Parte III.</p>
+
+  <div class="err"><div class="lbl">Erro comum</div><span class="wrong">"Vou estudar" tem dois verbos, então tem duas orações.</span> → <span class="right">Locução verbal (vou estudar, estava correndo, tinha feito, foi chamado) conta como um verbo só: 1 oração.</span></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>Para contar as orações, <b>sublinhe os verbos e locuções verbais</b>: o número de verbos é o número de orações. Nenhum verbo? É frase nominal.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Frase nominal (FN) ou frase verbal (FV)?</span><span class="pt">6 pts</span></div>
+      <div class="three">
+        <div>Que susto! <span class="gap s"></span></div><div>Proibido estacionar. <span class="gap s"></span></div><div>O ônibus atrasou. <span class="gap s"></span></div>
+        <div>Choveu ontem. <span class="gap s"></span></div><div>Boa noite! <span class="gap s"></span></div><div>Fogo! <span class="gap s"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique a frase quanto à intenção.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Feche a janela, por favor. → <span class="gap l"></span></li>
+        <li>Que lindo pôr do sol! → <span class="gap l"></span></li>
+        <li>Você já terminou o trabalho? → <span class="gap l"></span></li>
+        <li>Tomara que chova amanhã. → <span class="gap l"></span></li>
+        <li>A biblioteca fecha às oito. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Sublinhe os verbos, escreva quantas orações há e classifique o período.</span><span class="pt">12 pts</span></div>
+      <table class="small">
+        <tr><th>Período</th><th style="width:22mm">Orações</th><th style="width:38mm">Simples / composto</th></tr>
+        <tr><td>1. Os alunos chegaram cedo.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>2. Abri a janela e olhei a rua.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>3. Amanhã vou viajar com meus pais.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>4. Cheguei, tomei banho e dormi.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>5. Quero que você venha à festa.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>6. As crianças estão brincando no parque.</td><td><span class="gap s"></span></td><td><span class="gap"></span></td></tr>
+      </table></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Verdadeiro (V) ou falso (F)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li><span class="tf"></span> Toda frase tem verbo.</li>
+        <li><span class="tf"></span> Toda oração tem verbo.</li>
+        <li><span class="tf"></span> Uma locução verbal conta como um único verbo.</li>
+        <li><span class="tf"></span> Período composto é aquele que tem mais de uma frase.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 8 SINTAGMA -->
+<section class="unit" id="u8"><span class="mk">@@u8@@</span>
+  <div class="kicker">Unidade 8</div>
+  <h2>Sintagma</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Sintagma</b> é um <b>grupo de palavras</b> que funciona junto, organizado em torno de uma palavra principal: o <b>núcleo</b>.</li>
+    <li>O nome do sintagma vem da classe do núcleo: <b>nominal</b> (substantivo/pronome), <b>verbal</b> (verbo), <b>adjetival</b>, <b>adverbial</b>, <b>preposicional</b>.</li>
+    <li>Toda oração com sujeito = <b>sintagma nominal</b> (sujeito) + <b>sintagma verbal</b> (predicado).</li></ul></div>
+
+  <p>Quando falamos, não juntamos palavras soltas: formamos <b>blocos</b>. Em <i>"Os alunos dedicados estudaram muito"</i>, sentimos que <i>os alunos dedicados</i> é um bloco e <i>estudaram muito</i> é outro. Esses blocos são os sintagmas. Um sintagma pode ter uma palavra só (<i>Ela</i> saiu) ou muitas (<i>Aquela menina alta de cabelo cacheado</i> saiu).</p>
+
+  <div class="box">
+    <svg width="100%" height="168" viewBox="0 0 640 168">
+      <g class="ink" stroke-width="1.5">
+        <rect x="270" y="4" width="100" height="28" rx="14"/>
+        <path d="M320 32 L170 62 M320 32 L470 62"/>
+        <rect x="100" y="62" width="140" height="28" rx="14"/><rect x="400" y="62" width="140" height="28" rx="14"/>
+        <path d="M170 90 L90 120 M170 90 L170 120 M170 90 L250 120"/>
+        <path d="M470 90 L420 120 M470 90 L530 120"/>
+      </g>
+      <g font-family="Montserrat" font-weight="800" font-size="10.5" fill="#1d2b4f" text-anchor="middle">
+        <text x="320" y="22">ORAÇÃO</text><text x="170" y="80">SN (sujeito)</text><text x="470" y="80">SV (predicado)</text>
+      </g>
+      <g font-family="Inter" font-size="14" fill="#24262b" text-anchor="middle" font-style="italic">
+        <text x="90" y="140">Os</text><text x="170" y="140" font-weight="800">alunos</text><text x="250" y="140">dedicados</text>
+        <text x="420" y="140" font-weight="800">estudaram</text><text x="530" y="140">muito.</text>
+      </g>
+      <g font-family="Inter" font-size="9" fill="#5f636c" text-anchor="middle">
+        <text x="90" y="158">determinante</text><text x="170" y="158" fill="#c08a1e" font-weight="700">NÚCLEO</text><text x="250" y="158">modificador</text>
+        <text x="420" y="158" fill="#c08a1e" font-weight="700">NÚCLEO</text><text x="530" y="158">SAdv</text>
+      </g>
+    </svg>
+  </div>
+
+  <table>
+    <tr><th>Sintagma</th><th>Núcleo</th><th>Exemplos (núcleo sublinhado)</th></tr>
+    <tr><td><b>Nominal (SN)</b></td><td>substantivo ou pronome</td><td><i>os <u>jogadores</u> brasileiros · <u>ela</u> · uma bela <u>tarde</u> de sol</i></td></tr>
+    <tr><td><b>Verbal (SV)</b></td><td>verbo</td><td><i><u>leu</u> o livro · <u>chegou</u> cedo · <u>estava</u> animado</i></td></tr>
+    <tr><td><b>Adjetival (SAdj)</b></td><td>adjetivo</td><td><i>muito <u>cansado</u> · <u>cheio</u> de energia</i></td></tr>
+    <tr><td><b>Adverbial (SAdv)</b></td><td>advérbio</td><td><i>bem <u>cedo</u> · bastante <u>longe</u></i></td></tr>
+    <tr><td><b>Preposicional (SP)</b></td><td>preposição + SN</td><td><i><u>de</u> chocolate · <u>na</u> escola · <u>com</u> os amigos</i></td></tr>
+  </table>
+
+  <h3>Sintagmas dentro de sintagmas</h3>
+  <p>Um sintagma pode conter outros. Em <i>"o bolo de chocolate da vovó"</i>, o SN tem o núcleo <i>bolo</i> e dois sintagmas preposicionais (<i>de chocolate</i>, <i>da vovó</i>) que o especificam. No SV <i>"comeu o bolo na cozinha"</i>, o núcleo é <i>comeu</i>, e dentro dele há um SN (<i>o bolo</i>) e um SP (<i>na cozinha</i>). É por isso que a análise sintática funciona "em camadas": primeiro os blocos grandes (sujeito e predicado), depois os blocos dentro deles.</p>
+
+  <div class="box small"><b>Como achar o núcleo?</b> É a palavra que <b>não pode sair</b> sem que o grupo perca o sentido principal. Em <i>"os jogadores brasileiros"</i>, tire <i>os</i> e <i>brasileiros</i>: ainda sobra <i>jogadores</i>. Tire <i>jogadores</i>: o grupo desmorona.</div>
+  <div class="err"><div class="lbl">Erro comum</div>Achar que o núcleo é a <b>primeira</b> palavra. <span class="wrong">"muito cansado" → núcleo "muito"</span> → <span class="right">núcleo "cansado" (o adjetivo); "muito" só intensifica.</span></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>Primeiro ache o <b>núcleo</b>; a <b>classe do núcleo</b> dá o nome do sintagma.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva o núcleo de cada sintagma.</span><span class="pt">6 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>os jogadores do time → <span class="gap"></span></div><div>chegou atrasado → <span class="gap"></span></div>
+        <div>muito cansado → <span class="gap"></span></div><div>bem longe → <span class="gap"></span></div>
+        <div>a nova escola municipal → <span class="gap"></span></div><div>muito tarde → <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique: SN, SV, SAdj, SAdv ou SP.</span><span class="pt">7 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>a casa amarela → <span class="gap s"></span></div><div>bastante cedo → <span class="gap s"></span></div>
+        <div>comprou pão → <span class="gap s"></span></div><div>nós → <span class="gap s"></span></div>
+        <div>cheio de alegria → <span class="gap s"></span></div><div>dormiu bem → <span class="gap s"></span></div>
+        <div>com os amigos → <span class="gap s"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Divida cada oração em SN (sujeito) e SV (predicado).</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>Os alunos da turma organizaram a feira.<br>SN: <span class="gap l"></span> SV: <span class="gap l"></span></li>
+        <li>Minha irmã mais nova adora chocolate.<br>SN: <span class="gap l"></span> SV: <span class="gap l"></span></li>
+        <li>O cachorro do vizinho latiu a noite toda.<br>SN: <span class="gap l"></span> SV: <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 9 SUJEITO -->
+<section class="unit" id="u9"><span class="mk">@@u9@@</span>
+  <div class="kicker">Unidade 9</div>
+  <h2>Sujeito</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Sujeito</b> é o termo sobre o qual se declara algo; o verbo <b>concorda</b> com ele.</li>
+    <li>Para achar: pergunte ao verbo <b>"Quem…?"</b> ou <b>"O que…?"</b>.</li>
+    <li>Tipos: <b>simples, composto, oculto (desinencial), indeterminado</b> — e há <b>orações sem sujeito</b>.</li></ul></div>
+
+  <h3>Como encontrar o sujeito</h3>
+  <p>O sujeito é o termo com o qual o verbo <b>concorda em número e pessoa</b>. O método mais seguro tem três passos:</p>
+  <ol class="small">
+    <li>Ache o <b>verbo</b> da oração.</li>
+    <li>Pergunte a ele <b>"quem?"</b> (para pessoas) ou <b>"o que?"</b> (para coisas): <i>Os pássaros cantam → Quem canta? <u>Os pássaros</u>.</i></li>
+    <li>Confirme pela <b>concordância</b>: passe o verbo para o singular/plural; o termo que precisa mudar junto é o sujeito: <i>O pássaro canta / Os pássaros cantam.</i></li>
+  </ol>
+  <p>O sujeito pode vir <b>antes</b> do verbo (ordem direta), <b>depois</b> (sujeito posposto: <i>Chegaram <u>as provas</u>.</i>) ou até <b>no meio</b> do predicado (<i>Ontem <u>a professora</u> chegou cedo</i>). <b>O sujeito nunca vem com preposição</b>: <i>"de vendedores"</i>, <i>"aos alunos"</i> jamais serão sujeito.</p>
+
+  <h3>Núcleo do sujeito</h3>
+  <p>O núcleo é a palavra mais importante do sujeito — quase sempre um <b>substantivo</b> ou <b>pronome</b>. As outras palavras do sujeito o acompanham: <i>Os três <u>irmãos</u> de Pedro</i> → núcleo <i>irmãos</i>. Pode também ser um <b>verbo no infinitivo</b> ou uma palavra substantivada: <i><u>Estudar</u> é importante. <u>O não</u> dela me magoou.</i></p>
+
+  <h3>Tipos de sujeito</h3>
+  <table>
+    <tr><th style="width:21%">Tipo</th><th>Como reconhecer</th><th style="width:35%">Exemplo</th></tr>
+    <tr><td><b>Simples</b></td><td>um núcleo</td><td><i><u>O professor</u> explicou a matéria.</i></td></tr>
+    <tr><td><b>Composto</b></td><td>dois ou mais núcleos</td><td><i><u>Lucas e Marina</u> venceram.</i></td></tr>
+    <tr><td><b>Oculto</b> (desinencial, elíptico)</td><td>não aparece, mas a terminação do verbo mostra quem é</td><td><i>Chegamos cedo.</i> → (nós)</td></tr>
+    <tr><td><b>Indeterminado</b></td><td>existe, mas não dá para saber quem é: (a) verbo na 3ª pessoa do plural sem referência; (b) verbo intransitivo, transitivo indireto ou de ligação + <b>se</b></td><td><i>Roubaram minha bicicleta.</i><br><i>Precisa-se de vendedores.</i><br><i>Vive-se bem aqui.</i></td></tr>
+    <tr><td><b>Oração sem sujeito</b></td><td>verbos <b>impessoais</b>: fenômenos da natureza; <b>haver</b> = existir ou tempo; <b>fazer/ser/estar</b> indicando tempo ou clima</td><td><i>Choveu muito. · Há alunos na sala. · Faz dois anos. · São dez horas.</i></td></tr>
+  </table>
+
+  <div class="box">
+    <svg width="100%" height="142" viewBox="0 0 640 142">
+      <defs><marker id="ar9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Inter" font-size="10" fill="#24262b">
+        <rect x="6" y="6" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="25" text-anchor="middle">Verbo de natureza / haver / tempo?</text>
+        <rect x="6" y="56" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="75" text-anchor="middle">O sujeito aparece escrito?</text>
+        <rect x="6" y="106" width="190" height="30" rx="6" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="101" y="125" text-anchor="middle">A terminação mostra quem é?</text>
+        <g stroke="#1d2b4f" stroke-width="1.3" fill="none" marker-end="url(#ar9)"><line x1="196" y1="21" x2="252" y2="21"/><line x1="196" y1="71" x2="252" y2="71"/><line x1="196" y1="121" x2="252" y2="121"/><line x1="101" y1="36" x2="101" y2="54"/><line x1="101" y1="86" x2="101" y2="104"/><path d="M196 128 h20 v8 h300 v-14" /></g>
+        <g font-size="9" fill="#5f636c"><text x="224" y="15" text-anchor="middle">sim</text><text x="224" y="65" text-anchor="middle">sim</text><text x="224" y="115" text-anchor="middle">sim</text><text x="108" y="49">não</text><text x="108" y="99">não</text><text x="350" y="134" text-anchor="middle">não</text></g>
+        <g font-family="Montserrat" font-weight="800" font-size="10.5" fill="#1d2b4f"><text x="258" y="25">ORAÇÃO SEM SUJEITO</text><text x="258" y="75">SIMPLES (1 núcleo) ou COMPOSTO (2+)</text><text x="258" y="125">OCULTO</text><text x="430" y="125">INDETERMINADO</text></g>
+      </g>
+    </svg>
+  </div>
+
+  <h3>Atenção ao "se"</h3>
+  <p>O <b>se</b> pode indicar duas coisas bem diferentes, e isso muda o sujeito:</p>
+  <table class="small">
+    <tr><th>Construção</th><th>O "se" é…</th><th>Sujeito</th><th>Exemplo</th></tr>
+    <tr><td>verbo <b>transitivo direto</b> + se</td><td>partícula apassivadora (voz passiva sintética)</td><td>o termo que parece objeto — e o verbo concorda com ele</td><td><i>Vendem-se <u>casas</u>.</i> (= casas são vendidas)</td></tr>
+    <tr><td>verbo <b>intransitivo</b> ou <b>transitivo indireto</b> + se</td><td>índice de indeterminação do sujeito</td><td>indeterminado — verbo sempre no singular</td><td><i>Precisa-se <u>de</u> vendedores.</i></td></tr>
+  </table>
+
+  <div class="two">
+    <div class="err" style="margin:0"><div class="lbl">Erro comum</div><span class="wrong">Houveram muitos problemas. · Fazem dois anos.</span> → <span class="right">Houve muitos problemas. · Faz dois anos.</span> Verbos impessoais ficam no singular.</div>
+    <div class="tip" style="margin:0"><div class="lbl">Dica de prova</div>O sujeito pode vir <b>depois</b> do verbo: <i>Chegaram <u>os convidados</u>.</i> Pergunte "Quem chegou?" — <i>os convidados</i>.</div>
+  </div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva o sujeito (ou "—" se não houver) e classifique-o.</span><span class="pt">16 pts</span></div>
+      <table class="small">
+        <tr><th>Oração</th><th>Sujeito</th><th>Tipo</th></tr>
+        <tr><td>1. O professor corrigiu as provas.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>2. Lucas e Marina chegaram juntos.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>3. Estudamos para a prova.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>4. Bateram à porta.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>5. Nevou na serra.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>6. Há muitas pessoas na fila.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>7. Precisa-se de ajudantes.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>8. Surgiram dúvidas durante a aula.</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+      </table></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Escolha a forma verbal correta.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>A turma toda <span class="opt"><i>a</i>foram</span><span class="opt"><i>b</i>foi</span> ao passeio.</li>
+        <li><span class="opt"><i>a</i>Faz</span><span class="opt"><i>b</i>Fazem</span> três anos que moro aqui.</li>
+        <li><span class="opt"><i>a</i>Houve</span><span class="opt"><i>b</i>Houveram</span> muitas reclamações.</li>
+        <li><span class="opt"><i>a</i>Chegou</span><span class="opt"><i>b</i>Chegaram</span> as encomendas.</li>
+        <li><span class="opt"><i>a</i>Vendem-se</span><span class="opt"><i>b</i>Vende-se</span> bicicletas usadas.</li>
+        <li><span class="opt"><i>a</i>Precisa-se</span><span class="opt"><i>b</i>Precisam-se</span> de professores.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Sublinhe o núcleo do sujeito e escreva-o.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Os três irmãos de Pedro viajaram. → <span class="gap"></span></li>
+        <li>Estudar todos os dias faz diferença. → <span class="gap"></span></li>
+        <li>Aquela velha casa de madeira caiu. → <span class="gap"></span></li>
+        <li>Ontem, no jogo, nós vencemos fácil. → <span class="gap"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Verdadeiro (V) ou falso (F)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li><span class="tf"></span> O sujeito pode aparecer depois do verbo.</li>
+        <li><span class="tf"></span> Em "Precisa-se de vendedores", o sujeito é "vendedores".</li>
+        <li><span class="tf"></span> O sujeito pode começar por preposição.</li>
+        <li><span class="tf"></span> Em "Choveu muito", não há sujeito.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 TRANSITIVIDADE E PREDICADO -->
+<section class="unit" id="u10"><span class="mk">@@u10@@</span>
+  <div class="kicker">Unidade 10</div>
+  <h2>Transitividade verbal e predicado</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Predicado</b> é tudo o que se declara sobre o sujeito; sempre contém um <b>verbo</b>.</li>
+    <li>O verbo pode ser <b>significativo</b> (indica ação/processo) ou <b>de ligação</b> (liga o sujeito a um estado ou qualidade).</li>
+    <li>Verbos significativos: <b>intransitivo (VI)</b>, <b>transitivo direto (VTD)</b>, <b>transitivo indireto (VTI)</b>, <b>transitivo direto e indireto (VTDI)</b>.</li>
+    <li>Tipos de predicado: <b>verbal</b>, <b>nominal</b> e <b>verbo-nominal</b>.</li></ul></div>
+
+  <h3>Predicação verbal: o verbo precisa de complemento?</h3>
+  <p>Alguns verbos têm sentido completo sozinhos (<i>O bebê <u>dormiu</u>.</i>). Outros deixam uma pergunta no ar: <i>Ana comprou…</i> — comprou <b>o quê?</b> Esse "pedido" de complemento chama-se <b>transitividade</b>: o sentido do verbo "transita", passa para outro termo. A palavra que completa o verbo é o <b>objeto</b>.</p>
+
+  <div class="box">
+    <svg width="100%" height="190" viewBox="0 0 640 190">
+      <defs><marker id="ar10" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Montserrat" font-weight="800" font-size="9.5" fill="#1d2b4f">
+        <text x="6" y="22">VI</text><text x="6" y="66">VTD</text><text x="6" y="110">VTI</text><text x="6" y="154">VTDI</text>
+      </g>
+      <g font-family="Inter" font-size="9" fill="#5f636c"><text x="40" y="22">intransitivo</text><text x="40" y="66">trans. direto</text><text x="40" y="110">trans. indireto</text><text x="40" y="154">trans. dir. e indireto</text></g>
+      <g font-family="Inter" font-size="13" fill="#24262b" font-style="italic">
+        <text x="170" y="22">O bebê <tspan font-weight="800" fill="#1d2b4f">dormiu</tspan>.</text>
+        <text x="170" y="66">Ana <tspan font-weight="800" fill="#1d2b4f">comprou</tspan> <tspan text-decoration="underline">um livro</tspan>.</text>
+        <text x="170" y="110">Eu <tspan font-weight="800" fill="#1d2b4f">gosto</tspan> <tspan text-decoration="underline">de música</tspan>.</text>
+        <text x="170" y="154">Ele <tspan font-weight="800" fill="#1d2b4f">deu</tspan> <tspan text-decoration="underline">flores</tspan> <tspan text-decoration="underline">à mãe</tspan>.</text>
+      </g>
+      <g font-family="Inter" font-size="9.5" fill="#24262b">
+        <text x="430" y="22">sentido completo — sem objeto</text>
+        <text x="430" y="66">comprou <b>o quê?</b> → objeto direto</text>
+        <text x="430" y="110">gosta <b>de quê?</b> → objeto indireto</text>
+        <text x="430" y="148">deu <b>o quê?</b> → OD</text>
+        <text x="430" y="162">deu <b>a quem?</b> → OI</text>
+      </g>
+      <g stroke="#d9dbe0" stroke-width="1"><line x1="6" y1="38" x2="634" y2="38"/><line x1="6" y1="82" x2="634" y2="82"/><line x1="6" y1="126" x2="634" y2="126"/></g>
+      <text x="6" y="184" font-family="Inter" font-size="9" fill="#5f636c">O objeto <b>indireto</b> sempre começa por <b>preposição exigida pelo verbo</b> (a, de, em, com, para, por…). O <b>direto</b>, em regra, não.</text>
+    </svg>
+  </div>
+
+  <table class="small">
+    <tr><th style="width:17%">Classificação</th><th>Precisa de…</th><th>Exemplos</th></tr>
+    <tr><td><b>Intransitivo</b></td><td>nada: sentido completo</td><td><i>nascer, morrer, chegar, sair, dormir, correr, latir, acontecer</i></td></tr>
+    <tr><td><b>Transitivo direto</b></td><td>complemento <b>sem</b> preposição</td><td><i>comprar, ler, fazer, ver, encontrar, amar, estudar</i></td></tr>
+    <tr><td><b>Transitivo indireto</b></td><td>complemento <b>com</b> preposição</td><td><i>gostar de, precisar de, confiar em, obedecer a, assistir a (ver), acreditar em</i></td></tr>
+    <tr><td><b>Trans. direto e indireto</b></td><td>os dois complementos</td><td><i>dar, entregar, pedir, oferecer, contar, emprestar, enviar (algo a alguém)</i></td></tr>
+  </table>
+
+  <div class="box small"><b>A transitividade depende do contexto.</b> O mesmo verbo pode mudar de classificação conforme a frase:<br>
+    <i>O menino <u>come</u>.</i> (VI) · <i>O menino <u>come</u> frutas.</i> (VTD)<br>
+    <i>Ele <u>assistiu</u> ao jogo.</i> (VTI = ver) · <i>O médico <u>assistiu</u> o paciente.</i> (VTD = ajudar, dar assistência)<br>
+    <i>Ela <u>aspirou</u> o perfume.</i> (VTD = cheirar) · <i>Ela <u>aspira</u> ao cargo.</i> (VTI = desejar)<br>
+    Por isso, classifique sempre <b>o verbo naquela oração</b>, nunca o verbo "no dicionário".</div>
+
+  <div class="err"><div class="lbl">Erro comum</div>Achar que tudo o que vem depois do verbo é objeto. <span class="wrong">"Chegou <u>ontem</u>" → objeto direto</span> → <span class="right">"ontem" é adjunto adverbial (circunstância de tempo). "Chegar" é intransitivo.</span> Verbos de movimento (<i>ir, vir, chegar, voltar</i>) costumam ser intransitivos; o lugar é adjunto adverbial.</div>
+
+  <h3>Verbo de ligação</h3>
+  <p>O verbo de ligação não indica ação: ele <b>liga</b> o sujeito a uma característica, um estado ou uma condição — o <b>predicativo do sujeito</b>. Cada um acrescenta um matiz:</p>
+  <table class="small">
+    <tr><th>Matiz</th><th>Verbos</th><th>Exemplo</th></tr>
+    <tr><td>estado permanente</td><td>ser, viver</td><td><i>A casa é antiga.</i></td></tr>
+    <tr><td>estado transitório</td><td>estar, andar, achar-se</td><td><i>Ana anda preocupada.</i></td></tr>
+    <tr><td>estado aparente</td><td>parecer</td><td><i>O céu parece calmo.</i></td></tr>
+    <tr><td>continuidade</td><td>permanecer, continuar, ficar</td><td><i>O aluno continua atento.</i></td></tr>
+    <tr><td>mudança de estado</td><td>ficar, virar, tornar-se, fazer-se</td><td><i>A lagarta virou borboleta.</i></td></tr>
+  </table>
+  <div class="box small"><b>Teste do verbo de ligação:</b> troque o verbo por <b>ser</b> ou <b>estar</b>. Se a frase continua falando de um <b>estado ou qualidade</b> do sujeito, o verbo é de ligação: <i>Ana <u>continua</u> doente → Ana <u>está</u> doente.</i> ✔ Já em <i>Ana <u>continua</u> o trabalho</i>, "continua" é ação (VTD). Em <i>Ele <u>anda</u> pela praia</i>, "anda" é intransitivo; em <i>Ele <u>anda</u> triste</i>, é de ligação.</div>
+
+  <h3>Os três tipos de predicado</h3>
+  <div class="box">
+    <svg width="100%" height="150" viewBox="0 0 640 150">
+      <g font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f"><text x="6" y="22">VERBAL</text><text x="6" y="72">NOMINAL</text><text x="6" y="122">VERBO-NOMINAL</text></g>
+      <g font-family="Inter" font-size="13" fill="#24262b" font-style="italic">
+        <text x="130" y="22">O time <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">venceu</tspan> a partida.</text>
+        <text x="130" y="72">A prova <tspan fill="#5f636c">estava</tspan> <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">fácil</tspan>.</text>
+        <text x="130" y="122">Os alunos <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">saíram</tspan> <tspan font-weight="800" fill="#1d2b4f" text-decoration="underline">felizes</tspan>.</text>
+      </g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c">
+        <text x="400" y="16">núcleo: verbo significativo</text><text x="400" y="30">(VI, VTD, VTI ou VTDI)</text>
+        <text x="400" y="66">núcleo: o predicativo (estado)</text><text x="400" y="80">verbo de ligação só liga</text>
+        <text x="400" y="116">dois núcleos: verbo significativo</text><text x="400" y="130">+ predicativo</text>
+      </g>
+      <g stroke="#d9dbe0" stroke-width="1"><line x1="6" y1="44" x2="634" y2="44"/><line x1="6" y1="94" x2="634" y2="94"/></g>
+    </svg>
+  </div>
+  <table class="small">
+    <tr><th>Tipo</th><th>Verbo</th><th>Núcleo</th><th>Exemplo</th></tr>
+    <tr><td><b>Verbal</b></td><td>significativo</td><td>o verbo</td><td><i>O menino <u>comeu</u> todo o bolo.</i></td></tr>
+    <tr><td><b>Nominal</b></td><td>de ligação</td><td>o predicativo do sujeito</td><td><i>Minha mãe parece <u>cansada</u>.</i></td></tr>
+    <tr><td><b>Verbo-nominal</b></td><td>significativo</td><td>verbo + predicativo</td><td><i>As crianças <u>voltaram</u> <u>exaustas</u>.</i></td></tr>
+  </table>
+  <div class="tip"><div class="lbl">Dica de prova</div>No verbo-nominal, dá para "desdobrar" em duas frases: <i>Os alunos saíram felizes</i> = <i>Os alunos saíram</i> + <i>Os alunos <b>estavam</b> felizes</i>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique o verbo destacado: VI, VTD, VTI, VTDI ou VL.</span><span class="pt">10 pts</span></div>
+      <ol class="items">
+        <li>O avião <b>decolou</b> às dez horas. → <span class="gap s"></span></li>
+        <li>Mariana <b>leu</b> três livros nas férias. → <span class="gap s"></span></li>
+        <li>Os alunos <b>precisam</b> de mais tempo. → <span class="gap s"></span></li>
+        <li>O professor <b>entregou</b> as notas aos alunos. → <span class="gap s"></span></li>
+        <li>A sala <b>está</b> vazia. → <span class="gap s"></span></li>
+        <li>Nós <b>confiamos</b> em você. → <span class="gap s"></span></li>
+        <li>Meu avô <b>nasceu</b> em Minas. → <span class="gap s"></span></li>
+        <li>Ela <b>pediu</b> ajuda ao vizinho. → <span class="gap s"></span></li>
+        <li>O menino <b>ficou</b> nervoso. → <span class="gap s"></span></li>
+        <li>Encontrei meus amigos no shopping. (<b>encontrei</b>) → <span class="gap s"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique o predicado: verbal (PV), nominal (PN) ou verbo-nominal (PVN).</span><span class="pt">8 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>1. O cachorro latiu a noite toda. <span class="gap s"></span></div><div>5. Os torcedores saíram do estádio. <span class="gap s"></span></div>
+        <div>2. A água estava gelada. <span class="gap s"></span></div><div>6. Ana parecia tranquila. <span class="gap s"></span></div>
+        <div>3. Os alunos chegaram atrasados. <span class="gap s"></span></div><div>7. O juiz considerou o lance perigoso. <span class="gap s"></span></div>
+        <div>4. Meu irmão virou médico. <span class="gap s"></span></div><div>8. A menina dormiu tranquila. <span class="gap s"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Classifique o verbo "andar" e o verbo "continuar" em cada frase.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Ela anda muito triste ultimamente. → <span class="gap"></span></li>
+        <li>Ela anda pela praia todas as manhãs. → <span class="gap"></span></li>
+        <li>O tempo continua chuvoso. → <span class="gap"></span></li>
+        <li>O aluno continuou a leitura em casa. → <span class="gap"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 11 TERMOS INTEGRANTES -->
+<section class="unit" id="u11"><span class="mk">@@u11@@</span>
+  <div class="kicker">Unidade 11</div>
+  <h2>Termos integrantes</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li>Termos <b>integrantes</b> completam o sentido de um verbo ou de um nome; sem eles a oração fica "incompleta".</li>
+    <li><b>Objeto direto</b> completa o VTD sem preposição. <b>Objeto indireto</b> completa o VTI com preposição.</li>
+    <li><b>Complemento nominal</b> completa, com preposição, um <b>nome</b> (substantivo, adjetivo ou advérbio).</li>
+    <li><b>Agente da passiva</b> é quem pratica a ação na voz passiva (introduzido por <b>por/pelo</b>, às vezes <b>de</b>).</li></ul></div>
+
+  <!-- 11.1 OD -->
+  <h3>11.1 · Objeto direto (OD)</h3>
+  <p>É o termo que completa o verbo <b>transitivo direto</b>, ligando-se a ele <b>sem preposição obrigatória</b>. Representa o ser que <b>recebe</b> a ação ou o resultado dela. Para achá-lo, pergunte ao verbo <b>"o quê?"</b> ou <b>"quem?"</b>:</p>
+  <table class="small">
+    <tr><th>Oração</th><th>Pergunta</th><th>Objeto direto</th></tr>
+    <tr><td><i>O pedreiro construiu o muro.</i></td><td>construiu o quê?</td><td><b>o muro</b></td></tr>
+    <tr><td><i>Encontrei a professora no mercado.</i></td><td>encontrei quem?</td><td><b>a professora</b></td></tr>
+    <tr><td><i>Ela nos convidou para a festa.</i></td><td>convidou quem?</td><td><b>nos</b></td></tr>
+    <tr><td><i>Quero que você venha.</i></td><td>quero o quê?</td><td><b>que você venha</b> (oração)</td></tr>
+  </table>
+  <p>O OD pode ser um <b>substantivo</b> (com seus acompanhantes), um <b>pronome</b> ou até uma <b>oração inteira</b>. Os pronomes oblíquos <b>o, a, os, as</b> (e <b>lo, la, no, na</b>) funcionam <b>sempre</b> como objeto direto; <b>me, te, se, nos, vos</b> podem ser OD ou OI, conforme o verbo.</p>
+
+  <div class="box small"><b>Teste da voz passiva.</b> Só o objeto direto pode virar sujeito na voz passiva. Se a transformação funciona, você achou o OD:<br>
+    <i>O pedreiro construiu <u>o muro</u>.</i> → <i><u>O muro</u> foi construído pelo pedreiro.</i> ✔<br>
+    <i>Eu gosto <u>de música</u>.</i> → <span class="wrong">De música é gostada por mim.</span> ✘ → não é OD.<br>
+    <b>Teste do pronome:</b> o OD pode ser trocado por <b>o, a, os, as</b>: <i>Construiu o muro → Construiu-<u>o</u>.</i></div>
+
+  <h3>Objeto direto preposicionado</h3>
+  <p>Em alguns casos, o OD aparece com uma preposição que <b>não é exigida pelo verbo</b> — ela está ali por clareza, ênfase ou tradição. Continua sendo objeto <b>direto</b>, pois o verbo é transitivo direto:</p>
+  <table class="small">
+    <tr><th>Quando ocorre</th><th>Exemplo</th></tr>
+    <tr><td>com nomes de Deus ou pessoas, especialmente com verbos de sentimento</td><td><i>Amar <u>a Deus</u> sobre todas as coisas.</i></td></tr>
+    <tr><td>com pronomes oblíquos tônicos</td><td><i>Ela convidou <u>a mim</u>, não a você.</i></td></tr>
+    <tr><td>para evitar ambiguidade (inversão)</td><td><i>Venceu <u>ao Flamengo</u> o Vasco.</i> (quem venceu foi o Vasco)</td></tr>
+    <tr><td>com o pronome "quem" e com "todos", "ambos"</td><td><i>Não sei <u>a quem</u> chamar. · Cumprimentou <u>a todos</u>.</i></td></tr>
+    <tr><td>com sentido partitivo ("um pouco de")</td><td><i>Bebeu <u>do vinho</u>. Comeu <u>do bolo</u>.</i></td></tr>
+  </table>
+
+  <h3>Objeto direto pleonástico</h3>
+  <p>Ocorre quando o objeto direto é <b>repetido</b> por um pronome, para dar ênfase. Geralmente o objeto vem no início da frase e é retomado por <b>o, a, os, as</b>:</p>
+  <div class="box" style="text-align:center"><i><u>Os livros</u>, eu <u>os</u> guardei na estante.</i> &nbsp;·&nbsp; <i><u>A verdade</u>, ninguém <u>a</u> conhece.</i><br><span class="small muted">"os livros" = OD · "os" = OD pleonástico</span></div>
+
+  <!-- 11.2 OI -->
+  <h3>11.2 · Objeto indireto (OI)</h3>
+  <p>É o termo que completa o verbo <b>transitivo indireto</b>, ligando-se a ele por meio de uma <b>preposição exigida pelo verbo</b>. Pergunte ao verbo <b>"a quem? de quê? em quê? com quem? para quem?"</b>:</p>
+  <table class="small">
+    <tr><th>Verbo + preposição</th><th>Exemplo (OI sublinhado)</th></tr>
+    <tr><td>gostar <b>de</b>, precisar <b>de</b>, lembrar-se <b>de</b></td><td><i>Precisamos <u>de silêncio</u>. Lembrei-me <u>da prova</u>.</i></td></tr>
+    <tr><td>acreditar <b>em</b>, confiar <b>em</b>, pensar <b>em</b></td><td><i>Confio <u>em você</u>. Pensei <u>nas férias</u>.</i></td></tr>
+    <tr><td>obedecer <b>a</b>, assistir <b>a</b> (ver), responder <b>a</b></td><td><i>Obedeça <u>aos pais</u>. Assistimos <u>ao filme</u>.</i></td></tr>
+    <tr><td>concordar <b>com</b>, sonhar <b>com</b></td><td><i>Concordo <u>com a ideia</u>. Sonhei <u>com você</u>.</i></td></tr>
+  </table>
+  <p>Os pronomes <b>lhe, lhes</b> funcionam como objeto indireto (quase sempre equivalem a "a ele, a ela"): <i>Obedeço ao professor → Obedeço-<u>lhe</u>.</i></p>
+
+  <div class="box small"><b>OD e OI juntos: o verbo transitivo direto e indireto.</b> <i>O professor entregou <u>as provas</u> <u>aos alunos</u>.</i><br>
+    entregou o quê? → <b>as provas</b> (OD) · entregou a quem? → <b>aos alunos</b> (OI)<br>
+    Outros: <i>Pedi <u>um favor</u> <u>ao vizinho</u>. Contei <u>a novidade</u> <u>a todos</u>. Ofereci <u>ajuda</u> <u>à vizinha</u>.</i></div>
+
+  <h3>Objeto indireto pleonástico</h3>
+  <p>Assim como o direto, o OI pode ser repetido por um pronome: <i><u>Ao aluno</u>, nada <u>lhe</u> falta.</i> · <i><u>A mim</u>, ninguém <u>me</u> avisou.</i></p>
+
+  <div class="err"><div class="lbl">Erro comum</div>Confundir <b>OD preposicionado</b> com <b>OI</b>. <span class="right">Olhe o verbo: em "Amo <u>a Deus</u>", o verbo "amar" é VTD (quem ama, ama <b>alguém</b>, sem preposição: "amo meus pais"). A preposição é opcional → OD preposicionado.</span> Em "Obedeço <u>a Deus</u>", "obedecer" exige "a" (não se diz "obedeço Deus") → OI.</div>
+
+  <!-- 11.3 CN -->
+  <h3>11.3 · Complemento nominal (CN)</h3>
+  <p>Assim como os verbos, alguns <b>nomes</b> (substantivos, adjetivos e advérbios) têm sentido incompleto e pedem um complemento, sempre <b>com preposição</b>. Esse complemento é o <b>complemento nominal</b>. Repare como o mesmo "pedido" aparece no verbo e no nome da mesma família:</p>
+  <table class="small">
+    <tr><th>Com verbo</th><th>Com nome</th><th>O nome é…</th></tr>
+    <tr><td><i>Ele <b>obedece</b> às leis.</i> (OI)</td><td><i>A <b>obediência</b> <u>às leis</u> é necessária.</i> (CN)</td><td>substantivo</td></tr>
+    <tr><td><i>Ela <b>teme</b> o escuro.</i> (OD)</td><td><i>Ela tem <b>medo</b> <u>do escuro</u>.</i> (CN)</td><td>substantivo</td></tr>
+    <tr><td><i>O fumo <b>prejudica</b> a saúde.</i> (OD)</td><td><i>O fumo é <b>prejudicial</b> <u>à saúde</u>.</i> (CN)</td><td>adjetivo</td></tr>
+    <tr><td><i>Votou <b>favoravelmente</b>…</i></td><td><i>Votou <b>favoravelmente</b> <u>ao projeto</u>.</i> (CN)</td><td>advérbio</td></tr>
+  </table>
+  <p>Nomes que costumam pedir complemento: <i>medo de, amor a/por, respeito a, necessidade de, confiança em, obediência a, crença em, construção de, leitura de</i>; adjetivos como <i>útil a, fiel a, contrário a, apto para, cheio de, capaz de, orgulhoso de, acessível a</i>.</p>
+
+  <h3>Complemento nominal × adjunto adnominal</h3>
+  <p>Esta é a dúvida mais famosa da sintaxe, porque os dois podem ter a forma <b>"substantivo + de + substantivo"</b>. Use estes critérios:</p>
+  <table class="small">
+    <tr><th></th><th>Complemento nominal</th><th>Adjunto adnominal</th></tr>
+    <tr><td>completa…</td><td>substantivo <b>abstrato</b>, adjetivo ou advérbio</td><td>só substantivo (concreto ou abstrato)</td></tr>
+    <tr><td>valor</td><td><b>paciente</b>: recebe a ação</td><td><b>agente</b> (pratica a ação), posse, matéria, qualidade</td></tr>
+    <tr><td>exemplo</td><td><i>A <b>leitura</b> <u>do livro</u> foi rápida.</i> (o livro é lido)</td><td><i>A <b>leitura</b> <u>do aluno</u> foi rápida.</i> (o aluno lê)</td></tr>
+    <tr><td>exemplo</td><td><i>A <b>construção</b> <u>da ponte</u> atrasou.</i> (a ponte é construída)</td><td><i>A <b>casa</b> <u>de madeira</u> caiu.</i> (casa é concreto → sempre adjunto)</td></tr>
+    <tr><td>exemplo</td><td><i>O <b>amor</b> <u>aos filhos</u>.</i> (os filhos são amados)</td><td><i>O <b>amor</b> <u>de mãe</u>.</i> (a mãe ama)</td></tr>
+  </table>
+  <div class="tip"><div class="lbl">Dica de prova</div>Três perguntas, nesta ordem: (1) O termo se liga a um <b>adjetivo ou advérbio</b>? → <b>CN</b>. (2) O substantivo é <b>concreto</b>? → <b>adjunto adnominal</b>. (3) O substantivo é abstrato: o termo <b>sofre</b> a ação (paciente)? → <b>CN</b>; <b>pratica</b> a ação ou indica posse (agente)? → <b>adjunto adnominal</b>.</div>
+
+  <!-- 11.4 AGENTE -->
+  <h3>11.4 · Agente da passiva</h3>
+  <p>Na <b>voz ativa</b>, o sujeito pratica a ação. Na <b>voz passiva analítica</b>, o sujeito <b>sofre</b> a ação, e quem a pratica aparece num termo introduzido pela preposição <b>por</b> (pelo, pela, pelos, pelas) e, mais raramente, <b>de</b>: é o <b>agente da passiva</b>.</p>
+  <div class="box">
+    <svg width="100%" height="128" viewBox="0 0 640 128">
+      <defs><marker id="ar11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Montserrat" font-weight="800" font-size="9.5" fill="#1d2b4f"><text x="6" y="24">VOZ ATIVA</text><text x="6" y="104">VOZ PASSIVA</text></g>
+      <g font-family="Inter" font-size="14" fill="#24262b" font-style="italic" text-anchor="middle">
+        <text x="190" y="24">A polícia</text><text x="320" y="24">prendeu</text><text x="460" y="24">o ladrão.</text>
+        <text x="190" y="104">O ladrão</text><text x="320" y="104">foi preso</text><text x="470" y="104">pela polícia.</text>
+      </g>
+      <g font-family="Inter" font-size="9" fill="#5f636c" text-anchor="middle">
+        <text x="190" y="40">sujeito (agente)</text><text x="320" y="40">VTD</text><text x="460" y="40">objeto direto</text>
+        <text x="190" y="120">sujeito (paciente)</text><text x="320" y="120">ser + particípio</text><text x="470" y="120" font-weight="700" fill="#c08a1e">agente da passiva</text>
+      </g>
+      <g stroke="#1d2b4f" stroke-width="1.3" fill="none" marker-end="url(#ar11)"><path d="M440 46 L220 84"/><path d="M210 46 L450 84"/></g>
+    </svg>
+  </div>
+  <p>Repare: o <b>objeto direto</b> da ativa vira <b>sujeito</b> da passiva, e o <b>sujeito</b> da ativa vira <b>agente da passiva</b>. O verbo passa para a locução <b>ser + particípio</b>, no mesmo tempo da ativa (<i>prendeu → foi preso · prende → é preso · prenderá → será preso</i>). Por isso, <b>só verbos transitivos diretos (ou VTDI)</b> vão para a passiva analítica.</p>
+  <p>O agente pode ser omitido: <i>O ladrão foi preso.</i> (não se diz por quem). Na <b>passiva sintética</b> (<i>Vendem-se casas</i>), normalmente não aparece agente.</p>
+  <div class="err"><div class="lbl">Erro comum</div>Todo "por" é agente da passiva. <span class="wrong">"Passei <u>pela praça</u>" → agente</span> → <span class="right">só há agente se o verbo estiver na voz passiva (ser + particípio). "Pela praça" é adjunto adverbial de lugar.</span></div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Sublinhe e escreva o objeto direto.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>O goleiro defendeu o pênalti. → <span class="gap l"></span></li>
+        <li>Meus pais compraram uma casa na praia. → <span class="gap l"></span></li>
+        <li>Visitei minha avó no domingo. → <span class="gap l"></span></li>
+        <li>Encontrei-o na saída da escola. → <span class="gap l"></span></li>
+        <li>A professora pediu que fizéssemos silêncio. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Sublinhe e escreva o objeto indireto (com a preposição).</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Todos gostaram da apresentação. → <span class="gap l"></span></li>
+        <li>Assistimos ao jogo pela televisão. → <span class="gap l"></span></li>
+        <li>Ele sempre acreditou em seus sonhos. → <span class="gap l"></span></li>
+        <li>Obedeço-lhe sem reclamar. → <span class="gap l"></span></li>
+        <li>Concordamos com a decisão do técnico. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Nas orações com VTDI, separe o OD e o OI.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>Entreguei o bilhete à diretora.<br>OD: <span class="gap l"></span> OI: <span class="gap l"></span></li>
+        <li>O avô contou histórias aos netos.<br>OD: <span class="gap l"></span> OI: <span class="gap l"></span></li>
+        <li>Ofereci-lhe um copo d'água.<br>OD: <span class="gap l"></span> OI: <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>O termo destacado é OD, OD preposicionado, OD pleonástico, OI ou OI pleonástico?</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Amo <b>a Deus</b>. → <span class="gap l"></span></li>
+        <li><b>O bolo</b>, eu o comi inteiro. (o 1º termo) → <span class="gap l"></span></li>
+        <li>O bolo, eu <b>o</b> comi inteiro. → <span class="gap l"></span></li>
+        <li>Obedeço <b>a Deus</b>. → <span class="gap l"></span></li>
+        <li>A mim, ninguém <b>me</b> contou nada. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>Complemento nominal (CN) ou adjunto adnominal (AA)?</span><span class="pt">8 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>1. A leitura <b>do jornal</b> é diária. <span class="gap s"></span></div><div>5. Ele é fiel <b>aos amigos</b>. <span class="gap s"></span></div>
+        <div>2. A camisa <b>do time</b> é azul. <span class="gap s"></span></div><div>6. O medo <b>do escuro</b> passou. <span class="gap s"></span></div>
+        <div>3. A resposta <b>do aluno</b> foi ótima. <span class="gap s"></span></div><div>7. A mesa <b>de vidro</b> quebrou. <span class="gap s"></span></div>
+        <div>4. Estava cheio <b>de alegria</b>. <span class="gap s"></span></div><div>8. A invenção <b>do avião</b> mudou o mundo. <span class="gap s"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>F</span>Passe para a voz passiva analítica e identifique o agente da passiva.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>O jardineiro plantou as roseiras.<br>Passiva: <span class="gap l"></span> Agente: <span class="gap"></span></li>
+        <li>Os alunos organizam a feira de ciências.<br>Passiva: <span class="gap l"></span> Agente: <span class="gap"></span></li>
+        <li>A tempestade destruirá a ponte.<br>Passiva: <span class="gap l"></span> Agente: <span class="gap"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>G</span>Há agente da passiva? Responda sim ou não.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>A carta foi escrita <b>pela minha avó</b>. → <span class="gap s"></span></li>
+        <li>Passeamos <b>pelo parque</b> à tarde. → <span class="gap s"></span></li>
+        <li>O prédio foi cercado <b>de policiais</b>. → <span class="gap s"></span></li>
+        <li>Trocou o celular <b>por um mais novo</b>. → <span class="gap s"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 12 PREDICATIVOS -->
+<section class="unit" id="u12"><span class="mk">@@u12@@</span>
+  <div class="kicker">Unidade 12</div>
+  <h2>Predicativo do sujeito e do objeto</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Predicativo</b> atribui uma característica, estado ou qualidade a um termo da oração, <b>por meio do verbo</b>.</li>
+    <li><b>Predicativo do sujeito</b>: caracteriza o sujeito (aparece no predicado nominal e no verbo-nominal).</li>
+    <li><b>Predicativo do objeto</b>: caracteriza o objeto (aparece no predicado verbo-nominal).</li></ul></div>
+
+  <h3>Predicativo do sujeito</h3>
+  <p>É a característica atribuída ao sujeito. Aparece em dois contextos:</p>
+  <table class="small">
+    <tr><th>Contexto</th><th>Exemplo</th><th>Predicado</th></tr>
+    <tr><td>depois de <b>verbo de ligação</b></td><td><i>O céu <b>ficou</b> <u>escuro</u>. · Pedro <b>é</b> <u>meu primo</u>.</i></td><td>nominal</td></tr>
+    <tr><td>junto de <b>verbo significativo</b></td><td><i>As crianças <b>voltaram</b> <u>cansadas</u>. · Ele <b>entrou</b> <u>calado</u>.</i></td><td>verbo-nominal</td></tr>
+  </table>
+  <p>O predicativo do sujeito é, em geral, um <b>adjetivo</b>, um <b>substantivo</b> (<i>Ele virou <u>médico</u></i>), um <b>pronome</b> (<i>O culpado sou <u>eu</u></i>) ou uma <b>locução adjetiva</b> (<i>Ela estava <u>sem paciência</u></i>). Ele <b>concorda</b> com o sujeito: <i>Os meninos chegaram <u>cansados</u>. As meninas chegaram <u>cansadas</u>.</i></p>
+
+  <h3>Predicativo do objeto</h3>
+  <p>Alguns verbos transitivos, além do objeto, atribuem a ele uma qualidade. Os mais comuns são os verbos que significam <b>julgar, considerar, nomear, eleger, chamar, tornar, deixar, achar</b>:</p>
+  <div class="box">
+    <svg width="100%" height="84" viewBox="0 0 640 84">
+      <g font-family="Inter" font-size="14" fill="#24262b" font-style="italic" text-anchor="middle">
+        <text x="110" y="28">O juiz</text><text x="230" y="28">considerou</text><text x="360" y="28">o jogador</text><text x="500" y="28">culpado.</text>
+      </g>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c" text-anchor="middle">
+        <text x="110" y="46">sujeito</text><text x="230" y="46">VTD</text><text x="360" y="46">objeto direto</text><text x="500" y="46" font-weight="700" fill="#c08a1e">predicativo do objeto</text>
+      </g>
+      <path d="M500 54 C 480 76, 380 76, 362 54" class="ink" stroke-width="1.3"/>
+      <text x="430" y="80" text-anchor="middle" font-family="Inter" font-size="9" fill="#5f636c">o jogador <b>é</b> culpado</text>
+    </svg>
+  </div>
+  <table class="small">
+    <tr><th>Exemplo</th><th>Objeto</th><th>Predicativo do objeto</th></tr>
+    <tr><td><i>Os alunos elegeram <u>Ana</u> <b>representante</b>.</i></td><td>Ana (OD)</td><td>representante</td></tr>
+    <tr><td><i>Achei <u>o filme</u> <b>cansativo</b>.</i></td><td>o filme (OD)</td><td>cansativo</td></tr>
+    <tr><td><i>A notícia deixou <u>a mãe</u> <b>preocupada</b>.</i></td><td>a mãe (OD)</td><td>preocupada</td></tr>
+    <tr><td><i>Chamaram-<u>no</u> <b>de mentiroso</b>.</i></td><td>no (OD)</td><td>de mentiroso</td></tr>
+    <tr><td><i>Chamei-<u>lhe</u> <b>covarde</b>.</i></td><td>lhe (OI)</td><td>covarde</td></tr>
+  </table>
+  <p class="small">O último exemplo mostra que, com o verbo <b>chamar</b> (no sentido de "dar nome, qualificar"), o predicativo pode se referir a um objeto <b>indireto</b>.</p>
+
+  <h3>Predicativo do objeto × adjunto adnominal</h3>
+  <p>Compare: <i>Encontrei <u>o professor cansado</u>.</i> Pode ser lida de duas formas:</p>
+  <table class="small">
+    <tr><th>Sentido</th><th>Análise</th><th>Teste</th></tr>
+    <tr><td>Encontrei o professor <b>que estava</b> cansado naquele momento</td><td><i>cansado</i> = predicativo do objeto</td><td>trocando por pronome, "cansado" <b>fica</b>: <i>Encontrei-<u>o</u> cansado.</i></td></tr>
+    <tr><td>Encontrei aquele professor <b>que é</b> cansado (e não o outro)</td><td><i>cansado</i> = adjunto adnominal</td><td>trocando por pronome, "cansado" <b>vai junto</b>: <i>Encontrei-<u>o</u>.</i></td></tr>
+  </table>
+  <div class="tip"><div class="lbl">Dica de prova</div>Substitua o objeto pelo pronome <b>o/a</b>. Se a característica <b>sobra fora</b> do pronome, é <b>predicativo</b>; se ela <b>some junto</b> com o objeto, é <b>adjunto adnominal</b>. <i>Considero <u>o livro</u> ótimo → Considero-o <b>ótimo</b></i> → predicativo.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva o predicativo e diga se é do sujeito (PS) ou do objeto (PO).</span><span class="pt">12 pts</span></div>
+      <table class="small">
+        <tr><th>Oração</th><th>Predicativo</th><th style="width:20mm">PS / PO</th></tr>
+        <tr><td>1. O dia amanheceu nublado.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+        <tr><td>2. Os torcedores consideraram o juiz injusto.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+        <tr><td>3. Meu primo tornou-se engenheiro.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+        <tr><td>4. A turma elegeu Paulo líder.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+        <tr><td>5. A chuva deixou as ruas alagadas.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+        <tr><td>6. Os atletas chegaram exaustos.</td><td><span class="gap"></span></td><td><span class="gap s"></span></td></tr>
+      </table></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>O termo destacado é predicativo do objeto (PO) ou adjunto adnominal (AA)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Achei a prova <b>difícil</b>. (= achei-a difícil) → <span class="gap s"></span></li>
+        <li>Comprei um caderno <b>novo</b>. (= comprei-o) → <span class="gap s"></span></li>
+        <li>O técnico julgou a escalação <b>correta</b>. → <span class="gap s"></span></li>
+        <li>Li um livro <b>interessante</b> nas férias. → <span class="gap s"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 13 TERMOS ACESSÓRIOS E VOCATIVO -->
+<section class="unit" id="u13"><span class="mk">@@u13@@</span>
+  <div class="kicker">Unidade 13</div>
+  <h2>Termos acessórios e vocativo</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li><b>Termos acessórios</b> acrescentam informação, mas não são exigidos por nenhum verbo ou nome: <b>adjunto adnominal</b>, <b>adjunto adverbial</b> e <b>aposto</b>.</li>
+    <li><b>Adjunto adnominal</b> acompanha um substantivo; <b>adjunto adverbial</b> indica uma circunstância do verbo, adjetivo ou advérbio.</li>
+    <li><b>Aposto</b> explica, resume ou especifica um termo. <b>Vocativo</b> chama o ouvinte e fica fora da estrutura da oração.</li></ul></div>
+
+  <p>"Acessório" não quer dizer "inútil": significa que a oração continua <b>gramaticalmente completa</b> sem esses termos, mesmo perdendo informação. Compare: <i><u>Os meus</u> amigos <u>de infância</u> viajaram <u>ontem</u> <u>para o Nordeste</u></i> → <i>Amigos viajaram.</i> A estrutura se mantém; só a informação ficou mais pobre.</p>
+
+  <!-- 13.1 AA -->
+  <h3>13.1 · Adjunto adnominal</h3>
+  <p>É o termo que <b>acompanha um substantivo</b> (em qualquer função: sujeito, objeto, complemento…) para determiná-lo, especificá-lo ou caracterizá-lo. "Ad-nominal" significa "junto ao nome". Podem ser adjunto adnominal:</p>
+  <table class="small">
+    <tr><th>Classe</th><th>Exemplo (adjunto sublinhado, núcleo em negrito)</th></tr>
+    <tr><td>artigo</td><td><i><u>O</u> <b>aluno</b> · <u>uma</u> <b>ideia</b></i></td></tr>
+    <tr><td>adjetivo</td><td><i><b>dia</b> <u>ensolarado</u> · <u>bela</u> <b>paisagem</b></i></td></tr>
+    <tr><td>pronome adjetivo</td><td><i><u>meu</u> <b>caderno</b> · <u>este</u> <b>livro</b> · <u>algumas</u> <b>pessoas</b></i></td></tr>
+    <tr><td>numeral</td><td><i><u>dois</u> <b>gols</b> · <u>primeiro</u> <b>lugar</b></i></td></tr>
+    <tr><td>locução adjetiva</td><td><i><b>anel</b> <u>de ouro</u> · <b>livro</b> <u>de Ana</u> · <b>noite</b> <u>de verão</u></i></td></tr>
+  </table>
+  <div class="box small"><b>Exemplo completo:</b> <i><u>Os</u> <u>dois</u> <b>cachorros</b> <u>pretos</u> <u>do vizinho</u> latiram.</i> → núcleo do sujeito: <b>cachorros</b>; adjuntos adnominais: <i>os, dois, pretos, do vizinho</i>. Repare que há <b>quatro</b> adjuntos ao redor de um só núcleo.</div>
+  <p class="small">Lembre-se da Unidade 11: quando o termo com preposição se liga a substantivo <b>abstrato</b> e tem valor <b>paciente</b>, ele é complemento nominal, e não adjunto adnominal.</p>
+
+  <!-- 13.2 ADV -->
+  <h3>13.2 · Adjunto adverbial</h3>
+  <p>É o termo que indica uma <b>circunstância</b> (tempo, lugar, modo, causa…) e se liga a um <b>verbo</b>, a um <b>adjetivo</b> ou a um <b>advérbio</b>. Pode ser um advérbio (<i>ontem</i>), uma locução adverbial (<i>à noite</i>) ou uma expressão com preposição (<i>com muito cuidado</i>). Para achá-lo, pergunte ao verbo: <b>quando? onde? como? por quê? com quem? com quê? para quê?</b></p>
+  <table class="small">
+    <tr><th>Circunstância</th><th>Pergunta</th><th>Exemplo (adjunto sublinhado)</th></tr>
+    <tr><td><b>tempo</b></td><td>quando?</td><td><i>Chegamos <u>ontem</u>. <u>À noite</u>, saímos.</i></td></tr>
+    <tr><td><b>lugar</b></td><td>onde?</td><td><i>Moro <u>em Niterói</u>. Fique <u>aqui</u>.</i></td></tr>
+    <tr><td><b>modo</b></td><td>como?</td><td><i>Respondeu <u>calmamente</u>. Saiu <u>às pressas</u>.</i></td></tr>
+    <tr><td><b>intensidade</b></td><td>quanto?</td><td><i>Estudou <u>muito</u>. É <u>bastante</u> alto.</i></td></tr>
+    <tr><td><b>causa</b></td><td>por quê?</td><td><i>Tremia <u>de frio</u>. Faltou <u>por doença</u>.</i></td></tr>
+    <tr><td><b>finalidade</b></td><td>para quê?</td><td><i>Estudou <u>para a prova</u>.</i></td></tr>
+    <tr><td><b>companhia</b></td><td>com quem?</td><td><i>Viajou <u>com os pais</u>.</i></td></tr>
+    <tr><td><b>instrumento</b></td><td>com quê?</td><td><i>Cortou o pão <u>com a faca</u>.</i></td></tr>
+    <tr><td><b>meio</b></td><td>por que meio?</td><td><i>Foi <u>de ônibus</u>. Falou <u>por telefone</u>.</i></td></tr>
+    <tr><td><b>assunto</b></td><td>sobre o quê?</td><td><i>Conversamos <u>sobre futebol</u>.</i></td></tr>
+    <tr><td><b>afirmação / negação / dúvida</b></td><td>—</td><td><i><u>Certamente</u> irei. <u>Não</u> irei. <u>Talvez</u> eu vá.</i></td></tr>
+  </table>
+  <div class="box small"><b>Adjunto adverbial × objeto indireto.</b> Ambos podem começar por preposição. A diferença: o OI é <b>exigido</b> pelo verbo; o adjunto adverbial é <b>acrescentado</b> e pode ser retirado sem que o verbo fique "incompleto".<br>
+    <i>Gosto <u>de chocolate</u>.</i> → sem ele, "Gosto." fica incompleto → <b>OI</b>.<br>
+    <i>Trabalho <u>de manhã</u>.</i> → "Trabalho." já tem sentido → <b>adjunto adverbial de tempo</b>.</div>
+  <div class="tip"><div class="lbl">Dica de prova</div>O adjunto adverbial costuma ter <b>mobilidade</b>: muda de lugar na frase sem problema. <i><u>Ontem</u> choveu. / Choveu <u>ontem</u>.</i> Quando deslocado para o início, muitas vezes vem separado por vírgula.</div>
+
+  <!-- 13.3 APOSTO -->
+  <h3>13.3 · Aposto</h3>
+  <p>É o termo que se junta a outro (geralmente um substantivo ou pronome) para <b>explicá-lo, especificá-lo, resumi-lo ou enumerar</b> seus elementos. Ele tem o mesmo valor do termo a que se refere — por isso, muitas vezes, pode substituí-lo. Vem normalmente separado por <b>vírgulas, travessões, parênteses ou dois-pontos</b>.</p>
+  <table class="small">
+    <tr><th style="width:20%">Tipo</th><th>O que faz</th><th>Exemplo (aposto sublinhado)</th></tr>
+    <tr><td><b>Explicativo</b></td><td>explica o termo; vem entre vírgulas</td><td><i>Machado de Assis, <u>o maior escritor brasileiro</u>, nasceu no Rio.</i></td></tr>
+    <tr><td><b>Especificativo</b></td><td>individualiza um nome genérico; <b>sem</b> vírgula</td><td><i>O rio <u>Amazonas</u> · a cidade <u>de Niterói</u> · o poeta <u>Bilac</u></i></td></tr>
+    <tr><td><b>Enumerativo</b></td><td>enumera os elementos de um termo</td><td><i>Comprei tudo: <u>arroz, feijão e carne</u>.</i></td></tr>
+    <tr><td><b>Resumitivo</b> (recapitulativo)</td><td>resume elementos enumerados antes</td><td><i>Livros, cadernos, canetas, <u>tudo</u> estava no chão.</i></td></tr>
+    <tr><td><b>Distributivo</b></td><td>distribui informações entre termos citados</td><td><i>Ana e Bia são irmãs: <u>aquela, médica; esta, advogada</u>.</i></td></tr>
+  </table>
+  <div class="err"><div class="lbl">Erro comum</div>Confundir aposto com vocativo. <span class="right">O <b>aposto</b> explica alguém <b>de quem se fala</b>; o <b>vocativo</b> chama alguém <b>com quem se fala</b>.</span> <i>Pedro, <u>meu vizinho</u>, viajou.</i> (aposto) × <i><u>Pedro</u>, venha cá!</i> (vocativo)</div>
+
+  <!-- 13.4 VOCATIVO -->
+  <h3>13.4 · Vocativo</h3>
+  <p>É o termo usado para <b>chamar, interpelar</b> o ouvinte (pessoa, animal, coisa personificada). Ele <b>não pertence</b> nem ao sujeito nem ao predicado: é um termo <b>independente</b>, isolado por vírgula (ou seguido de exclamação). Pode vir no início, no meio ou no fim, e às vezes é precedido de interjeição (<i>ó, ei, olá</i>).</p>
+  <div class="box" style="text-align:center"><i><u>Artur</u>, feche a porta.</i> &nbsp;·&nbsp; <i>Feche a porta, <u>Artur</u>.</i> &nbsp;·&nbsp; <i>Venha cá, <u>meu filho</u>, preciso de ajuda.</i> &nbsp;·&nbsp; <i>Ó <u>mar salgado</u>, quanto do teu sal…</i></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>O vocativo nunca é o sujeito, mesmo quando parece: em <i><u>Crianças</u>, saiam da chuva!</i>, o sujeito de "saiam" é <b>vocês</b> (oculto); "crianças" é vocativo. Retirada a vírgula, o sentido muda: <i>Crianças saiam da chuva</i> (afirmação sobre elas).</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Escreva todos os adjuntos adnominais do termo destacado.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li><b>Os meus dois primos mais velhos</b> moram em Recife. → <span class="gap l"></span></li>
+        <li>Comprei <b>uma bicicleta vermelha de corrida</b>. → <span class="gap l"></span></li>
+        <li><b>Aquele velho relógio do avô</b> parou. → <span class="gap l"></span></li>
+        <li><b>A minha primeira professora</b> me visitou. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique o adjunto adverbial destacado.</span><span class="pt">10 pts</span></div>
+      <div class="two" style="gap:6px 18px">
+        <div>1. Saímos <b>bem cedo</b>. <span class="gap"></span></div><div>6. Escreveu <b>a lápis</b>. <span class="gap"></span></div>
+        <div>2. Ele mora <b>longe</b>. <span class="gap"></span></div><div>7. Viajou <b>de avião</b>. <span class="gap"></span></div>
+        <div>3. Falou <b>com calma</b>. <span class="gap"></span></div><div>8. Saiu <b>com a irmã</b>. <span class="gap"></span></div>
+        <div>4. Chorou <b>de alegria</b>. <span class="gap"></span></div><div>9. Discutiram <b>sobre política</b>. <span class="gap"></span></div>
+        <div>5. Treina <b>para o campeonato</b>. <span class="gap"></span></div><div>10. Estava <b>muito</b> feliz. <span class="gap"></span></div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Objeto indireto (OI) ou adjunto adverbial (ADV)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Ela precisa <b>de férias</b>. → <span class="gap s"></span></li>
+        <li>Ela voltou <b>de férias</b>. → <span class="gap s"></span></li>
+        <li>Penso <b>em você</b> todos os dias. → <span class="gap s"></span></li>
+        <li>Moro <b>em Niterói</b>. → <span class="gap s"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Sublinhe o aposto e classifique-o.</span><span class="pt">8 pts</span></div>
+      <ol class="items">
+        <li>Brasília, a capital do país, foi inaugurada em 1960.<br>Aposto: <span class="gap l"></span> Tipo: <span class="gap"></span></li>
+        <li>Visitei a cidade de Ouro Preto.<br>Aposto: <span class="gap l"></span> Tipo: <span class="gap"></span></li>
+        <li>Duas coisas me irritam: barulho e atraso.<br>Aposto: <span class="gap l"></span> Tipo: <span class="gap"></span></li>
+        <li>Festa, viagem, presentes, nada o animava.<br>Aposto: <span class="gap l"></span> Tipo: <span class="gap"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>O termo destacado é vocativo (VOC) ou aposto (AP)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li><b>Professor</b>, posso sair? → <span class="gap s"></span></li>
+        <li>O Tiago, <b>meu professor</b>, chegou. → <span class="gap s"></span></li>
+        <li>Venha logo, <b>Maria</b>! → <span class="gap s"></span></li>
+        <li>Paris, <b>a cidade-luz</b>, encanta todos. → <span class="gap s"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>F</span>Pontue as frases, separando o vocativo com vírgula.</span><span class="pt">3 pts</span></div>
+      <ol class="items">
+        <li>Pedro traga os documentos. → <span class="gap l"></span></li>
+        <li>Obrigado meus amigos pela ajuda. → <span class="gap l"></span></li>
+        <li>Não se esqueça da lição Artur. → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- PARTE III — PERÍODO COMPOSTO -->
+<div class="parte-capa">
+  <div class="kicker">Parte III</div>
+  <h1>Período composto</h1>
+  <p>Quando um período tem mais de uma oração, é preciso entender <b>como elas se relacionam</b>. Há dois processos: a <b>coordenação</b>, em que as orações são independentes e apenas se somam, e a <b>subordinação</b>, em que uma oração exerce uma função sintática (sujeito, objeto, adjunto…) dentro da outra. Tudo o que você aprendeu na Parte II reaparece aqui — só que agora o termo é uma oração inteira.</p>
+</div>
+
+<!-- ============================================================ 14 COORDENAÇÃO -->
+<section class="unit" id="u14"><span class="mk">@@u14@@</span>
+  <div class="kicker">Unidade 14</div>
+  <h2>Período composto por coordenação</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li>Orações <b>coordenadas</b> são <b>sintaticamente independentes</b>: nenhuma é termo da outra.</li>
+    <li><b>Assindéticas</b>: sem conjunção (ligadas por vírgula). <b>Sindéticas</b>: com conjunção.</li>
+    <li>As sindéticas são <b>aditivas, adversativas, alternativas, conclusivas</b> ou <b>explicativas</b>.</li></ul></div>
+
+  <p>Em <i>"Cheguei em casa, tomei banho e dormi"</i>, cada oração tem sentido próprio e estrutura completa: elas apenas se <b>enfileiram</b>. Dá para separá-las com ponto sem perder a gramaticalidade: <i>Cheguei em casa. Tomei banho. Dormi.</i> Isso é coordenação.</p>
+  <div class="box">
+    <svg width="100%" height="70" viewBox="0 0 640 70">
+      <g class="ink" stroke-width="1.4"><rect x="6" y="10" width="170" height="34" rx="8"/><rect x="236" y="10" width="150" height="34" rx="8"/><rect x="446" y="10" width="188" height="34" rx="8"/></g>
+      <g font-family="Inter" font-size="12.5" fill="#24262b" font-style="italic" text-anchor="middle"><text x="91" y="32">Cheguei em casa,</text><text x="311" y="32">tomei banho</text><text x="540" y="32">e dormi.</text></g>
+      <g font-family="Inter" font-size="9" fill="#5f636c" text-anchor="middle"><text x="91" y="62">coord. assindética</text><text x="311" y="62">coord. assindética</text><text x="540" y="62">coord. sindética aditiva</text></g>
+      <g stroke="#c08a1e" stroke-width="1.5"><line x1="180" y1="27" x2="232" y2="27"/><line x1="390" y1="27" x2="442" y2="27"/></g>
+    </svg>
+  </div>
+
+  <table class="small">
+    <tr><th style="width:18%">Sindética</th><th>Ideia</th><th>Conjunções</th><th>Exemplo</th></tr>
+    <tr><td><b>Aditiva</b></td><td>soma, sequência</td><td>e, nem, mas também</td><td><i>Estudou <u>e passou</u>. Não estudou <u>nem fez os exercícios</u>.</i></td></tr>
+    <tr><td><b>Adversativa</b></td><td>oposição, contraste</td><td>mas, porém, contudo, todavia, entretanto, no entanto</td><td><i>Estudou muito, <u>mas não passou</u>.</i></td></tr>
+    <tr><td><b>Alternativa</b></td><td>escolha, alternância</td><td>ou… ou, ora… ora, quer… quer, seja… seja</td><td><i><u>Ou</u> você estuda, <u>ou</u> não sai.</i></td></tr>
+    <tr><td><b>Conclusiva</b></td><td>conclusão</td><td>logo, portanto, por isso, assim, pois (depois do verbo)</td><td><i>Estudou muito; <u>logo, passará</u>.</i></td></tr>
+    <tr><td><b>Explicativa</b></td><td>justificativa</td><td>porque, que, pois (antes do verbo)</td><td><i>Leve o guarda-chuva, <u>pois vai chover</u>.</i></td></tr>
+  </table>
+  <div class="box small"><b>"Pois" explicativo × conclusivo.</b> Antes do verbo e no início da oração, é <b>explicativo</b>: <i>Volte cedo, <u>pois</u> amanhã há aula.</i> Depois do verbo, entre vírgulas, é <b>conclusivo</b> (= portanto): <i>Estudou muito; passará, <u>pois</u>, na prova.</i></div>
+  <div class="tip"><div class="lbl">Dica de prova</div>A explicativa costuma vir depois de uma <b>ordem, pedido ou opinião</b> (imperativo): <i>Fale baixo, <u>que o bebê dorme</u>.</i> Ela <b>justifica</b> o que foi dito, não é a causa de um fato.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Classifique a oração coordenada destacada.</span><span class="pt">7 pts</span></div>
+      <ol class="items">
+        <li>Choveu muito, <b>mas o jogo aconteceu</b>. → <span class="gap l"></span></li>
+        <li>Abri a porta, <b>acendi a luz</b>. → <span class="gap l"></span></li>
+        <li>Ele não comeu <b>nem bebeu nada</b>. → <span class="gap l"></span></li>
+        <li>Penso, <b>logo existo</b>. → <span class="gap l"></span></li>
+        <li>Corra, <b>que o ônibus já vai sair</b>. → <span class="gap l"></span></li>
+        <li><b>Ora ri</b>, ora chora. → <span class="gap l"></span></li>
+        <li>Treinou bastante; <b>está, portanto, preparado</b>. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Junte as orações com a conjunção que expressa a ideia pedida.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Fui à festa. / Não dancei. (oposição) → <span class="gap l"></span></li>
+        <li>Está frio. / Leve um casaco. (explicação) → <span class="gap l"></span></li>
+        <li>Ele estudou. / Ele foi aprovado. (conclusão) → <span class="gap l"></span></li>
+        <li>Você vem. / Você fica. (alternância) → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 15 SUBORDINAÇÃO -->
+<section class="unit" id="u15"><span class="mk">@@u15@@</span>
+  <div class="kicker">Unidade 15</div>
+  <h2>Período composto por subordinação</h2>
+  <div class="resumo"><div class="lbl">Resumo</div><ul>
+    <li>Na subordinação há uma <b>oração principal</b> e uma ou mais <b>orações subordinadas</b>, que exercem uma <b>função sintática</b> dentro da principal.</li>
+    <li><b>Substantivas</b>: funcionam como sujeito, objeto, complemento nominal, predicativo, aposto (equivalem a um substantivo — "isso").</li>
+    <li><b>Adjetivas</b>: funcionam como adjunto adnominal (começam por pronome relativo).</li>
+    <li><b>Adverbiais</b>: funcionam como adjunto adverbial (indicam circunstância).</li></ul></div>
+
+  <p>Compare: <i>"Espero <u>a sua vitória</u>"</i> e <i>"Espero <u>que você vença</u>"</i>. Nas duas frases, o termo sublinhado é o <b>objeto direto</b> de "espero". Na segunda, porém, o objeto é uma <b>oração</b>. Isso é subordinação: uma oração ocupa o lugar de um termo da outra.</p>
+  <div class="box">
+    <svg width="100%" height="110" viewBox="0 0 640 110">
+      <g class="ink" stroke-width="1.4"><rect x="6" y="8" width="628" height="58" rx="10"/><rect x="250" y="20" width="230" height="34" rx="8" stroke="#c08a1e"/></g>
+      <g font-family="Montserrat" font-weight="800" font-size="9" fill="#1d2b4f"><text x="16" y="24">ORAÇÃO PRINCIPAL</text></g>
+      <g font-family="Inter" font-size="14" fill="#24262b" font-style="italic"><text x="130" y="44">Espero</text><text x="268" y="42">que você vença</text></g>
+      <text x="365" y="86" text-anchor="middle" font-family="Inter" font-size="10" fill="#c08a1e" font-weight="700">oração subordinada substantiva objetiva direta</text>
+      <text x="365" y="102" text-anchor="middle" font-family="Inter" font-size="9.5" fill="#5f636c">espero o quê? → "que você vença" = "isso"</text>
+    </svg>
+  </div>
+
+  <h3>15.1 · Orações subordinadas substantivas</h3>
+  <p>Equivalem a um substantivo e quase sempre começam pela <b>conjunção integrante "que" ou "se"</b>. Teste: troque a oração por <b>"isso"</b>. Se a frase continuar fazendo sentido, a oração é substantiva.</p>
+  <table class="small">
+    <tr><th style="width:24%">Tipo</th><th>Função</th><th>Exemplo (subordinada sublinhada)</th></tr>
+    <tr><td><b>Subjetiva</b></td><td>sujeito</td><td><i>É importante <u>que você estude</u>.</i> (isso é importante)</td></tr>
+    <tr><td><b>Objetiva direta</b></td><td>objeto direto</td><td><i>Quero <u>que você venha</u>. Não sei <u>se ele vem</u>.</i></td></tr>
+    <tr><td><b>Objetiva indireta</b></td><td>objeto indireto</td><td><i>Preciso <u>de que me ajudem</u>.</i> (preciso disso)</td></tr>
+    <tr><td><b>Completiva nominal</b></td><td>complemento nominal</td><td><i>Tenho certeza <u>de que vou passar</u>.</i></td></tr>
+    <tr><td><b>Predicativa</b></td><td>predicativo do sujeito</td><td><i>O problema é <u>que não há tempo</u>.</i></td></tr>
+    <tr><td><b>Apositiva</b></td><td>aposto</td><td><i>Só peço uma coisa: <u>que vocês se esforcem</u>.</i></td></tr>
+  </table>
+
+  <h3>15.2 · Orações subordinadas adjetivas</h3>
+  <p>Equivalem a um adjetivo: caracterizam um substantivo da oração anterior. Começam por <b>pronome relativo</b> (que, quem, o qual, cujo, onde), que retoma o substantivo: <i>O livro <u>que li</u> é ótimo</i> (= o livro <b>lido</b>).</p>
+  <table class="small">
+    <tr><th style="width:24%">Tipo</th><th>Característica</th><th>Exemplo</th></tr>
+    <tr><td><b>Restritiva</b></td><td>restringe, especifica: só aquele grupo; <b>sem</b> vírgula</td><td><i>Os alunos <u>que estudaram</u> passaram.</i> (só os que estudaram)</td></tr>
+    <tr><td><b>Explicativa</b></td><td>explica, generaliza: vale para todos; <b>entre</b> vírgulas</td><td><i>Os alunos, <u>que estudaram</u>, passaram.</i> (todos estudaram)</td></tr>
+  </table>
+  <div class="err"><div class="lbl">Erro comum</div>Achar que a vírgula é só "pausa". <span class="right">Na adjetiva, a vírgula muda o sentido: "O homem, que é mortal…" (todos os homens são mortais) × "O homem que mente…" (só aquele que mente).</span></div>
+
+  <h3>15.3 · Orações subordinadas adverbiais</h3>
+  <p>Equivalem a um advérbio: indicam uma <b>circunstância</b> da oração principal. São introduzidas por <b>conjunções subordinativas</b> e classificadas pelo sentido:</p>
+  <table class="small">
+    <tr><th style="width:18%">Tipo</th><th>Conjunções</th><th>Exemplo (subordinada sublinhada)</th></tr>
+    <tr><td><b>Causal</b></td><td>porque, como (no início), já que, visto que</td><td><i>Não saí <u>porque estava chovendo</u>.</i></td></tr>
+    <tr><td><b>Consecutiva</b></td><td>(tão, tanto, tal) … que</td><td><i>Correu tanto <u>que ficou exausto</u>.</i></td></tr>
+    <tr><td><b>Condicional</b></td><td>se, caso, desde que, contanto que</td><td><i><u>Se fizer sol</u>, iremos à praia.</i></td></tr>
+    <tr><td><b>Concessiva</b></td><td>embora, ainda que, mesmo que, apesar de que</td><td><i><u>Embora estivesse cansado</u>, terminou o trabalho.</i></td></tr>
+    <tr><td><b>Temporal</b></td><td>quando, enquanto, assim que, logo que, depois que</td><td><i><u>Quando a aula acabou</u>, saímos.</i></td></tr>
+    <tr><td><b>Final</b></td><td>para que, a fim de que</td><td><i>Estudo <u>para que meus pais se orgulhem</u>.</i></td></tr>
+    <tr><td><b>Comparativa</b></td><td>como, (mais/menos) … (do) que, tal qual</td><td><i>Ele corre <u>como um raio</u> (corre).</i></td></tr>
+    <tr><td><b>Conformativa</b></td><td>conforme, segundo, como (= conforme)</td><td><i>Fiz tudo <u>conforme o professor pediu</u>.</i></td></tr>
+    <tr><td><b>Proporcional</b></td><td>à medida que, à proporção que, quanto mais… mais</td><td><i><u>À medida que estudava</u>, aprendia mais.</i></td></tr>
+  </table>
+  <div class="box small"><b>Causal × consecutiva.</b> As duas falam de causa e efeito, mas olhe <b>onde está a conjunção</b>: na <b>causal</b>, a subordinada traz a <b>causa</b> (<i>Ficou exausto <u>porque correu muito</u></i>); na <b>consecutiva</b>, a subordinada traz o <b>efeito</b> (<i>Correu tanto <u>que ficou exausto</u></i>).<br>
+  <b>Concessiva:</b> apresenta um obstáculo que <b>não impede</b> o fato principal. Troque por "apesar de": <i>Embora chovesse, saímos = Apesar da chuva, saímos.</i></div>
+
+  <div class="tip"><div class="lbl">Dica de prova</div>Para classificar uma subordinada: (1) troque por <b>"isso"</b> → substantiva; (2) começa com <b>pronome relativo</b> que retoma um substantivo → adjetiva; (3) indica <b>circunstância</b> (tempo, causa, condição…) → adverbial. Depois, use a conjunção e o sentido para dar o nome completo.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Coordenação (CO) ou subordinação (SUB)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Estudei bastante, mas a prova foi difícil. → <span class="gap s"></span></li>
+        <li>Espero que você goste do presente. → <span class="gap s"></span></li>
+        <li>Quando o sinal tocou, todos saíram. → <span class="gap s"></span></li>
+        <li>Acordei, tomei café e fui para a escola. → <span class="gap s"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Classifique a oração subordinada substantiva destacada.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>É necessário <b>que todos participem</b>. → <span class="gap l"></span></li>
+        <li>Ninguém sabe <b>se ele virá</b>. → <span class="gap l"></span></li>
+        <li>Lembre-se <b>de que amanhã há prova</b>. → <span class="gap l"></span></li>
+        <li>Tenho medo <b>de que chova no passeio</b>. → <span class="gap l"></span></li>
+        <li>A verdade é <b>que ninguém estudou</b>. → <span class="gap l"></span></li>
+        <li>Desejo apenas isto: <b>que você seja feliz</b>. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>A oração adjetiva é restritiva (R) ou explicativa (E)?</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>O Sol, <b>que é uma estrela</b>, ilumina a Terra. → <span class="gap s"></span></li>
+        <li>Os alunos <b>que faltaram</b> farão a prova amanhã. → <span class="gap s"></span></li>
+        <li>Gostei do filme <b>que você indicou</b>. → <span class="gap s"></span></li>
+        <li>Meu pai, <b>que é engenheiro</b>, construiu a casa. → <span class="gap s"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Classifique a oração subordinada adverbial destacada.</span><span class="pt">9 pts</span></div>
+      <ol class="items">
+        <li><b>Como estava doente</b>, faltou à aula. → <span class="gap l"></span></li>
+        <li><b>Caso precise</b>, me ligue. → <span class="gap l"></span></li>
+        <li><b>Ainda que chova</b>, o jogo acontecerá. → <span class="gap l"></span></li>
+        <li>Falou tão alto <b>que todos ouviram</b>. → <span class="gap l"></span></li>
+        <li><b>Assim que chegar</b>, avise-me. → <span class="gap l"></span></li>
+        <li>Saí cedo <b>para que não pegasse trânsito</b>. → <span class="gap l"></span></li>
+        <li>Fiz o bolo <b>conforme a receita mandava</b>. → <span class="gap l"></span></li>
+        <li>Ela é mais alta <b>do que a irmã (é)</b>. → <span class="gap l"></span></li>
+        <li><b>À medida que o tempo passava</b>, a ansiedade aumentava. → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 16 REVISÃO -->
+<section class="unit" id="u16"><span class="mk">@@u16@@</span>
+  <div class="kicker">Unidade 16 · Revisão</div>
+  <h2>Revisão geral e análise completa</h2>
+  <p>Hora de juntar tudo. Primeiro, um quadro com <b>todos os termos da oração</b>; depois, um texto para analisar e, por fim, análises completas, palavra por palavra.</p>
+
+  <div class="box"><div class="lbl" style="color:var(--ink)">O caminho da análise de uma oração</div>
+    <svg width="100%" height="80" viewBox="0 0 640 80">
+      <defs><marker id="arC" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1d2b4f"/></marker></defs>
+      <g font-family="Inter" font-size="10.5" fill="#24262b" text-anchor="middle">
+        <rect x="4" y="14" width="146" height="44" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="77" y="32" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">1. ACHE O VERBO</text><text x="77" y="48" font-size="9.5" fill="#5f636c">quantas orações?</text>
+        <rect x="164" y="14" width="146" height="44" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="237" y="32" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">2. ACHE O SUJEITO</text><text x="237" y="48" font-size="9.5" fill="#5f636c">quem? o quê?</text>
+        <rect x="324" y="14" width="146" height="44" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="397" y="32" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">3. OLHE O VERBO</text><text x="397" y="48" font-size="9.5" fill="#5f636c">pede complemento?</text>
+        <rect x="484" y="14" width="152" height="44" rx="8" fill="none" stroke="#1d2b4f" stroke-width="1.4"/><text x="560" y="32" font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f">4. O QUE SOBRA</text><text x="560" y="48" font-size="9.5" fill="#5f636c">adjuntos, aposto, vocativo</text>
+        <g stroke="#1d2b4f" stroke-width="1.3" marker-end="url(#arC)"><line x1="150" y1="36" x2="162" y2="36"/><line x1="310" y1="36" x2="322" y2="36"/><line x1="470" y1="36" x2="482" y2="36"/></g>
+      </g>
+    </svg>
+  </div>
+  <h3>Quadro-resumo dos termos da oração</h3>
+  <table class="small">
+    <tr><th style="width:20%">Termo</th><th>O que é</th><th style="width:22%">Como achar</th><th style="width:30%">Exemplo (termo sublinhado)</th></tr>
+    <tr><td><b>Sujeito</b></td><td>de quem se fala; concorda com o verbo</td><td>quem? o quê? + verbo</td><td><i><u>Os alunos</u> saíram.</i></td></tr>
+    <tr><td><b>Predicado</b></td><td>o que se declara do sujeito</td><td>tudo menos o sujeito (e o vocativo)</td><td><i>Os alunos <u>saíram cedo</u>.</i></td></tr>
+    <tr><td><b>Objeto direto</b></td><td>completa VTD, sem preposição</td><td>verbo + o quê? quem?</td><td><i>Li <u>o livro</u>.</i></td></tr>
+    <tr><td><b>Objeto indireto</b></td><td>completa VTI, com preposição exigida</td><td>verbo + de quê? a quem?…</td><td><i>Gosto <u>de música</u>.</i></td></tr>
+    <tr><td><b>Complemento nominal</b></td><td>completa um nome, com preposição (valor paciente)</td><td>nome + de quê? a quê?</td><td><i>Tenho medo <u>de altura</u>.</i></td></tr>
+    <tr><td><b>Agente da passiva</b></td><td>pratica a ação na voz passiva</td><td>ser + particípio + por quem?</td><td><i>Foi feito <u>pelos alunos</u>.</i></td></tr>
+    <tr><td><b>Predicativo do sujeito</b></td><td>característica do sujeito</td><td>depois de VL, ou junto de verbo + estado</td><td><i>Ana está <u>feliz</u>.</i></td></tr>
+    <tr><td><b>Predicativo do objeto</b></td><td>característica do objeto</td><td>considerar, achar, eleger…</td><td><i>Achei o filme <u>chato</u>.</i></td></tr>
+    <tr><td><b>Adjunto adnominal</b></td><td>acompanha o substantivo</td><td>artigos, adjetivos, pronomes, numerais, loc. adjetivas</td><td><i><u>Meu</u> cão <u>preto</u> latiu.</i></td></tr>
+    <tr><td><b>Adjunto adverbial</b></td><td>circunstância</td><td>quando? onde? como? por quê?</td><td><i>Saí <u>de manhã</u>.</i></td></tr>
+    <tr><td><b>Aposto</b></td><td>explica, especifica ou resume um termo</td><td>entre vírgulas, após dois-pontos…</td><td><i>Rio, <u>a capital do samba</u>.</i></td></tr>
+    <tr><td><b>Vocativo</b></td><td>chama o ouvinte; independente</td><td>isolado por vírgula</td><td><i><u>Artur</u>, venha cá.</i></td></tr>
+  </table>
+
+  <h3>Texto: O passeio ao museu</h3>
+  <div class="box" style="font-size:10.4pt; line-height:1.75; border-color:#b9bcc3">
+    <p><sup class="muted">1</sup> Na sexta-feira, os alunos da turma visitaram o museu da cidade. <sup class="muted">2</sup> Que experiência incrível! <sup class="muted">3</sup> O guia, um historiador simpático, explicou cada obra aos estudantes com paciência. <sup class="muted">4</sup> As pinturas antigas foram restauradas pelos técnicos do museu. <sup class="muted">5</sup> Depois da visita, todos voltaram animados para a escola. <sup class="muted">6</sup> Choveu um pouco no caminho, mas ninguém reclamou. <sup class="muted">7</sup> — Professora, quando faremos outro passeio? — perguntou Lucas.</p>
+  </div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Responda com base no texto.</span><span class="pt">14 pts</span></div>
+      <ol class="items">
+        <li>Copie do texto uma <b>frase nominal</b>. <span class="gap l"></span></li>
+        <li>Qual é o sujeito de "visitaram" (período 1)? Qual o núcleo? <span class="gap l"></span></li>
+        <li>No período 1, qual é o objeto direto de "visitaram"? <span class="gap l"></span></li>
+        <li>No período 1, "Na sexta-feira" é que termo? <span class="gap l"></span></li>
+        <li>No período 3, "um historiador simpático" é que termo? <span class="gap l"></span></li>
+        <li>No período 3, classifique o verbo "explicou" e indique OD e OI. <span class="gap l"></span></li>
+        <li>No período 3, "com paciência" é que termo? <span class="gap l"></span></li>
+        <li>No período 4, a voz verbal é ativa ou passiva? Qual o agente? <span class="gap l"></span></li>
+        <li>No período 5, classifique o predicado. <span class="gap l"></span></li>
+        <li>No período 5, "animados" é que termo? <span class="gap l"></span></li>
+        <li>No período 6, que tipo de oração é "Choveu um pouco no caminho"? <span class="gap l"></span></li>
+        <li>No período 6, classifique a oração "mas ninguém reclamou". <span class="gap l"></span></li>
+        <li>No período 7, "Professora" é que termo? <span class="gap l"></span></li>
+        <li>No período 7, qual é o sujeito de "faremos"? <span class="gap l"></span></li>
+      </ol></div>
+
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Análise completa: classe (morfologia) e função (sintaxe).</span><span class="pt">12 pts</span></div>
+      <div class="box" style="text-align:center; font-size:14pt; padding:10px"><i>"Os jogadores cansados voltaram felizes."</i></div>
+      <table class="small">
+        <tr><th style="width:24%">Palavra</th><th>Morfologia (classe)</th><th>Sintaxe (função)</th></tr>
+        <tr><td><b>Os</b></td><td><span class="gap l"></span></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>jogadores</b></td><td><span class="gap l"></span></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>cansados</b></td><td><span class="gap l"></span></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>voltaram</b></td><td><span class="gap l"></span></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>felizes</b></td><td><span class="gap l"></span></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>predicado</b></td><td colspan="2">tipo: <span class="gap l"></span></td></tr>
+      </table></div>
+
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Análise completa: escreva a função de cada termo.</span><span class="pt">8 pts</span></div>
+      <div class="box" style="text-align:center; font-size:13pt; padding:10px"><i>"Ontem, Pedro, meu vizinho, entregou a encomenda à minha mãe."</i></div>
+      <table class="small">
+        <tr><th style="width:34%">Termo</th><th>Função sintática</th></tr>
+        <tr><td><b>Ontem</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>Pedro</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>meu vizinho</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>entregou</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>a encomenda</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>à minha mãe</b></td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>a</b> (em "a encomenda")</td><td><span class="gap l"></span></td></tr>
+        <tr><td><b>minha</b></td><td><span class="gap l"></span></td></tr>
+      </table></div>
+
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Identifique o termo destacado (desafio final).</span><span class="pt">8 pts</span></div>
+      <ol class="items">
+        <li>A notícia foi divulgada <b>pela imprensa</b>. → <span class="gap l"></span></li>
+        <li>Tenho orgulho <b>dos meus alunos</b>. → <span class="gap l"></span></li>
+        <li><b>Meninos</b>, guardem o material! → <span class="gap l"></span></li>
+        <li>Os jurados consideraram a apresentação <b>excelente</b>. → <span class="gap l"></span></li>
+        <li>O caderno <b>de Ana</b> sumiu. → <span class="gap l"></span></li>
+        <li>Respondi <b>ao e-mail</b> rapidamente. → <span class="gap l"></span></li>
+        <li>O menino ficou <b>assustado</b>. → <span class="gap l"></span></li>
+        <li>Saímos <b>sem guarda-chuva</b>. → <span class="gap l"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ CHECKLIST -->
+<section class="unit" id="u17"><span class="mk">@@u17@@</span>
+  <div class="kicker">Antes da prova</div>
+  <h2>Checklist de revisão</h2>
+  <p class="muted">Marque o que você já domina. Se algo ficou em branco, volte à página indicada.</p>
+  <table class="small check">
+    <tr><th style="width:9mm"></th><th>Eu consigo…</th><th style="width:16mm">Página</th></tr>
+    <tr><td><span class="tf"></span></td><td>explicar a diferença entre <b>morfologia</b> (classe) e <b>sintaxe</b> (função)</td><td><span class="pg">4</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer as <b>10 classes de palavras</b> e suas flexões</td><td><span class="pg">6</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar corretamente <b>eu/mim</b> e <b>o/lhe</b></td><td><span class="pg">11</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>identificar tempo, modo e voz de um verbo</td><td><span class="pg">13</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>diferenciar <b>frase</b>, <b>oração</b> e <b>período</b> e contar as orações</td><td><span class="pg">18</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>achar o <b>núcleo</b> de um sintagma e dar o nome dele</td><td><span class="pg">21</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>achar e classificar o <b>sujeito</b>, inclusive o indeterminado e a oração sem sujeito</td><td><span class="pg">23</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o verbo: <b>VI, VTD, VTI, VTDI, VL</b></td><td><span class="pg">26</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o predicado: verbal, nominal ou verbo-nominal</td><td><span class="pg">26</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer <b>objeto direto</b> e <b>indireto</b> (e os preposicionados e pleonásticos)</td><td><span class="pg">29</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>diferenciar <b>complemento nominal</b> de <b>adjunto adnominal</b></td><td><span class="pg">29</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>passar da voz ativa para a passiva e achar o <b>agente da passiva</b></td><td><span class="pg">29</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>reconhecer o <b>predicativo do sujeito</b> e o <b>do objeto</b></td><td><span class="pg">34</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar o <b>adjunto adverbial</b> pela circunstância</td><td><span class="pg">36</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>diferenciar <b>aposto</b> de <b>vocativo</b></td><td><span class="pg">36</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar orações <b>coordenadas</b></td><td><span class="pg">41</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>classificar orações <b>subordinadas</b> substantivas, adjetivas e adverbiais</td><td><span class="pg">43</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>fazer a <b>análise completa</b> de uma oração (classe + função)</td><td><span class="pg">46</span></td></tr>
+  </table>
+
+  <div class="two" style="margin-top:6px">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">No dia da prova</div>
+      <ol class="small" style="margin:0; padding-left:16px">
+        <li>Leia a frase inteira antes de responder.</li>
+        <li>Sublinhe os <b>verbos</b>: eles dizem quantas orações há.</li>
+        <li>Ache o <b>sujeito</b> perguntando "quem?/o quê?".</li>
+        <li>Veja se o verbo <b>pede complemento</b> (e com ou sem preposição).</li>
+        <li>O que sobrou é <b>adjunto</b>, <b>aposto</b> ou <b>vocativo</b>.</li>
+      </ol></div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Os três testes que mais salvam</div>
+      <ul class="small" style="margin:0; padding-left:16px">
+        <li><b>Voz passiva</b>: só o objeto direto vira sujeito.</li>
+        <li><b>Pronome o/a</b>: o que sobra fora dele é predicativo.</li>
+        <li><b>"Isso"</b>: a oração que vira "isso" é substantiva.</li>
+      </ul></div>
+  </div>
+</section>
+
+</body>
+</html>
