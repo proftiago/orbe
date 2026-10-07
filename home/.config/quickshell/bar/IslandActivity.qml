@@ -72,7 +72,7 @@ Item {
                 text: root.kind === "brightness"
                     ? (lv.v > 0.66 ? "󰃠" : lv.v > 0.33 ? "󰃟" : "󰃞")
                     : lv.muted ? "󰝟" : lv.v > 0.6 ? "󰕾" : lv.v > 0.2 ? "󰖀" : "󰕿"
-                color: "#ffffff"
+                color: ShellState.fg
                 font.pixelSize: 17
             }
             Rectangle {
@@ -169,7 +169,7 @@ Item {
         id: shotView
         Row {
             spacing: 9
-            Glyph { text: "󰄀"; color: "#ffffff"; font.pixelSize: 16 }
+            Glyph { text: "󰄀"; color: ShellState.fg; font.pixelSize: 16 }
             Label { text: I18n.t("Captura salva") }
             ClippingRectangle {
                 anchors.verticalCenter: parent.verticalCenter
@@ -359,7 +359,7 @@ Item {
         Row {
             spacing: 9
             readonly property bool on: root.act?.on ?? false
-            Glyph { text: parent.on ? "󰍹" : "󰶐"; color: parent.on ? ShellState.blue : "#ffffff"; font.pixelSize: 16 }
+            Glyph { text: parent.on ? "󰍹" : "󰶐"; color: parent.on ? ShellState.blue : ShellState.fg; font.pixelSize: 16 }
             Label {
                 text: parent.on ? I18n.t("Tela compartilhada") : I18n.t("Compartilhamento encerrado")
                 font.weight: Font.DemiBold
@@ -513,7 +513,7 @@ Item {
             readonly property bool low: root.act?.low ?? false
             Glyph {
                 text: parent.k === "phone" ? "󰄜" : /speaker/.test(parent.k) ? "󰓃" : /headset|headphone|audio/.test(parent.k) ? "󰋋" : "󰂯"
-                color: parent.low ? root.red : "#ffffff"
+                color: parent.low ? root.red : ShellState.fg
                 font.pixelSize: 16
             }
             Label {
@@ -623,7 +623,7 @@ Item {
         id: recordedView
         Row {
             spacing: 9
-            Glyph { text: "󰕧"; color: "#ffffff"; font.pixelSize: 16 }
+            Glyph { text: "󰕧"; color: ShellState.fg; font.pixelSize: 16 }
             Label { text: I18n.t("Gravação salva"); font.weight: Font.DemiBold }
             Label { text: I18n.t("toque para abrir"); color: ShellState.textDim; font.pixelSize: 12 }
         }

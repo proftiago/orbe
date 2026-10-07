@@ -33,7 +33,7 @@ ColumnLayout {
         Rectangle {
             width: 22; height: 22; radius: 11; y: 3
             x: parent.on ? parent.width - width - 3 : 3
-            color: parent.on ? ShellState.onAccent : "#ffffff"
+            color: parent.on ? ShellState.onAccent : ShellState.fg
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }

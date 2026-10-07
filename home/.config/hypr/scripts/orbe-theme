@@ -147,14 +147,18 @@ def main():
     write(os.path.join(HOME, ".config/hypr/modules/colors.lua"), hypr_colors(t, acc))
 
     # Ícones na cor de destaque (MacTahoe) e os ícones dos apps do Orbe
-    at.write_icon_theme(at.icon_variant(acc[1:]), acc)
+    light = bool(t.get("light"))
+    at.write_icon_theme(at.icon_variant(acc[1:]), acc, light)
     at.write_app_icons(acc)
     for ini in ("gtk-3.0", "gtk-4.0"):
         at.set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", at.ICON_THEME)
+        at.set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-application-prefer-dark-theme", "false" if light else "true")
     at.write_qt6ct()
 
     # Recarrega sem fechar os apps: GTK relê ao trocar o nome do tema; kitty com SIGUSR1
-    gtk = at.gget("gtk-theme") or "adw-gtk3-dark"
+    # Claro ou escuro: tema GTK, preferência dos apps (Chrome, GTK4) e do portal
+    gtk = "adw-gtk3" if light else "adw-gtk3-dark"
+    at.gset("color-scheme", "prefer-light" if light else "prefer-dark")
     at.gset("gtk-theme", "Adwaita")
     at.gset("gtk-theme", gtk)
     at.gset("icon-theme", "Adwaita")

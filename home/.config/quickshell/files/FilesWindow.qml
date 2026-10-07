@@ -350,7 +350,7 @@ Item {
                         readonly property real f: (w.fm.iconSize - 40) / 120
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: ShellState.s4 }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.f * parent.width; height: 4; radius: 2; color: ShellState.accent }
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.f * parent.width - 6; width: 12; height: 12; radius: 6; color: "#ffffff" }
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.f * parent.width - 6; width: 12; height: 12; radius: 6; color: ShellState.fg }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor

@@ -996,7 +996,7 @@ Scope {
                         Layout.fillWidth: true
                         leftPadding: 4
                         text: I18n.t("Notas")
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                     }
                     IconBtn { glyph: "󰃭"; tip: I18n.t("Diário de hoje"); onClicked: root.openDaily() }
@@ -1013,7 +1013,7 @@ Scope {
                         id: search
                         anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ffffff"
+                        color: ShellState.fg
                         font.family: ShellState.uiFont; font.pixelSize: 13
                         clip: true
                         onTextChanged: root.query = text
@@ -1071,7 +1071,7 @@ Scope {
                                 id: folderInput
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                                 verticalAlignment: TextInput.AlignVCenter
-                                color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12
+                                color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12
                                 clip: true
                                 onAccepted: {
                                     const name = text.trim()
@@ -1225,7 +1225,7 @@ Scope {
                                     Layout.fillWidth: true
                                     text: card.modelData.title || I18n.t("Nota nova")
                                     elide: Text.ElideRight
-                                    color: card.modelData.title ? "#ffffff" : ShellState.textDim
+                                    color: card.modelData.title ? ShellState.fg : ShellState.textDim
                                     font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
                                 }
                             }
@@ -1324,7 +1324,7 @@ Scope {
                             anchors.centerIn: parent
                             text: root.dictating ? "󰍬 " + Math.floor((root.dictNow - root.dictStart) / 1000) + "s · " + I18n.t("parar")
                                 : root.transcribing ? "󰔟 " + I18n.t("Escrevendo…") : "󰍬"
-                            color: "#ffffff"
+                            color: ShellState.fg
                             font.family: root.dictating || root.transcribing ? ShellState.uiFont : root.mono
                             font.pixelSize: root.dictating || root.transcribing ? 12 : 16
                         }
@@ -1481,7 +1481,7 @@ Scope {
                                     leftPadding: (modelData.level - 1) * 12
                                     elide: Text.ElideRight
                                     text: modelData.text
-                                    color: oArea.containsMouse ? ShellState.accent : modelData.level === 1 ? "#ffffff" : ShellState.fgSoft
+                                    color: oArea.containsMouse ? ShellState.accent : modelData.level === 1 ? ShellState.fg : ShellState.fgSoft
                                     font.family: ShellState.uiFont; font.pixelSize: modelData.level === 1 ? 13 : 12; font.bold: modelData.level === 1
                                     topPadding: 4; bottomPadding: 4
                                     MouseArea { id: oArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: blockList.positionViewAtIndex(parent.modelData.index, ListView.Beginning) }
@@ -1560,7 +1560,7 @@ Scope {
                             spacing: 4
                             RowLayout {
                                 width: parent.width
-                                Text { Layout.fillWidth: true; text: I18n.t("Histórico de versões"); color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
+                                Text { Layout.fillWidth: true; text: I18n.t("Histórico de versões"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                                 IconBtn { glyph: "󰅖"; onClicked: historyPanel.visible = false }
                             }
                             Text {
@@ -1583,7 +1583,7 @@ Scope {
                                         Text {
                                             text: new Date(parent.parent.modelData.time * 1000).toLocaleString(I18n.locale, ShellState.clock24 ? "d MMM, HH:mm" : "d MMM, h:mm AP")
                                                   + "  ·  " + parent.parent.modelData.words + " " + I18n.t("palavras") + (vArea.containsMouse ? "  ·  " + I18n.t("Restaurar") : "")
-                                            color: vArea.containsMouse ? ShellState.accent : "#ffffff"
+                                            color: vArea.containsMouse ? ShellState.accent : ShellState.fg
                                             font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
                                         }
                                         Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.modelData.preview; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
@@ -1664,7 +1664,7 @@ Scope {
                             color: hi ? ShellState.s4 : spArea.containsMouse ? ShellState.s2 : "transparent"
                             onHiChanged: if (hi) { const yy = y; if (yy < spFlick.contentY) spFlick.contentY = yy; else if (yy + height > spFlick.contentY + spFlick.height) spFlick.contentY = yy + height - spFlick.height }
                             Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.g; color: ShellState.accent; font.family: root.mono; font.pixelSize: 15 }
-                            Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                            Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             MouseArea { id: spArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData.act() }
                         }
                     }
@@ -1727,7 +1727,7 @@ Scope {
                 id: toastRow
                 anchors.centerIn: parent
                 spacing: 14
-                Text { id: toastText; anchors.verticalCenter: parent.verticalCenter; text: root.toast; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                Text { id: toastText; anchors.verticalCenter: parent.verticalCenter; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                 Text {
                     visible: root.toastAction !== null
                     anchors.verticalCenter: parent.verticalCenter
@@ -1748,7 +1748,7 @@ Scope {
         signal clicked()
         implicitWidth: 34; implicitHeight: 34; radius: 17
         color: ibArea.containsMouse ? ShellState.s4 : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.accent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
         property bool tipShown: false
         MouseArea {
             id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1763,7 +1763,7 @@ Scope {
             x: Math.min(0, (parent.width - width) / 2)
             width: tipT.implicitWidth + 18; height: 26; radius: 13
             color: ShellState.s4; z: 60
-            Text { id: tipT; anchors.centerIn: parent; text: ib.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+            Text { id: tipT; anchors.centerIn: parent; text: ib.tip; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
         }
     }
     component FolderRow: Rectangle {
@@ -1785,7 +1785,7 @@ Scope {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: fr.label + (fr.badge ? "  " + fr.badge : "")
-            color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: fr.selected
+            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: fr.selected
         }
         Text { id: frC; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; visible: fr.count > 0; text: fr.count; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
         MouseArea { id: frArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fr.clicked() }
@@ -1805,7 +1805,7 @@ Scope {
         Text {
             anchors.centerIn: parent
             text: fb.glyph || fb.label
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: fb.glyph ? "JetBrainsMono Nerd Font" : ShellState.uiFont
             font.pixelSize: fb.glyph ? 15 : 13
             font.bold: fb.bold || fb.label.startsWith("H"); font.italic: fb.italic; font.strikeout: fb.strike
@@ -1816,7 +1816,7 @@ Scope {
             visible: fbArea.containsMouse && fb.tip !== ""
             anchors.bottom: parent.top; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
             width: fbT.implicitWidth + 16; height: 24; radius: 12; color: ShellState.s4
-            Text { id: fbT; anchors.centerIn: parent; text: fb.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+            Text { id: fbT; anchors.centerIn: parent; text: fb.tip; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
         }
     }
     component MiniBtn: Rectangle {
@@ -1827,7 +1827,7 @@ Scope {
         signal clicked()
         width: 28; height: 28; radius: 14
         color: mbArea.containsMouse ? (danger ? Qt.alpha(ShellState.red, 0.22) : ShellState.s4) : ShellState.s1
-        Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? "#ff453a" : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+        Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? "#ff453a" : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
         MouseArea { id: mbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mb.clicked() }
     }
     component Chip: Rectangle {
@@ -1837,7 +1837,7 @@ Scope {
         signal clicked()
         width: chText.implicitWidth + 24; height: 30; radius: 15
         color: selected ? ShellState.accent : chArea.containsMouse ? ShellState.s3 : ShellState.s2
-        Text { id: chText; anchors.centerIn: parent; text: ch.label; color: ch.selected ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: ch.selected }
+        Text { id: chText; anchors.centerIn: parent; text: ch.label; color: ch.selected ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: ch.selected }
         MouseArea { id: chArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
     }
     component MenuItem_: Rectangle {
@@ -1850,7 +1850,7 @@ Scope {
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
             text: (mi.glyph ? mi.glyph + "  " : "") + mi.text
-            color: "#ffffff"
+            color: ShellState.fg
             font.family: ShellState.uiFont; font.pixelSize: 13
         }
         MouseArea { id: miArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mi.clicked() }

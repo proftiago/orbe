@@ -19,7 +19,7 @@ Item {
     readonly property int stack: hidden ? 0 : Notifs.visiblePopupsOf(notif).length
     readonly property bool critical: notif?.urgency === NotificationUrgency.Critical
     readonly property bool low: notif?.urgency === NotificationUrgency.Low
-    readonly property color textColor: low ? "#a0a0a0" : "#ffffff"
+    readonly property color textColor: low ? ShellState.textDim : ShellState.fg
 
     // Imagem ou ícone da notificação. Nomes de ícone viram "image://icon/<nome>";
     // eles passam pelo tema com um ícone genérico de reserva, para nunca

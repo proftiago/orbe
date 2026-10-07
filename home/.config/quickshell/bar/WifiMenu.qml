@@ -175,7 +175,7 @@ Rectangle {
                 visible: root.radioOn
                 width: 30; height: 30
                 text: "󰑐"
-                color: refArea.containsMouse ? "#ffffff" : ShellState.textDim
+                color: refArea.containsMouse ? ShellState.fg : ShellState.textDim
                 RotationAnimation on rotation {
                     running: root.scanning
                     loops: Animation.Infinite
@@ -267,7 +267,7 @@ Rectangle {
                     x: 12; y: 0; height: 48; width: 22
                     text: row.net.signal > 75 ? "󰤨" : row.net.signal > 50 ? "󰤥"
                         : row.net.signal > 25 ? "󰤢" : "󰤟"
-                    color: "#ffffff"
+                    color: ShellState.fg
                 }
                 Column {
                     anchors.left: bars.right; anchors.leftMargin: 12

@@ -60,7 +60,7 @@ def folder_color(hexc):
     return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
 
 
-def write_icon_theme(variant, accent=None):
+def write_icon_theme(variant, accent=None, light=False):
     """Tema MacTahoe-accent: herda a variante mais próxima e, com o destaque,
     traz as pastas recoloridas na cor exata (places/scalable)."""
     d = os.path.join(HOME, ".local/share/icons", ICON_THEME)
@@ -91,7 +91,7 @@ def write_icon_theme(variant, accent=None):
         f.write("[Icon Theme]\n"
                 f"Name={ICON_THEME}\n"
                 "Comment=MacTahoe na cor de destaque (gerado por hypr/scripts/apply-theme)\n"
-                f"Inherits=MacTahoe-{variant}-dark,MacTahoe-dark,Adwaita,hicolor\n"
+                f"Inherits=MacTahoe-{variant}{'' if light else '-dark'},MacTahoe{'' if light else '-dark'},Adwaita,hicolor\n"
                 f"Directories={dirs}\n")
         if dirs:
             f.write("\n[places/scalable]\nContext=Places\nSize=64\nMinSize=8\nMaxSize=512\nType=Scalable\n")

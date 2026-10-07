@@ -82,7 +82,7 @@ Rectangle {
         id: wifi
         readonly property real cx: root.width / 2
         readonly property real cy: root.height / 2 + 5
-        readonly property color on: "#ffffff"
+        readonly property color on: ShellState.fg
         readonly property color off: "#3a3a3a"
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

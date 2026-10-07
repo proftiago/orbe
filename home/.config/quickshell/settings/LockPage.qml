@@ -148,7 +148,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     x: track.frac * (parent.width - width)
                     width: 22; height: 22; radius: 11
-                    color: "#ffffff"
+                    color: ShellState.fg
                 }
                 MouseArea {
                     anchors.fill: parent

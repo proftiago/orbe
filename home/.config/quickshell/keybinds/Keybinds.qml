@@ -48,6 +48,16 @@ Scope {
         { combo: "Esc", label: I18n.t("Fecha qualquer painel da ilha") }
     ]
 
+    // Gestos do touchpad (hypr/modules/input.lua)
+    readonly property var gestures: [
+        { combo: I18n.t("3 dedos ← →"), label: I18n.t("Trocar de área de trabalho") },
+        { combo: I18n.t("3 dedos ↑"), label: I18n.t("Visão geral das janelas") },
+        { combo: I18n.t("3 dedos ↓"), label: I18n.t("Busca de apps") },
+        { combo: I18n.t("4 dedos ↑"), label: I18n.t("Tela cheia") },
+        { combo: I18n.t("4 dedos ↓"), label: I18n.t("Área rascunho (mostrar/esconder)") },
+        { combo: I18n.t("Pinça com 3 dedos"), label: I18n.t("Lupa") }
+    ]
+
     // ---------- Busca ----------
     function norm(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
     readonly property var sections: {
@@ -63,6 +73,11 @@ Scope {
             const hay = norm([b.label, b.section, b.combo, pretty(b.combo).join(" "), b.search, b.note].join(" "))
             if (q && !q.split(/\s+/).every(w => hay.includes(w))) continue
             add(b.section, { combo: b.combo, label: b.label })
+        }
+        for (const g of gestures) {
+            const hay = norm([g.label, g.combo, I18n.t("Gestos do touchpad"), "touchpad gesto dedos"].join(" "))
+            if (q && !q.split(/\s+/).every(w => hay.includes(w))) continue
+            add(I18n.t("Gestos do touchpad"), { combo: g.combo, label: g.label, raw: true })
         }
         for (const e of extras) {
             const hay = norm([e.label, e.combo, I18n.t("Mouse na ilha")].join(" "))

@@ -79,7 +79,7 @@ ListView {
                 height: 32
                 radius: 10
                 color: drop.over ? ShellState.s4 : sel ? ShellState.accent : opened ? ShellState.s4 : im.containsMouse ? ShellState.s1 : "transparent"
-                readonly property color fg: sel ? ShellState.onAccent : "#ffffff"
+                readonly property color fg: sel ? ShellState.onAccent : ShellState.fg
                 opacity: e.hidden ? 0.5 : 1
                 FileIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 20; e: it.e; rounded: false }
                 Text {

@@ -339,7 +339,7 @@ Rectangle {
                 Layout.preferredWidth: 40; Layout.preferredHeight: 40
                 text: "󰒮"
                 opacity: root.p?.canGoPrevious ? 1 : 0.3
-                color: prevArea.containsMouse ? "#ffffff" : "#c7c7c7"
+                color: prevArea.containsMouse ? ShellState.fg : ShellState.fgSoft
                 font.pixelSize: 26
                 MouseArea { id: prevArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.p?.previous() }
             }
@@ -362,7 +362,7 @@ Rectangle {
                 Layout.preferredWidth: 40; Layout.preferredHeight: 40
                 text: "󰒭"
                 opacity: root.p?.canGoNext ? 1 : 0.3
-                color: nextArea.containsMouse ? "#ffffff" : "#c7c7c7"
+                color: nextArea.containsMouse ? ShellState.fg : ShellState.fgSoft
                 font.pixelSize: 26
                 MouseArea { id: nextArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.p?.next() }
             }

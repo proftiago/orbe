@@ -214,7 +214,7 @@ Rectangle {
                 visible: root.enabled_
                 width: 30; height: 30
                 text: "󰑐"
-                color: scanArea.containsMouse || root.adapter?.discovering ? "#ffffff" : ShellState.textDim
+                color: scanArea.containsMouse || root.adapter?.discovering ? ShellState.fg : ShellState.textDim
                 RotationAnimation on rotation {
                     running: root.adapter?.discovering ?? false
                     loops: Animation.Infinite

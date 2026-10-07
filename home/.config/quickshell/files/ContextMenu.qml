@@ -102,7 +102,7 @@ Item {
                             scale: tArea.containsMouse ? 1.15 : 1
                             Behavior on scale { NumberAnimation { duration: 100 } }
                             border.width: on ? 2 : 0
-                            border.color: "#ffffff"
+                            border.color: ShellState.fg
                             Text {
                                 anchors.centerIn: parent
                                 visible: parent.on

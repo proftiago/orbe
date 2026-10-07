@@ -578,6 +578,20 @@ Scope {
                                 wrapMode: Text.WordWrap
                                 font.family: app.font; font.pixelSize: 12
                             }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: autoRow.implicitHeight + 28
+                                radius: 24
+                                color: ShellState.s1
+                                SetSwitch {
+                                    id: autoRow
+                                    x: 20; y: 14; width: parent.width - 40
+                                    label: I18n.t("Claro de dia, escuro à noite")
+                                    sub: I18n.t("Troca sozinho no nascer e no pôr do sol, para o tema da mesma família (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; os outros ↔ Papel)")
+                                    on: ShellState.autoLight
+                                    onToggled: ShellState.setAutoLight(!ShellState.autoLight)
+                                }
+                            }
                         }
 
                         // Páginas de opções (grupos em cartões)
@@ -704,7 +718,7 @@ Scope {
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
                                                 y: 3; x: ShellState.contrast ? parent.width - width - 3 : 3
-                                                color: ShellState.contrast ? ShellState.onAccent : "#ffffff"
+                                                color: ShellState.contrast ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
                                             MouseArea {
@@ -736,7 +750,7 @@ Scope {
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
                                                 y: 3; x: ShellState.dock ? parent.width - width - 3 : 3
-                                                color: ShellState.dock ? ShellState.onAccent : "#ffffff"
+                                                color: ShellState.dock ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
                                             MouseArea {
@@ -768,7 +782,7 @@ Scope {
                                             Rectangle {
                                                 width: 22; height: 22; radius: 11
                                                 y: 3; x: ShellState.widgets ? parent.width - width - 3 : 3
-                                                color: ShellState.widgets ? ShellState.onAccent : "#ffffff"
+                                                color: ShellState.widgets ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
                                             MouseArea {

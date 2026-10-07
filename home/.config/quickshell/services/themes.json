@@ -1,5 +1,5 @@
 {
- "_comment": "Temas do Orbe. Lido pelo ShellState (cores da interface) e por hypr/scripts/orbe-theme (kitty, GTK, Qt, bordas). Níveis: bg = fundo das janelas; s0..s5 = superfícies do mais escuro ao mais claro (cartões, botões, hover, bordas); fg..fgFaint = textos; accent = destaque padrão do tema. wallColors = cores do filtro do Wallhaven (paleta fixa do site) usadas na busca de wallpapers deste tema. wallMatch = cores aceitas como dominantes na imagem (além de cinza/preto/branco).",
+ "_comment": "Temas do Orbe. Lido pelo ShellState (cores da interface) e por hypr/scripts/orbe-theme (kitty, GTK, Qt, bordas). Níveis: bg = fundo das janelas; s0..s5 = superfícies do mais escuro ao mais claro (cartões, botões, hover, bordas); fg..fgFaint = textos; accent = destaque padrão do tema. wallColors = cores do filtro do Wallhaven (paleta fixa do site) usadas na busca de wallpapers deste tema. wallMatch = cores aceitas como dominantes na imagem (além de cinza/preto/branco). light = tema claro; pair = o tema da mesma família no outro modo (troca automática claro de dia/escuro à noite).",
  "order": [
   "noir",
   "rose-pine",
@@ -9,7 +9,11 @@
   "kanagawa",
   "nightfox",
   "nord-darker",
-  "tokyo-night"
+  "tokyo-night",
+  "papel",
+  "catppuccin-latte",
+  "rose-pine-dawn",
+  "gruvbox-light"
  ],
  "themes": {
   "noir": {
@@ -45,7 +49,8 @@
     "999999",
     "cccccc",
     "ffffff"
-   ]
+   ],
+   "pair": "papel"
   },
   "rose-pine": {
    "name": "Rosé Pine",
@@ -80,7 +85,8 @@
     "993399",
     "ea4c88",
     "333399"
-   ]
+   ],
+   "pair": "rose-pine-dawn"
   },
   "everforest": {
    "name": "Everforest",
@@ -116,7 +122,8 @@
     "669900",
     "77cc33",
     "999900"
-   ]
+   ],
+   "pair": "papel"
   },
   "catppuccin": {
    "name": "Catppuccin",
@@ -151,7 +158,8 @@
     "333399",
     "993399",
     "ea4c88"
-   ]
+   ],
+   "pair": "catppuccin-latte"
   },
   "gruvbox": {
    "name": "Gruvbox",
@@ -188,7 +196,8 @@
     "ff9900",
     "666600",
     "999900"
-   ]
+   ],
+   "pair": "gruvbox-light"
   },
   "kanagawa": {
    "name": "Kanagawa",
@@ -222,7 +231,8 @@
     "333399",
     "0066cc",
     "0099cc"
-   ]
+   ],
+   "pair": "papel"
   },
   "nightfox": {
    "name": "Nightfox",
@@ -256,7 +266,8 @@
     "0066cc",
     "333399",
     "0099cc"
-   ]
+   ],
+   "pair": "papel"
   },
   "nord-darker": {
    "name": "Nord Darker",
@@ -291,7 +302,8 @@
     "66cccc",
     "0066cc",
     "333399"
-   ]
+   ],
+   "pair": "papel"
   },
   "tokyo-night": {
    "name": "Tokyo Night",
@@ -327,6 +339,160 @@
     "0066cc",
     "993399",
     "ea4c88"
+   ],
+   "pair": "papel"
+  },
+  "papel": {
+   "name": "Papel",
+   "light": true,
+   "pair": "noir",
+   "bg": "#f5f5f7",
+   "s0": "#ececef",
+   "s1": "#e4e4e8",
+   "s2": "#d9d9de",
+   "s3": "#cdcdd3",
+   "s4": "#bfbfc6",
+   "s5": "#a8a8b0",
+   "fg": "#1c1c1e",
+   "fgSoft": "#3a3a3c",
+   "fgDim": "#6b6b70",
+   "fgFaint": "#8e8e93",
+   "accent": "#0a84ff",
+   "accent2": "#5e5ce6",
+   "accent3": "#30b0c7",
+   "red": "#ff3b30",
+   "orange": "#ff9500",
+   "yellow": "#d4a000",
+   "green": "#28a745",
+   "blue": "#0a84ff",
+   "magenta": "#af52de",
+   "cyan": "#30b0c7",
+   "wallColors": [
+    "ffffff",
+    "cccccc",
+    "66cccc"
+   ],
+   "wallMatch": [
+    "ffffff",
+    "cccccc",
+    "999999",
+    "66cccc",
+    "0099cc"
+   ]
+  },
+  "catppuccin-latte": {
+   "name": "Catppuccin Latte",
+   "light": true,
+   "pair": "catppuccin",
+   "bg": "#eff1f5",
+   "s0": "#e6e9ef",
+   "s1": "#dce0e8",
+   "s2": "#ccd0da",
+   "s3": "#bcc0cc",
+   "s4": "#acb0be",
+   "s5": "#9ca0b0",
+   "fg": "#4c4f69",
+   "fgSoft": "#5c5f77",
+   "fgDim": "#6c6f85",
+   "fgFaint": "#8c8fa1",
+   "accent": "#8839ef",
+   "accent2": "#ea76cb",
+   "accent3": "#179299",
+   "red": "#d20f39",
+   "orange": "#fe640b",
+   "yellow": "#df8e1d",
+   "green": "#40a02b",
+   "blue": "#1e66f5",
+   "magenta": "#8839ef",
+   "cyan": "#179299",
+   "wallColors": [
+    "ffffff",
+    "cccccc",
+    "993399"
+   ],
+   "wallMatch": [
+    "ffffff",
+    "cccccc",
+    "993399",
+    "663399",
+    "ea4c88"
+   ]
+  },
+  "rose-pine-dawn": {
+   "name": "Rosé Pine Dawn",
+   "light": true,
+   "pair": "rose-pine",
+   "bg": "#faf4ed",
+   "s0": "#f4ede8",
+   "s1": "#f2e9e1",
+   "s2": "#e9dfd6",
+   "s3": "#dfdad9",
+   "s4": "#cecacd",
+   "s5": "#b8b2b5",
+   "fg": "#575279",
+   "fgSoft": "#6e6a86",
+   "fgDim": "#797593",
+   "fgFaint": "#9893a5",
+   "accent": "#907aa9",
+   "accent2": "#d7827e",
+   "accent3": "#56949f",
+   "red": "#b4637a",
+   "orange": "#ea9d34",
+   "yellow": "#ea9d34",
+   "green": "#286983",
+   "blue": "#56949f",
+   "magenta": "#907aa9",
+   "cyan": "#d7827e",
+   "wallColors": [
+    "ffffff",
+    "ff9999",
+    "cccccc"
+   ],
+   "wallMatch": [
+    "ffffff",
+    "cccccc",
+    "ff9999",
+    "ea4c88",
+    "996699"
+   ]
+  },
+  "gruvbox-light": {
+   "name": "Gruvbox Light",
+   "light": true,
+   "pair": "gruvbox",
+   "bg": "#fbf1c7",
+   "s0": "#f2e5bc",
+   "s1": "#ebdbb2",
+   "s2": "#e0d0a6",
+   "s3": "#d5c4a1",
+   "s4": "#bdae93",
+   "s5": "#a89984",
+   "fg": "#3c3836",
+   "fgSoft": "#504945",
+   "fgDim": "#665c54",
+   "fgFaint": "#7c6f64",
+   "accent": "#af3a03",
+   "accent2": "#79740e",
+   "accent3": "#427b58",
+   "red": "#9d0006",
+   "orange": "#af3a03",
+   "yellow": "#b57614",
+   "green": "#79740e",
+   "blue": "#076678",
+   "magenta": "#8f3f71",
+   "cyan": "#427b58",
+   "wallColors": [
+    "ffcc33",
+    "cccc33",
+    "ffffff"
+   ],
+   "wallMatch": [
+    "ffcc33",
+    "cccc33",
+    "999900",
+    "ffffff",
+    "cccccc",
+    "cc6633"
    ]
   }
  }

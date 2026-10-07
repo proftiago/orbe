@@ -176,7 +176,7 @@ Rectangle {
                                 : Updates.count < 0 ? I18n.t("Toque para conferir") : Updates.count === 0 ? I18n.t("Sistema em dia")
                                 : Updates.count + " " + I18n.t("disponíveis")
         case "airplane":   return airplaneOn ? I18n.t("Ligado") : I18n.t("Desligado")
-        case "dark":       return darkOn ? I18n.t("Ligado") : I18n.t("Desligado")
+        case "dark":       return ShellState.light ? I18n.t("Desligado") : I18n.t("Ligado")
         case "sound":      return (sink?.audio?.muted ?? false) ? I18n.t("Mudo") : (sink?.description || I18n.t("Ligado"))
         case "chimes":     return ShellState.sounds ? I18n.t("Ligado") : I18n.t("Desligado")
         case "screenshot": return I18n.t("Selecionar área")
@@ -203,7 +203,7 @@ Rectangle {
         case "phone":     return Devices.connected
         case "updates":   return Updates.count > 0 || Updates.updating
         case "airplane":  return airplaneOn
-        case "dark":      return darkOn
+        case "dark":      return !ShellState.light
         case "sound":     return sink?.audio?.muted ?? false
         case "chimes":    return ShellState.sounds
         case "record":    return Recorder.recording
@@ -251,12 +251,13 @@ Rectangle {
         case "airplane":
             airplaneOn = !airplaneOn
             run("rfkill " + (airplaneOn ? "block" : "unblock") + " all"); repoll.restart(); break
-        case "dark":
-            // Esquema de cores (apps libadwaita/GTK4) + tema GTK3 claro/escuro
-            darkOn = !darkOn
-            run(darkOn ? "gsettings set org.gnome.desktop.interface color-scheme prefer-dark; gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark"
-                       : "gsettings set org.gnome.desktop.interface color-scheme default; gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3")
+        case "dark": {
+            // Troca para o tema da mesma família no outro modo (Gruvbox ↔ Gruvbox Light…);
+            // o orbe-theme leva o claro/escuro para os apps GTK/Qt
+            const pair = ShellState.themes[ShellState.theme]?.pair
+            if (pair && ShellState.themes[pair]) { darkOn = !!ShellState.themes[pair].light === false; ShellState.setTheme(pair) }
             break
+        }
         case "screenshot": runAfterClose(scripts + "screenshot.sh area"); break
         case "wallpaper":  run(scripts + "wallhaven.sh"); break
         case "record":
@@ -300,7 +301,7 @@ Rectangle {
         radius: 16
         color: on && !adding ? ShellState.accent : area.containsMouse ? ShellState.s3 : ShellState.s2
         border.width: isSelected ? 2 : 0
-        border.color: "#ffffff"
+        border.color: ShellState.fg
         Behavior on color { ColorAnimation { duration: 160 } }
         scale: area.pressed ? 0.95 : 1
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
@@ -312,7 +313,7 @@ Rectangle {
             width: 20
             font.pixelSize: 17
             text: root.tileIcon(tile.tid)
-            color: tile.on && !tile.adding ? ShellState.onAccent : "#ffffff"
+            color: tile.on && !tile.adding ? ShellState.onAccent : ShellState.fg
         }
         Column {
             visible: tile.big
@@ -429,7 +430,7 @@ Rectangle {
         Behavior on color { ColorAnimation { duration: 150 } }
         scale: rbArea.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 120 } }
-        Glyph { anchors.centerIn: parent; text: rb.icon; color: "#ffffff"; font.pixelSize: 15 }
+        Glyph { anchors.centerIn: parent; text: rb.icon; color: ShellState.fg; font.pixelSize: 15 }
 
         // Nome do botão num balão acima dele, depois de um instante com o mouse
         // em cima; posição limitada às bordas do menu
@@ -563,7 +564,7 @@ Rectangle {
                 color: sizeArea.containsMouse ? ShellState.s3 : ShellState.s2
                 Row {
                     id: sizeRow; anchors.centerIn: parent; spacing: 6
-                    Glyph { text: "󰊓"; color: "#ffffff"; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
+                    Glyph { text: "󰊓"; color: ShellState.fg; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: (ShellState.qsTiles[root.selected]?.big ?? true) ? I18n.t("Diminuir") : I18n.t("Aumentar")

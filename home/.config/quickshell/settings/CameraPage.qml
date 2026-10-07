@@ -153,7 +153,7 @@ ColumnLayout {
                         Rectangle {
                             width: 22; height: 22; radius: 11; y: 3
                             x: row.c.value ? parent.width - width - 3 : 3
-                            color: row.c.value ? ShellState.onAccent : "#ffffff"
+                            color: row.c.value ? ShellState.onAccent : ShellState.fg
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.set(row.c.name, row.c.value ? 0 : 1) }
                     }

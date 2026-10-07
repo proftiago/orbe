@@ -22,7 +22,8 @@ Singleton {
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme })) }
+    property bool autoLight: false     // tema claro de dia e escuro à noite (o "par" do tema em themes.json)
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -57,6 +58,18 @@ Singleton {
     readonly property color blue: t.blue
     readonly property color magenta: t.magenta
     readonly property color cyan: t.cyan
+    // ---------- Claro de dia, escuro à noite ----------
+    readonly property bool light: t.light ?? false
+    function setAutoLight(on) { autoLight = on; savePrefs(); autoLightTick() }
+    function autoLightTick() {
+        if (!autoLight || !themes[theme]) return
+        const now = new Date(), sun = Night.sunTimes(now)
+        const day = now >= sun.rise && now < sun.set
+        const pair = themes[theme].pair
+        if (day !== light && pair && themes[pair]) setTheme(pair)
+    }
+    Timer { interval: 60000; repeat: true; running: root.autoLight; triggeredOnStart: true; onTriggered: root.autoLightTick() }
+
     function setTheme(id) {
         if (!(id in themes)) return
         theme = id
@@ -224,6 +237,7 @@ Singleton {
             if (pr.dock !== undefined) dock = pr.dock
             if (pr.widgets !== undefined) widgets = pr.widgets
             if (pr.theme) theme = pr.theme
+            if (pr.autoLight !== undefined) autoLight = pr.autoLight
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
@@ -235,6 +249,8 @@ Singleton {
     IpcHandler {
         target: "theme"
         function refresh(): void { root.refreshPalette() }
+        // Prévia: só as cores do shell (não salva, não troca wallpaper nem GTK)
+        function preview(id: string): void { if (id in root.themes) root.theme = id }
         function contrast(on: bool): void { root.setContrast(on) }
         function scale(v: real): void { root.setUiScale(v) }
         // qs ipc call theme setStyle black | glass | soft

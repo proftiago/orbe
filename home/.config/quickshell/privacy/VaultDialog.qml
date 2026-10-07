@@ -93,7 +93,7 @@ Scope {
                     anchors.fill: parent
                     visible: Privacy.vaultExists && Privacy.recovery === ""
                     mode: root.faceState
-                    tint: root.faceState === "failed" ? "#ff453a" : root.faceState === "success" ? "#30d158" : "#ffffff"
+                    tint: root.faceState === "failed" ? "#ff453a" : root.faceState === "success" ? "#30d158" : ShellState.fg
                 }
             }
             Text {

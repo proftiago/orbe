@@ -17,5 +17,12 @@ hl.config({
     },
 })
 
--- Deslizar 3 dedos na horizontal troca de workspace
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+-- Gestos do touchpad (parecidos com os do Mac). A pinça é com 3 dedos para não
+-- brigar com o zoom de 2 dedos do navegador e do leitor de PDF.
+local function run(cmd) return { finish = function() hl.exec_cmd(cmd) end } end
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })             -- troca de área de trabalho
+hl.gesture({ fingers = 3, direction = "up",    action = run("qs ipc call overview toggle") }) -- visão geral das janelas
+hl.gesture({ fingers = 3, direction = "down",  action = run("qs ipc call island launcher") }) -- busca de apps
+hl.gesture({ fingers = 4, direction = "up",    action = "fullscreen" })                 -- tela cheia na janela atual
+hl.gesture({ fingers = 4, direction = "down",  action = "special", workspace_name = "magic" }) -- área "rascunho" (Super + S)
+hl.gesture({ fingers = 3, direction = "pinch", action = "cursorZoom", zoom_level = 2 })  -- lupa

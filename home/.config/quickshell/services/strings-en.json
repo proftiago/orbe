@@ -1774,5 +1774,19 @@
   "Usar este": "Use this",
   "Fone Bluetooth: “alta qualidade” (A2DP) é para ouvir música; com microfone (HFP/HSP) o som fica mais fraco, mas dá para falar em chamadas.": "Bluetooth headphones: “high fidelity” (A2DP) is for listening to music; with the microphone (HFP/HSP) the sound is weaker, but you can talk in calls.",
   "Orbe Mixer: cada app numa saída, balanço, medidores e perfis da placa de som": "Orbe Mixer: each app on its own output, balance, meters and sound card profiles",
-  "Desligada": "Off"
+  "Desligada": "Off",
+  "3 dedos ← →": "3 fingers ← →",
+  "3 dedos ↑": "3 fingers ↑",
+  "3 dedos ↓": "3 fingers ↓",
+  "4 dedos ↑": "4 fingers ↑",
+  "4 dedos ↓": "4 fingers ↓",
+  "Pinça com 3 dedos": "3-finger pinch",
+  "Trocar de área de trabalho": "Switch workspace",
+  "Visão geral das janelas": "Window overview",
+  "Busca de apps": "App search",
+  "Área rascunho (mostrar/esconder)": "Scratchpad (show/hide)",
+  "Lupa": "Magnifier",
+  "Gestos do touchpad": "Touchpad gestures",
+  "Claro de dia, escuro à noite": "Light by day, dark at night",
+  "Troca sozinho no nascer e no pôr do sol, para o tema da mesma família (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; os outros ↔ Papel)": "Switches by itself at sunrise and sunset to the theme of the same family (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; the others ↔ Paper)"
 }

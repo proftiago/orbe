@@ -967,7 +967,7 @@ Scope {
                                     required property string modelData
                                     width: 24; height: 24; radius: 12
                                     color: modelData
-                                    border.width: editor.color_ === modelData ? 3 : 0; border.color: "#ffffff"
+                                    border.width: editor.color_ === modelData ? 3 : 0; border.color: ShellState.fg
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: editor.color_ = parent.modelData }
                                 }
                             }
