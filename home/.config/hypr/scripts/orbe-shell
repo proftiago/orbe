@@ -8,6 +8,10 @@
 #   orbe-shell             inicia (o Hyprland chama ao entrar; só um por vez)
 #   orbe-shell --restart   reinicia a ilha de propósito (sem aviso de queda)
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
+# Onde o Orbe está (o Hyprland exporta; sem ele, a pasta deste script e o shell da home)
+ORBE_LIB="${ORBE_LIB:-$(dirname "$(readlink -f "$0")")}"
+QS_CONFIG_PATH="${QS_CONFIG_PATH:-$HOME/.config/quickshell}"
+export ORBE_LIB QS_CONFIG_PATH
 LOCK="$RUN/orbe-shell.lock"
 INTENT="$RUN/orbe-shell.intentional"      # reinício pedido (não é queda)
 RECOVERED="$RUN/orbe-shell.recovered"     # a ilha lê e mostra "reaberta"
@@ -46,7 +50,7 @@ while :; do
     if [ -e "$LOCKED" ]; then
         (
             for _ in $(seq 40); do
-                if timeout 3 qs ipc show >/dev/null 2>&1; then "$HOME/.config/hypr/scripts/lock-screen"; exit 0; fi
+                if timeout 3 qs ipc show >/dev/null 2>&1; then "$ORBE_LIB/lock-screen"; exit 0; fi
                 sleep 0.5
             done
             # O shell não voltou em ~20 s: o hyprlock assume (a sessão não fica sem tela de bloqueio)
@@ -85,7 +89,7 @@ while :; do
     CRASHES="$HOME/.cache/orbe/shell-crashes"
     mkdir -p "$CRASHES"
     crash="$CRASHES/$(date '+%Y%m%d-%H%M%S').log"
-    timeout 5 qs log -c "$HOME/.config/quickshell" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tail -n 60 > "$crash"
+    timeout 5 qs log -p "$QS_CONFIG_PATH" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tail -n 60 > "$crash"
     cause=$(grep -E 'ERROR|FATAL|WARN' "$crash" | grep -v 'portal' | tail -n 1 | cut -c1-160)
     ls -1t "$CRASHES"/*.log 2>/dev/null | tail -n +21 | xargs -r rm -f      # só as 20 últimas
     echo "$(date '+%Y-%m-%d %H:%M:%S') $reason${cause:+ · $cause}" >> "$LOG"

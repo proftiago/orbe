@@ -12,7 +12,7 @@ Singleton {
 
     property bool on: false
     property bool busy: proc.running
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-noise"
+    readonly property string script: Paths.lib + "/orbe-noise"
 
     function run(cmd) { if (!proc.running) { proc.command = [script, cmd]; proc.running = true } }
     function toggle() { run("toggle") }

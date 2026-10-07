@@ -131,7 +131,7 @@ Scope {
                 opacity: hover.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
                 ShotButton { glyph: "󰏫"; tip: I18n.t("Editar"); onClicked: { Quickshell.execDetached(["qs", "ipc", "call", "shotedit", "open", root.path]); root.close() } }
-                ShotButton { glyph: "󰊄"; tip: I18n.t("Copiar texto"); onClicked: { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-ocr", root.path]); root.close() } }
+                ShotButton { glyph: "󰊄"; tip: I18n.t("Copiar texto"); onClicked: { Quickshell.execDetached([Paths.lib + "/orbe-ocr", root.path]); root.close() } }
                 ShotButton { glyph: "󰆏"; tip: I18n.t("Copiar"); onClicked: { Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", root.path]); root.close() } }
                 ShotButton { glyph: "󰩹"; tip: I18n.t("Apagar"); onClicked: { ShellState.launch(["gio", "trash", root.path]); root.close() } }
                 ShotButton { glyph: "󰅖"; tip: I18n.t("Fechar"); onClicked: root.close() }

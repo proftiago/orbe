@@ -13,7 +13,7 @@ Column {
     property string armed: ""   // ação esperando o segundo clique
     Timer { id: disarm; interval: 3000; onTriggered: root.armed = "" }
 
-    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
     readonly property var actions: [
         { key: "lock",     glyph: "󰌾", label: I18n.t("Bloquear"),  cmd: [scripts + "lock-screen"] },
         { key: "suspend",  glyph: "󰒲", label: I18n.t("Suspender"), cmd: ["systemctl", "suspend"] },

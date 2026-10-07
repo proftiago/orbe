@@ -28,7 +28,7 @@ Scope {
     property bool infoOn: false
     property int thumbsVersion: 0
     property string toast: ""
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-photos"
+    readonly property string script: Paths.lib + "/orbe-photos"
 
     // Comandos (`qs ipc call photos …`): o IpcHandler fica no shell.qml, que carrega
     // este app só quando é aberto (common/AppSlot)
@@ -133,7 +133,7 @@ Scope {
         current = shownPhotos.length ? Math.min(i, shownPhotos.length - 1) : -1
         say(I18n.t("Na lixeira"))
     }
-    function wallpaper(p) { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/set-wallpaper", p.path]); say(I18n.t("Wallpaper trocado")) }
+    function wallpaper(p) { Quickshell.execDetached([Paths.lib + "/set-wallpaper", p.path]); say(I18n.t("Wallpaper trocado")) }
     function toPhone(p) {
         if (!Devices.connected) { say(I18n.t("Celular não conectado (KDE Connect)")); return }
         Devices.share([p.path])

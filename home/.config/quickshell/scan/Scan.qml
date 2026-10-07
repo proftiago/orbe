@@ -25,7 +25,7 @@ Scope {
     property bool ocr: true
     property string saved: ""              // último arquivo salvo
     property string toast: ""
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-scan"
+    readonly property string script: Paths.lib + "/orbe-scan"
     readonly property string tmp: Quickshell.env("XDG_RUNTIME_DIR") + "/orbe-scan"
 
     property alias ipc: ipcApi

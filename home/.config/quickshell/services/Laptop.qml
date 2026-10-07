@@ -45,7 +45,7 @@ Singleton {
     // Bateria por app (hypr/scripts/orbe-battery): uma amostra por minuto na bateria
     Process {
         id: batterySample
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-battery", "sample"]
+        command: [Paths.lib + "/orbe-battery", "sample"]
     }
     Timer {
         interval: 60000; repeat: true; running: root.onBattery

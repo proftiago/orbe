@@ -19,7 +19,7 @@ import sys
 
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.abspath(__file__))
-THEMES = os.path.join(HOME, ".config/quickshell/services/themes.json")
+THEMES = os.path.join(os.environ.get("QS_CONFIG_PATH") or os.path.join(HOME, ".config/quickshell"), "services/themes.json")
 CACHE = os.path.join(HOME, ".cache/orbe-theme.last")
 
 # Funções de ícones, GTK e Qt do apply-theme (mesmo diretório)

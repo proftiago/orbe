@@ -13,7 +13,7 @@ ColumnLayout {
     property var app
     spacing: 20
 
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-print"
+    readonly property string script: Paths.lib + "/orbe-print"
     property var printers: []
     property bool loaded: false
     property bool adding: false          // painel "Adicionar impressora" aberto

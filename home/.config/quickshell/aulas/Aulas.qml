@@ -23,7 +23,7 @@ Scope {
     property bool settingsOpen: false
     property string tab: "alunos"          // alunos | auloes
     property string toast: ""
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-info"
+    readonly property string script: Paths.lib + "/orbe-info"
 
     property alias ipc: ipcApi
     QtObject {
@@ -128,7 +128,7 @@ Scope {
         ShellState.launch(["xdg-open", "https://wa.me/" + num + "?text=" + encodeURIComponent(message(s))])
     }
     function openNotes(s) {
-        notesProc.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-notes", "student", "Aula " + s.name]
+        notesProc.command = [Paths.lib + "/orbe-notes", "student", "Aula " + s.name]
         notesProc.running = true
     }
     Process {

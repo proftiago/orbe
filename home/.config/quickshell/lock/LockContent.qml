@@ -40,7 +40,7 @@ Item {
     readonly property bool depthOn: WallDay.depth && depth !== null && depth.good === true
     Process {
         running: true
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-depth", ShellState.wallpaperFor(content.screenRef?.name ?? "")]
+        command: [Paths.lib + "/orbe-depth", ShellState.wallpaperFor(content.screenRef?.name ?? "")]
         stdout: StdioCollector { onStreamFinished: { try { content.depth = JSON.parse(text) } catch (e) {} } }
     }
 

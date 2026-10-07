@@ -126,7 +126,7 @@ def holidays(y):
 
 
 def busy_between(a, b):
-    r = subprocess.run([os.path.join(os.path.expanduser("~"), ".config/hypr/scripts/orbe-info"), "calendar-range",
+    r = subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-info"), "calendar-range",
                         a.isoformat(), b.isoformat()], capture_output=True, text=True)
     try:
         evs = json.loads(r.stdout).get("events", [])

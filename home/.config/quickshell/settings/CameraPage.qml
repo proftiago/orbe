@@ -13,7 +13,7 @@ ColumnLayout {
     property var app
     spacing: 20
 
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-webcam"
+    readonly property string script: Paths.lib + "/orbe-webcam"
     property var cams: []
     property string selected: ""
     readonly property var cam: cams.find(c => c.name === selected) ?? cams[0] ?? null

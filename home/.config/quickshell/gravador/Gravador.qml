@@ -28,7 +28,7 @@ Scope {
     property var meta: ({})                // caminho → { thumb, duration }
     property var trimming: null
     property string toast: ""
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-rec"
+    readonly property string script: Paths.lib + "/orbe-rec"
 
     // Escolhas lembradas para a próxima gravação
     FileView { id: optFile; path: Quickshell.statePath("gravador.json"); blockLoading: true; printErrors: false }

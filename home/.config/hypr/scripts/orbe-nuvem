@@ -13,7 +13,7 @@
 # aplicado e a notificação avisa.
 set -euo pipefail
 REPO="$HOME/Orbe"
-SCRIPTS="$HOME/.config/hypr/scripts"
+SCRIPTS="$(dirname "$(readlink -f "$0")")"
 cd "$REPO"
 
 pending() {

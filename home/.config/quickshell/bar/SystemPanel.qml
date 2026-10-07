@@ -28,7 +28,7 @@ Column {
     }
     Process {
         id: sampler
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-sys"]
+        command: [Paths.lib + "/orbe-sys"]
         stdout: StdioCollector {
             onStreamFinished: { try { root.info = JSON.parse(text) } catch (e) {} }
         }
@@ -38,7 +38,7 @@ Column {
     property var battery: null
     Process {
         id: batteryReport
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-battery", "report"]
+        command: [Paths.lib + "/orbe-battery", "report"]
         stdout: StdioCollector {
             onStreamFinished: { try { root.battery = JSON.parse(text) } catch (e) {} }
         }

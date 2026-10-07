@@ -1,0 +1,12 @@
+# Orbe: a interface (Quickshell) em /usr/share/orbe/shell.
+pkgname=orbe-shell
+pkgver=0.r97.1cedf88
+pkgrel=1
+pkgdesc="Orbe · Fast OS — interface (ilha, menus, apps do Orbe)"
+. "$startdir/../common.sh"
+depends=(quickshell)
+package() {
+    install -d "$pkgdir/usr/share/orbe/shell"
+    cp -r "$_home/.config/quickshell/." "$pkgdir/usr/share/orbe/shell/"
+    find "$pkgdir" -name '__pycache__' -prune -exec rm -rf {} +
+}

@@ -1,0 +1,52 @@
+# Orbe: scripts (/usr/lib/orbe), configuração padrão do Hyprland
+# (/usr/share/orbe/hypr), apps no menu, ícones, fontes, sons e serviços.
+pkgname=orbe-session
+pkgver=0.r97.1cedf88
+pkgrel=1
+pkgdesc="Orbe · Fast OS — sessão (Hyprland, scripts, serviços, ícones e fontes)"
+. "$startdir/../common.sh"
+depends=(hyprland python)
+# Arquivos que levam o caminho da home e passam a apontar para o sistema
+_fix() { sed -i -e "s#%h/.config/hypr/scripts#/usr/lib/orbe#g" -e "s#/home/[^/]*/.config/hypr/scripts#/usr/lib/orbe#g" \
+                -e "s#~/.config/hypr/scripts#/usr/lib/orbe#g" "$@"; }
+package() {
+    local h="$_home" d="$pkgdir"
+    # Scripts
+    install -d "$d/usr/lib/orbe"
+    cp -r "$h/.config/hypr/scripts/." "$d/usr/lib/orbe/"
+    find "$d/usr/lib/orbe" -name '__pycache__' -prune -exec rm -rf {} +
+    # Hyprland: configuração padrão (a do usuário, em ~/.config/hypr, vale por cima)
+    install -d "$d/usr/share/orbe/hypr/modules"
+    install -m644 "$h/.config/hypr/hyprland.lua" "$h/.config/hypr/hypridle.conf" "$h/.config/hypr/hyprlock.conf" "$d/usr/share/orbe/hypr/"
+    for m in "$h"/.config/hypr/modules/*.lua; do
+        case "$(basename "$m")" in settings.lua|monitors.lua) continue ;; esac   # do usuário / da máquina
+        install -m644 "$m" "$d/usr/share/orbe/hypr/modules/"
+    done
+    cp -r "$h/.config/hypr/shaders" "$d/usr/share/orbe/hypr/" 2>/dev/null || true
+    _fix "$d/usr/share/orbe/hypr/hypridle.conf"
+    # Serviços de usuário (só os gerais; backup/Drive/notas são da conta de cada um)
+    install -d "$d/usr/lib/systemd/user"
+    for u in orbe-clean.service orbe-clean.timer orbe-print-watch.service; do
+        install -m644 "$h/.config/systemd/user/$u" "$d/usr/lib/systemd/user/"
+    done
+    _fix "$d"/usr/lib/systemd/user/*
+    # Apps no menu
+    install -d "$d/usr/share/applications"
+    install -m644 "$h"/.local/share/applications/orbe-*.desktop "$h/.local/share/applications/files.desktop" \
+                  "$h/.local/share/applications/hypr-settings.desktop" "$d/usr/share/applications/"
+    _fix "$d"/usr/share/applications/*.desktop
+    # Ícones, fontes, logo, sons, app Conversas, modelo de cartaz
+    install -d "$d/usr/share/icons/hicolor/scalable/apps" "$d/usr/share/fonts/orbe" "$d/usr/share/orbe/data"
+    install -m644 "$h"/.local/share/icons/hicolor/scalable/apps/orbe-*.svg "$d/usr/share/icons/hicolor/scalable/apps/"
+    cp -r "$h"/.local/share/fonts/. "$d/usr/share/fonts/orbe/"
+    cp -r "$h"/.local/share/orbe/{logo.svg,logo-256.png,logo-512.png,sounds,conversas} "$d/usr/share/orbe/data/"
+    [ -f "$h/.local/share/orbe/aulas/cartaz-base.jpeg" ] && install -Dm644 "$h/.local/share/orbe/aulas/cartaz-base.jpeg" "$d/usr/share/orbe/data/aulas/cartaz-base.jpeg"
+    # Sessão no menu da tela de login
+    install -Dm644 /dev/stdin "$d/usr/share/wayland-sessions/orbe.desktop" <<'DESK'
+[Desktop Entry]
+Name=Orbe
+Comment=Orbe · Fast OS
+Exec=Hyprland
+Type=Application
+DESK
+}

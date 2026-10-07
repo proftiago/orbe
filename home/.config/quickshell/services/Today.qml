@@ -40,7 +40,7 @@ Singleton {
     property var month: null              // { classes, done, total, students, priced }
     Process {
         id: monthProc
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-aulas", "month"]
+        command: [Paths.lib + "/orbe-aulas", "month"]
         stdout: StdioCollector { onStreamFinished: { try { root.month = JSON.parse(text) } catch (e) {} } }
     }
     function refresh() { if (!monthProc.running) monthProc.running = true }

@@ -31,7 +31,7 @@ Scope {
 
     Process {
         id: loader
-        command: ["python3", Quickshell.env("HOME") + "/.config/hypr/scripts/hyprsettings.py", "binds"]
+        command: ["python3", Paths.lib + "/hyprsettings.py", "binds"]
         stdout: StdioCollector {
             onStreamFinished: { try { root.binds = JSON.parse(text) } catch (e) {} }
         }

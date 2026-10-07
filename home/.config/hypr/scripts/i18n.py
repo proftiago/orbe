@@ -10,7 +10,7 @@ PT = LANG == "pt"
 _EN = {}
 if not PT:
     try:
-        with open(os.path.expanduser("~/.config/quickshell/services/strings-en.json")) as f:
+        with open(os.path.join(os.environ.get("QS_CONFIG_PATH") or os.path.expanduser("~/.config/quickshell"), "services/strings-en.json")) as f:
             _EN = json.load(f)
     except (OSError, json.JSONDecodeError):
         pass

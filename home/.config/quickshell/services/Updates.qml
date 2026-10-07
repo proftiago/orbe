@@ -49,8 +49,8 @@ Singleton {
     Process {
         id: runner
         command: ["kitty", "--title", "Orbe · " + I18n.t("Atualização"), "sh", "-c",
-                  "\"$HOME/.config/hypr/scripts/orbe-update\"; s=$?; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh",
-                  I18n.t("Pronto. Enter fecha esta janela.")]
+                  "\"$2/orbe-update\"; s=$?; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh",
+                  I18n.t("Pronto. Enter fecha esta janela."), Paths.lib]
         // Só avisa "atualizado" se o yay terminou sem erro (fechar no meio não conta)
         onExited: code => {
             root.count = -1

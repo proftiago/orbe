@@ -53,7 +53,7 @@ ColumnLayout {
         })
     }
     function removeWebApp(a) {
-        Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/hypr/scripts/webapp.py", "delete", a.id.replace(/\.desktop$/, "")])
+        Quickshell.execDetached(["python3", Paths.lib + "/webapp.py", "delete", a.id.replace(/\.desktop$/, "")])
         page.app.showToast(a.name + I18n.t(" removido")); page.openId = ""; delayReload.restart()
     }
     Timer { id: delayReload; interval: 600; onTriggered: page.reload() }

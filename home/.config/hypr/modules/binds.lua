@@ -1,7 +1,7 @@
 -- Atalhos de teclado
 local mod         = "SUPER"
 local terminal    = "kitty"
-local scripts     = os.getenv("HOME") .. "/.config/hypr/scripts/"
+local scripts     = ORBE_LIB .. "/"
 
 -- Apps
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))

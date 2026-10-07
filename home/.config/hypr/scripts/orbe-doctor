@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import _  # noqa: E402
 
 HOME = os.path.expanduser("~")
-SCRIPTS = os.path.join(HOME, ".config/hypr/scripts")
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HOME, "Orbe")
 RESTARTS = os.path.join(HOME, ".cache/orbe/shell-restarts.log")
 
@@ -296,7 +296,7 @@ def fix(id_):
                     _("Configurações novas (v = ver a diferença, o = manter a sua, m = juntar, r = usar a nova):")))
         return
     if id_ == "shell":
-        run("hyprctl", "dispatch", 'hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/orbe-shell --restart")')
+        run("hyprctl", "dispatch", 'hl.dsp.exec_cmd("%s --restart")' % os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-shell"))
     elif id_ == "notifs":
         _c, out, _e = run("busctl", "--user", "status", "org.freedesktop.Notifications")
         comm = next((l.split("=", 1)[1] for l in out.splitlines() if l.startswith("Comm=")), "")

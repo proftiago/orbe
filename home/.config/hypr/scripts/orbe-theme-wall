@@ -8,7 +8,7 @@ set -uo pipefail
 here="$(dirname "$(readlink -f "$0")")"
 store="$HOME/.local/share/orbe/theme-walls"
 walls="$(xdg-user-dir PICTURES)/wallpapers/wallhaven"
-themes="$HOME/.config/quickshell/services/themes.json"
+themes="${QS_CONFIG_PATH:-$HOME/.config/quickshell}/services/themes.json"
 mkdir -p "$store" "$walls"
 
 # Guardado como TEMA--wallhaven-xxxx.jpg (volta com o nome original, para a

@@ -64,7 +64,7 @@ Singleton {
         choose("theme", 0)                 // o destaque volta ao do tema (dá para trocar depois)
         themeSync.restart()
         // Wallpaper do tema na hora (um já fica baixado esperando; hypr/scripts/orbe-theme-wall)
-        Quickshell.execDetached(["sh", "-c", '"$1" apply "$2" >"${XDG_RUNTIME_DIR:-/tmp}/orbe-theme-wall.log" 2>&1', "sh", Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme-wall", id])
+        Quickshell.execDetached(["sh", "-c", '"$1" apply "$2" >"${XDG_RUNTIME_DIR:-/tmp}/orbe-theme-wall.log" 2>&1', "sh", Paths.lib + "/orbe-theme-wall", id])
     }
 
     // Cinzas dos textos secundários (todas as telas usam estes dois)
@@ -94,7 +94,7 @@ Singleton {
         uiScale = v
         uiFile.setText(JSON.stringify({ scale: v }))
         // O orbe-shell reabre a ilha com o tamanho novo
-        Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$HOME/.config/hypr/scripts/orbe-shell\" --restart"])
+        Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$1/orbe-shell\" --restart", "sh", Paths.lib])
     }
 
     // ---------- Estilos do Orbe (painel de estilo) ----------
@@ -114,7 +114,7 @@ Singleton {
         style = s
         savePrefs()
         const st = styles[s]
-        Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/hypr/scripts/hyprsettings.py", "set-many",
+        Quickshell.execDetached(["python3", Paths.lib + "/hyprsettings.py", "set-many",
             JSON.stringify({ "decoration:rounding": st.rounding, "general:gaps_in": st.gapsIn, "general:gaps_out": st.gapsOut,
                              "decoration:active_opacity": st.active, "decoration:inactive_opacity": st.inactive })])
     }
@@ -179,7 +179,7 @@ Singleton {
         interval: 800
         // Tema + destaque no terminal, GTK/Qt, bordas e ícones (hypr/scripts/orbe-theme)
         onTriggered: {
-            themeApply.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-theme",
+            themeApply.command = [Paths.lib + "/orbe-theme",
                                   root.theme, root.accent.toString().slice(0, 7)]
             themeApply.running = true
         }
@@ -249,7 +249,7 @@ Singleton {
     property int wallpaperVersion: 0     // muda a cada wallpaper novo (recarrega a prévia)
 
     // ---------- Wallpaper animado (hypr/scripts/live-wallpaper) ----------
-    readonly property string liveScript: Quickshell.env("HOME") + "/.config/hypr/scripts/live-wallpaper"
+    readonly property string liveScript: Paths.lib + "/live-wallpaper"
     property var liveVideos: []          // [{ file, name, thumb }] de ~/Videos/Wallpapers
     property string liveFile: ""         // vídeo ligado agora ("" = imagem normal)
     readonly property bool liveActive: liveFile !== ""
@@ -317,7 +317,7 @@ Singleton {
         // Escolher uma imagem desliga o wallpaper animado; com um monitor
         // escolhido, só ele muda
         applier.command = ["sh", "-c", '"$1/live-wallpaper" off; "$1/set-wallpaper" "$2" "$3"',
-                           "sh", Quickshell.env("HOME") + "/.config/hypr/scripts", path, wallTarget]
+                           "sh", Paths.lib, path, wallTarget]
         applier.running = true
     }
     // Wallpaper de cada monitor (vazio = o mesmo em todos, o "atual")

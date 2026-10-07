@@ -3,6 +3,13 @@
 -- Cada área fica em um módulo separado em ./modules/
 -- Recarregue com SUPER + SHIFT + R (ou automaticamente ao salvar).
 
+-- Onde o Orbe está: na home (desenvolvimento) ou instalado por pacote
+-- (/usr/lib/orbe e /usr/share/orbe/shell). Os módulos usam ORBE_LIB.
+local HOME = os.getenv("HOME")
+local function exists(p) local f = io.open(p, "r"); if f then f:close() return true end return false end
+ORBE_LIB   = os.getenv("ORBE_LIB") or (exists(HOME .. "/.config/hypr/scripts/orbe-shell") and HOME .. "/.config/hypr/scripts" or "/usr/lib/orbe")
+ORBE_SHELL = os.getenv("QS_CONFIG_PATH") or (exists(HOME .. "/.config/quickshell/shell.qml") and HOME .. "/.config/quickshell" or "/usr/share/orbe/shell")
+
 require("modules.colors")
 require("modules.monitors")
 require("modules.env")

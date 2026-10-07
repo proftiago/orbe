@@ -16,7 +16,7 @@ Singleton {
     Process {
         id: cava
         running: root.playing
-        command: ["cava", "-p", Quickshell.env("HOME") + "/.config/quickshell/services/cava.conf"]
+        command: ["cava", "-p", Quickshell.shellPath("services/cava.conf")]
         stdout: SplitParser {
             onRead: line => {
                 const v = line.split(";").filter(x => x !== "").map(x => Math.min(1, parseInt(x) / 100))

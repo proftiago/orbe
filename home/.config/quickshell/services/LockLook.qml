@@ -66,7 +66,7 @@ Singleton {
     Timer {
         id: syncLater
         interval: 1500
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/greeter-sync"])
+        onTriggered: Quickshell.execDetached([Paths.lib + "/greeter-sync"])
     }
 
     IpcHandler {

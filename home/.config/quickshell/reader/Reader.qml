@@ -34,7 +34,7 @@ Scope {
     property bool outlineOn: false
     property string toast: ""
     property var undoStack: []
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-pdf"
+    readonly property string script: Paths.lib + "/orbe-pdf"
 
     // Comandos (`qs ipc call reader …`): o IpcHandler fica no shell.qml, que carrega
     // este app só quando é aberto (common/AppSlot)
@@ -106,7 +106,7 @@ Scope {
     property bool gray: false
     property bool duplex: false
     readonly property int currentPage: Math.max(1, viewer.indexAt(10, viewer.contentY + viewer.height / 3) + 1)
-    readonly property string printScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-print"
+    readonly property string printScript: Paths.lib + "/orbe-print"
     function openPrint() {
         if (!path) return
         printOpen = true

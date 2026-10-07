@@ -34,7 +34,7 @@ Scope {
     Process {
         id: feed
         running: root.shown
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-monitor"]
+        command: [Paths.lib + "/orbe-monitor"]
         stdout: SplitParser {
             onRead: line => {
                 let d

@@ -20,7 +20,7 @@ Scope {
     // tem uma propriedade `app` apontaria para ela mesma
     readonly property var appRef: app
 
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/hyprsettings.py"
+    readonly property string script: Paths.lib + "/hyprsettings.py"
     readonly property string font: ShellState.uiFont
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 

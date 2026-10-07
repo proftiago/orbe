@@ -107,7 +107,7 @@ ColumnLayout {
 
     // ---- Backup dos seus arquivos no Google Drive (hypr/scripts/orbe-files-backup) ----
     property var bk: null
-    readonly property string bkScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-files-backup"
+    readonly property string bkScript: Paths.lib + "/orbe-files-backup"
     Process {
         id: bkStatus
         command: [page.bkScript, "status"]

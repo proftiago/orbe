@@ -19,7 +19,7 @@ Item {
 
     readonly property string font: ShellState.uiFont
     readonly property string iconFont: "JetBrainsMono Nerd Font"
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/webapp.py"
+    readonly property string script: Paths.lib + "/webapp.py"
     readonly property string previewPath: Quickshell.cachePath("webapp-icon.png")
 
     width: 360

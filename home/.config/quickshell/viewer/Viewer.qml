@@ -24,7 +24,7 @@ Scope {
     property var info: null
     property bool slideshow: false
     property string toast: ""
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-view"
+    readonly property string script: Paths.lib + "/orbe-view"
 
     property alias ipc: ipcApi
     QtObject {
@@ -115,7 +115,7 @@ Scope {
         })
     }
     function copy() { if (cur) { Quickshell.execDetached(["sh", "-c", 'wl-copy < "$1"', "sh", cur.path]); say(I18n.t("Imagem copiada")) } }
-    function wallpaper() { if (cur) { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/set-wallpaper", cur.path]); say(I18n.t("Wallpaper trocado")) } }
+    function wallpaper() { if (cur) { Quickshell.execDetached([Paths.lib + "/set-wallpaper", cur.path]); say(I18n.t("Wallpaper trocado")) } }
     function toPhone() { if (!cur) return; if (Devices.connected) { Devices.share([cur.path]); say(I18n.t("Enviando para o celular")) } else say(I18n.t("Celular não conectado (KDE Connect)")) }
     function reveal() { if (cur) Quickshell.execDetached(["qs", "ipc", "call", "files", "reveal", cur.path]) }
     function edit() { if (cur) Quickshell.execDetached(["qs", "ipc", "call", "photos", "editFile", cur.path]) }

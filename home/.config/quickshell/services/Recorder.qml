@@ -28,7 +28,7 @@ Singleton {
     function startLesson(o) {
         if (recording || mixer.running) return
         lessonOpts = o
-        mixer.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-rec", "mix-on"].concat(o.mic ? ["mic"] : []).concat(o.system ? ["system"] : [])
+        mixer.command = [Paths.lib + "/orbe-rec", "mix-on"].concat(o.mic ? ["mic"] : []).concat(o.system ? ["system"] : [])
         mixer.running = true
     }
     Process {
@@ -70,7 +70,7 @@ Singleton {
     Process {
         id: proc
         onExited: code => {
-            if (root.lessonMode) { root.lessonMode = false; Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-rec", "mix-off"]) }
+            if (root.lessonMode) { root.lessonMode = false; Quickshell.execDetached([Paths.lib + "/orbe-rec", "mix-off"]) }
             const quick = Date.now() - root.startedAt < 2500
             // Falhou logo de cara com a placa de vídeo: tenta pelo processador
             if (quick && code !== 0 && root.useGpu && !root.lastArea) {

@@ -16,7 +16,7 @@ import Quickshell.Services.Pipewire
 Singleton {
     id: root
 
-    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
 
     // ---------- Celular ----------
     property var phones: []

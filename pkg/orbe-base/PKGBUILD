@@ -1,0 +1,18 @@
+# Orbe: meta-pacote com tudo de que o sistema precisa (todos no Arch oficial).
+pkgname=orbe-base
+pkgver=0.r97.1cedf88
+pkgrel=1
+pkgdesc="Orbe · Fast OS — base do sistema (Hyprland, Quickshell e companhia)"
+. "$startdir/../common.sh"
+depends=(orbe-shell orbe-session
+         hyprland quickshell hypridle hyprlock xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent
+         pipewire pipewire-pulse wireplumber networkmanager bluez bluez-utils upower power-profiles-daemon
+         brightnessctl grim slurp wl-clipboard cliphist wtype libnotify playerctl cava
+         python python-gobject python-pillow python-numpy imagemagick tesseract tesseract-data-por poppler zenity
+         kitty rclone matugen qt6ct adw-gtk-theme greetd fastfetch gnome-keyring polkit
+         ttf-jetbrains-mono-nerd noto-fonts-emoji jq curl git rsync awww)
+optdepends=('timeshift: pontos de restauração'
+            'kdeconnect: integração com o celular'
+            'cups: impressão'
+            'google-chrome: navegador padrão e web apps')
+package() { :; }

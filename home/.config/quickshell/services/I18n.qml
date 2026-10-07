@@ -16,7 +16,7 @@ Singleton {
     property var en: ({})
     FileView {
         id: file
-        path: Quickshell.env("HOME") + "/.config/quickshell/services/strings-en.json"
+        path: Quickshell.shellPath("services/strings-en.json")
         blockLoading: true
         printErrors: false
     }

@@ -18,7 +18,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-health"
+    readonly property string script: Paths.lib + "/orbe-health"
 
     FileView {
         id: upgradeFile
@@ -53,7 +53,7 @@ Singleton {
     }
 
     // ---------- Orbe Doctor ----------
-    readonly property string doctorScript: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-doctor"
+    readonly property string doctorScript: Paths.lib + "/orbe-doctor"
     property var doctor: null               // { checks: [...], problems, time }
     readonly property bool doctorRunning: doctorProc.running
     property string fixing: ""               // id do conserto em andamento

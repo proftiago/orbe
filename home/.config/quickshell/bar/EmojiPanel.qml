@@ -25,7 +25,7 @@ Item {
     // ---------- Dados ----------
     FileView {
         id: dataFile
-        path: Quickshell.env("HOME") + "/.config/quickshell/services/emoji.json"
+        path: Quickshell.shellPath("services/emoji.json")
         blockLoading: true
         printErrors: false
     }

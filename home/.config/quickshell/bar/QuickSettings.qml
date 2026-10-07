@@ -23,7 +23,7 @@ Rectangle {
 
     readonly property string font: ShellState.uiFont
     readonly property string iconFont: "JetBrainsMono Nerd Font"
-    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
 
     // Botões à esquerda (360) e notificações à direita (some ao editar os botões)
     readonly property int qsWidth: 340

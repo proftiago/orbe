@@ -13,7 +13,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
 
     // ---------- Câmera e microfone ----------
     readonly property bool inUse: Island.camOn || Island.micOn

@@ -33,7 +33,7 @@ Scope {
     // Visualizador: o próprio cava, com 48 barras, só com a janela aberta e tocando
     Process {
         running: root.shown && (root.p?.isPlaying ?? false)
-        command: ["cava", "-p", Quickshell.env("HOME") + "/.config/quickshell/music/cava.conf"]
+        command: ["cava", "-p", Quickshell.shellPath("music/cava.conf")]
         stdout: SplitParser {
             onRead: line => { root.bars = line.split(";").filter(x => x !== "").map(x => Math.min(1, parseInt(x) / 100)) }
         }

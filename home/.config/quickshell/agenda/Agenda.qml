@@ -32,7 +32,7 @@ Scope {
     property string toast: ""
     readonly property var calColors: ["#0a84ff", "#30d158", "#bf5af2", "#ff9f0a", "#64d2ff", "#ff375f"]
     readonly property var palette: ["#eebf6d", "#ff453a", "#ff9f0a", "#30d158", "#0a84ff", "#bf5af2", "#ff375f", "#8e8e93"]
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-info"
+    readonly property string script: Paths.lib + "/orbe-info"
 
     IpcHandler {
         target: "agenda"

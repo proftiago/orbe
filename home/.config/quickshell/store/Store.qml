@@ -22,7 +22,7 @@ Scope {
     property bool loading: false
     property var detail: null              // app aberto
     property var detailInfo: null
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-store"
+    readonly property string script: Paths.lib + "/orbe-store"
 
     // Comandos (`qs ipc call store …`): o IpcHandler fica no shell.qml, que carrega
     // este app só quando é aberto (common/AppSlot)

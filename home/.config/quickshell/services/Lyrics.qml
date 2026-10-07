@@ -26,7 +26,7 @@ Singleton {
         lines = []
         if (!player || !player.trackTitle) return
         proc.running = false
-        proc.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-lyrics",
+        proc.command = [Paths.lib + "/orbe-lyrics",
                         player.trackArtist ?? "", player.trackTitle, String(Math.round(player.length || 0))]
         loading = true
         proc.running = true

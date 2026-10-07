@@ -32,7 +32,7 @@ Item {
     readonly property string font: ShellState.uiFont
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property string home: Quickshell.env("HOME")
-    readonly property string scripts: home + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
     readonly property int rowH: 44
     readonly property int maxRows: query.trim() === "" ? 3 : 5
 
@@ -126,7 +126,7 @@ Item {
             }
         }
     }
-    FileView { id: emojiFile; path: Quickshell.env("HOME") + "/.config/quickshell/services/emoji.json"; blockLoading: true; printErrors: false }
+    FileView { id: emojiFile; path: Quickshell.shellPath("services/emoji.json"); blockLoading: true; printErrors: false }
     property var emojis: null
     function loadEmojis() { if (!emojis) { try { emojis = JSON.parse(emojiFile.text()) } catch (e) { emojis = [] } } }
     // Fechar programa: só os seus processos, e nunca os que fazem o sistema funcionar
@@ -259,7 +259,7 @@ Item {
         { title: I18n.t("Novo wallpaper"), keys: "wallpaper papel parede wallhaven", glyph: "󰋩", run: () => Quickshell.execDetached([scripts + "wallhaven.sh"]) },
         { title: I18n.t("Foco: ") + I18n.t("Trabalho"), keys: "focus foco trabalho work", glyph: "󰃖", run: () => Focus.set("work") },
         { title: I18n.t("Foco: ") + I18n.t("Pomodoro"), keys: "focus foco pomodoro tomate estudar", glyph: "󱎫", run: () => Focus.set("pomodoro") },
-        { title: I18n.t("Voltar a um ponto de restauração"), keys: "restaurar restore ponto restauração timeshift voltar sistema quebrou", glyph: "󰁯", run: () => Quickshell.execDetached(["kitty", "--title", "Orbe · " + I18n.t("Pontos de restauração"), Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-restore"]) },
+        { title: I18n.t("Voltar a um ponto de restauração"), keys: "restaurar restore ponto restauração timeshift voltar sistema quebrou", glyph: "󰁯", run: () => Quickshell.execDetached(["kitty", "--title", "Orbe · " + I18n.t("Pontos de restauração"), Paths.lib + "/orbe-restore"]) },
         { title: I18n.t("Adicionar impressora"), keys: "adicionar impressora instalar printer add", glyph: "󰐪", run: () => Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPageAction", "printers", "add"]) },
         { title: I18n.t("Resumo do dia"), keys: "resumo dia hoje today agenda bom dia summary", glyph: "󰃭", run: () => Quickshell.execDetached(["qs", "ipc", "call", "today", "open"]) },
         { title: I18n.t("Foco: ") + I18n.t("Aula"), keys: "focus foco aula class", glyph: "󰑴", run: () => Focus.set("class") },
@@ -301,7 +301,7 @@ Item {
     Timer { id: insideDelay; interval: 450; onTriggered: { insider.running = false; insider.running = true } }
     Process {
         id: insider
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-find", "search", root.query.trim()]
+        command: [Paths.lib + "/orbe-find", "search", root.query.trim()]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

@@ -18,7 +18,7 @@ Scope {
     readonly property var fmRef: fm
     readonly property string font: ShellState.uiFont
     readonly property string iconFont: "JetBrainsMono Nerd Font"
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/files.py"
+    readonly property string script: Paths.lib + "/files.py"
     readonly property string home: Quickshell.env("HOME")
 
     IpcHandler {

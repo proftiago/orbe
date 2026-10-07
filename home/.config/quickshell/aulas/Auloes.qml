@@ -12,7 +12,7 @@ import "../services"
 Item {
     id: au
     required property var app                // o Scope do Aulas.qml (data, patchData, say)
-    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts/"
+    readonly property string scripts: Paths.lib + "/"
 
     readonly property var store: Object.assign({ exams: [], subjects: ["LÍNGUA INGLESA", "GEOGRAPHY"], done: {} }, app.data.auloes ?? {})
     function patch(f) { app.patchData(d => { d.auloes = Object.assign({ exams: [], subjects: ["LÍNGUA INGLESA", "GEOGRAPHY"], done: {} }, d.auloes ?? {}); f(d.auloes) }) }
@@ -138,7 +138,7 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim()
-                if (f) Quickshell.execDetached(["qs", "-c", Quickshell.env("HOME") + "/.config/quickshell", "ipc", "call", "viewer", "open", f])
+                if (f) Quickshell.execDetached(["qs", "ipc", "call", "viewer", "open", f])
                 au.app.say(f ? I18n.t("Cartaz salvo em Imagens › Aulões") : I18n.t("Não consegui gerar o cartaz"))
             }
         }

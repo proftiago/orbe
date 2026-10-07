@@ -53,7 +53,7 @@ Scope {
     property string toast: ""
     property int words: 0
     property var trashItems: []
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-notes"
+    readonly property string script: Paths.lib + "/orbe-notes"
     readonly property string mono: "JetBrainsMono Nerd Font"
     readonly property var currentNote: notes.find(n => n.path === current) ?? null
     property alias blockList: blockList
@@ -713,7 +713,7 @@ Scope {
         id: speller
         running: root.shown
         stdinEnabled: true
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-spell"]
+        command: [Paths.lib + "/orbe-spell"]
         stdout: SplitParser {
             onRead: line => {
                 const p = line.split(" ")

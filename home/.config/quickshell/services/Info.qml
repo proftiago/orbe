@@ -12,7 +12,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-info"
+    readonly property string script: Paths.lib + "/orbe-info"
 
     property var weather: null      // { city, temp, code, day, desc, max, min, rain }
     property var events: []         // [{ title, location, start, end, allDay }]

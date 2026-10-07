@@ -46,11 +46,11 @@ purity="${WALLHAVEN_PURITY:-100}"
 # delas sorteada a cada busca)
 theme="${WALLHAVEN_THEME:-$(jq -r '.theme // "noir"' "$HOME"/.local/state/quickshell/by-shell/*/prefs.json 2>/dev/null | head -1)}"
 colors="${WALLHAVEN_COLORS:-$(jq -r --arg t "${theme:-noir}" '.themes[$t].wallColors // [] | join(" ")' \
-    "$HOME/.config/quickshell/services/themes.json" 2>/dev/null)}"
+    "${QS_CONFIG_PATH:-$HOME/.config/quickshell}/services/themes.json" 2>/dev/null)}"
 # Cores aceitas como dominantes na imagem (o filtro do site aceita qualquer
 # imagem que tenha um pouco da cor; aqui fica só a que é nessas cores)
 match="${WALLHAVEN_COLORS:-$(jq -r --arg t "${theme:-noir}" '.themes[$t].wallMatch // .themes[$t].wallColors // [] | join(" ")' \
-    "$HOME/.config/quickshell/services/themes.json" 2>/dev/null)}"
+    "${QS_CONFIG_PATH:-$HOME/.config/quickshell}/services/themes.json" 2>/dev/null)}"
 [[ -n "${WALLHAVEN_ANY_COLOR:-}" ]] && colors="" && match=""
 read -ra color_list <<< "$colors"
 color=""

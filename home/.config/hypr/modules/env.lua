@@ -16,3 +16,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- Tema de ícones do Quickshell: MacTahoe na cor de destaque (scripts/apply-theme)
 hl.env("QS_ICON_THEME", "MacTahoe-accent")
+
+-- Onde o Orbe está (definido no hyprland.lua): scripts e o shell (Quickshell)
+hl.env("ORBE_LIB", ORBE_LIB)
+hl.env("QS_CONFIG_PATH", ORBE_SHELL)
