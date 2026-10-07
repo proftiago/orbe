@@ -12,6 +12,9 @@ LOCK="$RUN/orbe-shell.lock"
 INTENT="$RUN/orbe-shell.intentional"      # reinício pedido (não é queda)
 RECOVERED="$RUN/orbe-shell.recovered"     # a ilha lê e mostra "reaberta"
 LOG="$HOME/.cache/orbe/shell-restarts.log"
+LOCKED="$RUN/orbe-shell.locked"            # a sessão estava bloqueada (a tela de bloqueio é do qs)
+# Anota se a sessão está bloqueada agora (para bloquear de novo depois de reabrir)
+note_lock() { [ "$(timeout 3 qs ipc call lock isLocked 2>/dev/null)" = "true" ] && touch "$LOCKED" || rm -f "$LOCKED"; }
 mkdir -p "$(dirname "$LOG")"
 
 exec 9>"$LOCK"
@@ -19,11 +22,12 @@ if ! flock -n 9; then
     # Já tem quem cuide: só reinicia, se pedido
     if [ "$1" = "--restart" ]; then
         touch "$INTENT"
+        note_lock
         pkill -u "$(id -u)" -x qs
     fi
     exit 0
 fi
-[ "$1" = "--restart" ] && pkill -u "$(id -u)" -x qs && sleep 0.5
+[ "$1" = "--restart" ] && note_lock && pkill -u "$(id -u)" -x qs && sleep 0.5
 
 recent=""
 while :; do
@@ -37,13 +41,23 @@ while :; do
     qs 9>&- &
     pid=$!
     unset QT_SCALE_FACTOR
+    # Caiu ou reiniciou com a sessão bloqueada: a tela de bloqueio morreu junto
+    # (o Hyprland mostra a tela de erro). Assim que o qs responder, bloqueia de novo.
+    if [ -e "$LOCKED" ]; then
+        (
+            for _ in $(seq 40); do
+                if timeout 3 qs ipc show >/dev/null 2>&1; then "$HOME/.config/hypr/scripts/lock-screen"; break; fi
+                sleep 0.5
+            done
+        ) 9>&- &
+    fi
 
     # Vigia em paralelo: a ilha responde? (3 falhas seguidas de 5 s = travada)
     (
         sleep 10
         misses=0
         while kill -0 "$pid" 2>/dev/null; do
-            if timeout 5 qs ipc show >/dev/null 2>&1; then misses=0; else misses=$((misses + 1)); fi
+            if timeout 5 qs ipc show >/dev/null 2>&1; then misses=0; note_lock; else misses=$((misses + 1)); fi
             if [ "$misses" -ge 3 ]; then
                 touch "$RUN/orbe-shell.hang"
                 kill -9 "$pid" 2>/dev/null

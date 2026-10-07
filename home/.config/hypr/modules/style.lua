@@ -1,2 +1,0 @@
--- Gerado por hypr/scripts/orbe-style (estilo Orbe): não editar à mão.
--- Sem barras de título.

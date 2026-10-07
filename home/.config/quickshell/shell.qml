@@ -23,7 +23,6 @@ import "reader"
 import "agenda"
 import "overview"
 import "dock"
-import "launchpad"
 import "aulas"
 import "quadro"
 import "gravador"
@@ -92,7 +91,6 @@ ShellRoot {
     Overview {}
     ThemePicker {}
     Dock {}
-    Launchpad {}
     Morning {}
     Widgets {}
 

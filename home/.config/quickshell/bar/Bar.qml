@@ -25,17 +25,13 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    // Estilo Mac: barra de menu fina colada no topo; os painéis descem dela
-    readonly property bool mac: ShellState.mac
-    readonly property int topGap: mac ? 0 : 6
-    readonly property int islandHeight: mac ? 28 : 34
-    // Onde os painéis abertos começam (no Mac, logo abaixo da barra de menu)
-    readonly property int panelTop: mac ? islandHeight + 6 : topGap
+    readonly property int topGap: 6
+    readonly property int islandHeight: 34
     // Menu rápido menor em telas baixas (notebook); no monitor externo, tamanho normal
     readonly property real qsScale: (screen?.height ?? 1080) < 900 ? 0.86 : 1
     readonly property int shadowPad: 40   // espaço para a sombra (FloatShadow) não ser cortada
     // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
-    readonly property int maxPanel: (screen?.height ?? 1080) - panelTop - shadowPad - 16 - (mac ? 90 : 0)
+    readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
 
     // Ilha fechada: as bolinhas ficam presas a essa posição, e a ilha aberta
     // cresce por cima delas
@@ -72,10 +68,9 @@ PanelWindow {
     property bool wifiOpen: false     // menu de Wi-Fi
     property bool btOpen: false       // menu de Bluetooth
     property bool mediaOpen: false    // player
-    property bool centerOpen: false   // estilo Mac: central (calendário + notificações) à direita
     readonly property bool pillOpen: open || launcherOpen || styleOpen || webappOpen || powerOpen || clipOpen || switcherOpen || emojiOpen || sysOpen || themesOpen
     readonly property bool ballOpen: qsOpen || wifiOpen || btOpen
-    readonly property bool anyOpen: pillOpen || ballOpen || mediaOpen || centerOpen
+    readonly property bool anyOpen: pillOpen || ballOpen || mediaOpen
 
     // Só um painel aberto por vez: abrir um fecha os outros
     function closeAll() { only("") }
@@ -94,9 +89,7 @@ PanelWindow {
         if (name !== "wifiOpen") wifiOpen = false
         if (name !== "btOpen") btOpen = false
         if (name !== "mediaOpen") mediaOpen = false
-        if (name !== "centerOpen") centerOpen = false
     }
-    onCenterOpenChanged: if (centerOpen) only("centerOpen")
     onLauncherOpenChanged: if (launcherOpen) only("launcherOpen")
     onStyleOpenChanged: if (styleOpen) only("styleOpen")
     onWebappOpenChanged: if (webappOpen) only("webappOpen")
@@ -151,9 +144,9 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
     // e deixa os cliques passarem (mask)
-    implicitHeight: Math.min(screen?.height ?? 1080, panelTop + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
+    implicitHeight: Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
                                       launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40, themesPanel.implicitHeight + 40,
-                                      webapp.implicitHeight + 36, mac ? macCenter.height + 12 : 0) + shadowPad)
+                                      webapp.implicitHeight + 36) + shadowPad)
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
     WlrLayershell.namespace: "quickshell"
     // O lançador abre pelo teclado e precisa dele na hora: Exclusive. Os outros
@@ -163,16 +156,8 @@ PanelWindow {
     color: "transparent"
 
     // Só a ilha e a bolinha/menu recebem cliques
-    mask: Region { item: pill; Region { item: ballBox } Region { item: mediaBox } Region { item: macBar } Region { item: macCenter } }
+    mask: Region { item: pill; Region { item: ballBox } Region { item: mediaBox } }
 
-    MacMenuBar {
-        id: macBar
-        bar: bar
-        visible: bar.mac
-        width: bar.width
-        height: bar.mac ? bar.islandHeight : 0
-        z: 3
-    }
 
     // Cafeína: segura o bloqueio/apagar da tela enquanto ligada
     IdleInhibitor {
@@ -187,7 +172,7 @@ PanelWindow {
     Component.onDestruction: Bars.remove(bar)
     QtObject {
         id: islandApi
-        function toggle(): void { if (bar.mac) bar.centerOpen = !bar.centerOpen; else bar.open = !bar.open }
+        function toggle(): void { bar.open = !bar.open }
         function launcher(): void { bar.launcherOpen = !bar.launcherOpen }
         // Abre a busca já com um texto (ex.: qs ipc call island search ":email")
         function search(text: string): void { launcher.pending = text; bar.launcherOpen = false; bar.launcherOpen = true }
@@ -258,15 +243,9 @@ PanelWindow {
     FloatShadow { target: pill; screenWidth: bar.width; lift: bar.pillOpen ? 1 : pillHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: pill
-        // No Mac: o calendário desce do relógio (direita); o resto, do centro
-        x: bar.mac && (bar.open || bar.styleOpen || bar.themesOpen || bar.powerOpen) ? bar.width - width - 8 : (bar.width - width) / 2
-        y: bar.mac ? bar.panelTop : bar.topGap
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: bar.topGap
         z: 2   // por cima das bolinhas quando aberta
-        // No Mac a ilha fechada some (a barra de menu faz o papel dela); só
-        // aparece com painel aberto ou atividade ao vivo
-        opacity: !bar.mac || bar.pillOpen || bar.closing || bar.activityShown ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
         width:  bar.themesOpen ? themesPanel.implicitWidth + 40
               : bar.sysOpen ? sysPanel.implicitWidth + 40
               : bar.emojiOpen ? emoji.implicitWidth + 32
@@ -340,7 +319,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: pillHover.hovered && !bar.pillOpen && !bar.mac ? 1.12 : 1
+        scale: pillHover.hovered && !bar.pillOpen ? 1.12 : 1
         Behavior on scale { HopScale {} }
 
         // Recorta o conteúdo no formato da ilha enquanto ela anima (o clip da
@@ -600,11 +579,10 @@ PanelWindow {
         // borda direita e desce para abrir logo abaixo da ilha, sem cobrir o relógio
         readonly property real sideX: bar.width / 2 + bar.restHalf + 8
         readonly property bool squeezed: bar.width - width - 10 < sideX
-        x: bar.mac ? bar.width - width - 8 : squeezed ? bar.width - width - 10 : sideX
-        y: bar.mac ? bar.panelTop : squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
-        // No Mac a bolinha fica na barra de menu: aqui só o painel aberto
+        x: squeezed ? bar.width - width - 10 : sideX
+        y: squeezed ? bar.topGap + bar.islandHeight + 8 : bar.topGap
         // Atrás da ilha aberta (o vidro é transparente) ela some
-        opacity: bar.mac ? (bar.ballOpen || bar.qsClosing ? 1 : 0) : (bar.pillOpen && !bar.ballOpen ? 0 : 1)
+        opacity: bar.pillOpen && !bar.ballOpen ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 140 } }
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -639,7 +617,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: ballHover.hovered && !bar.ballOpen && !bar.mac ? 1.15 : 1
+        scale: ballHover.hovered && !bar.ballOpen ? 1.15 : 1
         Behavior on scale { HopScale {} }
         // Só com a bolinha fechada (aberta, os cliques são do painel)
         TapHandler {
@@ -701,9 +679,9 @@ PanelWindow {
     FloatShadow { target: mediaBox; screenWidth: bar.width; lift: bar.mediaOpen ? 1 : mediaHover.hovered ? 0.35 : 0 }
     Rectangle {
         id: mediaBox
-        x: bar.mac ? bar.width - width - 8 : bar.width / 2 - bar.restHalf - 8 - width
-        y: bar.mac ? bar.panelTop : bar.topGap
-        opacity: bar.mac ? (bar.mediaOpen || bar.mediaClosing ? 1 : 0) : (bar.pillOpen && !bar.mediaOpen ? 0 : 1)
+        x: bar.width / 2 - bar.restHalf - 8 - width
+        y: bar.topGap
+        opacity: bar.pillOpen && !bar.mediaOpen ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 140 } }
         width:  bar.mediaOpen ? mediaPanel.width : mediaBall.width
@@ -735,7 +713,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
         }
         transformOrigin: Item.Top
-        scale: mediaHover.hovered && !bar.mediaOpen && !bar.mac ? 1.15 : 1
+        scale: mediaHover.hovered && !bar.mediaOpen ? 1.15 : 1
         Behavior on scale { HopScale {} }
         TapHandler {
             enabled: !bar.mediaOpen
@@ -765,45 +743,6 @@ PanelWindow {
                     height: implicitHeight
                     onCloseRequested: bar.mediaOpen = false
                 }
-            }
-        }
-    }
-
-    // Estilo Mac: central à direita (como a Central de Notificações do macOS),
-    // aberta pela data e hora da barra de menu: calendário e notificações
-    FloatShadow { target: macCenter; screenWidth: bar.width; lift: 1 }
-    Rectangle {
-        id: macCenter
-        opacity: bar.mac && bar.centerOpen ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        x: bar.width - width - 8 + (bar.centerOpen ? 0 : 28)
-        Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        y: bar.panelTop
-        width: Math.max(372, macCal.implicitWidth + 24)
-        height: Math.min(centerCol.implicitHeight + 24, bar.maxPanel + 90)
-        radius: Math.min(ShellState.panelRadius, 24)
-        color: ShellState.panel
-        clip: true
-        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
-        Column {
-            id: centerCol
-            x: 12; y: 12
-            width: parent.width - 24
-            spacing: 10
-            IslandCalendar {
-                id: macCal
-                anchors.horizontalCenter: parent.horizontalCenter
-                active: bar.centerOpen
-                onCloseRequested: bar.centerOpen = false
-            }
-            Rectangle { width: parent.width; height: 1; color: Qt.alpha(ShellState.fg, 0.08) }
-            NotificationCenter {
-                width: parent.width
-                embedded: true
-                active: bar.centerOpen
-                maxListHeight: Math.max(160, bar.maxPanel + 90 - macCal.implicitHeight - 110)
-                onCloseRequested: bar.centerOpen = false
             }
         }
     }

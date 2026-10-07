@@ -22,17 +22,7 @@ Singleton {
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
-    // Estilo do sistema: "orbe" (ilha no topo) ou "mac" (barra de menu, dock
-    // fixo, janelas com botões coloridos). Hyprland: hypr/scripts/orbe-style
-    property string layout: "orbe"
-    readonly property bool mac: layout === "mac"
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, layout: layout })) }
-    function setLayout(l) {
-        if (l !== "orbe" && l !== "mac") return
-        layout = l
-        savePrefs()
-        Quickshell.execDetached(["sh", "-c", '"$1" "$2" >"${XDG_RUNTIME_DIR:-/tmp}/orbe-style.log" 2>&1', "sh", Quickshell.env("HOME") + "/.config/hypr/scripts/orbe-style", l])
-    }
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -234,7 +224,6 @@ Singleton {
             if (pr.dock !== undefined) dock = pr.dock
             if (pr.widgets !== undefined) widgets = pr.widgets
             if (pr.theme) theme = pr.theme
-            if (pr.layout === "mac" || pr.layout === "orbe") layout = pr.layout
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
@@ -245,8 +234,6 @@ Singleton {
     // `qs ipc call theme refresh` (o wallhaven.sh chama ao trocar o wallpaper)
     IpcHandler {
         target: "theme"
-        // qs ipc call theme layout orbe|mac
-        function layout(name: string): void { root.setLayout(name) }
         function refresh(): void { root.refreshPalette() }
         function contrast(on: bool): void { root.setContrast(on) }
         function scale(v: real): void { root.setUiScale(v) }

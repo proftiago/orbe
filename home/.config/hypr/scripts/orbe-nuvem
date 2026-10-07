@@ -21,8 +21,8 @@ pending() {
     git for-each-ref --format='%(refname:short)' refs/remotes/origin |
         grep -E '^origin/(claude/|nuvem)' |
         while read -r b; do
-            [ -n "$(git rev-list HEAD.."$b" 2>/dev/null)" ] && echo "$b"
-        done
+            if [ -n "$(git rev-list HEAD.."$b" 2>/dev/null)" ]; then echo "$b"; fi
+        done || true             # sem ramos da nuvem não é erro
 }
 
 apply_branch() {

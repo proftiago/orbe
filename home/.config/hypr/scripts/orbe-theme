@@ -162,12 +162,6 @@ def main():
     at.run("pkill", "-USR1", "-x", "kitty")
 
     write(CACHE, key)
-    # Estilo Mac: as barras de título seguem as cores do tema (hypr/scripts/orbe-style)
-    try:
-        if open(os.path.join(HOME, ".config/orbe/layout")).read().strip() == "mac":
-            subprocess.Popen([os.path.join(HERE, "orbe-style")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except OSError:
-        pass
     open(os.path.join(HOME, ".cache/apply-theme.last"), "w").write(acc[1:])
     subprocess.Popen([os.path.join(HERE, "greeter-sync")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
