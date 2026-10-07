@@ -1788,5 +1788,21 @@
   "Lupa": "Magnifier",
   "Gestos do touchpad": "Touchpad gestures",
   "Claro de dia, escuro à noite": "Light by day, dark at night",
-  "Troca sozinho no nascer e no pôr do sol, para o tema da mesma família (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; os outros ↔ Papel)": "Switches by itself at sunrise and sunset to the theme of the same family (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; the others ↔ Paper)"
+  "Troca sozinho no nascer e no pôr do sol, para o tema da mesma família (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; os outros ↔ Papel)": "Switches by itself at sunrise and sunset to the theme of the same family (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; the others ↔ Paper)",
+  "Ver conteúdo": "View contents",
+  "Extrair aqui (todos)": "Extract here (all)",
+  "Extrair para…": "Extract to…",
+  "Senha (opcional)": "Password (optional)",
+  "Senha errada": "Wrong password",
+  "Abrindo ": "Opening ",
+  "Lendo…": "Reading…",
+  "arquivos": "files",
+  "Este compactado tem senha": "This archive has a password",
+  "selecionado(s)": "selected",
+  "Duplo clique abre · Ctrl+clique seleciona vários": "Double-click opens · Ctrl+click selects several",
+  "Extrair selecionados": "Extract selected",
+  "Extrair tudo aqui": "Extract all here",
+  "Senha só funciona em .zip e .7z": "Password only works with .zip and .7z",
+  "Não encontrei o arquivo dentro do compactado": "Couldn't find the file inside the archive",
+  "Não consegui ler": "Couldn't read it"
 }

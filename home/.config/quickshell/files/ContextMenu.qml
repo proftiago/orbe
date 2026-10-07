@@ -51,7 +51,12 @@ Item {
         if (!multi) out.push(["󰏫", I18n.t("Renomear"), "F2", () => f.askRename(t)])
         out.push(null)
         out.push(["󰗄", I18n.t("Compactar..."), "", () => f.askCompress()])
-        if (!multi && isArchive) out.push(["󰗅", I18n.t("Extrair aqui"), "", () => f.request("extract", { path: t.path })])
+        if (!multi && isArchive) out.push(["󰈔", I18n.t("Ver conteúdo"), "Enter", () => f.openArchive(t.path)])
+        const archives = f.selectedList.filter(e => !e.dir && f.archiveRe.test(e.path))
+        if (archives.length && archives.length === f.selectedList.length) {
+            out.push(["󰗅", archives.length > 1 ? I18n.t("Extrair aqui (todos)") : I18n.t("Extrair aqui"), "", () => archives.forEach(a => f.extract(a.path))])
+            if (!multi) out.push(["󰉖", I18n.t("Extrair para…"), "", () => f.extractTo(t.path)])
+        }
         out.push(null)
         out.push(["󰩺", I18n.t("Mover para a lixeira"), "Del", () => f.trashSel(), true])
         out.push(["󰋼", I18n.t("Propriedades"), "Ctrl+I", () => f.askInfo()])

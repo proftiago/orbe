@@ -33,6 +33,16 @@ Scope {
             else fm.navigate(p)
         }
         function toggle(): void { fm.open = !fm.open; if (fm.open && fm.tabs.length === 0) fm.newTab(fm.home) }
+        // Abre o conteúdo de um compactado (.zip, .rar, .7z…) na pasta dele
+        function archive(file: string): void {
+            let p = (file || "").trim()
+            if (p.startsWith("file://")) p = decodeURIComponent(p.slice(7))
+            if (!p) return
+            const dir = p.slice(0, p.lastIndexOf("/")) || "/"
+            fm.open = true
+            if (fm.tabs.length === 0) fm.newTab(dir); else fm.navigate(dir)
+            fm.openArchive(p)
+        }
         // Abre a pasta do arquivo com ele selecionado (Orbe Visualizador › Mostrar no Arquivos)
         function reveal(file: string): void {
             let p = (file || "").trim()
@@ -288,10 +298,28 @@ Scope {
     function clearSel() { selected = ({}); anchor = -1 }
 
     // ---------- Abrir ----------
+    // ---------- Compactados (.zip, .rar, .7z, .tar.gz…): ver por dentro, extrair ----------
+    readonly property var archiveRe: /\.(zip|tar|tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2|tar\.zst|7z|rar)$/i
+    property string archivePath: ""          // compactado aberto na visualização (ArchiveView)
+    property bool archiveAskPassword: false
+    property string lastArchive: ""
+    function openArchive(path, askPassword) { archivePath = path; archiveAskPassword = !!askPassword }
+    function closeArchive() { archivePath = ""; archiveAskPassword = false; focusMain() }
+    function extract(path, args) { lastArchive = path; request("extract", Object.assign({ path: path }, args ?? {})) }
+    // "Extrair para…": escolhe a pasta (zenity) e extrai lá
+    property var extractToArgs: null
+    Process {
+        id: folderPicker
+        command: ["zenity", "--file-selection", "--directory", "--title=" + I18n.t("Extrair para…")]
+        stdout: StdioCollector { onStreamFinished: { const d = text.trim(); if (d && fm.extractToArgs) fm.extract(fm.extractToArgs.path, Object.assign({}, fm.extractToArgs.args, { dest: d })); fm.extractToArgs = null } }
+    }
+    function extractTo(path, args) { if (folderPicker.running) return; extractToArgs = { path: path, args: args ?? {} }; folderPicker.running = true }
+
     function openItem(e) {
         if (!e) return
         if (e.dir) { navigate(e.path); return }
         if (listing.trash) { showToast(I18n.t("Restaure o arquivo para abrir")); return }
+        if (archiveRe.test(e.path)) { openArchive(e.path); return }
         // Imagens: Orbe Visualizador (passa pelas outras imagens da pasta, na mesma ordem)
         if (/\.(jpe?g|jfif|png|webp|gif|bmp|svg|tiff?|heic|heif|avif|jxl|ico|tga|psd|xcf|qoi)$/i.test(e.path)) {
             Quickshell.execDetached(["qs", "ipc", "call", "viewer", "open", e.path])
@@ -376,6 +404,8 @@ Scope {
     property var jobs: ({})
     function jobDone(m) {
         const j = Object.assign({}, jobs); delete j[m.job]; jobs = j
+        // Compactado com senha: abre o conteúdo pedindo a senha
+        if (m.error === "PASSWORD") { openArchive(lastArchive, true); return }
         if (m.error) { showToast(m.label + ": " + m.error); return }
         if (m.result?.pairs?.length) {
             pushUndo({ type: m.result.move ? "move" : "copy", pairs: m.result.pairs, label: m.label })

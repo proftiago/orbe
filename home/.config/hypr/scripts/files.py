@@ -13,6 +13,7 @@ Cópias, movimentos, compactação e busca rodam em segundo plano e mandam
 progresso. Também dá para testar um comando só: `files.py call CMD '{"args"}'`.
 """
 import hashlib
+import datetime as dt
 import json
 import os
 import re
@@ -697,20 +698,33 @@ def _wait(done, err, result):
 ARCHIVE_RE = re.compile(r"\.(zip|tar|tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2|tar\.zst|7z|rar|gz|xz|bz2|zst)$", re.I)
 
 
-def cmd_compress(paths, name, fmt="zip"):
+TAR_RE = re.compile(r"\.(tar|tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2|tar\.zst)$", re.I)
+PASSWORD = "PASSWORD"          # erro especial: o QML pede a senha e tenta de novo
+
+
+def _password_error(text):
+    t = (text or "").lower()
+    return any(k in t for k in ("wrong password", "can not open encrypted", "cannot open encrypted", "enter password", "encrypted"))
+
+
+def cmd_compress(paths, name, fmt="zip", password=None):
     if not paths:
         raise Fail(_("Nada para compactar"))
     fmt = {"zip": "zip", "tar.gz": "tar.gz", "tar.xz": "tar.xz", "7z": "7z"}.get(fmt)
     if not fmt:
         raise Fail(_("Formato inválido"))
+    if password and fmt not in ("zip", "7z"):
+        raise Fail(_("Senha só funciona em .zip e .7z"))
     parent = os.path.dirname(paths[0])
     dest = free_name(parent, valid_name(name) + "." + fmt)
     rel = [os.path.relpath(p, parent) for p in paths]
 
     def work(jid):
         emit({"event": "progress", "job": jid, "done": 0, "total": 0, "name": os.path.basename(dest)})
-        if fmt == "7z":
-            cmd = ["7z", "a", "-y", dest, *rel]
+        if fmt == "7z" or password:
+            cmd = ["7z", "a", "-y", "-tzip" if fmt == "zip" else "-t7z", dest, *rel]
+            if password:
+                cmd += ["-p" + password] + (["-mhe=on"] if fmt == "7z" else ["-mem=AES256"])
         else:
             cmd = ["bsdtar", "-a", "-cf", dest, *rel]           # -a: formato pela extensão
         r = subprocess.run(cmd, cwd=parent, capture_output=True, text=True)
@@ -720,22 +734,86 @@ def cmd_compress(paths, name, fmt="zip"):
     return start_job(work, _("Compactando"))
 
 
-def cmd_extract(path):
+def cmd_archive_list(path, password=None):
+    """O que tem dentro do compactado: [{path, dir, size, mtime}] (sem extrair)."""
+    entries, encrypted = [], False
+    if TAR_RE.search(path):
+        r = subprocess.run(["bsdtar", "-tvf", path], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise Fail((r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else _("Não consegui ler"))
+        for line in r.stdout.splitlines():
+            parts = line.split(None, 8)
+            if len(parts) < 9:
+                continue
+            name = parts[8].split(" -> ")[0]
+            isdir = line.startswith("d") or name.endswith("/")
+            try:
+                size = int(parts[4])
+            except ValueError:
+                size = 0
+            entries.append({"path": name.rstrip("/"), "dir": isdir, "size": 0 if isdir else size, "mtime": 0})
+    else:
+        r = subprocess.run(["7z", "l", "-slt", "-ba", "-p" + (password or ""), path], capture_output=True, text=True)
+        out = r.stdout + r.stderr
+        if r.returncode != 0 and not r.stdout.strip():
+            if _password_error(out):
+                raise Fail(PASSWORD)
+            raise Fail(out.strip().splitlines()[-1] if out.strip() else _("Não consegui ler"))
+        for block in r.stdout.split("\n\n"):
+            f = dict(l.split(" = ", 1) for l in block.splitlines() if " = " in l)
+            if not f.get("Path"):
+                continue
+            isdir = f.get("Folder") == "+" or "D" in f.get("Attributes", "")[:1]
+            if f.get("Encrypted") == "+":
+                encrypted = True
+            mt = 0
+            try:
+                mt = int(dt.datetime.strptime(f.get("Modified", "")[:19], "%Y-%m-%d %H:%M:%S").timestamp())
+            except ValueError:
+                pass
+            entries.append({"path": f["Path"].replace("\\", "/").rstrip("/"), "dir": isdir,
+                            "size": 0 if isdir else int(f.get("Size") or 0), "mtime": mt})
+    # Pastas que só aparecem dentro dos caminhos (ex.: zip sem entrada de pasta)
+    known = {e["path"] for e in entries}
+    for e in list(entries):
+        parts = e["path"].split("/")
+        for i in range(1, len(parts)):
+            d = "/".join(parts[:i])
+            if d not in known:
+                known.add(d)
+                entries.append({"path": d, "dir": True, "size": 0, "mtime": 0})
+    return {"entries": entries, "encrypted": encrypted}
+
+
+def _extract_cmd(path, dest, password=None, members=None):
+    if TAR_RE.search(path):                                   # .tar.*: bsdtar (pastas vêm inteiras)
+        return ["bsdtar", "-xf", path, "-C", dest] + (members or [])
+    cmd = ["7z", "x", "-y", f"-o{dest}", "-p" + (password or ""), path]   # zip, 7z, rar, gz…
+    for m in members or []:
+        cmd += [m, m + "/*"]
+    return cmd
+
+
+def cmd_extract(path, dest=None, password=None, members=None):
+    """Extrai o compactado (inteiro ou só `members`) em `dest` (padrão: uma pasta ao lado)."""
     parent = os.path.dirname(path)
-    base = ARCHIVE_RE.sub("", os.path.basename(path)) or _("extraído")
-    dest = free_name(parent, base)
+    chosen = bool(dest)
+    if not dest:
+        base = ARCHIVE_RE.sub("", os.path.basename(path)) or _("extraído")
+        dest = free_name(parent, base)
 
     def work(jid):
         emit({"event": "progress", "job": jid, "done": 0, "total": 0, "name": os.path.basename(path)})
-        os.makedirs(dest)
-        if path.lower().endswith((".7z", ".rar")):
-            cmd = ["7z", "x", "-y", f"-o{dest}", path]
-        else:
-            cmd = ["bsdtar", "-xf", path, "-C", dest]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        created = not os.path.exists(dest)
+        os.makedirs(dest, exist_ok=True)
+        r = subprocess.run(_extract_cmd(path, dest, password, members), capture_output=True, text=True)
         if r.returncode != 0:
-            shutil.rmtree(dest, ignore_errors=True)
-            raise Exception((r.stderr or r.stdout).strip().splitlines()[-1])
+            if created:
+                shutil.rmtree(dest, ignore_errors=True)
+            out = (r.stderr or r.stdout).strip()
+            raise Exception(PASSWORD if _password_error(out) else out.splitlines()[-1] if out else _("Falhou"))
+        if chosen or members:
+            return {"path": dest}
         # Se tudo veio dentro de uma pasta só, não cria pasta dentro de pasta
         inner = os.listdir(dest)
         if len(inner) == 1 and os.path.isdir(os.path.join(dest, inner[0])):
@@ -748,6 +826,22 @@ def cmd_extract(path):
             return {"path": final}
         return {"path": dest}
     return start_job(work, _("Extraindo"))
+
+
+def cmd_archive_open(path, member, password=None):
+    """Abre um arquivo de dentro do compactado (extrai só ele numa pasta temporária)."""
+    import hashlib
+    tmp = os.path.join(os.path.expanduser("~/.cache/orbe/archive-open"),
+                       hashlib.sha1((path + "|" + member).encode()).hexdigest()[:12])
+    os.makedirs(tmp, exist_ok=True)
+    r = subprocess.run(_extract_cmd(path, tmp, password, [member]), capture_output=True, text=True)
+    out = (r.stderr or r.stdout).strip()
+    if r.returncode != 0:
+        raise Fail(PASSWORD if _password_error(out) else out.splitlines()[-1] if out else _("Falhou"))
+    target = os.path.join(tmp, member)
+    if not os.path.exists(target):
+        raise Fail(_("Não encontrei o arquivo dentro do compactado"))
+    return cmd_open([target])
 
 
 # ---------------------------------------------------------------------------
@@ -803,6 +897,7 @@ COMMANDS = {
     "open": cmd_open, "openwith": cmd_openwith, "set_default": cmd_set_default, "info": cmd_info,
     "search": cmd_search, "stat_many": cmd_stat_many, "volumes": lambda: volumes(),
     "mount": cmd_mount, "eject": cmd_eject, "compress": cmd_compress, "extract": cmd_extract,
+    "archive_list": cmd_archive_list, "archive_open": cmd_archive_open,
     "clip_set": cmd_clip_set, "clip_get": cmd_clip_get, "places": cmd_places, "peek": cmd_peek,
     "tag": cmd_tag, "tag_counts": cmd_tag_counts,
 }

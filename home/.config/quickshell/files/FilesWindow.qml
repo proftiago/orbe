@@ -436,6 +436,7 @@ Item {
     ContextMenu { id: ctx; fm: w.fm; anchors.fill: parent }
     Dialogs { fm: w.fm; anchors.fill: parent }
     QuickLook { fm: w.fm; anchors.fill: parent }
+    ArchiveView { fm: w.fm; anchors.fill: parent }
 
     // Trabalhos em andamento (copiar, mover, compactar...)
     Column {

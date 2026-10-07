@@ -1,4 +1,10 @@
 #!/bin/sh
 # Abre o app Arquivos (Quickshell) numa pasta; sem argumento, na pasta pessoal.
+# Compactados (.zip, .rar, .7z, .tar.gz…) abrem mostrando o conteúdo.
 # O IPC do Quickshell exige o argumento, então passa vazio quando não há.
-exec qs ipc call files open "${1:-}"
+p="${1:-}"
+case "$p" in
+    *.zip|*.ZIP|*.rar|*.RAR|*.7z|*.tar|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar.zst)
+        [ -f "${p#file://}" ] && exec qs ipc call files archive "$p" ;;
+esac
+exec qs ipc call files open "$p"

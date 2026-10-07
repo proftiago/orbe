@@ -93,6 +93,13 @@ Item {
                     }
                 }
             }
+            Field {
+                id: zipPass
+                visible: dl.fm.dialog === "compress" && dl.zipFmt !== "tar.gz"
+                input.echoMode: TextInput.Password
+                input.onAccepted: compressNow()
+                Text { anchors.verticalCenter: parent.verticalCenter; x: 16; visible: !zipPass.input.text; text: I18n.t("Senha (opcional)"); color: ShellState.textFaint; font.family: dl.fm.font; font.pixelSize: 14 }
+            }
             // ---- Abrir com ----
             Text {
                 visible: dl.fm.dialog === "openwith"
@@ -210,7 +217,9 @@ Item {
     function compressNow() {
         const n = zipName.input.text.trim()
         if (!n) return
-        fm.request("compress", { paths: d, name: n, fmt: zipFmt })
+        const pw = zipFmt !== "tar.gz" ? zipPass.input.text : ""
+        fm.request("compress", Object.assign({ paths: d, name: n, fmt: zipFmt }, pw ? { password: pw } : {}))
+        zipPass.input.text = ""
         fm.closeDialog()
     }
 
