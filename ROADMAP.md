@@ -61,6 +61,17 @@ Risco: é uma troca grande de pacotes. Com o Timeshift, o pior caso é voltar ao
 
 ## Fase 3 — O Orbe vira pacotes (o passo mais importante para "sistema completo")
 
+**Andamento (06/10/2026):**
+- 3.1 Caminhos centralizados — feito. QML usa `Paths.lib` / `Paths.data`; scripts acham uns aos outros pela própria pasta;
+  Hyprland define `ORBE_LIB`/`ORBE_SHELL` e exporta `ORBE_LIB` e `QS_CONFIG_PATH`.
+- 3.2 Pacotes — feito: `pkg/orbe-base`, `pkg/orbe-shell`, `pkg/orbe-session` (`pkg/build.sh`). Todas as dependências estão no Arch oficial.
+- 3.3 Camadas — feito: módulos do usuário (`~/.config/hypr/modules`) valem por cima dos do sistema;
+  `orbe-session` abre o Hyprland com a configuração do sistema para quem não tem a sua; `Hyprland --verify-config` passa como usuário novo.
+- 3.4 Repositório `[orbe]` — índice montado localmente (`pkg/repo.sh`). **Falta publicar** (o repositório do GitHub é privado:
+  precisa de um lugar público) e **assinar** os pacotes com uma chave GPG.
+- Fora dos pacotes por enquanto (precisam virar genéricos): backup no GitHub, Drive, sincronização das notas, Claude na nuvem, tela de login (orbe-greeter).
+
+
 Hoje o Orbe é uma pasta de configuração na home: instalar é copiar arquivos e atualizar é o Claude editar.
 Para virar sistema:
 

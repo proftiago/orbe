@@ -26,6 +26,9 @@ configuração em Lua + Quickshell). Fale com ele em **português**.
 - Cores sempre de `ShellState` (bg, s0–s5, fg, fgSoft, textDim, textFaint, accent, panel…), nunca cores fixas.
 - Textos cinzas secundários: `ShellState.textDim` / `ShellState.textFaint`.
 - Abrir apps: `ShellState.launch(cmd, cwd)`.
+- **Nunca** escreva caminhos da home no código: scripts do Orbe = `Paths.lib` (QML) ou a pasta do próprio script;
+  logo/sons/Conversas = `Paths.data`; arquivos do shell = `Quickshell.shellPath("…")`; no Lua, `ORBE_LIB`.
+  Chamadas `qs ipc` sem `-c` (o `QS_CONFIG_PATH` diz qual shell). Isso permite instalar o Orbe por pacote (`pkg/`).
 - Tipo QML novo numa pasta com `qmldir` precisa de uma linha no `qmldir` (e o shell precisa reiniciar no PC).
   Singleton novo também entra em `_services` no `shell.qml`.
 - O JavaScript do Qt não tem `Array.flatMap`. Ids não podem ter nome de global do JS (ex.: `gc`).
