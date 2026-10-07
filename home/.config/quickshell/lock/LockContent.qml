@@ -113,8 +113,8 @@ Item {
             property real shake: 0
             transform: Translate { x: island.shake }
 
-            Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
-            Behavior on height { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+            Behavior on width { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
+            Behavior on height { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
 
             onModeChanged: {
                 if (false) { showFail = true; failHide.restart(); islandShake.restart() }
@@ -148,7 +148,7 @@ Item {
                 opacity: island.big ? 1 : 0
                 scale: island.big ? 1 : 0.4
                 Behavior on opacity { NumberAnimation { duration: 260 } }
-                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+                Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
 
                 // "respira" enquanto procura
                 SequentialAnimation on lineWidth {
@@ -323,7 +323,7 @@ Item {
                         color: ShellState.mono ? "#ffffff" : content.accent
                         scale: 0
                         Component.onCompleted: scale = 1
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
                     }
                 }
             }
@@ -346,7 +346,7 @@ Item {
                 opacity: content.lock.password.length ? 1 : 0
                 scale: content.lock.password.length ? 1 : 0.6
                 Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
                 Text {
                     anchors.centerIn: parent
                     text: String.fromCodePoint(0xF0054)   // seta para a direita

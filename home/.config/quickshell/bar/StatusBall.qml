@@ -117,6 +117,6 @@ Rectangle {
         border.width: 2
         border.color: ShellState.panel
         scale: Notifs.count > 0 ? 1 : 0
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.22 } }
     }
 }

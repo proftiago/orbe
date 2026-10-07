@@ -43,7 +43,7 @@ Item {
             opacity: sw.selected ? 1 : 0
             scale: sw.selected ? 1 : 0.85
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } }
         }
         ClippingRectangle {
             anchors.centerIn: parent

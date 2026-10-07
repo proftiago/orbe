@@ -51,7 +51,7 @@ Scope {
             scale: root.shown ? 1 : 0.94
             transformOrigin: Item.Top
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.25 } }
             focus: root.shown
             Keys.onEscapePressed: root.shown = false
             HoverHandler { id: hover; onHoveredChanged: if (!hovered) hideLater.restart() }

@@ -64,18 +64,26 @@ hl.curve("almostLinear", { type = "bezier", points = { {0.5, 0.5}, {0.75, 1} } }
 hl.curve("orbeSpring",   { type = "bezier", points = { {0.34, 1.32}, {0.64, 1} } })
 hl.curve("quick",        { type = "bezier", points = { {0.15, 0}, {0.1, 1} } })
 
--- Movimento do Orbe: abrir com um leve impulso (a mesma "mola" da ilha),
--- fechar rápido e suave, áreas de trabalho deslizando
-hl.animation({ leaf = "global",      enabled = true, speed = 10,  bezier = "default" })
-hl.animation({ leaf = "border",      enabled = true, speed = 5.4, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows",     enabled = true, speed = 4.2, bezier = "orbeSpring" })
-hl.animation({ leaf = "windowsIn",   enabled = true, speed = 4.4, bezier = "orbeSpring",   style = "popin 90%" })
-hl.animation({ leaf = "windowsOut",  enabled = true, speed = 2.2, bezier = "easeOutQuint", style = "popin 94%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 4.0, bezier = "orbeSpring" })
-hl.animation({ leaf = "fade",        enabled = true, speed = 3.0, bezier = "quick" })
-hl.animation({ leaf = "fadeOut",     enabled = true, speed = 2.2, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layers",      enabled = true, speed = 3.8, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 3.2, bezier = "easeOutQuint", style = "slidefade 12%" })
+-- Molas de verdade (física: massa, rigidez e amortecimento). Amortecimento
+-- abaixo do "crítico" (2·√(rigidez·massa)) dá aquele balanço no fim, como no iOS.
+hl.curve("orbeMola",   { type = "spring", mass = 1, stiffness = 210, dampening = 21 })  -- leve balanço
+hl.curve("orbeSuave",  { type = "spring", mass = 1, stiffness = 240, dampening = 31 })  -- sem balanço
+hl.curve("orbeRapida", { type = "spring", mass = 1, stiffness = 420, dampening = 41 })  -- firme e rápida
+
+-- Movimento do Orbe: janelas abrem e se movem com mola, fecham rápido,
+-- áreas de trabalho e painéis deslizam suaves
+hl.animation({ leaf = "global",      enabled = true, speed = 6,   spring = "orbeSuave" })
+hl.animation({ leaf = "border",      enabled = true, speed = 5.4, spring = "orbeSuave" })
+hl.animation({ leaf = "windows",     enabled = true, speed = 4.6, spring = "orbeMola" })
+hl.animation({ leaf = "windowsIn",   enabled = true, speed = 4.4, spring = "orbeMola",   style = "popin 86%" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 3.2, spring = "orbeRapida", style = "popin 92%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 4.6, spring = "orbeMola" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 3.4, spring = "orbeSuave" })
+hl.animation({ leaf = "fadeOut",     enabled = true, speed = 3.0, spring = "orbeRapida" })
+hl.animation({ leaf = "layers",      enabled = true, speed = 4.0, spring = "orbeSuave",  style = "popin 90%" })
+hl.animation({ leaf = "layersOut",   enabled = true, speed = 3.4, spring = "orbeRapida", style = "fade" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 3.6, spring = "orbeSuave",  style = "slidefade 12%" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.6, spring = "orbeMola", style = "slidevert" })
 
 -- Sem telas de "novidades" e pedidos de doação a cada atualização
 hl.config({

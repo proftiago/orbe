@@ -46,7 +46,7 @@ Column {
                     color: item.isArmed ? ShellState.red : area.containsMouse ? ShellState.s5 : ShellState.s2
                     Behavior on color { ColorAnimation { duration: 150 } }
                     scale: area.pressed ? 0.92 : area.containsMouse ? 1.06 : 1
-                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                    Behavior on scale { SpringAnimation { spring: 6; damping: 0.3 } }
                     Text {
                         anchors.centerIn: parent
                         text: item.modelData.glyph

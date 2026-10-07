@@ -39,7 +39,7 @@ PanelWindow {
     // Metade da ilha fechada, animada: as bolinhas acompanham quando uma
     // atividade estica a ilha (mesma curva da ilha)
     property real restHalf: restPillWidth / 2
-    Behavior on restHalf { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+    Behavior on restHalf { SpringAnimation { spring: 4; damping: 0.32; epsilon: 0.25 } }
 
     // Atividade ao vivo (services/Island): só no monitor em foco e com tudo fechado
     readonly property bool isFocused: screen?.name === Hyprland.focusedMonitor?.name
@@ -272,17 +272,17 @@ PanelWindow {
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
-            NumberAnimation {
-                duration: bar.closing ? 300 : 420
-                easing.type: bar.closing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 1.1
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.closing ? 6 : 4
+                damping: bar.closing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
         Behavior on height {
-            NumberAnimation {
-                duration: bar.closing ? 300 : 460
-                easing.type: bar.closing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 0.9
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.closing ? 6 : 4
+                damping: bar.closing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
 
@@ -595,17 +595,17 @@ PanelWindow {
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
-            NumberAnimation {
-                duration: bar.qsClosing ? 300 : 420
-                easing.type: bar.qsClosing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 1.1
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.qsClosing ? 6 : 4
+                damping: bar.qsClosing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
         Behavior on height {
-            NumberAnimation {
-                duration: bar.qsClosing ? 300 : 460
-                easing.type: bar.qsClosing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 0.9
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.qsClosing ? 6 : 4
+                damping: bar.qsClosing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
 
@@ -692,17 +692,17 @@ PanelWindow {
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
         Behavior on width {
-            NumberAnimation {
-                duration: bar.mediaClosing ? 300 : 420
-                easing.type: bar.mediaClosing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 1.1
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.mediaClosing ? 6 : 4
+                damping: bar.mediaClosing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
         Behavior on height {
-            NumberAnimation {
-                duration: bar.mediaClosing ? 300 : 460
-                easing.type: bar.mediaClosing ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 0.9
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.mediaClosing ? 6 : 4
+                damping: bar.mediaClosing ? 0.62 : 0.3
+                epsilon: 0.25
             }
         }
 
