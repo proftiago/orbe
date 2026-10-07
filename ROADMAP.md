@@ -96,6 +96,12 @@ Para virar sistema:
 
 ## Fase 5 — Completar o que um sistema precisa
 
+**Feito em 06/10/2026:** barra lateral de 21 itens → 9 categorias com abas + cartão da conta; páginas novas
+Som, Energia e bateria, Sua conta (foto, senha, rosto, ligar a agenda), Atualizações, Backup, Apps padrão,
+Notificações por app (balão e som / só na central / desligadas) e Segurança; busca que leva às páginas.
+Backend em `scripts/orbe-sistema`. Falta: Secure Boot (depois da Fase 2) e polir os apps.
+
+
 Configurações que ainda faltam (hoje existem: Aparência, Bloqueio, Fontes, Conexões, Monitores, Teclado/mouse,
 Impressoras, Câmera, Apps, Armazenamento, Atalhos, Textos rápidos, Tempo de uso, Idioma, Data/hora,
 Privacidade, Diagnóstico, Sobre):

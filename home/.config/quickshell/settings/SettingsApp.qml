@@ -43,8 +43,57 @@ Scope {
     property bool railSearch: false        // busca aberta no topo (lateral estreita)
     property string pageAction: ""     // ação pedida ao abrir a página (a página consome e limpa)
     property string page: "connections"
+    // Barra lateral enxuta: poucas categorias; as páginas de cada uma viram abas
+    readonly property var categories: [
+        { id: "net",      title: I18n.t("Rede e Bluetooth"),        icon: "󰖩", tabs: ["connections"] },
+        { id: "sound",    title: I18n.t("Som"),                     icon: "󰕾", tabs: ["sound"] },
+        { id: "displays", title: I18n.t("Telas"),                   icon: "󰍹", tabs: ["monitors"] },
+        { id: "look",     title: I18n.t("Aparência"),               icon: "󰏘", tabs: ["look", "lockscreen", "fonts"] },
+        { id: "power",    title: I18n.t("Energia e bateria"),       icon: "󰂄", tabs: ["power"] },
+        { id: "devices",  title: I18n.t("Teclado, mouse e mais"),   icon: "󰌌", tabs: ["input", "binds", "printers", "camera"] },
+        { id: "apps",     title: "Apps",                            icon: "󰀻", tabs: ["apps", "defaults", "notifications", "snippets"] },
+        { id: "privacy",  title: I18n.t("Privacidade e segurança"), icon: "󰒃", tabs: ["privacy", "security", "screentime"] },
+        { id: "system",   title: I18n.t("Sistema"),                 icon: "󰒓", tabs: ["updates", "backup", "storage", "language", "time", "doctor", "about"] }
+    ]
+    readonly property var tabTitles: ({
+        connections: I18n.t("Conexões"), sound: I18n.t("Som"), monitors: I18n.t("Monitores"),
+        look: I18n.t("Tema e janelas"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
+        power: I18n.t("Energia"), input: I18n.t("Teclado e mouse"), binds: I18n.t("Atalhos"), printers: I18n.t("Impressoras"), camera: I18n.t("Câmera"),
+        apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"),
+        privacy: I18n.t("Privacidade"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
+        updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), language: I18n.t("Idioma e região"),
+        time: I18n.t("Data e hora"), doctor: I18n.t("Diagnóstico"), about: I18n.t("Sobre"), account: I18n.t("Sua conta")
+    })
+    readonly property var category: categories.find(c => c.tabs.includes(page)) ?? null
+    // Palavras que levam a cada página na busca (além do nome dela)
+    readonly property var pageWords: ({
+        connections: "wi-fi wifi internet rede bluetooth celular kde connect ip", sound: "som volume alto-falante caixa fone microfone ruído mixer audio",
+        monitors: "monitor tela resolução escala hdmi projetor duplicar", look: "tema cores desfoque bordas janelas animações cursor tamanho contraste",
+        lockscreen: "bloqueio relógio widgets", fonts: "fonte letra tamanho", power: "bateria energia carga suspender escurecer bloquear desempenho cafeína inatividade",
+        input: "teclado mouse touchpad layout abnt velocidade", binds: "atalhos teclas", printers: "impressora imprimir scanner", camera: "câmera webcam brilho foco",
+        apps: "apps programas desinstalar esconder", defaults: "abrir com padrão navegador pdf imagens vídeo música e-mail", notifications: "notificações não perturbe balão silenciar",
+        snippets: "textos rápidos expansão", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
+        screentime: "tempo de uso apps horas", updates: "atualizações atualizar pacotes sistema versão", backup: "backup cópia drive github restaurar restauração lixeira",
+        storage: "armazenamento disco espaço limpar", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
+        doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha foto rosto google agenda drive"
+    })
+    readonly property var pageResults: {
+        const q = plain(query.trim())
+        if (!q) return []
+        return Object.keys(tabTitles).filter(id => plain(tabTitles[id] + " " + (pageWords[id] ?? "") + " " + (categories.find(c => c.tabs.includes(id))?.title ?? "")).includes(q))
+    }
+    property var lastTab: ({})             // última aba aberta em cada categoria
+    onPageChanged: if (category) { const t = Object.assign({}, lastTab); t[category.id] = page; lastTab = t }
+    function openCategory(c) { page = lastTab[c.id] ?? c.tabs[0] }
+    // Conta (cartão no topo da barra lateral)
+    property var me: ({ name: "", avatar: "" })
+    Process {
+        id: meJob
+        command: [Paths.lib + "/orbe-sistema", "account"]
+        stdout: StdioCollector { onStreamFinished: { try { app.me = JSON.parse(text) } catch (e) {} } }
+    }
     property string query: ""
-    onOpenChanged: if (open) { reload(); loadCursors() }
+    onOpenChanged: if (open) { reload(); loadCursors(); meJob.running = true }
 
     function reload() { schemaJob.running = true }
     Process {
@@ -286,6 +335,45 @@ Scope {
                             onClicked: { app.railSearch = true; railSearchInput.forceActiveFocus() }
                         }
                     }
+                    // Conta: foto e nome (abre a página Conta)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 10
+                        implicitHeight: side.rail ? 40 : 58; radius: side.rail ? 20 : 22
+                        readonly property bool sel: !app.query && app.page === "account"
+                        color: sel ? ShellState.accent : meA.containsMouse ? ShellState.s2 : ShellState.s1
+                        Item {
+                            id: meFace
+                            x: side.rail ? (parent.width - width) / 2 : 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: side.rail ? 30 : 38; height: width
+                            Rectangle {
+                                anchors.fill: parent; radius: width / 2
+                                visible: !meImg.visible
+                                color: Qt.hsla(((app.me.name || "?").charCodeAt(0) * 37 % 360) / 360, 0.45, 0.35, 1)
+                                Text { anchors.centerIn: parent; text: (app.me.name || "?").charAt(0).toUpperCase(); color: "#ffffff"; font.family: app.font; font.pixelSize: parent.width * 0.45; font.bold: true }
+                            }
+                            Image {
+                                id: meImg
+                                anchors.fill: parent
+                                visible: app.me.avatar !== "" && status === Image.Ready
+                                source: app.me.avatar ? "file://" + app.me.avatar : ""
+                                sourceSize: Qt.size(80, 80)
+                                fillMode: Image.PreserveAspectCrop
+                                cache: false
+                            }
+                            Rectangle { anchors.fill: parent; anchors.margins: -6; radius: width / 2; color: "transparent"; border.width: 6; border.color: parent.parent.color; visible: meImg.visible }
+                        }
+                        Column {
+                            visible: !side.rail
+                            anchors.left: meFace.right; anchors.leftMargin: 11
+                            anchors.right: parent.right; anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text { width: parent.width; elide: Text.ElideRight; text: app.me.name || I18n.t("Sua conta"); color: parent.parent.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 14; font.bold: true }
+                            Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: parent.parent.sel ? ShellState.onAccent : ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                        }
+                        MouseArea { id: meA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.page = "account"; searchInput.text = ""; app.query = ""; app.railSearch = false } }
+                    }
                     // Páginas: rola quando a janela é baixa (desfazer/salvo ficam embaixo)
                     Item {
                         Layout.fillWidth: true
@@ -296,62 +384,23 @@ Scope {
                         clip: true
                         spacing: 2
                         boundsBehavior: Flickable.StopAtBounds
-                        model: [
-                            { header: I18n.t("Personalização") },
-                            { id: "look", title: I18n.t("Aparência"), icon: "󰏘" },
-                            { id: "lockscreen", title: I18n.t("Tela de bloqueio"), icon: "󰌾" },
-                            { id: "fonts", title: I18n.t("Fontes"), icon: "󰛖" },
-                            { header: I18n.t("Sistema") },
-                            { id: "connections", title: I18n.t("Conexões"), icon: "󰌘" },
-                            { id: "monitors", title: I18n.t("Monitores"), icon: "󰍹" },
-                            { id: "input", title: I18n.t("Teclado e mouse"), icon: "󰌌" },
-                            { id: "printers", title: I18n.t("Impressoras"), icon: "󰐪" },
-                            { id: "camera", title: I18n.t("Câmera"), icon: "󰄀" },
-                            { header: I18n.t("Apps e dados") },
-                            { id: "apps", title: "Apps", icon: "󰀻" },
-                            { id: "storage", title: I18n.t("Armazenamento"), icon: "󰋊" },
-                            { id: "binds", title: I18n.t("Atalhos"), icon: "󰌓" },
-                            { id: "snippets", title: I18n.t("Textos rápidos"), icon: "󰅌" },
-                            { id: "screentime", title: I18n.t("Tempo de uso"), icon: "󱎫" },
-                            { header: I18n.t("Geral") },
-                            { id: "language", title: I18n.t("Idioma"), icon: "󰗊" },
-                            { id: "time", title: I18n.t("Data e hora"), icon: "󰥔" },
-                            { id: "privacy", title: I18n.t("Privacidade"), icon: "󰒃" },
-                            { id: "doctor", title: I18n.t("Diagnóstico"), icon: "󰓙" },
-                            { id: "about", title: I18n.t("Sobre"), icon: "󰋼" }
-                        ]
+                        model: app.categories
                         delegate: Item {
                             id: navItem
                             required property var modelData
-                            required property int index
-                            readonly property bool isHeader: modelData.header !== undefined
-                            readonly property bool sel: !isHeader && !app.query && app.page === modelData.id
+                            readonly property bool sel: !app.query && app.category?.id === modelData.id
                             width: nav.width
-                            // Títulos dos grupos: na lateral estreita viram um risquinho
-                            height: isHeader ? (side.rail ? (index === 0 ? 0 : 14) : (index === 0 ? 22 : 34)) : 36
-                            Text {
-                                visible: navItem.isHeader && !side.rail
-                                x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                                text: navItem.modelData.header ?? ""
-                                color: ShellState.textFaint
-                                font.family: app.font; font.pixelSize: 11; font.bold: true
-                            }
+                            height: 38
                             Rectangle {
-                                visible: navItem.isHeader && side.rail && navItem.index > 0
-                                anchors.centerIn: parent
-                                width: 16; height: 1; color: ShellState.s4
-                            }
-                            Rectangle {
-                                visible: !navItem.isHeader
                                 anchors.fill: parent
-                                radius: 18
+                                radius: 19
                                 color: navItem.sel ? ShellState.accent : navArea.containsMouse ? ShellState.s1 : "transparent"
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
                                     id: navIcon
                                     x: side.rail ? (parent.width - width) / 2 : 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: navItem.modelData.icon ?? ""
+                                    text: navItem.modelData.icon
                                     color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.iconFont; font.pixelSize: 17
                                 }
@@ -360,7 +409,7 @@ Scope {
                                     anchors.left: navIcon.right; anchors.leftMargin: 11
                                     anchors.right: parent.right; anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: navItem.modelData.title ?? ""
+                                    text: navItem.modelData.title
                                     elide: Text.ElideRight
                                     color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.font; font.pixelSize: 13; font.bold: navItem.sel
@@ -370,16 +419,16 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { app.page = navItem.modelData.id; searchInput.text = ""; app.query = ""; app.railSearch = false }
+                                    onClicked: { app.openCategory(navItem.modelData); searchInput.text = ""; app.query = ""; app.railSearch = false }
                                 }
                             }
                             // Nome ao passar o mouse (lateral estreita)
                             Rectangle {
-                                visible: side.rail && !navItem.isHeader && navArea.containsMouse
+                                visible: side.rail && navArea.containsMouse
                                 x: parent.width + 8; anchors.verticalCenter: parent.verticalCenter
                                 width: tipT.implicitWidth + 18; height: 28; radius: 14
                                 color: ShellState.s4; z: 100
-                                Text { id: tipT; anchors.centerIn: parent; text: navItem.modelData.title ?? ""; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
+                                Text { id: tipT; anchors.centerIn: parent; text: navItem.modelData.title; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
                             }
                         }
                     }
@@ -442,9 +491,7 @@ Scope {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: app.query ? I18n.t("Resultados para “") + app.query + "”"
-                                : ({ connections: I18n.t("Conexões"), look: I18n.t("Aparência"), fonts: I18n.t("Fontes"), input: I18n.t("Teclado, mouse e touchpad"), monitors: I18n.t("Monitores"),
-                                     binds: I18n.t("Atalhos de teclado"), apps: "Apps", storage: I18n.t("Armazenamento"),
-                                     language: I18n.t("Idioma e região"), time: I18n.t("Data e hora"), about: I18n.t("Sobre"), screentime: I18n.t("Tempo de uso"), doctor: I18n.t("Diagnóstico"), privacy: I18n.t("Privacidade"), camera: I18n.t("Câmera"), snippets: I18n.t("Textos rápidos"), lockscreen: I18n.t("Tela de bloqueio"), printers: I18n.t("Impressoras") })[app.page]
+                                    : app.page === "account" ? I18n.t("Sua conta") : (app.category?.title ?? "")
                                 color: ShellState.fg
                                 font.family: app.font; font.pixelSize: 22; font.bold: true
                             }
@@ -464,6 +511,26 @@ Scope {
                                     onTextChanged: if (app.query !== text) app.query = text
                                     Keys.onEscapePressed: { app.query = ""; app.railSearch = false }
                                     Text { anchors.verticalCenter: parent.verticalCenter; visible: !railSearchInput.text; text: I18n.t("Buscar"); color: ShellState.textFaint; font: railSearchInput.font }
+                                }
+                            }
+                        }
+
+                        // Abas da categoria (quando ela tem mais de uma página)
+                        Flow {
+                            visible: !app.query && (app.category?.tabs.length ?? 0) > 1
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 4
+                            spacing: 6
+                            Repeater {
+                                model: app.category?.tabs ?? []
+                                Rectangle {
+                                    required property string modelData
+                                    readonly property bool sel: app.page === modelData
+                                    width: tabT.implicitWidth + 28; height: 34; radius: 17
+                                    color: sel ? ShellState.accent : tabA.containsMouse ? ShellState.s2 : ShellState.s1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Text { id: tabT; anchors.centerIn: parent; text: app.tabTitles[parent.modelData] ?? parent.modelData; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 13; font.bold: parent.sel }
+                                    MouseArea { id: tabA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = parent.modelData }
                                 }
                             }
                         }
@@ -523,9 +590,32 @@ Scope {
                             }
                         }
 
-                        // Busca
+                        // Busca: páginas que combinam (ir direto) e as opções
+                        Flow {
+                            visible: app.query !== "" && app.pageResults.length > 0
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 4
+                            spacing: 8
+                            Repeater {
+                                model: app.pageResults
+                                Rectangle {
+                                    required property string modelData
+                                    width: prRow.implicitWidth + 28; height: 40; radius: 20
+                                    color: prA.containsMouse ? ShellState.s3 : ShellState.s1
+                                    Row {
+                                        id: prRow
+                                        anchors.centerIn: parent
+                                        spacing: 8
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: (app.categories.find(c => c.tabs.includes(parent.parent.modelData))?.icon) ?? "󰀉"; color: ShellState.accent; font.family: app.iconFont; font.pixelSize: 15 }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: app.tabTitles[parent.parent.modelData]; color: ShellState.fg; font.family: app.font; font.pixelSize: 13; font.bold: true }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "→"; color: ShellState.textFaint; font.family: app.font; font.pixelSize: 13 }
+                                    }
+                                    MouseArea { id: prA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.page = parent.modelData; searchInput.text = ""; app.query = ""; app.railSearch = false } }
+                                }
+                            }
+                        }
                         OptionGroup {
-                            visible: app.query !== ""
+                            visible: app.query !== "" && (app.searchResults.length > 0 || app.pageResults.length === 0)
                             title: app.searchResults.length ? "" : I18n.t("Nada encontrado")
                             options: app.searchResults
                             showPath: true
@@ -772,6 +862,54 @@ Scope {
                         }
 
                         // Páginas especiais (carregadas ao abrir)
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "sound"
+                            visible: active
+                            sourceComponent: SoundPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "power"
+                            visible: active
+                            sourceComponent: PowerPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "account"
+                            visible: active
+                            sourceComponent: AccountPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "updates"
+                            visible: active
+                            sourceComponent: UpdatesPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "backup"
+                            visible: active
+                            sourceComponent: BackupPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "defaults"
+                            visible: active
+                            sourceComponent: DefaultsPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "notifications"
+                            visible: active
+                            sourceComponent: NotificationsPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "security"
+                            visible: active
+                            sourceComponent: SecurityPage { app: appRef }
+                        }
                         Loader {
                             Layout.fillWidth: true
                             active: app.open && !app.query && app.page === "printers"

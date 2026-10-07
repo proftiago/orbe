@@ -16,9 +16,9 @@ Rectangle {
     opacity: enabled ? 1 : 0.4
     color: danger ? (area.containsMouse ? ShellState.red : ShellState.red)
          : primary ? (area.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-         : (area.containsMouse ? "#2c2c2e" : "#1c1c1e")
+         : (area.containsMouse ? ShellState.s4 : ShellState.s2)
     Behavior on color { ColorAnimation { duration: 120 } }
-    readonly property color fg: danger ? "#ffffff" : primary ? ShellState.onAccent : "#ffffff"
+    readonly property color fg: danger ? "#ffffff" : primary ? ShellState.onAccent : ShellState.fg
     Row {
         id: row
         anchors.centerIn: parent

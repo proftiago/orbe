@@ -19,3 +19,15 @@ PrivacyPage 1.0 PrivacyPage.qml
 CameraPage 1.0 CameraPage.qml
 LockPage 1.0 LockPage.qml
 PrintersPage 1.0 PrintersPage.qml
+SetSwitch 1.0 SetSwitch.qml
+SetRow 1.0 SetRow.qml
+SetChoice 1.0 SetChoice.qml
+SetSep 1.0 SetSep.qml
+SoundPage 1.0 SoundPage.qml
+PowerPage 1.0 PowerPage.qml
+AccountPage 1.0 AccountPage.qml
+UpdatesPage 1.0 UpdatesPage.qml
+BackupPage 1.0 BackupPage.qml
+DefaultsPage 1.0 DefaultsPage.qml
+NotificationsPage 1.0 NotificationsPage.qml
+SecurityPage 1.0 SecurityPage.qml

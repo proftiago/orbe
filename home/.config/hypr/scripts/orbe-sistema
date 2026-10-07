@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Parte de sistema das páginas novas das Configurações (energia, apps padrão,
+atualizações, conta, segurança e backup). Responde em JSON.
+
+    orbe-sistema power                 perfis de energia e tempos de inatividade
+    orbe-sistema power-profile P       troca o perfil (performance|balanced|power-saver)
+    orbe-sistema idle-set CHAVE SEG    dim|lock|off|suspend (0 = nunca)
+    orbe-sistema defaults              apps padrão por tipo de arquivo
+    orbe-sistema default-set TIPO APP  ex.: browser google-chrome.desktop
+    orbe-sistema updates               atualizações pendentes e histórico
+    orbe-sistema account               usuário, foto, rosto, contas
+    orbe-sistema avatar PATH           usa a imagem como foto do usuário (~/.face)
+    orbe-sistema security              firewall, Secure Boot, criptografia, rosto no sudo
+    orbe-sistema backup                estado dos backups e pontos de restauração
+"""
+import configparser
+import datetime as dt
+import glob
+import json
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try:
+    from i18n import _
+except Exception:                     # sem tradução: português
+    def _(s):
+        return s
+
+
+def run(*cmd, timeout=20):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout, r.stderr
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, "", str(e)
+
+
+def out(obj):
+    print(json.dumps(obj, ensure_ascii=False))
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+# ---------------------------------------------------------------- energia
+IDLE = os.path.join(HOME, ".config/hypr/hypridle.conf")
+IDLE_KEYS = {"dim": "idle-action dim", "lock": "loginctl lock-session",
+             "off": "idle-action screen-off", "suspend": "idle-action suspend"}
+
+
+def idle_blocks():
+    """Os listeners do hypridle: [(início, fim, texto)] na ordem do arquivo."""
+    text = open(IDLE).read()
+    return text, [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"(?:#orbe-off )?listener \{.*?\n(?:#orbe-off )?\}", text, re.S)]
+
+
+def idle_values():
+    try:
+        _text, blocks = idle_blocks()
+    except OSError:
+        return {}
+    vals = {}
+    for _a, _b, blk in blocks:
+        for k, sig in IDLE_KEYS.items():
+            if sig in blk:
+                off = blk.startswith("#orbe-off")
+                m = re.search(r"timeout\s*=\s*(\d+)", blk)
+                vals[k] = 0 if off or not m else int(m.group(1))
+    return vals
+
+
+def power():
+    code, txt, _e = run("powerprofilesctl", "list")
+    profiles, current = [], ""
+    for line in txt.splitlines():
+        m = re.match(r"^(\*?)\s*([\w-]+):\s*$", line)
+        if m:
+            profiles.append(m.group(2))
+            if m.group(1):
+                current = m.group(2)
+    return {"profiles": profiles, "profile": current, "idle": idle_values()}
+
+
+def power_profile(p):
+    code, _o, e = run("powerprofilesctl", "set", p)
+    if code:
+        fail(e.strip() or _("Não deu para trocar o perfil"))
+    out(power())
+
+
+def idle_set(key, secs):
+    if key not in IDLE_KEYS:
+        fail("chave inválida")
+    secs = max(0, int(secs))
+    text, blocks = idle_blocks()
+    for a, b, blk in reversed(blocks):
+        if IDLE_KEYS[key] not in blk:
+            continue
+        plain = "\n".join(l.replace("#orbe-off ", "", 1) for l in blk.split("\n"))
+        if secs:
+            plain = re.sub(r"(timeout\s*=\s*)\d+", r"\g<1>%d" % secs, plain, count=1)
+        else:                                       # nunca: o listener fica comentado
+            plain = "\n".join("#orbe-off " + l if l.strip() else l for l in plain.split("\n"))
+        text = text[:a] + plain + text[b:]
+    open(IDLE, "w").write(text)
+    subprocess.Popen(["sh", "-c", "pkill -x hypridle; sleep 0.3; setsid hypridle >/dev/null 2>&1 &"])
+    out(power())
+
+
+# ---------------------------------------------------------------- apps padrão
+TYPES = [
+    ("browser", _("Navegador"), ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"]),
+    ("files", _("Arquivos"), ["inode/directory"]),
+    ("pdf", _("PDF"), ["application/pdf"]),
+    ("image", _("Imagens"), ["image/jpeg", "image/png", "image/webp", "image/gif"]),
+    ("video", _("Vídeos"), ["video/mp4", "video/x-matroska", "video/webm"]),
+    ("audio", _("Músicas"), ["audio/mpeg", "audio/flac", "audio/ogg"]),
+    ("text", _("Textos"), ["text/plain"]),
+    ("mail", _("E-mail"), ["x-scheme-handler/mailto"]),
+]
+
+
+def app_info(did):
+    for d in [os.path.join(HOME, ".local/share/applications"), "/usr/local/share/applications", "/usr/share/applications",
+              "/var/lib/flatpak/exports/share/applications"]:
+        p = os.path.join(d, did)
+        if os.path.exists(p):
+            c = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                c.read(p, encoding="utf-8")
+                e = c["Desktop Entry"]
+                return {"id": did, "name": e.get("Name", did), "icon": e.get("Icon", "")}
+            except (KeyError, configparser.Error):
+                return {"id": did, "name": did, "icon": ""}
+    return None
+
+
+def candidates(mime):
+    code, txt, _e = run("gio", "mime", mime)
+    ids = re.findall(r"^\s+(\S+\.desktop)\s*$", txt, re.M)
+    return list(dict.fromkeys(ids))
+
+
+def defaults():
+    res = []
+    for tid, label, mimes in TYPES:
+        cur = run("xdg-mime", "query", "default", mimes[0])[1].strip()
+        opts = []
+        for m in mimes:
+            for did in candidates(m):
+                if did not in [o["id"] for o in opts]:
+                    i = app_info(did)
+                    if i:
+                        opts.append(i)
+        res.append({"id": tid, "label": label, "current": app_info(cur) if cur else None, "options": opts})
+    return res
+
+
+def default_set(tid, did):
+    t = next((t for t in TYPES if t[0] == tid), None)
+    if not t:
+        fail("tipo inválido")
+    code, _o, e = run("xdg-mime", "default", did, *t[2])
+    if code:
+        fail(e.strip() or _("Não deu para trocar"))
+    if tid == "browser":
+        run("xdg-settings", "set", "default-web-browser", did)
+    out(defaults())
+
+
+# ---------------------------------------------------------------- atualizações
+def updates():
+    pend = []
+    code, txt, _e = run("checkupdates", timeout=60)
+    for line in txt.splitlines():
+        p = line.split()
+        if len(p) >= 4:
+            pend.append({"name": p[0], "old": p[1], "new": p[3], "aur": False})
+    if shutil.which("yay"):
+        code, txt, _e = run("yay", "-Qua", timeout=60)
+        for line in txt.splitlines():
+            p = line.split()
+            if len(p) >= 4:
+                pend.append({"name": p[0], "old": p[1], "new": p[3], "aur": True})
+    # Histórico: as últimas atualizações do pacman.log (agrupadas por dia)
+    hist = {}
+    try:
+        for line in open("/var/log/pacman.log", errors="replace"):
+            m = re.match(r"\[(\d{4}-\d{2}-\d{2})T[\d:]+[^\]]*\] \[ALPM\] (upgraded|installed|removed) (\S+)", line)
+            if m:
+                d = hist.setdefault(m.group(1), {"date": m.group(1), "upgraded": 0, "installed": 0, "removed": 0, "pkgs": []})
+                d[m.group(2)] += 1
+                if len(d["pkgs"]) < 12:
+                    d["pkgs"].append(m.group(3))
+    except OSError:
+        pass
+    history = sorted(hist.values(), key=lambda x: x["date"], reverse=True)[:8]
+    return {"pending": pend, "history": history}
+
+
+# ---------------------------------------------------------------- conta
+def account():
+    pw = pwd.getpwuid(os.getuid())
+    groups = run("id", "-Gn")[1].split()
+    face = next((p for p in (os.path.join(HOME, ".face"), os.path.join(HOME, ".face.icon")) if os.path.exists(p)), "")
+    pam = ""
+    try:
+        pam = open("/etc/pam.d/sudo").read()
+    except OSError:
+        pass
+    models = glob.glob("/etc/howdy/models/*.dat") + glob.glob("/usr/lib/security/howdy/models/*.dat")
+    rc = run("rclone", "listremotes")[1]
+    conf = {}
+    try:
+        conf = json.load(open(os.path.join(HOME, ".config/orbe/config.json")))
+    except (OSError, ValueError):
+        pass
+    return {
+        "user": pw.pw_name, "name": pw.pw_gecos.split(",")[0] or pw.pw_name, "home": pw.pw_dir,
+        "shell": os.path.basename(pw.pw_shell), "admin": "wheel" in groups, "avatar": face,
+        "howdy": {"installed": bool(shutil.which("howdy")), "sudo": "howdy" in pam, "faces": len(models)},
+        "google": {"drive": "gdrive:" in rc, "calendar": bool(conf.get("calendars"))},
+    }
+
+
+def avatar(path):
+    path = os.path.expanduser(path)
+    if not os.path.isfile(path):
+        fail(_("Arquivo não encontrado"))
+    dst = os.path.join(HOME, ".face")
+    code, _o, e = run("magick", path, "-resize", "256x256^", "-gravity", "center", "-extent", "256x256", "png:" + dst)
+    if code:
+        shutil.copy(path, dst)
+    try:
+        if os.path.lexists(dst + ".icon"):
+            os.remove(dst + ".icon")
+        os.symlink(".face", dst + ".icon")
+    except OSError:
+        pass
+    out(account())
+
+
+# ---------------------------------------------------------------- segurança
+def security():
+    fw = {"tool": "", "active": False}
+    for svc, tool in (("ufw", "ufw"), ("firewalld", "firewalld"), ("nftables", "nftables")):
+        if run("systemctl", "is-active", svc)[1].strip() == "active":
+            fw = {"tool": tool, "active": True}
+            break
+    if not fw["tool"] and shutil.which("ufw"):
+        fw["tool"] = "ufw"
+    sb = None
+    for f in glob.glob("/sys/firmware/efi/efivars/SecureBoot-*"):
+        try:
+            sb = open(f, "rb").read()[-1] == 1
+        except OSError:
+            pass
+    crypt = "crypt" in run("lsblk", "-o", "TYPE")[1]
+    pam = ""
+    try:
+        pam = open("/etc/pam.d/sudo").read()
+    except OSError:
+        pass
+    return {"firewall": fw, "secureBoot": sb, "efi": os.path.isdir("/sys/firmware/efi"), "encrypted": crypt,
+            "howdySudo": "howdy" in pam, "vault": os.path.isdir(os.path.join(HOME, ".cofre")) or os.path.isdir(os.path.join(HOME, "Cofre"))}
+
+
+# ---------------------------------------------------------------- backup
+def backup():
+    code, txt, _e = run(os.path.join(HERE, "orbe-doctor"), timeout=90)
+    checks = {}
+    try:
+        for c in json.loads(txt)["checks"]:
+            checks[c["id"]] = c
+    except (ValueError, KeyError):
+        pass
+    pick = ["backup", "files", "drive", "drive-key", "notes-sync", "snapshots"]
+    last = run("git", "-C", os.path.join(HOME, "Orbe"), "log", "-1", "--format=%ct")[1].strip()
+    return {"checks": [checks[k] for k in pick if k in checks],
+            "lastGit": int(last) if last.isdigit() else 0,
+            "repo": run("git", "-C", os.path.join(HOME, "Orbe"), "remote", "get-url", "origin")[1].strip()}
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        fail(__doc__)
+    cmd, args = a[0], a[1:]
+    if cmd == "power":
+        out(power())
+    elif cmd == "power-profile" and len(args) == 1:
+        power_profile(args[0])
+    elif cmd == "idle-set" and len(args) == 2:
+        idle_set(args[0], args[1])
+    elif cmd == "defaults":
+        out(defaults())
+    elif cmd == "default-set" and len(args) == 2:
+        default_set(args[0], args[1])
+    elif cmd == "updates":
+        out(updates())
+    elif cmd == "account":
+        out(account())
+    elif cmd == "avatar" and len(args) == 1:
+        avatar(args[0])
+    elif cmd == "security":
+        out(security())
+    elif cmd == "backup":
+        out(backup())
+    else:
+        fail(__doc__)
+
+
+if __name__ == "__main__":
+    main()

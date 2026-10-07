@@ -29,6 +29,29 @@ Singleton {
 
     // ---------- Grupos por app (pilhas como no iOS) ----------
     function appKey(n) { return String(n?.desktopEntry || n?.appName || "?").toLowerCase() }
+
+    // ---------- Regras por app (Configurações › Apps › Notificações) ----------
+    // apps: os que já mandaram notificação { chave: { name, icon } }
+    // rules: { chave: "all" (balão e som) | "quiet" (só na central) | "off" (nada) }
+    property var apps: ({})
+    property var rules: ({})
+    FileView {
+        id: rulesFile
+        path: Quickshell.statePath("notif-apps.json")
+        blockLoading: true
+        printErrors: false
+        onLoaded: { try { const d = JSON.parse(text() || "{}"); root.apps = d.apps ?? {}; root.rules = d.rules ?? {} } catch (e) {} }
+    }
+    Timer { interval: 3000; running: true; onTriggered: { for (const n of root.list.values) root.remember(n) } }
+    function saveRules() { rulesFile.setText(JSON.stringify({ apps: apps, rules: rules })) }
+    function ruleOf(key) { return rules[key] ?? "all" }
+    function setRule(key, r) { const x = Object.assign({}, rules); if (r === "all") delete x[key]; else x[key] = r; rules = x; saveRules() }
+    function remember(n) {
+        const k = appKey(n)
+        const name = n.appName || k, icon = n.appIcon || ""
+        if (apps[k] && apps[k].name === name && apps[k].icon === icon) return
+        const a = Object.assign({}, apps); a[k] = { name: name, icon: icon }; apps = a; saveRules()
+    }
     // Grupos da central: [{ key, app, items: [mais nova primeiro] }], o mais recente em cima
     readonly property var groups: {
         const map = {}, order = []
@@ -73,6 +96,9 @@ Singleton {
         inlineReplySupported: true      // "Responder…" direto na notificação (quando o app oferece)
 
         onNotification: n => {
+            root.remember(n)
+            const rule = root.ruleOf(root.appKey(n))
+            if (rule === "off" && n.urgency !== NotificationUrgency.Critical) { n.tracked = false; return }
             n.tracked = true
             const t = Object.assign({}, root.times); t[n.id] = Date.now(); root.times = t
 
@@ -80,6 +106,8 @@ Singleton {
             if (ScreenShare.active) root.hidePopup(n)
             // Não perturbe: vai direto para a central (menos as críticas)
             else if (ShellState.dnd && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
+            // App em modo silencioso: vai quieto para a central
+            else if (rule === "quiet" && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
             // A ilha "respira" e mostra o app
             else {
                 if (n.urgency !== NotificationUrgency.Low) Island.play("message")

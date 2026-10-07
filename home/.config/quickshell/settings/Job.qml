@@ -8,6 +8,7 @@ import "../services"
 Process {
     id: job
     property var app
+    property string script: ""            // outro script (padrão: o hyprsettings.py do app)
     property var callback: null
     signal ended(bool ok)                // depois de tratar o resultado (sucesso ou erro)
     property int pendingEvents: 0
@@ -15,7 +16,7 @@ Process {
 
     function start(args, cb) {
         if (running) return false
-        command = ["python3", app.script].concat(args)
+        command = (script ? [script] : ["python3", app.script]).concat(args)
         callback = cb ?? null
         pendingEvents = 2
         running = true
