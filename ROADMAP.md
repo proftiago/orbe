@@ -18,14 +18,14 @@ conserta como um todo. Um caminho só de interface (a ilha do Orbe; o estilo Mac
 
 ---
 
-## Fase 1 — Arrumar a casa (curta, sem risco)
+## Fase 1 — Arrumar a casa (curta, sem risco) — 3 de 4 feitos em 06/10/2026
 
-1. **Google Drive com chave própria** (rclone `client_id`), antes que pare.
+1. **Google Drive com chave própria** (rclone `client_id`), antes que pare. — *falta: o Tiago criar a chave no Google Cloud*
 2. **Tela de bloqueio à prova de queda**: o bloqueio roda dentro do Quickshell; se ele cair, a sessão
    mostra a tela de erro do Hyprland. Feito: o `orbe-shell` agora bloqueia de novo sozinho.
-   Falta: plano B automático com `hyprlock` se o Quickshell não voltar em 10 s.
-3. **Quedas do shell**: registrar o motivo de cada queda (log do qs) no Diagnóstico e corrigir as recorrentes.
-4. Revisar `pacman.conf.pacnew` (é a base da Fase 2).
+   Feito: se o Quickshell não voltar em ~20 s (ou desistir depois de 5 quedas) com a sessão bloqueada, o `hyprlock` assume.
+3. **Quedas do shell**: feito — cada queda guarda o fim do log do qs em `~/.cache/orbe/shell-crashes/` e o Diagnóstico mostra a última causa.
+4. `pacman.conf.pacnew`: feito — ativado `CheckSpace` (cópia em `/etc/pacman.conf.orbe-bak`); a troca dos repositórios fica para a Fase 2.
 
 ## Fase 2 — Sair do CachyOS para o Arch puro
 

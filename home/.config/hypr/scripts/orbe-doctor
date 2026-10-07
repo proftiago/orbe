@@ -55,6 +55,7 @@ def check_shell():
     code, _o, _e = run("pgrep", "-u", str(os.getuid()), "-f", "orbe-shell")
     week = time.time() - 7 * 86400
     falls = 0
+    last_cause = ""
     try:
         for line in open(RESTARTS):
             try:
@@ -62,13 +63,17 @@ def check_shell():
             except ValueError:
                 continue
             falls += t > week
+            if t > week and " · " in line:
+                last_cause = line.split(" · ", 1)[1].strip()[:140]
     except OSError:
         pass
     if code != 0:
         add("shell", _("Ilha e menus"), "warn", _("A ilha não está sendo vigiada (não reabre sozinha se cair)"), _("Vigiar"))
     elif falls:
-        add("shell", _("Ilha e menus"), "warn",
-            _("Reabriu sozinha {} vez(es) nesta semana").format(falls), "")
+        detail = _("Reabriu sozinha {} vez(es) nesta semana").format(falls)
+        if last_cause:
+            detail += " · " + _("última causa:") + " " + last_cause
+        add("shell", _("Ilha e menus"), "warn", detail, "")
     else:
         add("shell", _("Ilha e menus"), "ok", _("Funcionando e vigiada"))
 

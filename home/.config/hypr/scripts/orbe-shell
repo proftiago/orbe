@@ -46,9 +46,11 @@ while :; do
     if [ -e "$LOCKED" ]; then
         (
             for _ in $(seq 40); do
-                if timeout 3 qs ipc show >/dev/null 2>&1; then "$HOME/.config/hypr/scripts/lock-screen"; break; fi
+                if timeout 3 qs ipc show >/dev/null 2>&1; then "$HOME/.config/hypr/scripts/lock-screen"; exit 0; fi
                 sleep 0.5
             done
+            # O shell não voltou em ~20 s: o hyprlock assume (a sessão não fica sem tela de bloqueio)
+            pidof hyprlock >/dev/null || hyprlock
         ) 9>&- &
     fi
 
@@ -79,7 +81,14 @@ while :; do
     fi
     [ -z "$reason" ] && reason="exit $code"
     now=$(date +%s)
-    echo "$(date '+%Y-%m-%d %H:%M:%S') $reason" >> "$LOG"
+    # Guarda o fim do log do Quickshell desta queda (o Diagnóstico mostra a causa)
+    CRASHES="$HOME/.cache/orbe/shell-crashes"
+    mkdir -p "$CRASHES"
+    crash="$CRASHES/$(date '+%Y%m%d-%H%M%S').log"
+    timeout 5 qs log -c "$HOME/.config/quickshell" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tail -n 60 > "$crash"
+    cause=$(grep -E 'ERROR|FATAL|WARN' "$crash" | grep -v 'portal' | tail -n 1 | cut -c1-160)
+    ls -1t "$CRASHES"/*.log 2>/dev/null | tail -n +21 | xargs -r rm -f      # só as 20 últimas
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $reason${cause:+ · $cause}" >> "$LOG"
 
     # Muitas quedas seguidas: algo quebrado de verdade, não insiste
     recent=$(for t in $recent $now; do [ $((now - t)) -lt 120 ] && echo "$t"; done)
@@ -89,6 +98,8 @@ while :; do
             *)   msg="Orbe: the island crashed 5 times in a row. See: qs log" ;;
         esac
         hyprctl notify 3 20000 "rgb(ff453a)" "$msg" >/dev/null 2>&1
+        # Desistiu com a sessão bloqueada: a tela de bloqueio reserva assume
+        if [ -e "$LOCKED" ]; then pidof hyprlock >/dev/null || hyprlock & fi
         exit 1
     fi
     echo "$reason" > "$RECOVERED"
