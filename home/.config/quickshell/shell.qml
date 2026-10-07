@@ -30,6 +30,7 @@ import "today"
 import "scan"
 import "viewer"
 import "calc"
+import "mixer"
 import "apuracao"
 import "theme"
 import "tasks"
@@ -106,6 +107,7 @@ ShellRoot {
     AppSlot { id: gravadorApp; Gravador {} }
     AppSlot { id: scanApp; Scan {} }
     AppSlot { id: calcApp; Calc {} }
+    AppSlot { id: mixerApp; Mixer {} }
     AppSlot { id: apuracaoApp; Apuracao {} }
     AppSlot { id: viewerApp; Viewer {} }
     IpcHandler {
@@ -148,6 +150,11 @@ ShellRoot {
         function toggle(): void { apuracaoApp.get().ipc.toggle() }
         function open(cargo: string, uf: string): void { apuracaoApp.get().ipc.open(cargo, uf) }
         function state(): string { return apuracaoApp.get().ipc.state() }
+    }
+    IpcHandler {
+        target: "mixer"
+        function toggle(): void { mixerApp.get().ipc.toggle() }
+        function open(tab: string): void { mixerApp.get().ipc.open(tab) }
     }
     IpcHandler {
         target: "calc"

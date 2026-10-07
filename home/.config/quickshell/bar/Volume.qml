@@ -1,4 +1,4 @@
-// Volume (Pipewire): role para ajustar, clique para mutar, botão direito abre o pavucontrol
+// Volume (Pipewire): role para ajustar, clique para mutar, botão direito abre o Orbe Mixer
 import QtQuick
 import Quickshell
 import "../services"
@@ -13,7 +13,7 @@ Pill {
     PwObjectTracker { objects: [ root.sink ] }
 
     onClicked: m => {
-        if (m.button === Qt.RightButton) ShellState.launch(["pavucontrol"])
+        if (m.button === Qt.RightButton) Quickshell.execDetached(["qs", "ipc", "call", "mixer", "toggle"])
         else if (sink?.audio) sink.audio.muted = !sink.audio.muted
     }
     onWheel: w => {

@@ -86,8 +86,8 @@ ColumnLayout {
         SetSep {}
         SetRow {
             label: I18n.t("Mais opções")
-            sub: I18n.t("Perfis da placa de som, entradas e saídas avançadas")
-            PillButton { label: I18n.t("Abrir mixer"); onActivated: ShellState.launch(["pavucontrol"]) }
+            sub: I18n.t("Orbe Mixer: cada app numa saída, balanço, medidores e perfis da placa de som")
+            PillButton { label: I18n.t("Abrir mixer"); onActivated: Quickshell.execDetached(["qs", "ipc", "call", "mixer", "toggle"]) }
         }
     }
 

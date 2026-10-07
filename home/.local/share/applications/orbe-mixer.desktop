@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Mixer
+Name[pt_BR]=Orbe Mixer
+GenericName=Volume control
+GenericName[pt_BR]=Controle de volume
+Comment=Volume per app, outputs, inputs, balance and sound card profiles
+Comment[pt_BR]=Volume por app, saídas, entradas, balanço e perfis da placa de som
+Exec=qs ipc call mixer toggle
+Icon=orbe-mixer
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Settings;
+Keywords=orbe;mixer;som;volume;audio;sound;microfone;microphone;fone;speaker;pavucontrol;
+StartupNotify=false

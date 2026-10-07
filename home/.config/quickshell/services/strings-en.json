@@ -1759,5 +1759,20 @@
   "Buscar fotos (nome, álbum, mês ou ano)": "Search photos (name, album, month or year)",
   "Buscar aluno": "Search student",
   "Temas na ilha": "Themes on the island",
-  "Orbe Conversas": "Orbe Messages"
+  "Orbe Conversas": "Orbe Messages",
+  "Orbe Mixer": "Orbe Mixer",
+  "Mixer": "Mixer",
+  "Acima de 100%": "Above 100%",
+  "Reprodução": "Playback",
+  "Saídas": "Outputs",
+  "Entradas": "Inputs",
+  "Placas de som": "Sound cards",
+  "Nenhum app usando o microfone agora": "No app is using the microphone right now",
+  "Nenhum aparelho encontrado": "No device found",
+  "Perfil": "Profile",
+  "Padrão do sistema": "System default",
+  "Usar este": "Use this",
+  "Fone Bluetooth: “alta qualidade” (A2DP) é para ouvir música; com microfone (HFP/HSP) o som fica mais fraco, mas dá para falar em chamadas.": "Bluetooth headphones: “high fidelity” (A2DP) is for listening to music; with the microphone (HFP/HSP) the sound is weaker, but you can talk in calls.",
+  "Orbe Mixer: cada app numa saída, balanço, medidores e perfis da placa de som": "Orbe Mixer: each app on its own output, balance, meters and sound card profiles",
+  "Desligada": "Off"
 }
