@@ -24,7 +24,7 @@ Item {
         implicitWidth: bt.implicitWidth + 32; implicitHeight: 38; radius: 19
         color: danger ? (ba.containsMouse ? ShellState.red : ShellState.red)
              : primary ? (ba.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-             : (ba.containsMouse ? "#2c2c2e" : "#1c1c1e")
+             : (ba.containsMouse ? ShellState.s4 : ShellState.s2)
         Text { id: bt; anchors.centerIn: parent; text: b.label; color: b.danger ? ShellState.fg : b.primary ? ShellState.onAccent : ShellState.fg; font.family: dl.fm.font; font.pixelSize: 13; font.bold: true }
         MouseArea { id: ba; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.activated() }
     }

@@ -133,7 +133,7 @@ Item {
                         visible: parent.modelData !== null
                         anchors.fill: parent
                         radius: 12
-                        color: mArea.containsMouse ? (parent.modelData?.[4] ? "#3a1a1a" : ShellState.s3) : "transparent"
+                        color: mArea.containsMouse ? (parent.modelData?.[4] ? Qt.alpha(ShellState.red, 0.22) : ShellState.s3) : "transparent"
                         Text {
                             x: 12; anchors.verticalCenter: parent.verticalCenter
                             text: parent.parent.modelData?.[0] ?? ""

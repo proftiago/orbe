@@ -767,7 +767,7 @@ Scope {
                             Rectangle {
                                 required property var modelData
                                 width: parent.width; height: 52; radius: 14
-                                color: lA.containsMouse ? ShellState.s1 : "#0a0a0a"
+                                color: lA.containsMouse ? ShellState.s1 : ShellState.s0
                                 Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 4; height: 30; radius: 2; color: parent.modelData.color }
                                 Column {
                                     x: 28; anchors.verticalCenter: parent.verticalCenter
@@ -842,7 +842,7 @@ Scope {
                         Rectangle {
                             visible: (dCol.e?.link ?? "") !== ""
                             width: joinT.implicitWidth + 28; height: 32; radius: 16
-                            color: joinA.containsMouse ? "#28b14c" : ShellState.green
+                            color: joinA.containsMouse ? Qt.darker(ShellState.green, 1.15) : ShellState.green
                             Text { id: joinT; anchors.centerIn: parent; text: I18n.t("Entrar"); color: "#000000"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                             MouseArea { id: joinA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Info.openLink(root.selected.link); root.selected = null } }
                         }

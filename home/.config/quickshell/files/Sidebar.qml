@@ -58,10 +58,10 @@ Rectangle {
         DropArea {
             anchors.fill: parent
             keys: ["files"]
-            onEntered: pl.color = "#2c2c2e"
-            onExited: pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? "#121212" : "transparent")
+            onEntered: pl.color = ShellState.s4
+            onExited: pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent")
             onDropped: d => {
-                pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? "#121212" : "transparent")
+                pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent")
                 if (!pl.target.startsWith("/")) { if (pl.target.startsWith("trash")) bar.fm.trashSel(); return }
                 bar.fm.request((d.modifiers & Qt.ControlModifier) ? "copy" : "move", { sources: bar.fm.selectedList.map(e => e.path), dest: pl.target })
             }

@@ -195,7 +195,7 @@ Scope {
                 ColumnLayout {
                     width: Math.max(implicitWidth, win.width >= 900 ? parent.width - tabsRow.width - 10 : parent.width)
                     spacing: 2
-                    Text { text: "Apuração · Eleições 2026"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
+                    Text { text: I18n.t("Apuração · Eleições 2026"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
                     Text { text: "1º turno · dados do TSE, ao vivo"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
                 Row {
@@ -250,7 +250,7 @@ Scope {
                     anchors.topMargin: 18
                     readonly property real axisY: 92
                     readonly property real w: width
-                    Text { text: "Espectro político (posição do partido)"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    Text { text: I18n.t("Espectro político (posição do partido)"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
 
                     // Linha do espectro
                     Rectangle {
@@ -370,7 +370,7 @@ Scope {
                         }
                     }
                     Text {
-                        text: "Esquerda + centro-esq." + " " + root.pt(root.blocos[0] + root.blocos[1], 1) + "%  ·  " + "Direita + centro-dir." + " " + root.pt(root.blocos[3] + root.blocos[4], 1) + "%"
+                        text: I18n.t("Esquerda + centro-esq.") + " " + root.pt(root.blocos[0] + root.blocos[1], 1) + "%  ·  " + I18n.t("Direita + centro-dir.") + " " + root.pt(root.blocos[3] + root.blocos[4], 1) + "%"
                         color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
                     }
                 }
@@ -436,7 +436,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
-                                text: "Esq. " + root.pt(rc.bl[0] + rc.bl[1], 1) + "%" + (rc.bl[2] >= 0.05 ? "  ·  Centro " + root.pt(rc.bl[2], 1) + "%" : "") + "  ·  Dir. " + root.pt(rc.bl[3] + rc.bl[4], 1) + "%"
+                                text: I18n.t("Esq.") + " " + root.pt(rc.bl[0] + rc.bl[1], 1) + "%" + (rc.bl[2] >= 0.05 ? "  ·  " + I18n.t("Centro") + " " + root.pt(rc.bl[2], 1) + "%" : "") + "  ·  " + I18n.t("Dir.") + " " + root.pt(rc.bl[3] + rc.bl[4], 1) + "%"
                                 color: ShellState.fgSoft; font.family: ShellState.uiFont; font.pixelSize: 11
                             }
                         }
@@ -463,7 +463,7 @@ Scope {
                     spacing: 12
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Esquerda × direita por região"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
+                        Text { text: I18n.t("Esquerda × direita por região"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
                         Text { text: "← esquerda + centro-esq.     centro-dir. + direita →"; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
                     }
                     Repeater {
@@ -576,7 +576,7 @@ Scope {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "Fonte: TSE (resultados.tse.jus.br). Posição pelo partido do candidato: classificação aproximada baseada em pesquisa com cientistas políticos (Bolognesi, Ribeiro e Codato, 2023); * = partido novo, posição estimada. É uma referência, não um rótulo dos candidatos."
+                text: I18n.t("Fonte: TSE (resultados.tse.jus.br). Posição pelo partido do candidato: classificação aproximada baseada em pesquisa com cientistas políticos (Bolognesi, Ribeiro e Codato, 2023); * = partido novo, posição estimada. É uma referência, não um rótulo dos candidatos.")
                 color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 10
             }
         }
@@ -596,7 +596,7 @@ Scope {
                 id: ufGrid
                 x: 12; y: 12; width: parent.width - 24
                 spacing: 6
-                Text { visible: root.cargo === "1"; width: parent.width; text: "Brasil e regiões"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 2 }
+                Text { visible: root.cargo === "1"; width: parent.width; text: I18n.t("Brasil e regiões"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 2 }
                 Repeater {
                     model: root.cargo === "1" ? ["br"].concat(root.regioes.map(r => r.id)).concat(["regioes"]) : []
                     Pill {
@@ -607,7 +607,7 @@ Scope {
                         onPicked: { root.uf = modelData; ufPop.visible = false }
                     }
                 }
-                Text { width: parent.width; text: "Estados"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
+                Text { width: parent.width; text: I18n.t("Estados"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
                 Repeater {
                     model: root.ufs
                     Pill {

@@ -339,8 +339,8 @@ Scope {
         radius: Math.min(width, height) / 2
         color: kind === "eq" ? ShellState.accent
              : kind === "op" ? Qt.alpha(ShellState.accent, ma.containsMouse ? 0.30 : 0.18)
-             : kind === "fn" ? (ma.containsMouse ? "#34343a" : "#26262b")
-             : (ma.containsMouse ? "#26262b" : "#17171a")
+             : kind === "fn" ? (ma.containsMouse ? ShellState.s4 : ShellState.s3)
+             : (ma.containsMouse ? ShellState.s3 : ShellState.s1)
         scale: ma.pressed ? 0.94 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
         Behavior on color { ColorAnimation { duration: 120 } }

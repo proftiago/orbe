@@ -24,7 +24,9 @@ configuração em Lua + Quickshell). Fale com ele em **português**.
 - Textos da interface em português dentro de `I18n.t("...")`; a tradução inglesa vai em
   `home/.config/quickshell/services/strings-en.json`. Comentários em português.
 - Cores sempre de `ShellState` (bg, s0–s5, fg, fgSoft, textDim, textFaint, accent, panel…), nunca cores fixas.
-- Textos cinzas secundários: `ShellState.textDim` / `ShellState.textFaint`.
+- Textos cinzas secundários: `ShellState.textDim` / `ShellState.textFaint`. Nada de cinzas fixos ("#1c1c1e"…):
+  use `ShellState.s0`–`s5` (cores fixas só quando são de propósito: canetas, categorias, sobreposição em fotos).
+- Busca nos apps: `common/SearchBar.qml` aberto por `Ctrl+F`, e o `Esc` fecha a busca antes de fechar o app.
 - Abrir apps: `ShellState.launch(cmd, cwd)`.
 - **Nunca** escreva caminhos da home no código: scripts do Orbe = `Paths.lib` (QML) ou a pasta do próprio script;
   logo/sons/Conversas = `Paths.data`; arquivos do shell = `Quickshell.shellPath("…")`; no Lua, `ORBE_LIB`.

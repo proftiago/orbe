@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../common"
 
 Scope {
     id: root
@@ -107,6 +108,8 @@ Scope {
         return out
     }
     readonly property var current: students.find(s => s.name === selected) ?? null
+    property string query: ""                // busca de alunos (Ctrl+F)
+    readonly property var shownStudents: query.trim() ? students.filter(s => s.name.toLowerCase().includes(query.trim().toLowerCase())) : students
     readonly property real monthTotal: students.reduce((a, s) => a + s.total, 0)
     readonly property int monthClasses: students.reduce((a, s) => a + s.billable, 0)
     function shownName(s) { return ScreenShare.active ? I18n.t("Aluno") + " " + (students.findIndex(x => x.name === s.name) + 1) : s.name }
@@ -144,7 +147,8 @@ Scope {
         implicitHeight: 720
         color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
-        Shortcut { sequence: "Escape"; onActivated: root.settingsOpen ? root.settingsOpen = false : root.selected ? root.selected = "" : root.shown = false }
+        Shortcut { sequence: "Escape"; onActivated: root.settingsOpen ? root.settingsOpen = false : studentSearch.visible ? studentSearch.close() : root.selected ? root.selected = "" : root.shown = false }
+        Shortcut { sequence: "Ctrl+F"; enabled: root.tab === "alunos"; onActivated: studentSearch.open() }
         readonly property bool narrow: width < 820
 
         ColumnLayout {
@@ -210,14 +214,19 @@ Scope {
                 spacing: 14
 
                 // ---- Alunos ----
-                ListView {
+                ColumnLayout {
                     visible: !win.narrow || !root.current
                     Layout.preferredWidth: win.narrow ? -1 : 380
                     Layout.fillWidth: win.narrow
                     Layout.fillHeight: true
+                    spacing: 8
+                SearchBar { id: studentSearch; hint: I18n.t("Buscar aluno"); onTextChanged: root.query = text }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
                     clip: true
                     spacing: 4
-                    model: root.students
+                    model: root.shownStudents
                     boundsBehavior: Flickable.StopAtBounds
                     delegate: Rectangle {
                         required property var modelData
@@ -260,6 +269,7 @@ Scope {
                     }
                 }
 
+                }
                 // ---- Aluno ----
                 Rectangle {
                     visible: root.current !== null

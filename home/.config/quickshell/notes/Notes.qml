@@ -1007,7 +1007,7 @@ Scope {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 38; radius: 19
-                    color: "#121212"
+                    color: ShellState.s1
                     Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: root.mono; font.pixelSize: 15 }
                     TextInput {
                         id: search
@@ -1061,12 +1061,12 @@ Scope {
                         id: newFolder
                         property bool typing: false
                         width: parent.width; height: 30; radius: 10
-                        color: nfArea.containsMouse && !typing ? "#0e0e0e" : "transparent"
+                        color: nfArea.containsMouse && !typing ? ShellState.s0 : "transparent"
                         Text { visible: !newFolder.typing; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰉗  " + I18n.t("Nova pasta"); color: ShellState.textFaint; font.family: root.mono; font.pixelSize: 12 }
                         MouseArea { id: nfArea; visible: !newFolder.typing; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { newFolder.typing = true; folderInput.forceActiveFocus() } }
                         Rectangle {
                             visible: newFolder.typing
-                            anchors.fill: parent; radius: 10; color: "#1c1c1e"
+                            anchors.fill: parent; radius: 10; color: ShellState.s2
                             TextInput {
                                 id: folderInput
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
@@ -1186,7 +1186,7 @@ Scope {
                         readonly property bool sel: !trash && modelData.path === root.current
                         width: ListView.view.width
                         height: cardCol.implicitHeight + 18; radius: 14
-                        color: sel ? "#1c1c1e" : nArea.containsMouse ? "#0e0e0e" : "transparent"
+                        color: sel ? ShellState.s2 : nArea.containsMouse ? ShellState.s0 : "transparent"
                         MouseArea {
                             id: nArea
                             anchors.fill: parent
@@ -1241,7 +1241,7 @@ Scope {
                                 Rectangle {
                                     visible: (card.modelData.total ?? 0) > 0
                                     implicitWidth: cText.implicitWidth + 10; implicitHeight: 16; radius: 8
-                                    color: card.modelData.done === card.modelData.total ? "#1f3a26" : "#1c1c1e"
+                                    color: card.modelData.done === card.modelData.total ? Qt.alpha(ShellState.green, 0.2) : ShellState.s2
                                     Text {
                                         id: cText
                                         anchors.centerIn: parent
@@ -1289,7 +1289,7 @@ Scope {
                     }
                 }
             }
-            Rectangle { visible: !root.focusMode && (!root.narrow || root.listShown); Layout.fillHeight: true; implicitWidth: 1; color: "#141414" }
+            Rectangle { visible: !root.focusMode && (!root.narrow || root.listShown); Layout.fillHeight: true; implicitWidth: 1; color: ShellState.s1 }
 
             // ============ Editor ============
             Item {
@@ -1317,7 +1317,7 @@ Scope {
                     Rectangle {
                         implicitWidth: root.dictating || root.transcribing ? dictText.implicitWidth + 24 : 34
                         implicitHeight: 34; radius: 17
-                        color: root.dictating ? "#ff453a" : dArea.containsMouse ? "#2c2c2e" : "transparent"
+                        color: root.dictating ? "#ff453a" : dArea.containsMouse ? ShellState.s4 : "transparent"
                         Behavior on implicitWidth { NumberAnimation { duration: 150 } }
                         Text {
                             id: dictText
@@ -1356,7 +1356,7 @@ Scope {
                                 readonly property bool on: root.mood === modelData
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 36; height: 36; radius: 18
-                                color: on ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.25) : mdA.containsMouse ? "#1c1c1e" : "transparent"
+                                color: on ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.25) : mdA.containsMouse ? ShellState.s2 : "transparent"
                                 border.width: on ? 1 : 0; border.color: ShellState.accent
                                 Text { anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 19; opacity: parent.on || root.mood === "" || mdA.containsMouse ? 1 : 0.45 }
                                 MouseArea { id: mdA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setMood(parent.modelData) }
@@ -1430,7 +1430,7 @@ Scope {
                                 visible: blocks.count === 1 && root.editIndex !== 0 && (blocks.get(0)?.t ?? "") === ""
                                 x: 26; y: 8
                                 text: I18n.t("Título")
-                                color: "#3a3a3c"
+                                color: ShellState.s5
                                 font.family: ShellState.uiFont; font.pixelSize: 26; font.bold: true
                             }
                         }
@@ -1459,7 +1459,7 @@ Scope {
                         Layout.rightMargin: 12
                         Layout.bottomMargin: 12
                         radius: 18
-                        color: "#0b0b0b"
+                        color: ShellState.s0
                         Column {
                             x: 14; y: 14
                             width: parent.width - 28
@@ -1481,7 +1481,7 @@ Scope {
                                     leftPadding: (modelData.level - 1) * 12
                                     elide: Text.ElideRight
                                     text: modelData.text
-                                    color: oArea.containsMouse ? ShellState.accent : modelData.level === 1 ? "#ffffff" : "#c7c7c7"
+                                    color: oArea.containsMouse ? ShellState.accent : modelData.level === 1 ? "#ffffff" : ShellState.fgSoft
                                     font.family: ShellState.uiFont; font.pixelSize: modelData.level === 1 ? 13 : 12; font.bold: modelData.level === 1
                                     topPadding: 4; bottomPadding: 4
                                     MouseArea { id: oArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: blockList.positionViewAtIndex(parent.modelData.index, ListView.Beginning) }
@@ -1519,7 +1519,7 @@ Scope {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: topBar.y + topBar.height + 4
                     width: 8 * 38 + 16; height: iconGrid.implicitHeight + 16
-                    radius: 18; color: "#121212"; z: 20
+                    radius: 18; color: ShellState.s1; z: 20
                     Grid {
                         id: iconGrid
                         x: 8; y: 8
@@ -1529,7 +1529,7 @@ Scope {
                             Rectangle {
                                 required property string modelData
                                 width: 38; height: 38; radius: 12
-                                color: eArea.containsMouse ? "#2c2c2e" : "transparent"
+                                color: eArea.containsMouse ? ShellState.s4 : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: parent.modelData || "󰅖"
@@ -1549,7 +1549,7 @@ Scope {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: topBar.y + topBar.height + 4
                     width: 380; height: Math.min(parent.height - y - 20, hCol.implicitHeight + 24)
-                    radius: 18; color: "#121212"; z: 20
+                    radius: 18; color: ShellState.s1; z: 20
                     Flickable {
                         anchors.fill: parent; anchors.margins: 12
                         contentHeight: hCol.implicitHeight
@@ -1576,7 +1576,7 @@ Scope {
                                 Rectangle {
                                     required property var modelData
                                     width: hCol.width; height: 52; radius: 14
-                                    color: vArea.containsMouse ? "#1c1c1e" : "transparent"
+                                    color: vArea.containsMouse ? ShellState.s2 : "transparent"
                                     Column {
                                         x: 10; anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 20
@@ -1612,8 +1612,8 @@ Scope {
             x: Math.max(8, Math.min(at.x - 30, win.width - width - 8))
             y: at.y - height - 8 < 50 ? at.y + 30 : at.y - height - 8
             width: fRow.implicitWidth + 12; height: 40; radius: 20
-            color: "#1c1c1e"; z: 45
-            border.width: 1; border.color: "#2c2c2e"
+            color: ShellState.s2; z: 45
+            border.width: 1; border.color: ShellState.s4
             Row {
                 id: fRow
                 anchors.centerIn: parent
@@ -1623,7 +1623,7 @@ Scope {
                 FmtBtn { label: "S"; strike: true; tip: I18n.t("Riscado"); onClicked: root.wrapSel("~~") }
                 FmtBtn { glyph: "󰅩"; tip: I18n.t("Código"); onClicked: root.wrapSel("`") }
                 FmtBtn { glyph: "󰌹"; tip: I18n.t("Link"); onClicked: root.linkSel() }
-                Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: "#3a3a3c" }
+                Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: ShellState.s5 }
                 FmtBtn { label: "H1"; tip: I18n.t("Título"); onClicked: root.setLineType("# ") }
                 FmtBtn { label: "H2"; tip: I18n.t("Subtítulo"); onClicked: root.setLineType("## ") }
                 FmtBtn { glyph: "󰉹"; tip: I18n.t("Lista"); onClicked: root.setLineType("- ") }
@@ -1643,8 +1643,8 @@ Scope {
             x: Math.max(8, Math.min(at.x, win.width - width - 8))
             y: at.y + height + 6 > win.height ? at.y - height - 34 : at.y + 4
             width: 260; height: Math.min(340, spCol.implicitHeight + 16)
-            radius: 16; color: "#121212"; z: 45
-            border.width: 1; border.color: "#1f1f1f"
+            radius: 16; color: ShellState.s1; z: 45
+            border.width: 1; border.color: ShellState.s2
             Flickable {
                 id: spFlick
                 anchors.fill: parent; anchors.margins: 8
@@ -1661,7 +1661,7 @@ Scope {
                             required property int index
                             readonly property bool hi: index === root.slashSel
                             width: spCol.width; height: 34; radius: 10
-                            color: hi ? "#2c2c2e" : spArea.containsMouse ? "#1c1c1e" : "transparent"
+                            color: hi ? ShellState.s4 : spArea.containsMouse ? ShellState.s2 : "transparent"
                             onHiChanged: if (hi) { const yy = y; if (yy < spFlick.contentY) spFlick.contentY = yy; else if (yy + height > spFlick.contentY + spFlick.height) spFlick.contentY = yy + height - spFlick.height }
                             Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.g; color: ShellState.accent; font.family: root.mono; font.pixelSize: 15 }
                             Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
@@ -1695,7 +1695,7 @@ Scope {
             property var suggestions: []
             visible: false
             width: 220; height: sCol.implicitHeight + 16
-            radius: 16; color: "#121212"; z: 30
+            radius: 16; color: ShellState.s1; z: 30
             Column {
                 id: sCol
                 x: 8; y: 8
@@ -1722,7 +1722,7 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
             width: toastRow.implicitWidth + 32; height: 38; radius: 19
-            color: "#1c1c1e"; z: 40
+            color: ShellState.s2; z: 40
             Row {
                 id: toastRow
                 anchors.centerIn: parent
@@ -1747,7 +1747,7 @@ Scope {
         property bool active: false
         signal clicked()
         implicitWidth: 34; implicitHeight: 34; radius: 17
-        color: ibArea.containsMouse ? "#2c2c2e" : "transparent"
+        color: ibArea.containsMouse ? ShellState.s4 : "transparent"
         Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.accent : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
         property bool tipShown: false
         MouseArea {
@@ -1762,7 +1762,7 @@ Scope {
             anchors.top: parent.bottom; anchors.topMargin: 6
             x: Math.min(0, (parent.width - width) / 2)
             width: tipT.implicitWidth + 18; height: 26; radius: 13
-            color: "#2c2c2e"; z: 60
+            color: ShellState.s4; z: 60
             Text { id: tipT; anchors.centerIn: parent; text: ib.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
         }
     }
@@ -1777,7 +1777,7 @@ Scope {
         width: parent ? parent.width : 200
         height: visible ? 32 : 0
         radius: 10
-        color: selected ? "#1c1c1e" : frArea.containsMouse ? "#0e0e0e" : "transparent"
+        color: selected ? ShellState.s2 : frArea.containsMouse ? ShellState.s0 : "transparent"
         Text { id: frG; x: 10; anchors.verticalCenter: parent.verticalCenter; text: fr.glyph; color: fr.selected ? ShellState.accent : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         Text {
             anchors.left: frG.right; anchors.leftMargin: 10
@@ -1801,7 +1801,7 @@ Scope {
         signal clicked()
         width: 34; height: 34; radius: 17
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        color: fbArea.containsMouse ? "#2c2c2e" : "transparent"
+        color: fbArea.containsMouse ? ShellState.s4 : "transparent"
         Text {
             anchors.centerIn: parent
             text: fb.glyph || fb.label
@@ -1815,7 +1815,7 @@ Scope {
         Rectangle {
             visible: fbArea.containsMouse && fb.tip !== ""
             anchors.bottom: parent.top; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
-            width: fbT.implicitWidth + 16; height: 24; radius: 12; color: "#2c2c2e"
+            width: fbT.implicitWidth + 16; height: 24; radius: 12; color: ShellState.s4
             Text { id: fbT; anchors.centerIn: parent; text: fb.tip; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
         }
     }
@@ -1826,7 +1826,7 @@ Scope {
         property bool danger: false
         signal clicked()
         width: 28; height: 28; radius: 14
-        color: mbArea.containsMouse ? (danger ? "#3a1514" : "#2c2c2e") : "#141414"
+        color: mbArea.containsMouse ? (danger ? Qt.alpha(ShellState.red, 0.22) : ShellState.s4) : ShellState.s1
         Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? "#ff453a" : "#ffffff"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
         MouseArea { id: mbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mb.clicked() }
     }
@@ -1836,7 +1836,7 @@ Scope {
         property bool selected: false
         signal clicked()
         width: chText.implicitWidth + 24; height: 30; radius: 15
-        color: selected ? ShellState.accent : chArea.containsMouse ? "#262626" : "#1c1c1e"
+        color: selected ? ShellState.accent : chArea.containsMouse ? ShellState.s3 : ShellState.s2
         Text { id: chText; anchors.centerIn: parent; text: ch.label; color: ch.selected ? ShellState.onAccent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: ch.selected }
         MouseArea { id: chArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
     }
@@ -1846,7 +1846,7 @@ Scope {
         property string text
         signal clicked()
         width: parent ? parent.width : 200; height: 34; radius: 12
-        color: miArea.containsMouse ? "#1c1c1e" : "transparent"
+        color: miArea.containsMouse ? ShellState.s2 : "transparent"
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
             text: (mi.glyph ? mi.glyph + "  " : "") + mi.text
@@ -1860,7 +1860,7 @@ Scope {
         property var items: []
         visible: false
         width: 230; height: mCol.implicitHeight + 16
-        radius: 16; color: "#121212"; z: 20
+        radius: 16; color: ShellState.s1; z: 20
         Column {
             id: mCol
             x: 8; y: 8

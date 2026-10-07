@@ -302,7 +302,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             x: modelData < 0 ? 16 : view.width - width - 16
                             width: 48; height: 48; radius: 24
-                            color: aA.containsMouse ? "#cc2c2c2e" : "#80000000"
+                            color: aA.containsMouse ? Qt.alpha(ShellState.s4, 0.8) : "#80000000"
                             opacity: hov.hovered ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                             Text { anchors.centerIn: parent; text: parent.modelData < 0 ? "󰅁" : "󰅂"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
@@ -314,7 +314,7 @@ Scope {
                     Rectangle {
                         visible: !view.fitted
                         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
-                        width: zT.implicitWidth + 20; height: 28; radius: 14; color: "#cc1c1c1e"
+                        width: zT.implicitWidth + 20; height: 28; radius: 14; color: Qt.alpha(ShellState.s2, 0.8)
                         Text { id: zT; anchors.centerIn: parent; text: Math.round(view.s * 100) + "%"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     }
                 }

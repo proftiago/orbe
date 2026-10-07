@@ -390,7 +390,7 @@ Scope {
         width: implicitWidth; height: implicitHeight
         color: danger ? (bArea.containsMouse ? ShellState.red : ShellState.red)
              : primary ? (bArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent)
-             : (bArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
+             : (bArea.containsMouse ? ShellState.s4 : ShellState.s2)
         Text { id: bText; anchors.centerIn: parent; text: b.text; color: b.primary && !b.danger ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: b.small ? 12 : 13; font.bold: true }
         MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }

@@ -14,6 +14,7 @@ import QtQuick.Pdf
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../common"
 
 Scope {
     id: root
@@ -156,6 +157,24 @@ Scope {
 
     PdfDocument { id: doc }
 
+    // ---------- Buscar no documento (Ctrl+F) ----------
+    property string findText: ""
+    PdfSearchModel { id: finder; document: doc; searchString: root.findText.trim().length >= 2 ? root.findText.trim() : "" }
+    property int findCount: 0
+    // Os resultados chegam aos poucos (página por página): vai ao primeiro assim que ele existir
+    property bool findStarted: false
+    Connections {
+        target: finder
+        function onModelReset() { root.findStarted = false; root.findCount = finder.rowCount(); root.findFirst() }
+        function onRowsInserted() { root.findCount = finder.rowCount(); root.findFirst() }
+    }
+    function findFirst() { if (!findStarted && findCount > 0) { findStarted = true; findGo(0) } }
+    function findGo(i) {
+        if (findCount <= 0) return
+        finder.currentResult = (i % findCount + findCount) % findCount
+        Qt.callLater(() => viewer.positionViewAtIndex(finder.currentPage, ListView.Center))
+    }
+
     // ---------- Anotações ----------
     function add(a) { undoStack = undoStack.concat([annots]).slice(-100); annots = annots.concat([a]); dirty = true }
     function undo() { if (!undoStack.length) return; annots = undoStack[undoStack.length - 1]; undoStack = undoStack.slice(0, -1); dirty = true }
@@ -207,12 +226,13 @@ Scope {
         Shortcut { sequence: "Ctrl+Shift+S"; onActivated: root.save(true) }
         Shortcut { sequence: "Ctrl+Z"; onActivated: root.undo() }
         Shortcut { sequence: "Ctrl+O"; onActivated: root.pick() }
+        Shortcut { sequence: "Ctrl+F"; enabled: root.path !== ""; onActivated: findBar.open() }
         Shortcut { sequence: "Ctrl+P"; onActivated: root.openPrint() }
         Shortcut { sequence: "Ctrl+="; onActivated: root.setZoom(root.scale * 1.15) }
         Shortcut { sequence: "Ctrl+-"; onActivated: root.setZoom(root.scale / 1.15) }
         Shortcut { sequence: "Ctrl+0"; onActivated: root.setFit("width") }
         Shortcut { sequence: "Ctrl+9"; onActivated: root.setFit("page") }
-        Shortcut { sequence: "Escape"; onActivated: root.printOpen ? root.printOpen = false : root.popup ? root.popup = "" : noteEditor.visible ? noteEditor.visible = false : root.close() }
+        Shortcut { sequence: "Escape"; onActivated: findBar.active || findBar.searching ? findBar.close() : root.printOpen ? root.printOpen = false : root.popup ? root.popup = "" : noteEditor.visible ? noteEditor.visible = false : root.close() }
 
         RowLayout {
             anchors.fill: parent
@@ -252,7 +272,7 @@ Scope {
                             width: 18; height: 18; radius: 9
                             color: root.color
                             border.width: Qt.colorEqual(root.color, "#1c1c1e") ? 1.5 : 0
-                            border.color: "#5a5a5e"
+                            border.color: ShellState.s5
                         }
                     }
                     Sep { visible: root.path !== "" }
@@ -319,6 +339,36 @@ Scope {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    Rectangle {
+                        z: 20
+                        visible: findBar.active || findBar.searching
+                        anchors.top: parent.top; anchors.topMargin: 10
+                        anchors.right: parent.right; anchors.rightMargin: 16
+                        width: Math.min(460, parent.width - 32); height: 52; radius: 26
+                        color: ShellState.s2
+                        border.width: 1; border.color: ShellState.s4
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 6
+                            spacing: 6
+                            SearchBar {
+                                id: findBar
+                                hint: I18n.t("Buscar no documento")
+                                color: ShellState.s1
+                                onTextChanged: root.findText = text
+                                onAccepted: root.findGo(finder.currentResult + 1)
+                                onActiveChanged: if (!active) root.findText = ""
+                                Keys.onPressed: e => { if (e.key === Qt.Key_Return && (e.modifiers & Qt.ShiftModifier)) { root.findGo(finder.currentResult - 1); e.accepted = true } }
+                            }
+                            Text {
+                                text: root.findText.trim().length < 2 ? "" : root.findCount ? (finder.currentResult + 1) + " " + I18n.t("de") + " " + root.findCount : I18n.t("nada")
+                                color: root.findCount || root.findText.trim().length < 2 ? ShellState.textDim : ShellState.red
+                                font.family: ShellState.uiFont; font.pixelSize: 12
+                            }
+                            IconBtn { glyph: "󰅃"; tip: I18n.t("Anterior"); keys: "Shift Enter"; tipRight: false; onClicked: root.findGo(finder.currentResult - 1) }
+                            IconBtn { glyph: "󰅀"; tip: I18n.t("Próximo"); keys: "Enter"; tipRight: false; onClicked: root.findGo(finder.currentResult + 1) }
+                        }
+                    }
+
                     ListView {
                         id: viewer
                         anchors.fill: parent
@@ -360,6 +410,16 @@ Scope {
                                     sourceSize.width: paper.width * 1.5
                                     asynchronous: true
                                     cache: false
+                                }
+                                // Resultado atual da busca (Ctrl+F) nesta página
+                                Rectangle {
+                                    readonly property rect r: finder.currentResultBoundingRect
+                                    visible: root.findCount > 0 && finder.currentPage === pg.index && r.width > 0
+                                    x: r.x * root.scale - 3; y: r.y * root.scale - 2
+                                    width: r.width * root.scale + 6; height: r.height * root.scale + 4
+                                    radius: 3
+                                    color: "#66ff9f0a"
+                                    border.width: 2; border.color: "#ff9f0a"
                                 }
                                 // Anotações desta página
                                 Canvas {
@@ -495,7 +555,7 @@ Scope {
                         visible: root.path !== ""
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
                         width: Math.min(parent.width - 40, infoRow.implicitWidth + 28); height: 30; radius: 15
-                        color: "#e61c1c1e"
+                        color: Qt.alpha(ShellState.s2, 0.9)
                         Row {
                             id: infoRow
                             anchors.centerIn: parent
@@ -558,7 +618,7 @@ Scope {
             height: zoomCol.implicitHeight + 16
             radius: 16
             color: ShellState.s1
-            border.color: "#2a2a2e"
+            border.color: ShellState.s3
             ColumnLayout {
                 id: zoomCol
                 anchors.fill: parent; anchors.margins: 8
@@ -600,7 +660,7 @@ Scope {
             height: 42
             radius: 21
             color: ShellState.s1
-            border.color: "#2a2a2e"
+            border.color: ShellState.s3
             Row {
                 id: colorRow
                 anchors.centerIn: parent
@@ -817,7 +877,7 @@ Scope {
             height: 26
             radius: 8
             color: ShellState.s2
-            border.color: "#2c2c30"
+            border.color: ShellState.s3
             Row {
                 id: tipRow
                 anchors.centerIn: parent

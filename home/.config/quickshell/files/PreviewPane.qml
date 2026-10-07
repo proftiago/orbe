@@ -7,7 +7,7 @@ import "../services"
 Rectangle {
     id: pane
     property var fm
-    color: "#050505"
+    color: ShellState.s0
     readonly property var e: fm.focusEntry
     readonly property var many: fm.selectedList.length > 1 ? fm.selectedList : null
 

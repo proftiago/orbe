@@ -67,7 +67,7 @@ Item {
             width: list.width
             height: 36
             radius: 10
-            color: drop.over ? ShellState.s4 : sel ? ShellState.accent : mouse.containsMouse ? ShellState.s1 : index % 2 ? "#080808" : "transparent"
+            color: drop.over ? ShellState.s4 : sel ? ShellState.accent : mouse.containsMouse ? ShellState.s1 : index % 2 ? ShellState.s0 : "transparent"
             readonly property color fg: sel ? ShellState.onAccent : "#ffffff"
             readonly property color fg2: sel ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.7) : ShellState.textDim
             opacity: (lv.fm.clip.cut && lv.fm.clip.paths.includes(e.path)) || e.hidden ? 0.5 : 1

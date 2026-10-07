@@ -209,7 +209,7 @@ Scope {
                         readonly property bool isArmed: root.armed === modelData.name
                         width: ListView.view.width
                         height: 44; radius: 14
-                        color: isArmed ? "#3a1512" : rowArea.containsMouse ? ShellState.s1 : "transparent"
+                        color: isArmed ? Qt.alpha(ShellState.red, 0.22) : rowArea.containsMouse ? ShellState.s1 : "transparent"
                         MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 8

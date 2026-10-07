@@ -41,7 +41,7 @@ GridView {
             anchors.margins: 4
             radius: 16
             color: drop.over ? ShellState.s4 : cell.sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.14)
-                 : mouse.containsMouse ? "#0f0f0f" : "transparent"
+                 : mouse.containsMouse ? ShellState.s0 : "transparent"
         }
         FileIcon {
             id: cellIcon

@@ -298,7 +298,7 @@ Scope {
                                                                 width: Math.max(26, keyText.implicitWidth + 14)
                                                                 height: 26
                                                                 radius: 8
-                                                                color: "#1f1f21"
+                                                                color: ShellState.s2
                                                                 border.width: 1
                                                                 border.color: ShellState.s4
                                                                 Text {

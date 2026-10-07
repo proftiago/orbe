@@ -10,6 +10,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../common"
 
 Scope {
     id: root
@@ -136,7 +137,10 @@ Scope {
         return true
     }
     function count(v) { return tasks.filter(t => inView(t, v)).length }
-    readonly property var shownTasks: tasks.filter(t => inView(t, view)).sort((a, b) =>
+    // Busca (Ctrl+F): procura em todas as tarefas, não só na visão aberta
+    property string query: ""
+    function matches(t) { const q = query.trim().toLowerCase(); return (t.text + " " + (t.notes ?? "") + " " + (t.list ?? "")).toLowerCase().includes(q) }
+    readonly property var shownTasks: tasks.filter(t => query.trim() ? matches(t) : inView(t, view)).sort((a, b) =>
         view === "done" ? b.doneAt - a.doneAt
         : ((a.due || 9e15) - (b.due || 9e15)) || (b.prio - a.prio) || (a.created - b.created))
     function dueLabel(t) {
@@ -158,7 +162,8 @@ Scope {
         implicitHeight: 680
         color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
-        Shortcut { sequence: "Escape"; onActivated: root.selected ? root.selected = null : root.shown = false }
+        Shortcut { sequence: "Escape"; onActivated: taskSearch.visible ? taskSearch.close() : root.selected ? root.selected = null : root.shown = false }
+        Shortcut { sequence: "Ctrl+F"; onActivated: taskSearch.open() }
         Shortcut { sequence: "Ctrl+N"; onActivated: addInput.forceActiveFocus() }
         readonly property bool narrow: width < 760
 
@@ -207,9 +212,16 @@ Scope {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: root.viewName; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
+                    Text { text: root.query.trim() ? I18n.t("Resultados") : root.viewName; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
                     Text { text: root.shownTasks.length; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 16; leftPadding: 6 }
                     Item { Layout.fillWidth: true }
+                    Rectangle {
+                        visible: !taskSearch.visible
+                        width: 34; height: 34; radius: 17
+                        color: taskSearchA.containsMouse ? ShellState.s3 : ShellState.s1
+                        Text { anchors.centerIn: parent; text: "󰍉"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                        MouseArea { id: taskSearchA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: taskSearch.open() }
+                    }
                 }
                 // Visões em chips na janela estreita
                 Flow {
@@ -229,9 +241,15 @@ Scope {
                     }
                 }
 
+                SearchBar {
+                    id: taskSearch
+                    hint: I18n.t("Buscar tarefas")
+                    onTextChanged: root.query = text
+                }
+
                 // Nova tarefa
                 Rectangle {
-                    visible: root.view !== "done"
+                    visible: root.view !== "done" && !taskSearch.searching
                     Layout.fillWidth: true
                     implicitHeight: 46; radius: 23
                     color: ShellState.s1

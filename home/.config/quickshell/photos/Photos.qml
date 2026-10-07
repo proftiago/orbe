@@ -12,6 +12,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../common"
 
 Scope {
     id: root
@@ -98,7 +99,16 @@ Scope {
 
     // view "file": uma imagem qualquer aberta pelo Orbe Visualizador para editar
     property var fileItem: null
-    readonly property var shownPhotos: view === "file" ? (fileItem ? [fileItem] : [])
+    // Busca (Ctrl+F): nome do arquivo, álbum e data (ex.: "2026", "out", "praia")
+    property string query: ""
+    function matches(p) {
+        const q = query.trim().toLowerCase()
+        if (!q) return true
+        const d = new Date((p.mtime ?? 0) * 1000)
+        return ((p.name ?? "") + " " + (p.album ?? "") + " " + d.toLocaleDateString(I18n.locale, "d MMMM yyyy") + " " + d.toLocaleDateString(I18n.locale, "dd/MM/yyyy")).toLowerCase().includes(q)
+    }
+    readonly property var shownPhotos: query.trim() && view !== "file" ? (view === "drive" ? drivePhotos : photos).filter(p => matches(p))
+        : view === "file" ? (fileItem ? [fileItem] : [])
         : view === "drive" ? drivePhotos
         : view === "favs" ? photos.filter(p => p.fav)
         : view.startsWith("album:") ? photos.filter(p => p.album === view.slice(6))
@@ -152,7 +162,8 @@ Scope {
         readonly property real cell: { const c = Math.max(2, Math.round((gridArea.width) / 190)); return (gridArea.width - 4 * (c - 1)) / c }
         readonly property int cols: Math.max(2, Math.round(gridArea.width / 190))
 
-        Shortcut { sequence: "Escape"; onActivated: editor.active ? editor.active = false : root.current >= 0 ? root.current = -1 : root.shown = false }
+        Shortcut { sequence: "Escape"; onActivated: editor.active ? editor.active = false : root.current >= 0 ? root.current = -1 : photoSearch.visible ? photoSearch.close() : root.shown = false }
+        Shortcut { sequence: "Ctrl+F"; enabled: root.current < 0 && !editor.active; onActivated: photoSearch.open() }
         Shortcut { sequence: "Left"; enabled: root.current > 0 && !editor.active; onActivated: root.current-- }
         Shortcut { sequence: "Right"; enabled: root.current >= 0 && root.current < root.shownPhotos.length - 1 && !editor.active; onActivated: root.current++ }
         Shortcut { sequence: "Delete"; enabled: root.cur !== null && !editor.active; onActivated: root.trash(root.cur) }
@@ -201,6 +212,19 @@ Scope {
                     Text { visible: root.view !== "albums"; text: root.shownPhotos.length; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 15; leftPadding: 6 }
                     Item { Layout.fillWidth: true }
                     Text { visible: thumber.running; text: "󰔟 " + I18n.t("preparando miniaturas"); color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                    // Lupa: abre a busca (também Ctrl+F)
+                    Rectangle {
+                        visible: !photoSearch.visible && root.view !== "albums"
+                        width: 34; height: 34; radius: 17
+                        color: lpA.containsMouse ? ShellState.s3 : ShellState.s1
+                        Text { anchors.centerIn: parent; text: "󰍉"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                        MouseArea { id: lpA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: photoSearch.open() }
+                    }
+                }
+                SearchBar {
+                    id: photoSearch
+                    hint: I18n.t("Buscar fotos (nome, álbum, mês ou ano)")
+                    onTextChanged: { root.query = text; if (text.trim() && root.view === "albums") root.view = "all" }
                 }
                 Flow {
                     visible: win.narrow
@@ -577,7 +601,7 @@ Scope {
         anchors.verticalCenter: parent.verticalCenter
         anchors.margins: 14
         width: 44; height: 44; radius: 22
-        color: naA.containsMouse ? "#cc2c2c2e" : "#991c1c1e"
+        color: naA.containsMouse ? Qt.alpha(ShellState.s4, 0.8) : Qt.alpha(ShellState.s2, 0.6)
         Text { anchors.centerIn: parent; text: na.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
         MouseArea { id: naA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: na.clicked() }
     }

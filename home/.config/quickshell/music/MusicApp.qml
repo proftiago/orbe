@@ -19,6 +19,8 @@ Scope {
     property bool shown: false
     property var chosen: null              // player escolhido à mão (senão o do Media)
     readonly property var p: chosen && Media.players.includes(chosen) ? chosen : Media.player
+    // Player parado e sem música (ex.: uma aba do Chrome que já tocou): conta como nada tocando
+    readonly property bool idle: p === null || (!p.trackTitle && !p.isPlaying)
     property var bars: []
 
     // Comandos (`qs ipc call music …`): o IpcHandler fica no shell.qml, que carrega
@@ -75,7 +77,7 @@ Scope {
         MultiEffect {
             anchors.fill: parent
             source: bg
-            visible: root.art !== ""
+            visible: root.art !== "" && !root.idle
             blurEnabled: true
             blur: 1.0
             blurMax: 64
@@ -86,7 +88,7 @@ Scope {
         // Nada tocando
         ColumnLayout {
             anchors.centerIn: parent
-            visible: root.p === null
+            visible: root.idle
             spacing: 14
             Text { Layout.alignment: Qt.AlignHCenter; text: "󰝚"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 56 }
             Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Nada tocando"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
@@ -100,7 +102,7 @@ Scope {
         }
 
         RowLayout {
-            visible: root.p !== null
+            visible: !root.idle
             anchors.fill: parent
             anchors.margins: 36
             spacing: 40

@@ -72,7 +72,7 @@ Item {
                 visible: ed.length === 0
                 y: ed.topPadding
                 text: row.index === 0 ? I18n.t("Título") : I18n.t("Digite / para inserir…")
-                color: row.index === 0 ? ShellState.s5 : "#4a4a4c"
+                color: row.index === 0 ? ShellState.s5 : ShellState.s5
                 font: ed.font
             }
             Component.onCompleted: {

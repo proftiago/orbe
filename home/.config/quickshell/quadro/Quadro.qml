@@ -336,7 +336,7 @@ Scope {
                 Rectangle {
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                     width: pgT.implicitWidth + 24; height: 30; radius: 15
-                    color: "#cc1c1c1e"
+                    color: Qt.alpha(ShellState.s2, 0.8)
                     Text { id: pgT; anchors.centerIn: parent; text: root.exporting >= 0 ? I18n.t("Exportando…") : (root.page + 1) + " / " + root.pages.length; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
             }
