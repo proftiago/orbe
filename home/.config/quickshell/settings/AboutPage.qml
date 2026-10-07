@@ -36,7 +36,7 @@ ColumnLayout {
             spacing: 14
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                source: "file://" + Quickshell.env("HOME") + "/.local/share/orbe/logo.svg"
+                source: "file://" + Paths.data + "/logo.svg"
                 sourceSize: Qt.size(192, 192)
                 width: 56; height: 56
                 smooth: true

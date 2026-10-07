@@ -101,7 +101,7 @@ Scope {
                 Image {
                     anchors.fill: parent
                     visible: root.step === 0
-                    source: "file://" + root.home + "/.local/share/orbe/logo.svg"
+                    source: "file://" + Paths.data + "/logo.svg"
                     sourceSize: Qt.size(176, 176)
                 }
                 Rectangle {

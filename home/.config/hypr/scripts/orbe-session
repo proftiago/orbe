@@ -1,0 +1,7 @@
+#!/bin/sh
+# Abre a sessão do Orbe (a tela de login chama). Quem tem a configuração na
+# home (~/.config/hypr/hyprland.lua) usa a dela; os outros, a do sistema.
+if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then
+    exec Hyprland
+fi
+exec Hyprland -c /usr/share/orbe/hypr/hyprland.lua

@@ -69,7 +69,7 @@ Singleton {
     function play(name, always) {
         if (!always && !ShellState.sounds) return
         // Sons do Orbe (hypr/scripts/orbe-sounds); sem o arquivo, usa o padrão do Linux
-        Quickshell.execDetached(["sh", "-c", 'f="$HOME/.local/share/orbe/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/sounds/freedesktop/stereo/$1.oga"; exec pw-play --volume 0.45 "$f"', "sh", name])
+        Quickshell.execDetached(["sh", "-c", 'f="$HOME/.local/share/orbe/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/orbe/data/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/sounds/freedesktop/stereo/$1.oga"; exec pw-play --volume 0.45 "$f"', "sh", name])
     }
 
     // ---------- Timer ----------

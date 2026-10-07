@@ -10,7 +10,9 @@
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 # Onde o Orbe está (o Hyprland exporta; sem ele, a pasta deste script e o shell da home)
 ORBE_LIB="${ORBE_LIB:-$(dirname "$(readlink -f "$0")")}"
-QS_CONFIG_PATH="${QS_CONFIG_PATH:-$HOME/.config/quickshell}"
+if [ -z "$QS_CONFIG_PATH" ]; then
+    if [ -f "$HOME/.config/quickshell/shell.qml" ]; then QS_CONFIG_PATH="$HOME/.config/quickshell"; else QS_CONFIG_PATH=/usr/share/orbe/shell; fi
+fi
 export ORBE_LIB QS_CONFIG_PATH
 LOCK="$RUN/orbe-shell.lock"
 INTENT="$RUN/orbe-shell.intentional"      # reinício pedido (não é queda)

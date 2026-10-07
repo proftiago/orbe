@@ -8,4 +8,7 @@ import Quickshell
 
 Singleton {
     readonly property string lib: Quickshell.env("ORBE_LIB") || (Quickshell.env("HOME") + "/.config/hypr/scripts")
+    //   data  logo, sons, app Conversas, modelo de cartaz: na home ou /usr/share/orbe/data
+    readonly property bool packaged: lib.startsWith("/usr/")
+    readonly property string data: packaged ? "/usr/share/orbe/data" : Quickshell.env("HOME") + "/.local/share/orbe"
 }

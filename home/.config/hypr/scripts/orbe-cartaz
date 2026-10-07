@@ -17,7 +17,8 @@ import subprocess
 import tempfile
 
 HOME = os.path.expanduser("~")
-BASE = os.path.join(HOME, ".local/share/orbe/aulas/cartaz-base.jpeg")
+BASE = next((p for p in (os.path.join(HOME, ".local/share/orbe/aulas/cartaz-base.jpeg"),
+                          "/usr/share/orbe/data/aulas/cartaz-base.jpeg") if os.path.exists(p)), "")
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1254px;height:1254px;overflow:hidden;background:#000}
