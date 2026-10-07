@@ -36,5 +36,3 @@ configuração em Lua + Quickshell). Fale com ele em **português**.
   funcionar em janelas pequenas.
 - Hyprland usa **Lua** (`hl.config`, `hl.bind`, `hl.window_rule`, `hl.dsp.*`), não o formato antigo `.conf`.
   Teclado ABNT2: atalhos com Shift em pontuação usam o símbolo com Shift (ex.: `less`).
-- Estilo do sistema: `ShellState.layout` = "orbe" (ilha) ou "mac" (barra de menu `bar/MacMenuBar.qml`,
-  dock fixo, botões coloridos via plugin hyprbars gerado por `scripts/orbe-style`).
