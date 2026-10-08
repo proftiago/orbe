@@ -35,7 +35,6 @@ import "apuracao"
 import "theme"
 import "tasks"
 import "photos"
-import "wallpaper"
 import "services"
 import "common"
 
@@ -71,10 +70,6 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         WorkspaceDots {}
-    }
-    Variants {
-        model: Quickshell.screens
-        WallpaperDim {}
     }
     Osd {}
     Notifications {}

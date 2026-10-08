@@ -417,13 +417,12 @@ Item {
             }
         }
 
-        // Wallpaper que acompanha o dia
+        // Wallpaper do dia e efeito profundidade
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
                 model: [
-                    { glyph: "󰖨", text: I18n.t("Dinâmico"), on: WallDay.dim, toggle: () => WallDay.setDim(!WallDay.dim) },
                     { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) },
                     { glyph: "󰋩", text: I18n.t("Profundidade"), on: WallDay.depth, toggle: () => WallDay.setDepth(!WallDay.depth) }
                 ]
