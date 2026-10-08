@@ -19,6 +19,6 @@ exec qemu-system-x86_64 \
     -cdrom "$ISO" -boot order=d,menu=on \
     -device virtio-vga-gl,xres=1600,yres=900 -display gtk,gl=on,zoom-to-fit=on \
     -device virtio-net-pci,netdev=n0 -netdev user,id=n0 \
-    -device intel-hda -device hda-duplex \
+    -device intel-hda -device hda-output \
     -device qemu-xhci -device usb-tablet \
     -monitor unix:"$W/monitor.sock",server,nowait
