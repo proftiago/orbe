@@ -1,0 +1,12 @@
+# Orbe ao vivo: entra direto na sessão do Orbe com o usuário "orbe".
+# Ao sair, volta para o login em texto.
+[terminal]
+vt = 1
+
+[default_session]
+command = "agreety --cmd /usr/lib/orbe/orbe-session"
+user = "greeter"
+
+[initial_session]
+command = "/usr/lib/orbe/orbe-session"
+user = "orbe"

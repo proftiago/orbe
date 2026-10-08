@@ -1,0 +1,11 @@
+[Unit]
+Description=Orbe: usuário da sessão ao vivo
+Before=greetd.service systemd-user-sessions.service
+ConditionPathExists=!/home/orbe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orbe-live-user
+
+[Install]
+WantedBy=multi-user.target

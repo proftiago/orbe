@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Type = Package
+Target = glibc
+
+[Action]
+Description = Orbe: gerando os idiomas pt_BR e en_US...
+When = PostTransaction
+Depends = glibc
+Exec = /bin/sh -c "sed -i -e 's/^#pt_BR.UTF-8/pt_BR.UTF-8/' -e 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen"

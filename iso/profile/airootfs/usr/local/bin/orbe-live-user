@@ -1,0 +1,4 @@
+#!/bin/sh
+# Cria o usuário "orbe" da sessão ao vivo (sem senha, com sudo livre).
+id orbe >/dev/null 2>&1 || useradd -m -G wheel,video,audio,input,network -s /bin/bash -c "Orbe" orbe
+passwd -d orbe >/dev/null

@@ -1,0 +1,2 @@
+# Sessão ao vivo do Orbe: sudo sem senha
+orbe ALL=(ALL:ALL) NOPASSWD: ALL

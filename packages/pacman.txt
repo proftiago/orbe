@@ -6,6 +6,7 @@ alsa-plugins
 alsa-utils
 android-tools
 android-udev
+archiso
 awesome-terminal-fonts
 awww
 base
