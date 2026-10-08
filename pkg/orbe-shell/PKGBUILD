@@ -1,10 +1,11 @@
 # Orbe: a interface (Quickshell) em /usr/share/orbe/shell.
 pkgname=orbe-shell
-pkgver=0.r99.ccd94e8
+pkgver=0.r113.dbfb100
 pkgrel=1
 pkgdesc="Orbe · Fast OS — interface (ilha, menus, apps do Orbe)"
 . "$startdir/../common.sh"
-depends=(quickshell)
+# Módulos Qt importados pelos QML (QtQuick.Pdf vem do qt6-webengine)
+depends=(quickshell qt6-declarative qt6-multimedia qt6-webengine qt6-svg qt6-imageformats qt6-wayland)
 package() {
     install -d "$pkgdir/usr/share/orbe/shell"
     cp -r "$_home/.config/quickshell/." "$pkgdir/usr/share/orbe/shell/"
