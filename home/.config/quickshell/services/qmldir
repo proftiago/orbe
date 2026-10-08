@@ -10,6 +10,7 @@ singleton Recorder 1.0 Recorder.qml
 singleton Focus 1.0 Focus.qml
 singleton Info 1.0 Info.qml
 singleton WallDay 1.0 WallDay.qml
+singleton Futebol 1.0 Futebol.qml
 singleton Lyrics 1.0 Lyrics.qml
 singleton Devices 1.0 Devices.qml
 singleton Music 1.0 Music.qml

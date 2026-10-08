@@ -1,5 +1,5 @@
-// Widgets na área de trabalho: relógio grande, próximos compromissos e
-// tarefas de hoje, no canto esquerdo do wallpaper. Ficam por baixo das janelas
+// Widgets na área de trabalho: relógio grande, próximos compromissos, próximo
+// jogo do Flamengo (e onde assistir) e tarefas de hoje, no canto esquerdo do wallpaper. Ficam por baixo das janelas
 // e só aparecem quando a área de trabalho está vazia (o terminal é
 // transparente e eles apareceriam por trás). Desligar: Configurações ›
 // Aparência › Widgets na área de trabalho.
@@ -76,6 +76,45 @@ Scope {
                                 Text { text: Today.time(parent.modelData.start); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; text: Today.title(parent.modelData); color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
+                        }
+                    }
+
+                    // Próximo jogo do Flamengo e onde assistir (services/Futebol)
+                    Card {
+                        visible: !!Futebol.game
+                        glyph: "󰒸"
+                        title: (Futebol.game?.team ?? "") + "  ·  " + (Futebol.game?.competition ?? "")
+                        onClicked: if (Futebol.game?.url) Qt.openUrlExternally(Futebol.game.url)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Rectangle { implicitWidth: 4; implicitHeight: 18; radius: 2; color: Futebol.live ? ShellState.red : "#e5383b" }
+                            Text {
+                                text: Futebol.live ? I18n.t("AO VIVO") + (Futebol.game.clock ? " " + Futebol.game.clock : "") : Futebol.when(Futebol.game)
+                                color: Futebol.live ? ShellState.red : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true
+                            }
+                            Text {
+                                Layout.fillWidth: true; elide: Text.ElideRight
+                                text: {
+                                    const g = Futebol.game
+                                    if (!g) return ""
+                                    if (Futebol.live && g.score) return g.home ? `${g.team} ${g.score[0]} x ${g.score[1]} ${g.opponent}` : `${g.opponent} ${g.score[1]} x ${g.score[0]} ${g.team}`
+                                    return Futebol.match(g)
+                                }
+                                color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true; elide: Text.ElideRight
+                            text: "󰐹  " + (Futebol.channelNames(Futebol.game).join(" · ") || I18n.t("Canais ainda não divulgados"))
+                            color: Futebol.channelNames(Futebol.game).length ? ShellState.fg : ShellState.textDim
+                            font.family: ShellState.uiFont; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: !!Futebol.game?.venue
+                            Layout.fillWidth: true; elide: Text.ElideRight
+                            text: "󰍎  " + (Futebol.game?.venue ?? "")
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }
 

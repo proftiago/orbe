@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Próximo jogo de um time e onde assistir (widget da área de trabalho).
+
+    orbe-futebol [ID_ESPN] [TIME_FUTEBOLNATV]     (padrão: Flamengo)
+
+Data, hora, adversário e placar ao vivo vêm da API pública da ESPN
+(Brasileirão, Libertadores e Copa do Brasil); os canais de TV/streaming no
+Brasil vêm da página do time no futebolnatv.com.br (que só mostra os canais do
+próximo jogo). Saída em JSON:
+    {"team", "opponent", "home", "competition", "start" (ms), "venue",
+     "state": "pre"|"in", "clock", "score": [nós, eles] | null,
+     "channels": [...], "url"}
+ou {"error": "..."}.
+"""
+import datetime as dt
+import html
+import json
+import re
+import sys
+import unicodedata
+import urllib.request
+
+ESPN_ID = sys.argv[1] if len(sys.argv) > 1 else "819"
+FNT_TEAM = sys.argv[2] if len(sys.argv) > 2 else "flamengo-kd1vr8q6w7"
+LEAGUES = ["bra.1", "conmebol.libertadores", "bra.copa_do_brazil", "conmebol.recopa", "fifa.cwc"]
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Orbe"}
+
+
+def get(url, timeout=15):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9 ]", " ", s)
+
+
+def same_team(a, b):
+    stop = {"de", "la", "do", "da", "fc", "ec", "sc", "club", "clube", "atletico", "esporte"}
+    wa = {w for w in norm(a).split() if w not in stop and len(w) > 2}
+    wb = {w for w in norm(b).split() if w not in stop and len(w) > 2}
+    return bool(wa & wb)
+
+
+def next_game():
+    now = dt.datetime.now(dt.timezone.utc)
+    best = None
+    for lg in LEAGUES:
+        try:
+            d = json.loads(get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/teams/{ESPN_ID}/schedule?fixture=true"))
+        except Exception:
+            continue
+        for e in d.get("events", []):
+            c = e["competitions"][0]
+            st = c.get("status", {}).get("type", {})
+            if st.get("state") == "post" or st.get("completed"):
+                continue
+            start = dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00"))
+            if st.get("state") != "in" and start < now - dt.timedelta(hours=3):
+                continue
+            us = next((t for t in c["competitors"] if t["team"]["id"] == ESPN_ID), None)
+            them = next((t for t in c["competitors"] if t["team"]["id"] != ESPN_ID), None)
+            if not us or not them:
+                continue
+            g = {
+                "team": us["team"].get("shortDisplayName") or us["team"]["displayName"],
+                "opponent": them["team"].get("shortDisplayName") or them["team"]["displayName"],
+                "home": us.get("homeAway") == "home",
+                "competition": d.get("events") and (e.get("league", {}) or {}).get("name") or c.get("type", {}).get("text") or "",
+                "start": int(start.timestamp() * 1000),
+                "venue": (c.get("venue") or {}).get("fullName", ""),
+                "state": st.get("state", "pre"),
+                "clock": c.get("status", {}).get("displayClock", "") if st.get("state") == "in" else "",
+                "score": None,
+                "channels": [],
+                "url": "",
+                "_league": lg,
+            }
+            if g["state"] == "in":
+                try:
+                    g["score"] = [int(float(us["score"]["value"] if isinstance(us["score"], dict) else us["score"])),
+                                  int(float(them["score"]["value"] if isinstance(them["score"], dict) else them["score"]))]
+                except (KeyError, ValueError, TypeError):
+                    pass
+            if best is None or g["start"] < best["start"]:
+                best = g
+    return best
+
+
+COMP = {"bra.1": "Brasileirão", "conmebol.libertadores": "Libertadores", "bra.copa_do_brazil": "Copa do Brasil",
+        "conmebol.recopa": "Recopa", "fifa.cwc": "Mundial de Clubes"}
+
+
+def channels(game):
+    """Canais do próximo jogo na página do time (se for o mesmo jogo)."""
+    try:
+        s = get(f"https://www.futebolnatv.com.br/time/{FNT_TEAM}")
+    except Exception:
+        return [], ""
+    i = s.find("Próximo jogo")
+    if i < 0:
+        return [], ""
+    j = s.find("</article>", i)
+    card = s[i:j]
+    teams = re.findall(r'id="jogo-card-team-[ab]-[^"]*".*?alt="([^"]+)"', card, re.S)
+    if not any(same_team(t, game["opponent"]) for t in teams):
+        return [], ""                       # a página ainda mostra outro jogo
+    hm = re.search(r"<time[^>]*>\s*(\d{1,2}:\d{2})\s*</time>", card)
+    local = dt.datetime.fromtimestamp(game["start"] / 1000).strftime("%H:%M")
+    if hm and hm.group(1).zfill(5) != local:
+        return [], ""                       # mesmo adversário, outro jogo (ida/volta)
+    chans = [html.unescape(c).strip() for c in
+             re.findall(r'<span class="hero-[a-z-]+[^"]*"></span>\s*<span[^>]*>\s*([^<]+?)\s*</span>', card)]
+    link = re.search(r'href="(/aovivo/[^"]+)"', card)
+    return [c for c in chans if c], ("https://www.futebolnatv.com.br" + link.group(1)) if link else ""
+
+
+def main():
+    g = next_game()
+    if not g:
+        print(json.dumps({"error": "sem jogo marcado"}))
+        return
+    g["competition"] = COMP.get(g.pop("_league"), g["competition"])
+    g["channels"], g["url"] = channels(g)
+    if not g["url"]:
+        g["url"] = f"https://www.futebolnatv.com.br/time/{FNT_TEAM}"
+    print(json.dumps(g, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
