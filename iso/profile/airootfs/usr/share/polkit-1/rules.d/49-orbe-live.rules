@@ -1,0 +1,4 @@
+// Sessão ao vivo do Orbe: o usuário "orbe" (sem senha) autoriza tudo sem pedir senha
+polkit.addRule(function (action, subject) {
+    if (subject.user === "orbe" && subject.isInGroup("wheel")) return polkit.Result.YES;
+});

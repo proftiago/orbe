@@ -63,15 +63,17 @@ Scope {
         ShellState.launch(["kitty", "--title", "Orbe · " + title, "sh", "-c",
             script + "; echo; printf '%s' \"$1\"; read -r _", "sh", I18n.t("Pronto. Enter fecha esta janela.")])
     }
+    // Idioma: o Orbe troca na hora; o idioma do sistema (outros apps, no
+    // próximo login) é gravado em segundo plano, com um pedido de autorização
     function setLanguage(pt) {
+        I18n.setLang(pt ? "pt" : "en")
         const loc = pt ? "pt_BR.UTF-8" : "en_US.UTF-8"
-        terminal(I18n.t("Idioma"),
-            `sudo sed -i 's/^#${loc} UTF-8/${loc} UTF-8/' /etc/locale.gen && sudo locale-gen && sudo localectl set-locale LANG=${loc}`)
+        Quickshell.execDetached(["python3", Paths.lib + "/hyprsettings.py", "locale-set", loc, loc])
     }
 
     readonly property var steps: [
         { glyph: "", title: I18n.t("Bem-vindo ao Orbe"), text: I18n.t("Vamos deixar tudo do seu jeito. Leva um minuto, e dá para pular qualquer passo.") },
-        { glyph: "󰗊", title: I18n.t("Idioma"), text: I18n.t("O sistema todo segue o idioma escolhido. Vale a partir do próximo login.") },
+        { glyph: "󰗊", title: I18n.t("Idioma"), text: I18n.t("O Orbe muda na hora. Os outros apps seguem o idioma a partir do próximo login.") },
         { glyph: "󰖩", title: I18n.t("Internet"), text: I18n.t("Conecte-se a uma rede Wi-Fi. A bolinha da direita, na ilha, mostra a conexão.") },
         { glyph: "󰄀", title: I18n.t("Desbloqueio pelo rosto"), text: I18n.t("Olhe para a câmera para desbloquear e confirmar senhas. A senha continua funcionando.") },
         { glyph: "󰊶", title: "Google Drive", text: I18n.t("Seus arquivos do Drive aparecem no app Arquivos, como uma pasta.") },
@@ -145,12 +147,12 @@ Scope {
                     spacing: 10
                     Choice {
                         text: "Português (Brasil)"
-                        selected: (root.status.lang ?? "").startsWith("pt")
+                        selected: I18n.isPortuguese
                         onClicked: if (!selected) root.setLanguage(true)
                     }
                     Choice {
                         text: "English"
-                        selected: (root.status.lang ?? "").startsWith("en")
+                        selected: !I18n.isPortuguese
                         onClicked: if (!selected) root.setLanguage(false)
                     }
                 }

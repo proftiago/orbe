@@ -124,7 +124,7 @@ ColumnLayout {
                 enabled: page.dirty
                 busy: setJob.running
                 label: I18n.t("Aplicar (pede a senha)")
-                onActivated: setJob.start(["locale-set", page.lang, page.formats], () => { page.applied = true; page.reload() })
+                onActivated: setJob.start(["locale-set", page.lang, page.formats], () => { page.applied = true; page.reload(); I18n.setLang(page.lang.startsWith("pt") ? "pt" : "en") })
             }
         }
     }

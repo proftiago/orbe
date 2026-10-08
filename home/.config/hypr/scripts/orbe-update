@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$HOME"
 B=$'\e[1m'; D=$'\e[2m'; Y=$'\e[33m'; R=$'\e[31m'; G=$'\e[32m'; N=$'\e[0m'
-pt() { case "${LANG:-}" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
+pt() { case "$(cat "$HOME/.config/orbe/lang" 2>/dev/null || printf %s "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}")" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
 STATE="$HOME/.local/state/orbe/last-update"
 mkdir -p "$(dirname "$STATE")"
 

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Primeiro início (conta nova, ainda sem papel de parede): põe o papel de parede
+# do Orbe na hora (funciona sem internet) e, assim que houver internet, baixa
+# um do Wallhaven no modo rápido. Quem já tem papel de parede não é afetado.
+here=$(dirname "$(readlink -f "$0")")
+xdg-user-dirs-update >/dev/null 2>&1
+dir="$(xdg-user-dir PICTURES)/wallpapers"
+[ -e "$dir/current" ] && exit 0
+mkdir -p "$dir"
+for d in "$HOME/.local/share/orbe" /usr/share/orbe/data; do
+    if [ -f "$d/wallpapers/orbe.jpg" ]; then
+        cp "$d/wallpapers/orbe.jpg" "$dir/orbe.jpg"
+        "$here/set-wallpaper" "$dir/orbe.jpg"
+        qs ipc call theme refresh >/dev/null 2>&1
+        break
+    fi
+done
+# Espera a internet (até 3 min) e baixa um papel de parede novo
+i=0
+until curl -s -m 5 -o /dev/null https://wallhaven.cc; do
+    i=$((i + 1)); [ $i -ge 36 ] && exit 0
+    sleep 5
+done
+WALLHAVEN_FAST=1 "$here/wallhaven.sh" >/dev/null 2>&1 && qs ipc call theme refresh >/dev/null 2>&1
+exit 0

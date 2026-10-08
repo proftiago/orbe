@@ -37,7 +37,7 @@ import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from i18n import _  # noqa: E402
+from i18n import _, PT  # noqa: E402
 
 HOME = os.path.expanduser("~")
 try:
@@ -224,7 +224,7 @@ def daily():
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, time.strftime("%Y-%m-%d") + ".md")
     if not os.path.exists(p):
-        lang = os.environ.get("LANG", "")
+        lang = "pt" if PT else "en"
         today = datetime.date.today()
         if lang.startswith("pt"):
             dias = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]

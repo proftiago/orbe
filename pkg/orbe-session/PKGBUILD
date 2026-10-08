@@ -39,7 +39,7 @@ package() {
     install -d "$d/usr/share/icons/hicolor/scalable/apps" "$d/usr/share/fonts/orbe" "$d/usr/share/orbe/data"
     install -m644 "$h"/.local/share/icons/hicolor/scalable/apps/orbe-*.svg "$d/usr/share/icons/hicolor/scalable/apps/"
     cp -r "$h"/.local/share/fonts/. "$d/usr/share/fonts/orbe/"
-    cp -r "$h"/.local/share/orbe/{logo.svg,logo-256.png,logo-512.png,sounds,conversas} "$d/usr/share/orbe/data/"
+    cp -r "$h"/.local/share/orbe/{logo.svg,logo-256.png,logo-512.png,sounds,conversas,wallpapers} "$d/usr/share/orbe/data/"
     [ -f "$h/.local/share/orbe/aulas/cartaz-base.jpeg" ] && install -Dm644 "$h/.local/share/orbe/aulas/cartaz-base.jpeg" "$d/usr/share/orbe/data/aulas/cartaz-base.jpeg"
     # Sessão no menu da tela de login
     install -Dm644 /dev/stdin "$d/usr/share/wayland-sessions/orbe.desktop" <<'DESK'

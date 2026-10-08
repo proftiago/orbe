@@ -9,7 +9,7 @@ case "$1" in
 esac
 wl-copy < "$file"
 # Mensagens no idioma do sistema: msg "português" "english"
-msg() { case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in pt*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac; }
+msg() { case "$(cat "$HOME/.config/orbe/lang" 2>/dev/null || printf %s "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}")" in pt*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac; }
 # Miniatura no canto + aviso na ilha; sem o Quickshell, notificação comum
 if qs ipc show 2>/dev/null | grep -q "target shot"; then
     qs ipc call shot preview "$file"

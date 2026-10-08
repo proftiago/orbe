@@ -58,7 +58,7 @@ color=""
 keep="${WALLHAVEN_KEEP:-20}"
 
 # Mensagens no idioma do sistema: msg "português" "english"
-msg() { case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in pt*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac; }
+msg() { case "$(cat "$HOME/.config/orbe/lang" 2>/dev/null || printf %s "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}")" in pt*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac; }
 notify() { notify-send -a Wallhaven "$@" || true; }
 
 mkdir -p "$dir"

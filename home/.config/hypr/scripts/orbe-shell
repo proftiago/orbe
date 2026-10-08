@@ -99,7 +99,7 @@ while :; do
     # Muitas quedas seguidas: algo quebrado de verdade, não insiste
     recent=$(for t in $recent $now; do [ $((now - t)) -lt 120 ] && echo "$t"; done)
     if [ "$(echo "$recent" | wc -w)" -ge 5 ]; then
-        case "$LANG" in
+        case "$(cat "$HOME/.config/orbe/lang" 2>/dev/null || printf %s "${LANG:-}")" in
             pt*) msg="Orbe: a ilha caiu 5 vezes seguidas. Veja: qs log" ;;
             *)   msg="Orbe: the island crashed 5 times in a row. See: qs log" ;;
         esac

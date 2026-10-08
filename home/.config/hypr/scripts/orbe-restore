@@ -7,7 +7,7 @@
 # rode  sudo timeshift --restore
 set -uo pipefail
 B=$'\e[1m'; D=$'\e[2m'; R=$'\e[31m'; N=$'\e[0m'
-pt() { case "${LANG:-}" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
+pt() { case "$(cat "$HOME/.config/orbe/lang" 2>/dev/null || printf %s "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}")" in pt*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
 
 printf '%s\n%s\n\n' "${B}$(pt 'Pontos de restauração' 'Restore points')${N}" \
     "${D}$(pt 'Volta o sistema como estava naquele momento. Seus arquivos pessoais não mudam.' 'Returns the system to how it was then. Your personal files are not changed.')${N}"
