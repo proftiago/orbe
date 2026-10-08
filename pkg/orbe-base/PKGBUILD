@@ -1,6 +1,6 @@
 # Orbe: meta-pacote com tudo de que o sistema precisa (todos no Arch oficial).
 pkgname=orbe-base
-pkgver=0.r114.250dc9e
+pkgver=0.r116.a7dc0cf
 pkgrel=1
 pkgdesc="Orbe · Fast OS — base do sistema (Hyprland, Quickshell e companhia)"
 . "$startdir/../common.sh"

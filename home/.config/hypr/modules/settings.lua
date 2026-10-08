@@ -18,6 +18,7 @@ hl.config({ decoration = { shadow = { color = 0xb8000000 } } })
 hl.config({ decoration = { shadow = { offset = "0 11" } } })
 hl.config({ decoration = { shadow = { range = 21 } } })
 hl.config({ general = { border_size = 0 } })
+hl.config({ general = { gaps_in = 8 } })
 hl.config({ general = { gaps_out = 16 } })
 
 hl.env("XCURSOR_THEME", "WhiteSur-cursors")

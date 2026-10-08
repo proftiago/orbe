@@ -8,7 +8,7 @@
 #   Server = <endereço da pasta publicada>
 set -euo pipefail
 cd "$(dirname "$0")"
-rm -f out/*.pkg.tar.zst       # só a versão nova entra no índice
+rm -f out/orbe-*.pkg.tar.zst  # só a versão nova entra no índice (os do AUR ficam: pkg/aur.sh)
 ./build.sh >/dev/null
 cd out
 rm -f orbe.db* orbe.files*

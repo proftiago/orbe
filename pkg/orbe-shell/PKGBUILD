@@ -1,6 +1,6 @@
 # Orbe: a interface (Quickshell) em /usr/share/orbe/shell.
 pkgname=orbe-shell
-pkgver=0.r114.250dc9e
+pkgver=0.r116.a7dc0cf
 pkgrel=1
 pkgdesc="Orbe · Fast OS — interface (ilha, menus, apps do Orbe)"
 . "$startdir/../common.sh"

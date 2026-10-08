@@ -1,7 +1,7 @@
 # Orbe: scripts (/usr/lib/orbe), configuração padrão do Hyprland
 # (/usr/share/orbe/hypr), apps no menu, ícones, fontes, sons e serviços.
 pkgname=orbe-session
-pkgver=0.r114.250dc9e
+pkgver=0.r116.a7dc0cf
 pkgrel=1
 pkgdesc="Orbe · Fast OS — sessão (Hyprland, scripts, serviços, ícones e fontes)"
 . "$startdir/../common.sh"

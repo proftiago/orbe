@@ -13,6 +13,10 @@ PanelWindow {
     visible: WallDay.level > 0.005 || shade.opacity > 0.005
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
+    // O Hyprland põe esta camada logo abaixo da área reservada da ilha (~40 px),
+    // mesmo com Ignore, e o topo do wallpaper ficava sem a luz (uma faixa). A
+    // camada sobe além da borda; o que fica fora da tela não aparece.
+    margins.top: -120
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "orbe-wallpaper-dim"
     mask: Region {}
