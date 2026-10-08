@@ -75,7 +75,7 @@ Scope {
         snippets: "textos rápidos expansão", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
         screentime: "tempo de uso apps horas", updates: "atualizações atualizar pacotes sistema versão", backup: "backup cópia drive github restaurar restauração lixeira",
         storage: "armazenamento disco espaço limpar", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
-        doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha foto rosto google agenda drive"
+        doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha root administrador trocar foto rosto google agenda drive"
     })
     readonly property var pageResults: {
         const q = plain(query.trim())
