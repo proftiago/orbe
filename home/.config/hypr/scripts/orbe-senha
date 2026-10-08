@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Troca de senha das Configurações do Orbe (Sua conta).
+
+As senhas chegam em JSON pela entrada padrão (nunca na linha de comando) e não
+são gravadas em lugar nenhum. A resposta sai em JSON:
+
+    {"op": "user", "old": "...", "new": "..."}
+        Troca a senha de login com o próprio passwd (num pseudo-terminal) e, se
+        der certo, passa o chaveiro de login (gnome-keyring) para a senha nova,
+        para ele não pedir a antiga no próximo login.
+        -> {"ok": true, "keyring": true|false}  ou  {"error": "wrong"|"same"|"msg…"}
+
+    {"op": "root", "new": "..."}
+        Troca a senha do root com chpasswd via pkexec (o polkit pede autorização).
+        -> {"ok": true}  ou  {"error": "cancel"|"msg…"}
+"""
+import json
+import os
+import pty
+import re
+import select
+import subprocess
+import sys
+import time
+
+
+def out(d):
+    print(json.dumps(d, ensure_ascii=False))
+    sys.exit(0)
+
+
+def change_user(old, new):
+    pid, fd = pty.fork()
+    if pid == 0:
+        env = dict(os.environ, LC_ALL="C", LANG="C")
+        os.execvpe("passwd", ["passwd"], env)
+    buf, sent, end = "", {"cur": 0, "new": 0, "re": 0}, time.time() + 25
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.5)
+        if not r:
+            continue
+        try:
+            chunk = os.read(fd, 1024).decode(errors="replace")
+        except OSError:
+            break                                   # passwd terminou
+        if not chunk:
+            break
+        buf += chunk
+        tail = buf.rstrip().lower()
+        key = ("re" if re.search(r"(retype|re-enter|again).*password:$", tail)
+               else "new" if re.search(r"new.*password:$", tail)
+               else "cur" if re.search(r"password:$", tail) else None)
+        if key:
+            sent[key] += 1
+            if sent[key] > 1:                       # pediu de novo: a senha foi recusada
+                os.kill(pid, 9)
+                break
+            os.write(fd, ((old if key == "cur" else new) + "\n").encode())
+            buf += "\n"
+    try:
+        _, status = os.waitpid(pid, 0)
+        code = os.waitstatus_to_exitcode(status)
+    except ChildProcessError:
+        code = 1
+    if code == 0:
+        return None
+    low = buf.lower()
+    if "manipulation" in low or "authentication" in low or sent["new"] == 0:
+        return "wrong"
+    if "unchanged" in low or "same" in low:
+        return "same"
+    msgs = [l.strip() for l in buf.splitlines()
+            if l.strip() and not l.strip().lower().endswith("password:") and not l.lower().startswith("changing")]
+    return msgs[-1] if msgs else "fail"
+
+
+def change_keyring(old, new):
+    try:
+        import dbus
+        bus = dbus.SessionBus()
+        svc = bus.get_object("org.freedesktop.secrets", "/org/freedesktop/secrets")
+        _, session = svc.OpenSession("plain", dbus.String("", variant_level=1),
+                                     dbus_interface="org.freedesktop.Secret.Service")
+
+        def secret(p):
+            return dbus.Struct((session, dbus.ByteArray(b""), dbus.ByteArray(p.encode()), "text/plain"),
+                               signature="oayays")
+        dbus.Interface(svc, "org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface").ChangeWithMasterPassword(
+            dbus.ObjectPath("/org/freedesktop/secrets/collection/login"), secret(old), secret(new))
+        return True
+    except Exception:
+        return False                                # chaveiro com outra senha (ou sem chaveiro)
+
+
+def change_root(new):
+    try:
+        r = subprocess.run(["pkexec", "chpasswd"], input=f"root:{new}\n", text=True,
+                           capture_output=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        return "cancel"
+    if r.returncode == 0:
+        return None
+    if r.returncode in (126, 127):                  # janela fechada ou autorização negada
+        return "cancel"
+    lines = (r.stderr or r.stdout).strip().splitlines()
+    return lines[-1] if lines else "fail"
+
+
+def main():
+    try:
+        req = json.loads(sys.stdin.readline())
+    except ValueError:
+        out({"error": "fail"})
+    new = req.get("new", "")
+    if not new or "\n" in new:
+        out({"error": "invalid"})
+    if req.get("op") == "user":
+        old = req.get("old", "")
+        if not old:
+            out({"error": "wrong"})
+        if old == new:
+            out({"error": "same"})
+        err = change_user(old, new)
+        if err:
+            out({"error": err})
+        out({"ok": True, "keyring": change_keyring(old, new)})
+    if req.get("op") == "root":
+        err = change_root(new)
+        out({"error": err} if err else {"ok": True})
+    out({"error": "fail"})
+
+
+if __name__ == "__main__":
+    main()

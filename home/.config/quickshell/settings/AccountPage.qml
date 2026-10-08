@@ -14,7 +14,13 @@ ColumnLayout {
     property var info: ({ user: "", name: "", admin: false, avatar: "", shell: "", howdy: {}, google: {} })
     readonly property string sys: Paths.lib + "/orbe-sistema"
     function reload() { infoJob.start(["account"], r => { if (r) page.info = r }) }
-    Component.onCompleted: reload()
+    Component.onCompleted: { reload(); takeAction() }
+    // `openPageAction account password` / `root-password` abre a troca de senha
+    function takeAction() {
+        const a = app?.pageAction ?? ""
+        if (a === "password" || a === "root-password") { app.pageAction = ""; senha.open(a === "password" ? "user" : "root") }
+    }
+    Connections { target: page.app; function onPageActionChanged() { page.takeAction() } }
     Job { id: infoJob; app: page.app; script: page.sys }
     property int avatarRev: 0
     Job { id: avatarJob; app: page.app; script: page.sys }
@@ -84,8 +90,17 @@ ColumnLayout {
             icon: "󰌾"
             label: I18n.t("Senha")
             sub: I18n.t("Usada no login, no bloqueio e para mudanças no sistema")
-            PillButton { label: I18n.t("Trocar"); onActivated: page.terminal(I18n.t("Trocar senha"), "passwd") }
+            PillButton { label: I18n.t("Trocar"); visible: senha.mode !== "user"; onActivated: senha.open("user") }
         }
+        SenhaForm { mode: "user" }
+        SetSep {}
+        SetRow {
+            icon: "󰒃"
+            label: I18n.t("Senha do administrador (root)")
+            sub: I18n.t("Usada só em manutenção do sistema; o Orbe pede a sua senha antes de trocar")
+            PillButton { label: I18n.t("Trocar"); visible: senha.mode !== "root"; onActivated: senha.open("root") }
+        }
+        SenhaForm { mode: "root" }
         SetSep {}
         SetRow {
             icon: "󰄀"
@@ -166,5 +181,111 @@ ColumnLayout {
             }
         }
         Timer { id: reloadLater; interval: 1500; onTriggered: { page.reload(); Info.refresh() } }
+    }
+
+    // ---- Troca de senha (scripts/orbe-senha) ----
+    // As senhas vão pela entrada padrão do script, nunca na linha de comando,
+    // e os campos são limpos ao terminar.
+    QtObject {
+        id: senha
+        property string mode: ""           // "", "user" ou "root"
+        property string msg: ""
+        property bool busy: proc.running
+        function open(m) { mode = m; msg = "" }
+        function close() { mode = ""; msg = "" }
+        function errText(e) {
+            return e === "wrong" ? I18n.t("A senha atual está errada")
+                 : e === "same" ? I18n.t("A senha nova é igual à atual")
+                 : e === "cancel" ? I18n.t("Autorização cancelada")
+                 : e === "invalid" || e === "fail" ? I18n.t("Não foi possível trocar a senha")
+                 : e
+        }
+    }
+    Process {
+        id: proc
+        property string payload: ""
+        command: [Paths.lib + "/orbe-senha"]
+        stdinEnabled: true
+        onStarted: { write(payload + "\n"); payload = "" }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = null
+                try { r = JSON.parse(text) } catch (e) {}
+                if (r?.ok) {
+                    const m = senha.mode
+                    senha.close()
+                    page.app.showToast(m === "root" ? I18n.t("Senha do root trocada")
+                        : r.keyring ? I18n.t("Senha trocada")
+                        : I18n.t("Senha trocada. No próximo login o chaveiro pode pedir a senha antiga uma vez"))
+                } else {
+                    senha.msg = senha.errText(r?.error ?? "fail")
+                }
+            }
+        }
+    }
+
+    // Formulário que abre embaixo da linha da senha
+    component SenhaForm: ColumnLayout {
+        id: sf
+        property string mode
+        readonly property bool user: mode === "user"
+        visible: senha.mode === mode
+        onVisibleChanged: { cur.text = ""; nw.text = ""; rep.text = ""; if (visible) (user ? cur : nw).input.forceActiveFocus() }
+        Layout.fillWidth: true
+        Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.bottomMargin: 6
+        spacing: 8
+        readonly property string problem: nw.text.length === 0 ? ""
+            : nw.text.length < 6 ? I18n.t("Use pelo menos 6 caracteres")
+            : rep.text.length > 0 && rep.text !== nw.text ? I18n.t("As duas senhas novas não são iguais") : ""
+        readonly property bool ready: (!user || cur.text.length > 0) && nw.text.length >= 6 && rep.text === nw.text && !senha.busy
+        function submit() {
+            if (!ready) return
+            senha.msg = ""
+            proc.payload = JSON.stringify(user ? { op: "user", old: cur.text, new: nw.text } : { op: "root", new: nw.text })
+            cur.text = ""; nw.text = ""; rep.text = ""
+            proc.running = true
+        }
+        PassField { id: cur; visible: sf.user; hint: I18n.t("Senha atual"); onAccepted: nw.input.forceActiveFocus() }
+        PassField { id: nw; hint: I18n.t("Senha nova"); onAccepted: rep.input.forceActiveFocus() }
+        PassField { id: rep; hint: I18n.t("Repetir a senha nova"); onAccepted: sf.submit() }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            visible: text !== ""
+            text: senha.msg || sf.problem || (sf.user ? "" : I18n.t("Ao salvar, o sistema pede a sua senha para autorizar."))
+            color: senha.msg || sf.problem ? ShellState.red : ShellState.textDim
+            font.family: ShellState.uiFont; font.pixelSize: 12
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Item { Layout.fillWidth: true }
+            PillButton { label: I18n.t("Cancelar"); enabled: !senha.busy; onActivated: senha.close() }
+            PillButton { label: I18n.t("Salvar"); primary: true; busy: senha.busy; enabled: sf.ready; onActivated: sf.submit() }
+        }
+    }
+    component PassField: Rectangle {
+        id: pf
+        property string hint
+        property alias text: ti.text
+        property alias input: ti
+        signal accepted()
+        Layout.fillWidth: true
+        implicitHeight: 38; radius: 19
+        color: ShellState.s0
+        border.width: ti.activeFocus ? 1.5 : 0
+        border.color: ShellState.accent
+        TextInput {
+            id: ti
+            anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
+            verticalAlignment: TextInput.AlignVCenter
+            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
+            clip: true
+            echoMode: TextInput.Password
+            passwordCharacter: "•"
+            onAccepted: pf.accepted()
+            Keys.onEscapePressed: e => { if (!senha.busy) { senha.close(); e.accepted = true } }
+            Text { anchors.verticalCenter: parent.verticalCenter; visible: !ti.text; text: pf.hint; color: ShellState.textFaint; font: ti.font }
+        }
     }
 }

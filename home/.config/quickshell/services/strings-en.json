@@ -1804,5 +1804,20 @@
   "Extrair tudo aqui": "Extract all here",
   "Senha só funciona em .zip e .7z": "Password only works with .zip and .7z",
   "Não encontrei o arquivo dentro do compactado": "Couldn't find the file inside the archive",
-  "Não consegui ler": "Couldn't read it"
+  "Não consegui ler": "Couldn't read it",
+  "Senha do administrador (root)": "Administrator password (root)",
+  "Usada só em manutenção do sistema; o Orbe pede a sua senha antes de trocar": "Only used for system maintenance; Orbe asks for your password before changing it",
+  "A senha atual está errada": "The current password is wrong",
+  "A senha nova é igual à atual": "The new password is the same as the current one",
+  "Autorização cancelada": "Authorization cancelled",
+  "Não foi possível trocar a senha": "Couldn't change the password",
+  "Senha do root trocada": "Root password changed",
+  "Senha trocada": "Password changed",
+  "Senha trocada. No próximo login o chaveiro pode pedir a senha antiga uma vez": "Password changed. At next login the keyring may ask for the old password once",
+  "Use pelo menos 6 caracteres": "Use at least 6 characters",
+  "As duas senhas novas não são iguais": "The two new passwords don't match",
+  "Ao salvar, o sistema pede a sua senha para autorizar.": "When you save, the system asks for your password to authorize it.",
+  "Senha atual": "Current password",
+  "Senha nova": "New password",
+  "Repetir a senha nova": "Repeat the new password"
 }

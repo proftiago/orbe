@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fast Fluent — Bernardo — Caderno de Inglês — Aluno</title>
+<style>
+  
+  :root {
+    --ink: #1d2b4f;       /* azul-marinho: títulos e linhas */
+    --text: #24262b;
+    --mut: #5f636c;
+    --faint: #9a9ea6;
+    --line: #d9dbe0;
+    --gold: #c08a1e;      /* detalhe fino */
+    --red: #b3261e;
+    --green: #2f7d4a;
+    --tint: #f6f7f9;      /* fundo bem claro, pouca tinta */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.45; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 16mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3, .mont { font-family: "Montserrat", sans-serif; }
+  b, strong { font-weight: 650; }
+  p { margin: 0 0 6px; }
+
+  /* Cabeçalho e rodapé */
+  .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; border-bottom: 1.2px solid var(--ink); margin-bottom: 14px; font-size: 7.6pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .hd .brand { font-family: "Montserrat"; font-weight: 800; }
+  .hd .tag { border: 1px solid var(--ink); border-radius: 3px; padding: 1px 6px; font-weight: 700; letter-spacing: .1em; }
+  .hd .sp { flex: 1; }
+  .ft { position: absolute; left: 16mm; right: 16mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--faint); border-top: .6px solid var(--line); padding-top: 5px; }
+
+  .kicker { font-family: "Montserrat"; font-size: 8pt; font-weight: 800; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; margin-bottom: 2px; }
+  h2 { font-size: 20pt; font-weight: 800; color: var(--ink); margin: 0 0 12px; letter-spacing: -.01em; line-height: 1.12; }
+  h2 small { font-weight: 600; color: var(--mut); font-size: 13pt; }
+  h3 { font-size: 10.5pt; font-weight: 800; color: var(--ink); margin: 12px 0 6px; }
+
+  /* Caixas (contorno, sem fundo chapado) */
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin: 0 0 10px; }
+  .resumo { border: 1.4px solid var(--ink); border-radius: 8px; padding: 9px 12px 9px; margin-bottom: 11px; }
+  .resumo .lbl, .box .lbl, .tip .lbl, .err .lbl { font-family: "Montserrat"; font-weight: 800; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .resumo .lbl { color: var(--ink); }
+  .resumo ul { margin: 0; padding-left: 16px; }
+  .resumo li { margin: 1px 0; }
+  .tip { border-left: 3px solid var(--ink); padding: 6px 12px; margin: 0 0 9px; background: var(--tint); border-radius: 0 6px 6px 0; }
+  .tip .lbl { color: var(--ink); }
+  .err { border-left: 3px solid var(--red); padding: 6px 12px; margin: 0 0 9px; border-radius: 0 6px 6px 0; border-top: .6px solid #efd2cf; border-bottom: .6px solid #efd2cf; border-right: .6px solid #efd2cf; }
+  .err .lbl { color: var(--red); }
+  .wrong { text-decoration: line-through; color: var(--red); }
+  .right { color: var(--green); font-weight: 650; }
+
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 9pt; }
+  th { text-align: left; font-family: "Montserrat"; font-size: 7.6pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border-bottom: 1.4px solid var(--ink); padding: 5px 7px; }
+  td { padding: 4.5px 7px; border-bottom: .6px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .muted { color: var(--mut); }
+  .small { font-size: 8.4pt; }
+  .pt { font-size: 7.8pt; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; border: 1px solid var(--ink); border-radius: 10px; padding: 0 7px; font-size: 8pt; margin: 1px 2px; color: var(--ink); }
+
+  /* Exercícios */
+  .ex { margin: 0 0 12px; }
+  .ex .q { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 3px; margin-bottom: 6px; }
+  .ex .q .t { font-family: "Montserrat"; font-weight: 800; color: var(--ink); font-size: 10pt; }
+  .ex .q .t span { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 1.4px solid var(--ink); border-radius: 50%; font-size: 8pt; margin-right: 6px; }
+  ol.items { margin: 0; padding-left: 20px; }
+  ol.items li { margin: 0 0 6.5px; padding-left: 2px; }
+  .gap { display: inline-block; min-width: 34mm; border-bottom: 1px solid #8d919a; height: 13px; vertical-align: bottom; }
+  .gap.s { min-width: 18mm; } .gap.l { min-width: 50mm; }
+  .opt { display: inline-block; margin: 0 8px 0 2px; }
+  .opt i { font-style: normal; display: inline-block; width: 13px; height: 13px; line-height: 12px; border: 1px solid #8d919a; border-radius: 50%; text-align: center; font-size: 7pt; margin-right: 3px; color: var(--mut); }
+  .tf { display: inline-block; width: 22px; height: 15px; border: 1px solid #8d919a; border-radius: 3px; margin-right: 6px; vertical-align: -3px; }
+  .wline { border-bottom: 1px solid #b9bcc3; height: 22px; }
+
+  /* Ilustrações */
+  svg { display: block; }
+  .ink { stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+  .icon { border: 1px solid var(--line); border-radius: 8px; padding: 12px 4px 8px; text-align: center; }
+  .icon svg { margin: 0 auto 3px; }
+  .icon b { display: block; font-size: 10.5pt; color: var(--ink); }
+  .icon span { font-size: 7.6pt; color: var(--mut); }
+
+  /* Capa */
+  .cover { padding: 0; }
+  .cover .frame { position: absolute; inset: 11mm; border: 1.4px solid var(--ink); }
+  .cover .in { position: absolute; inset: 11mm; padding: 16mm 15mm; display: flex; flex-direction: column; }
+
+  @page { size: A4; margin: 21mm 16mm 17mm;
+    @top-left { content: "FAST FLUENT IDIOMAS  ·  CADERNO DE INGLÊS"; font: 800 7pt Montserrat; letter-spacing: .14em; color: #1d2b4f; border-bottom: 1.2px solid #1d2b4f; vertical-align: bottom; padding-bottom: 5px; margin-bottom: 4mm; }
+    @top-right { content: "ALUNO · BERNARDO"; font: 700 7pt Montserrat; letter-spacing: .1em; color: #1d2b4f; border-bottom: 1.2px solid #1d2b4f; vertical-align: bottom; padding-bottom: 5px; margin-bottom: 4mm; }
+    @bottom-left { content: "Fast Fluent Idiomas — Material exclusivo para uso didático"; font: 7pt Inter; color: #9a9ea6; vertical-align: top; padding-top: 4mm; }
+    @bottom-right { content: counter(page); font: 700 8pt Montserrat; color: #1d2b4f; vertical-align: top; padding-top: 4mm; } }
+  @page :first { margin: 0; @top-left { content: none } @top-right { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+  body { font-size: 10pt; line-height: 1.5; }
+  .cover { position: relative; width: 210mm; height: 297mm; break-after: page; overflow: hidden; }
+  .unit { break-before: page; position: relative; }
+  .unit p { text-align: justify; hyphens: auto; }
+  .parte-capa { break-before: page; height: 240mm; display: flex; flex-direction: column; justify-content: center; padding: 0 8mm; border-left: 3px solid #c08a1e; }
+  .parte-capa h1 { font-size: 34pt; font-weight: 800; color: #1d2b4f; margin: 4px 0 14px; letter-spacing: -.02em; }
+  .parte-capa p { font-size: 11pt; line-height: 1.6; max-width: 140mm; }
+  h2 { font-size: 21pt; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; break-after: avoid; }
+  .resumo, .box, .tip, .err, table tr, svg, .ex .q, ol.items li, .two > div, .three > div { break-inside: avoid; }
+  table { break-inside: auto; }
+  .ex .q { break-after: avoid; }
+  ol.small { padding-left: 18px; margin: 0 0 8px; } ol.small li { margin-bottom: 2px; }
+  .exs { margin-top: 18px; border-top: 2px solid #1d2b4f; padding-top: 4px; }
+  .exs::before { content: "EXERCÍCIOS"; display: block; font-family: Montserrat; font-weight: 800; font-size: 8pt; letter-spacing: .2em; color: #c08a1e; margin: 2px 0 10px; }
+  .ex { margin-bottom: 16px; }
+  ol.items li { margin-bottom: 8px; }
+  .sumario td { padding: 3px 7px; } .sumario tr.parte td { font-family: Montserrat; font-weight: 800; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: #c08a1e; padding-top: 9px; }
+  .pg { font-family: Montserrat; font-weight: 700; color: #1d2b4f; }
+  .mk { position: absolute; left: 0; top: 0; font-size: 2pt; color: #fff; }
+  .prof { display: none; }
+</style>
+</head>
+<body>
+<!-- CAPA -->
+<div class="cover">
+  <div class="frame"></div>
+  <div class="in">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start">
+      <div>
+        <div class="mont" style="font-weight:800; letter-spacing:.24em; font-size:10pt; color:var(--ink)">FAST FLUENT</div>
+        <div class="mont" style="font-weight:600; letter-spacing:.42em; font-size:7.6pt; color:var(--mut)">IDIOMAS</div>
+      </div>
+      <div class="mont" style="border:1.4px solid var(--ink); padding:4px 10px; font-weight:800; font-size:8pt; letter-spacing:.18em; color:var(--ink)">CADERNO DO ALUNO</div>
+    </div>
+
+    <div style="margin-top:24mm">
+      <div class="kicker">English · Grammar Workbook</div>
+      <div style="width:22mm; height:2px; background:var(--gold); margin:9px 0 14px"></div>
+      <h1 style="font-size:31pt; line-height:1.08; font-weight:800; color:var(--ink); margin:0; letter-spacing:-.02em">Comparatives,<br>Quantifiers &amp;<br>Reflexive Pronouns</h1>
+      <div class="mont" style="font-size:13pt; font-weight:600; color:var(--mut); margin-top:10px">Comparar, falar de quantidades e de "si mesmo" em inglês</div>
+      <p style="max-width:120mm; margin-top:14px; font-size:10.5pt">Caderno preparado para o <b>Bernardo</b> (7º ano): teoria completa, explicada passo a passo, com exemplos, dicas de prova e exercícios ao fim de cada assunto.</p>
+    </div>
+
+    <div style="flex:1; display:flex; align-items:center; justify-content:center">
+      <svg width="150mm" height="66mm" viewBox="0 0 600 264">
+        <g class="ink" stroke-width="1.6">
+          <rect x="90" y="150" width="110" height="80" rx="6"/>
+          <rect x="245" y="100" width="110" height="130" rx="6"/>
+          <rect x="400" y="40" width="110" height="190" rx="6"/>
+          <circle cx="145" cy="128" r="12"/><circle cx="300" cy="78" r="12"/><circle cx="455" cy="18" r="12"/>
+        </g>
+        <g font-family="Montserrat" font-weight="800" font-size="15" fill="#1d2b4f" text-anchor="middle">
+          <text x="145" y="196">tall</text><text x="300" y="170">taller</text><text x="455" y="140">the tallest</text>
+        </g>
+        <g font-family="Inter" font-size="10.5" fill="#5f636c" text-anchor="middle">
+          <text x="145" y="214">adjective</text><text x="300" y="188">comparative</text><text x="455" y="158">superlative</text>
+        </g>
+        <line x1="40" y1="240" x2="560" y2="240" stroke="#c08a1e" stroke-width="1.5"/>
+      </svg>
+    </div>
+
+    <table style="font-size:9.2pt; margin:0 0 10px">
+      <tr><th style="width:24mm">Parte</th><th>Conteúdo</th></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">I</td><td>Comparatives &amp; superlatives — formação, irregulares, <i>than</i>, <i>as…as</i></td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">II</td><td>Quantifiers — <i>some/any, much/many, a few/a little, too/enough</i></td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">III</td><td>Reflexive pronouns — <i>myself, yourself…</i>, <i>by myself</i>, <i>each other</i></td></tr>
+      <tr><td class="mont" style="color:var(--gold); font-weight:800">✓</td><td>Revisão geral, leitura e checklist</td></tr>
+    </table>
+
+    <div style="display:flex; gap:12mm; border-top:1px solid var(--line); padding-top:9px; font-size:10pt">
+      <div><span class="muted small">Aluno</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Bernardo</b></div>
+      <div><span class="muted small">Turma</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">7º ano</b></div>
+      <div><span class="muted small">Professor</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Tiago</b></div>
+      <div><span class="muted small">Disciplina</span><br><b class="mont" style="font-size:12pt; color:var(--ink)">Inglês</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- COMO USAR + SUMÁRIO -->
+<section class="unit">
+  <div class="kicker">Before we start</div>
+  <h2>Como usar este caderno</h2>
+  <p>Este caderno reúne três assuntos de gramática do 7º ano: <b>comparar</b> pessoas e coisas (<i>bigger, the biggest</i>), falar de <b>quantidades</b> (<i>some, any, much, many…</i>) e usar os <b>pronomes reflexivos</b> (<i>myself, yourself…</i>). Cada unidade traz a explicação em português, exemplos em inglês e exercícios logo em seguida. No fim há uma revisão com tudo misturado — do jeito que costuma cair na prova.</p>
+
+  <div class="two" style="margin:10px 0 12px">
+    <div class="resumo" style="margin:0"><div class="lbl">Summary</div>Os pontos essenciais da unidade, em poucas linhas.</div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Explicação</div>A regra completa, com tabelas e exemplos.</div>
+    <div class="tip" style="margin:0"><div class="lbl">Exam tip</div>Um atalho para acertar a questão.</div>
+    <div class="err" style="margin:0"><div class="lbl">Common mistake</div>O erro mais frequente — <span class="wrong">wrong</span> → <span class="right">right</span>.</div>
+  </div>
+
+  <h3>Contents</h3>
+  <table class="sumario">
+    <tr><th style="width:14mm">Nº</th><th>Assunto</th><th style="width:16mm">Página</th></tr>
+    <tr class="parte"><td colspan="3">Part I — Comparatives &amp; superlatives</td></tr>
+    <tr><td>1</td><td>Formando o comparativo e o superlativo</td><td><span class="pg">4</span></td></tr>
+    <tr><td>2</td><td>Usando nas frases: <i>than, the, as…as, less, much</i></td><td><span class="pg">6</span></td></tr>
+    <tr class="parte"><td colspan="3">Part II — Quantifiers</td></tr>
+    <tr><td>3</td><td>Contáveis e incontáveis · <i>some, any, no</i></td><td><span class="pg">10</span></td></tr>
+    <tr><td>4</td><td><i>Much, many, a lot of · a few, a little · too, enough</i></td><td><span class="pg">12</span></td></tr>
+    <tr class="parte"><td colspan="3">Part III — Reflexive pronouns</td></tr>
+    <tr><td>5</td><td>Reflexive pronouns: formas e usos</td><td><span class="pg">16</span></td></tr>
+    <tr class="parte"><td colspan="3">Review</td></tr>
+    <tr><td>6</td><td>Revisão geral e leitura</td><td><span class="pg">19</span></td></tr>
+    <tr><td>✓</td><td>Checklist</td><td><span class="pg">21</span></td></tr>
+  </table>
+
+  <div class="tip"><div class="lbl">Palavras que aparecem nas instruções</div>
+    <i>Complete</i> = complete · <i>Choose</i> = escolha · <i>Circle</i> = circule · <i>Rewrite</i> = reescreva · <i>Correct the mistake</i> = corrija o erro · <i>Match</i> = ligue · <i>True or false</i> = verdadeiro ou falso</div>
+</section>
+
+<!-- PARTE I — COMPARATIVES -->
+<div class="parte-capa">
+  <div class="kicker">Part I</div>
+  <h1>Comparatives &amp; Superlatives</h1>
+  <p>Usamos o <b>comparativo</b> para comparar <b>duas</b> coisas (<i>Rio is <b>bigger than</b> Niterói</i>) e o <b>superlativo</b> para destacar <b>uma entre várias</b> (<i>São Paulo is <b>the biggest</b> city in Brazil</i>). Em inglês, o jeito de formar depende do <b>tamanho do adjetivo</b>: palavras curtas ganham <b>-er / -est</b>; palavras longas usam <b>more / most</b>.</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="unit" id="u1"><span class="mk">@@u1@@</span>
+  <div class="kicker">Unit 1</div>
+  <h2>Formando o comparativo e o superlativo</h2>
+  <div class="resumo"><div class="lbl">Summary</div><ul>
+    <li><b>Adjetivo curto</b> (1 sílaba): <i>tall → taller → the tallest</i>.</li>
+    <li><b>Terminado em -y</b>: troca o y por i: <i>happy → happier → the happiest</i>.</li>
+    <li><b>Adjetivo longo</b> (2+ sílabas): <i>expensive → more expensive → the most expensive</i>.</li>
+    <li><b>Irregulares</b>: <i>good → better → the best</i>; <i>bad → worse → the worst</i>; <i>far → farther/further → the farthest/furthest</i>.</li></ul></div>
+
+  <h3>1. Adjetivos de uma sílaba: + -er / + -est</h3>
+  <table class="small">
+    <tr><th>Regra</th><th>Adjective</th><th>Comparative</th><th>Superlative</th></tr>
+    <tr><td>a maioria: + <b>-er</b> / + <b>-est</b></td><td>tall, fast, old, cheap</td><td>taller, faster, older, cheaper</td><td>the tallest, the fastest, the oldest, the cheapest</td></tr>
+    <tr><td>termina em <b>-e</b>: + <b>-r</b> / + <b>-st</b></td><td>nice, large, safe</td><td>nicer, larger, safer</td><td>the nicest, the largest, the safest</td></tr>
+    <tr><td><b>consoante + vogal + consoante</b>: dobra a última letra</td><td>big, hot, thin, fat, sad</td><td>bigger, hotter, thinner, fatter, sadder</td><td>the biggest, the hottest, the thinnest…</td></tr>
+  </table>
+  <p class="small muted">Não dobramos quando termina em <b>w</b> ou <b>y</b> (<i>slow → slower</i>, <i>grey → greyer</i>) nem quando há duas vogais antes da consoante (<i>cheap → cheaper</i>, <i>cool → cooler</i>).</p>
+
+  <h3>2. Adjetivos de duas sílabas terminados em -y: y → i</h3>
+  <table class="small">
+    <tr><th>Adjective</th><th>Comparative</th><th>Superlative</th></tr>
+    <tr><td>happy, easy, funny, busy, heavy, early, pretty</td><td>happier, easier, funnier, busier, heavier, earlier, prettier</td><td>the happiest, the easiest, the funniest, the busiest…</td></tr>
+  </table>
+
+  <h3>3. Adjetivos de duas sílabas ou mais: more / the most</h3>
+  <table class="small">
+    <tr><th>Adjective</th><th>Comparative</th><th>Superlative</th></tr>
+    <tr><td>famous, boring, modern</td><td>more famous, more boring, more modern</td><td>the most famous, the most boring, the most modern</td></tr>
+    <tr><td>expensive, interesting, beautiful, dangerous, difficult, important</td><td>more expensive, more interesting, more beautiful…</td><td>the most expensive, the most interesting…</td></tr>
+  </table>
+  <p class="small">Alguns de duas sílabas aceitam os dois jeitos: <i>clever → cleverer / more clever</i>, <i>quiet → quieter / more quiet</i>, <i>simple → simpler</i>, <i>narrow → narrower</i>. Na dúvida com palavras de duas sílabas que <b>não</b> terminam em -y, use <b>more / most</b>.</p>
+
+  <h3>4. Irregulares — decore!</h3>
+  <table class="small">
+    <tr><th>Adjective</th><th>Comparative</th><th>Superlative</th><th>Exemplo</th></tr>
+    <tr><td><b>good</b> (bom)</td><td><b>better</b></td><td><b>the best</b></td><td>This pizza is <b>better</b> than that one.</td></tr>
+    <tr><td><b>bad</b> (ruim)</td><td><b>worse</b></td><td><b>the worst</b></td><td>It was <b>the worst</b> day of my life!</td></tr>
+    <tr><td><b>far</b> (longe)</td><td><b>farther / further</b></td><td><b>the farthest / furthest</b></td><td>My house is <b>farther</b> from school than yours.</td></tr>
+    <tr><td><b>many / much</b> (muitos/muito)</td><td><b>more</b></td><td><b>the most</b></td><td>She has <b>more</b> games than me.</td></tr>
+    <tr><td><b>little</b> (pouco)</td><td><b>less</b></td><td><b>the least</b></td><td>I have <b>less</b> free time this year.</td></tr>
+  </table>
+  <p class="small muted">Os advérbios <i>well</i> e <i>badly</i> também usam <i>better/best</i> e <i>worse/worst</i>: <i>He plays <b>better</b> than me.</i></p>
+
+  <div class="box">
+    <div class="lbl" style="color:var(--ink)">Mapa rápido para decidir</div>
+    <svg width="100%" height="118" viewBox="0 0 640 118">
+      <g class="ink" stroke-width="1.4">
+        <rect x="230" y="4" width="180" height="26" rx="13"/>
+        <path d="M320 30 L95 58 M320 30 L320 58 M320 30 L545 58"/>
+        <rect x="10" y="58" width="170" height="26" rx="13"/><rect x="235" y="58" width="170" height="26" rx="13"/><rect x="460" y="58" width="170" height="26" rx="13"/>
+      </g>
+      <g font-family="Montserrat" font-weight="800" font-size="10" fill="#1d2b4f" text-anchor="middle">
+        <text x="320" y="21">Quantas sílabas?</text><text x="95" y="75">1 sílaba</text><text x="320" y="75">2 sílabas + -y</text><text x="545" y="75">2+ sílabas</text>
+      </g>
+      <g font-family="Inter" font-size="10.5" fill="#24262b" text-anchor="middle" font-style="italic">
+        <text x="95" y="104">-er / the -est</text><text x="320" y="104">-ier / the -iest</text><text x="545" y="104">more / the most</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="err"><div class="lbl">Common mistake</div>Usar os dois ao mesmo tempo: <span class="wrong">more taller</span> → <span class="right">taller</span>; <span class="wrong">the most biggest</span> → <span class="right">the biggest</span>. E nunca <span class="wrong">gooder / badder</span> → <span class="right">better / worse</span>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Complete the table.</span><span class="pt">12 pts</span></div>
+      <table class="small">
+        <tr><th>Adjective</th><th>Comparative</th><th>Superlative</th></tr>
+        <tr><td>1. small</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>2. hot</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>3. easy</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>4. safe</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>5. dangerous</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>6. good</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>7. bad</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>8. thin</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>9. funny</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>10. interesting</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>11. far</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+        <tr><td>12. slow</td><td><span class="gap"></span></td><td><span class="gap"></span></td></tr>
+      </table></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Circle the correct form.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>My brother is <span class="opt"><i>a</i>more tall</span><span class="opt"><i>b</i>taller</span><span class="opt"><i>c</i>tallest</span> than me.</li>
+        <li>This is <span class="opt"><i>a</i>the most big</span><span class="opt"><i>b</i>the bigest</span><span class="opt"><i>c</i>the biggest</span> pizza in the restaurant.</li>
+        <li>Math is <span class="opt"><i>a</i>more difficult</span><span class="opt"><i>b</i>difficulter</span><span class="opt"><i>c</i>most difficult</span> than History.</li>
+        <li>Today is <span class="opt"><i>a</i>hoter</span><span class="opt"><i>b</i>hotter</span><span class="opt"><i>c</i>more hot</span> than yesterday.</li>
+        <li>She is <span class="opt"><i>a</i>the goodest</span><span class="opt"><i>b</i>the better</span><span class="opt"><i>c</i>the best</span> student in the class.</li>
+        <li>My cat is <span class="opt"><i>a</i>lazyer</span><span class="opt"><i>b</i>lazier</span><span class="opt"><i>c</i>more lazy</span> than my dog.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="unit" id="u2"><span class="mk">@@u2@@</span>
+  <div class="kicker">Unit 2</div>
+  <h2>Usando nas frases: <i>than, the, as…as</i></h2>
+  <div class="resumo"><div class="lbl">Summary</div><ul>
+    <li>Comparativo + <b>than</b> (= do que): <i>A cat is <b>smaller than</b> a dog.</i></li>
+    <li>Superlativo com <b>the</b> + <b>in</b> (lugares/grupos) ou <b>of</b> (períodos/números): <i>the tallest boy <b>in</b> my class</i>, <i>the best day <b>of</b> the year</i>.</li>
+    <li>Igualdade: <b>as + adjetivo + as</b> (= tão… quanto): <i>I'm <b>as tall as</b> my dad.</i></li>
+    <li>Inferioridade: <b>not as… as</b> / <b>less… than</b> / <b>the least</b>.</li></ul></div>
+
+  <h3>1. Comparativo + than</h3>
+  <div class="two">
+    <div class="box" style="margin:0"><p style="margin:0"><i>An elephant is <b>heavier than</b> a horse.</i><br><i>Brazil is <b>bigger than</b> Argentina.</i><br><i>Football is <b>more popular than</b> volleyball.</i></p></div>
+    <div class="box" style="margin:0"><p class="small" style="margin:0">Depois de <i>than</i>, no inglês do dia a dia, usamos o pronome objeto: <i>She is taller than <b>me</b>.</i> Também é possível: <i>…than <b>I am</b>.</i></p></div>
+  </div>
+
+  <h3>2. Superlativo: the + in / of</h3>
+  <table class="small">
+    <tr><th>Use</th><th>Quando</th><th>Exemplo</th></tr>
+    <tr><td><b>in</b></td><td>lugares e grupos (cidade, país, escola, turma, time, família)</td><td>the tallest building <b>in</b> the world · the best player <b>in</b> the team</td></tr>
+    <tr><td><b>of</b></td><td>períodos e grupos com número/"todos"</td><td>the happiest day <b>of</b> my life · the best <b>of</b> all · the oldest <b>of</b> the three</td></tr>
+    <tr><td><b>ever</b> + present perfect</td><td>"de todos os tempos / que já…"</td><td>It's the best film I've <b>ever</b> seen.</td></tr>
+  </table>
+  <p class="small muted">Com possessivo, não usamos <i>the</i>: <i>She is <b>my best</b> friend.</i></p>
+
+  <h3>3. Igualdade e inferioridade</h3>
+  <table class="small">
+    <tr><th>Estrutura</th><th>Significado</th><th>Exemplo</th></tr>
+    <tr><td><b>as</b> + adj + <b>as</b></td><td>tão… quanto</td><td>Bernardo is <b>as fast as</b> his cousin.</td></tr>
+    <tr><td><b>not as</b> + adj + <b>as</b></td><td>não tão… quanto</td><td>Rio is<b>n't as cold as</b> Curitiba.</td></tr>
+    <tr><td><b>less</b> + adj + <b>than</b></td><td>menos… do que</td><td>This game is <b>less expensive than</b> that one.</td></tr>
+    <tr><td><b>the least</b> + adj</td><td>o menos…</td><td>It's <b>the least boring</b> subject.</td></tr>
+  </table>
+  <p class="small">Com <i>as… as</i> o adjetivo fica na forma <b>normal</b>: <span class="wrong">as taller as</span> → <span class="right">as tall as</span>. <i>Less</i> é mais usado com adjetivos longos; com curtos preferimos <i>not as… as</i>: <i>He isn't as tall as me.</i></p>
+
+  <h3>4. Para reforçar: much, a lot, a bit</h3>
+  <p><b>much / a lot / far</b> = muito; <b>a bit / a little</b> = um pouco — sempre <b>antes</b> do comparativo:</p>
+  <p style="margin-left:10px"><i>A plane is <b>much faster</b> than a car.</i> · <i>My phone is <b>a bit older</b> than yours.</i> · <i>English is <b>a lot easier</b> for me now.</i></p>
+  <p class="small muted">Não use <i>very</i> com comparativo: <span class="wrong">very bigger</span> → <span class="right">much bigger</span>.</p>
+
+  <h3>5. Duas estruturas extras</h3>
+  <ul class="small" style="margin:0 0 8px; padding-left:16px">
+    <li><b>comparativo + and + comparativo</b> (cada vez mais): <i>It's getting <b>hotter and hotter</b>.</i> · <i>Games are becoming <b>more and more expensive</b>.</i></li>
+    <li><b>the + comparativo…, the + comparativo</b> (quanto mais…, mais…): <i><b>The more</b> you practise, <b>the better</b> you play.</i></li>
+  </ul>
+
+  <div class="tip"><div class="lbl">Exam tip</div>Viu <b>than</b>? → comparativo. Viu <b>the</b> + <b>in/of</b>? → superlativo. Viu <b>as … as</b>? → adjetivo normal.</div>
+  <div class="err"><div class="lbl">Common mistake</div><span class="wrong">She is taller that me</span> → <span class="right">She is taller than me</span>. <span class="wrong">He is the best player of the school</span> → <span class="right">the best player in the school</span>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Complete with the comparative or superlative of the adjective.</span><span class="pt">10 pts</span></div>
+      <ol class="items">
+        <li>The Amazon is one of <span class="gap l"></span> rivers in the world. (long)</li>
+        <li>My new school is <span class="gap l"></span> my old school. (big)</li>
+        <li>Who is <span class="gap l"></span> player in your team? (good)</li>
+        <li>This exercise is <span class="gap l"></span> the last one. (easy)</li>
+        <li>That was <span class="gap l"></span> game of the season! (exciting)</li>
+        <li>My grades are <span class="gap l"></span> last term. I need to study! (bad)</li>
+        <li>A Ferrari is <span class="gap l"></span> a Fiat. (expensive)</li>
+        <li>January is <span class="gap l"></span> month of the year in Rio. (hot)</li>
+        <li>My grandmother is <span class="gap l"></span> person in my family. (old)</li>
+        <li>Is Portuguese <span class="gap l"></span> English? (difficult)</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Rewrite using the words in brackets. Keep the same meaning.</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li>Pedro is 1.60 m. Lucas is 1.60 m. (as … as)<br><span class="gap l" style="min-width:120mm"></span></li>
+        <li>My phone is cheaper than your phone. (not as … as)<br><span class="gap l" style="min-width:120mm"></span></li>
+        <li>Volleyball is less popular than football in Brazil. (more … than)<br><span class="gap l" style="min-width:120mm"></span></li>
+        <li>No student in my class is taller than Ana. (the … in)<br><span class="gap l" style="min-width:120mm"></span></li>
+        <li>Your bike isn't as fast as mine. (faster than)<br><span class="gap l" style="min-width:120mm"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Correct the mistake in each sentence.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>My sister is more younger than me. → <span class="gap l"></span></li>
+        <li>This is the more beautiful beach in Brazil. → <span class="gap l"></span></li>
+        <li>He is as taller as his father. → <span class="gap l"></span></li>
+        <li>Today is very colder than yesterday. → <span class="gap l"></span></li>
+        <li>She is the smartest girl of the school. → <span class="gap l"></span></li>
+        <li>Chess is gooder than video games. → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Look at the information and write true (T) or false (F).</span><span class="pt">5 pts</span></div>
+      <table class="small" style="width:auto; margin-bottom:6px">
+        <tr><th>Phone</th><th>Price</th><th>Battery</th><th>Weight</th></tr>
+        <tr><td>Alpha</td><td>R$ 900</td><td>2 days</td><td>180 g</td></tr>
+        <tr><td>Beta</td><td>R$ 1,500</td><td>1 day</td><td>160 g</td></tr>
+        <tr><td>Gamma</td><td>R$ 2,800</td><td>2 days</td><td>200 g</td></tr>
+      </table>
+      <ol class="items">
+        <li><span class="tf"></span> Gamma is the most expensive phone.</li>
+        <li><span class="tf"></span> Beta is heavier than Alpha.</li>
+        <li><span class="tf"></span> Alpha's battery is as good as Gamma's.</li>
+        <li><span class="tf"></span> Alpha is more expensive than Beta.</li>
+        <li><span class="tf"></span> Beta is the lightest phone.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>Write about you. Use a comparative or a superlative.</span><span class="pt">3 pts</span></div>
+      <ol class="items">
+        <li>(you and a friend) <span class="gap l" style="min-width:120mm"></span></li>
+        <li>(your favourite subject) <span class="gap l" style="min-width:120mm"></span></li>
+        <li>(two places in your city) <span class="gap l" style="min-width:120mm"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- PARTE II — QUANTIFIERS -->
+<div class="parte-capa">
+  <div class="kicker">Part II</div>
+  <h1>Quantifiers</h1>
+  <p><b>Quantifiers</b> são palavras que dizem <b>quanto</b> ou <b>quantos</b> existe de alguma coisa: <i>some, any, no, much, many, a lot of, a few, a little, too much, enough…</i> Para escolher o certo, o primeiro passo é sempre saber se o substantivo é <b>contável</b> (dá para contar: <i>one apple, two apples</i>) ou <b>incontável</b> (não dá: <i>water, money, time</i>).</p>
+</div>
+
+<!-- ============================================================ 3 -->
+<section class="unit" id="u3"><span class="mk">@@u3@@</span>
+  <div class="kicker">Unit 3</div>
+  <h2>Contáveis e incontáveis · <i>some, any, no</i></h2>
+  <div class="resumo"><div class="lbl">Summary</div><ul>
+    <li><b>Countable</b>: têm plural e aceitam número — <i>a book, three books</i>.</li>
+    <li><b>Uncountable</b>: sem plural, sem <i>a/an</i> — <i>water, rice, information, homework</i>.</li>
+    <li><b>some</b> → frases afirmativas e ofertas/pedidos; <b>any</b> → negativas e perguntas; <b>no</b> = <i>not any</i>.</li></ul></div>
+
+  <h3>1. Countable × uncountable</h3>
+  <div class="two">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Countable (contáveis)</div>
+      <p class="small" style="margin:0">apple, egg, friend, game, chair, student, banana, car, book, coin<br><i>There are <b>three eggs</b> in the fridge.</i><br><i>I have <b>a</b> new <b>game</b>.</i></p></div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Uncountable (incontáveis)</div>
+      <p class="small" style="margin:0">water, milk, juice, rice, bread, cheese, sugar, money, time, music, homework, information, advice, furniture, news<br><i>There <b>is</b> some <b>milk</b>.</i> (verbo no singular)</p></div>
+  </div>
+  <p class="small" style="margin-top:8px">Para contar incontáveis, usamos um "recipiente" ou medida: <i>a <b>glass</b> of water, a <b>slice</b> of bread, a <b>piece</b> of advice, a <b>bottle</b> of juice, two <b>kilos</b> of rice</i>.</p>
+  <div class="err"><div class="lbl">Common mistake</div>Em português falamos "informações", "conselhos", "deveres", mas em inglês essas palavras são incontáveis: <span class="wrong">informations, advices, homeworks</span> → <span class="right">information, advice, homework</span>. Também: <span class="wrong">a bread</span> → <span class="right">some bread / a slice of bread</span>.</div>
+
+  <h3>2. Some, any, no</h3>
+  <table class="small">
+    <tr><th>Palavra</th><th>Quando usar</th><th>Exemplos</th></tr>
+    <tr><td><b>some</b><br><span class="muted">(algum, alguns, um pouco de)</span></td><td>frases <b>afirmativas</b>; <b>oferecer</b> e <b>pedir</b> algo</td><td>There are <b>some</b> cookies on the table.<br>Would you like <b>some</b> juice? · Can I have <b>some</b> water?</td></tr>
+    <tr><td><b>any</b><br><span class="muted">(nenhum / algum)</span></td><td>frases <b>negativas</b> e <b>perguntas</b></td><td>I don't have <b>any</b> money.<br>Are there <b>any</b> students in the room?</td></tr>
+    <tr><td><b>no</b><br><span class="muted">(nenhum)</span></td><td>com verbo <b>afirmativo</b>, sentido negativo (= not any)</td><td>There is <b>no</b> milk. = There isn't <b>any</b> milk.<br>I have <b>no</b> homework today!</td></tr>
+  </table>
+  <p class="small">Os três servem para contáveis no plural e para incontáveis: <i>some apples / some water</i>; <i>any friends / any time</i>.</p>
+
+  <h3>3. Os compostos: somebody, anything, nowhere…</h3>
+  <table class="small">
+    <tr><th></th><th>pessoas (-body / -one)</th><th>coisas (-thing)</th><th>lugares (-where)</th></tr>
+    <tr><td><b>some</b></td><td>somebody / someone</td><td>something</td><td>somewhere</td></tr>
+    <tr><td><b>any</b></td><td>anybody / anyone</td><td>anything</td><td>anywhere</td></tr>
+    <tr><td><b>no</b></td><td>nobody / no one</td><td>nothing</td><td>nowhere</td></tr>
+  </table>
+  <p class="small"><i>There's <b>somebody</b> at the door.</i> · <i>I didn't see <b>anything</b>.</i> · <i><b>Nobody</b> knows the answer.</i> — seguem as mesmas regras de <i>some/any/no</i>.</p>
+
+  <div class="tip"><div class="lbl">Exam tip</div>Uma negação só por frase! <i>no / nobody / nothing</i> já são negativos: <span class="wrong">I don't have no money</span> → <span class="right">I don't have any money</span> ou <span class="right">I have no money</span>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Countable (C) or uncountable (U)?</span><span class="pt">10 pts</span></div>
+      <div class="three" style="gap:6px 14px">
+        <div><span class="gap s"></span> rice</div><div><span class="gap s"></span> pencil</div><div><span class="gap s"></span> homework</div>
+        <div><span class="gap s"></span> orange</div><div><span class="gap s"></span> money</div><div><span class="gap s"></span> information</div>
+        <div><span class="gap s"></span> friend</div><div><span class="gap s"></span> music</div><div><span class="gap s"></span> coin</div>
+        <div><span class="gap s"></span> cheese</div>
+      </div></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Complete with <i>some</i>, <i>any</i> or <i>no</i>.</span><span class="pt">10 pts</span></div>
+      <ol class="items">
+        <li>There are <span class="gap s"></span> good films at the cinema this week.</li>
+        <li>I don't have <span class="gap s"></span> brothers or sisters.</li>
+        <li>Are there <span class="gap s"></span> bananas in the kitchen?</li>
+        <li>Would you like <span class="gap s"></span> cake?</li>
+        <li>Sorry, there's <span class="gap s"></span> sugar. We need to buy it.</li>
+        <li>We didn't buy <span class="gap s"></span> bread yesterday.</li>
+        <li>Can I have <span class="gap s"></span> water, please?</li>
+        <li>There were <span class="gap s"></span> students in the classroom — it was Sunday!</li>
+        <li>Do you have <span class="gap s"></span> questions?</li>
+        <li>I need <span class="gap s"></span> help with my homework.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Choose the correct word.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>Is there <span class="opt"><i>a</i>somebody</span><span class="opt"><i>b</i>anybody</span> at home?</li>
+        <li>I'm hungry. I want <span class="opt"><i>a</i>something</span><span class="opt"><i>b</i>anything</span> to eat.</li>
+        <li>She looked everywhere, but found the keys <span class="opt"><i>a</i>anywhere</span><span class="opt"><i>b</i>nowhere</span>.</li>
+        <li><span class="opt"><i>a</i>Nobody</span><span class="opt"><i>b</i>Anybody</span> came to the party because of the rain.</li>
+        <li>I didn't say <span class="opt"><i>a</i>nothing</span><span class="opt"><i>b</i>anything</span>!</li>
+        <li>Let's go <span class="opt"><i>a</i>somewhere</span><span class="opt"><i>b</i>anywhere</span> nice this weekend.</li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="unit" id="u4"><span class="mk">@@u4@@</span>
+  <div class="kicker">Unit 4</div>
+  <h2><i>Much, many, a lot of · a few, a little · too, enough</i></h2>
+  <div class="resumo"><div class="lbl">Summary</div><ul>
+    <li><b>many</b> + contável plural · <b>much</b> + incontável · <b>a lot of / lots of</b> + os dois.</li>
+    <li><b>a few</b> + contável · <b>a little</b> + incontável (= um pouco, alguns).</li>
+    <li><b>How many</b> + contável? · <b>How much</b> + incontável?</li>
+    <li><b>too much / too many</b> = demais (problema) · <b>enough</b> = suficiente.</li></ul></div>
+
+  <h3>1. Muito: much, many, a lot of</h3>
+  <table class="small">
+    <tr><th></th><th>Countable (plural)</th><th>Uncountable</th></tr>
+    <tr><td><b>afirmativa</b></td><td>I have <b>a lot of</b> friends.</td><td>She drinks <b>a lot of</b> water.</td></tr>
+    <tr><td><b>negativa</b></td><td>I don't have <b>many</b> friends.</td><td>She doesn't drink <b>much</b> water.</td></tr>
+    <tr><td><b>pergunta</b></td><td><b>How many</b> friends do you have?</td><td><b>How much</b> water do you drink?</td></tr>
+  </table>
+  <p class="small"><i>Much</i> e <i>many</i> aparecem mais em <b>negativas e perguntas</b>; nas afirmativas, o natural é <b>a lot of / lots of</b>. <i>How much</i> também pergunta preço: <i>How much is this T-shirt?</i></p>
+
+  <h3>2. Pouco: a few, a little, few, little</h3>
+  <table class="small">
+    <tr><th></th><th>Countable</th><th>Uncountable</th><th>Sentido</th></tr>
+    <tr><td><b>com "a"</b></td><td><b>a few</b> friends</td><td><b>a little</b> money</td><td>um pouco, alguns — <b>positivo</b> (é suficiente)</td></tr>
+    <tr><td><b>sem "a"</b></td><td><b>few</b> friends</td><td><b>little</b> money</td><td>pouco, poucos — <b>negativo</b> (quase nada)</td></tr>
+  </table>
+  <div class="two">
+    <div class="box" style="margin:0"><p class="small" style="margin:0"><i>I have <b>a few</b> friends in my new school.</i> 🙂<br><span class="muted">tenho alguns amigos — que bom</span></p></div>
+    <div class="box" style="margin:0"><p class="small" style="margin:0"><i>I have <b>few</b> friends in my new school.</i> 🙁<br><span class="muted">tenho poucos amigos — que pena</span></p></div>
+  </div>
+
+  <h3>3. Too much, too many, enough</h3>
+  <table class="small">
+    <tr><th>Estrutura</th><th>Significado</th><th>Exemplo</th></tr>
+    <tr><td><b>too many</b> + contável</td><td>coisas demais</td><td>There are <b>too many</b> people here. I can't move!</td></tr>
+    <tr><td><b>too much</b> + incontável</td><td>quantidade demais</td><td>You eat <b>too much</b> sugar.</td></tr>
+    <tr><td><b>enough</b> + substantivo</td><td>suficiente</td><td>We have <b>enough</b> chairs. · I don't have <b>enough</b> time.</td></tr>
+    <tr><td>adjetivo + <b>enough</b></td><td>suficientemente</td><td>He isn't <b>old enough</b> to drive.</td></tr>
+    <tr><td><b>too</b> + adjetivo</td><td>demais</td><td>This box is <b>too heavy</b> for me.</td></tr>
+  </table>
+  <p class="small muted">Atenção à posição: <b>enough</b> vem <b>antes</b> do substantivo (<i>enough money</i>) mas <b>depois</b> do adjetivo (<i>tall enough</i>).</p>
+
+  <h3>4. All, every, each, both, none</h3>
+  <ul class="small" style="margin:0 0 8px; padding-left:16px">
+    <li><b>all</b> + plural/incontável: <i><b>All</b> the students passed.</i> · <i>I spent <b>all</b> my money.</i></li>
+    <li><b>every / each</b> + singular: <i><b>Every</b> student has a tablet.</i> · <i>The teacher talked to <b>each</b> student.</i></li>
+    <li><b>both</b> (os dois / ambos): <i><b>Both</b> my parents are teachers.</i></li>
+    <li><b>none</b> (nenhum deles): <i><b>None of</b> my friends play chess.</i></li>
+  </ul>
+
+  <div class="box"><div class="lbl" style="color:var(--ink)">Quadro-resumo</div>
+    <table class="small" style="margin:0">
+      <tr><th>Countable (books, friends)</th><th>Uncountable (water, time)</th><th>Os dois</th></tr>
+      <tr><td>many · a few · few · too many · how many</td><td>much · a little · little · too much · how much</td><td>some · any · no · a lot of · lots of · enough · all</td></tr>
+    </table></div>
+
+  <div class="err"><div class="lbl">Common mistake</div><span class="wrong">How many money do you have?</span> → <span class="right">How much money</span>. <span class="wrong">There are too much cars</span> → <span class="right">too many cars</span>. <span class="wrong">I don't have money enough</span> → <span class="right">enough money</span>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Complete with <i>much</i> or <i>many</i>.</span><span class="pt">8 pts</span></div>
+      <ol class="items">
+        <li>How <span class="gap s"></span> brothers do you have?</li>
+        <li>I don't have <span class="gap s"></span> free time on Tuesdays.</li>
+        <li>How <span class="gap s"></span> is this sneaker?</li>
+        <li>There aren't <span class="gap s"></span> parks near my house.</li>
+        <li>Did you drink <span class="gap s"></span> water after the game?</li>
+        <li>How <span class="gap s"></span> hours do you sleep?</li>
+        <li>We didn't get <span class="gap s"></span> homework today.</li>
+        <li>Were there <span class="gap s"></span> people at the concert?</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Complete with <i>a few</i> or <i>a little</i>.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>Can you wait <span class="gap"></span> minutes?</li>
+        <li>I'd like <span class="gap"></span> milk in my coffee.</li>
+        <li>She speaks <span class="gap"></span> French.</li>
+        <li>I bought <span class="gap"></span> apples at the market.</li>
+        <li>There's <span class="gap"></span> cheese in the fridge.</li>
+        <li>We visited <span class="gap"></span> museums in London.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Choose the correct option.</span><span class="pt">8 pts</span></div>
+      <ol class="items">
+        <li>There are <span class="opt"><i>a</i>too much</span><span class="opt"><i>b</i>too many</span> cars in the city centre.</li>
+        <li>I can't buy it. I don't have <span class="opt"><i>a</i>enough money</span><span class="opt"><i>b</i>money enough</span>.</li>
+        <li>He isn't <span class="opt"><i>a</i>enough tall</span><span class="opt"><i>b</i>tall enough</span> to play basketball.</li>
+        <li>Don't put <span class="opt"><i>a</i>too much</span><span class="opt"><i>b</i>too many</span> salt in the soup!</li>
+        <li><span class="opt"><i>a</i>Every</span><span class="opt"><i>b</i>All</span> the players were tired.</li>
+        <li><span class="opt"><i>a</i>Every</span><span class="opt"><i>b</i>All</span> student needs a notebook.</li>
+        <li>Very <span class="opt"><i>a</i>a few</span><span class="opt"><i>b</i>few</span> people came — the party was empty. 🙁</li>
+        <li>I've got <span class="opt"><i>a</i>a lot of</span><span class="opt"><i>b</i>much</span> friends on my team.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Write questions with <i>How much</i> or <i>How many</i>.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>(pets / you / have) <span class="gap l" style="min-width:100mm"></span></li>
+        <li>(juice / there / is) <span class="gap l" style="min-width:100mm"></span></li>
+        <li>(students / there / are / in your class) <span class="gap l" style="min-width:100mm"></span></li>
+        <li>(time / you / spend / on your phone) <span class="gap l" style="min-width:100mm"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- PARTE III — REFLEXIVE PRONOUNS -->
+<div class="parte-capa">
+  <div class="kicker">Part III</div>
+  <h1>Reflexive Pronouns</h1>
+  <p>Os <b>pronomes reflexivos</b> (<i>myself, yourself, himself…</i>) aparecem quando a ação "volta" para quem a fez: <i>I cut <b>myself</b></i> (eu me cortei). Também servem para dar <b>ênfase</b> (<i>I made it <b>myself</b></i> = eu mesmo fiz) e, com <b>by</b>, querem dizer <b>sozinho</b> (<i>by myself</i>).</p>
+</div>
+
+<!-- ============================================================ 5 -->
+<section class="unit" id="u5"><span class="mk">@@u5@@</span>
+  <div class="kicker">Unit 5</div>
+  <h2>Reflexive pronouns: formas e usos</h2>
+  <div class="resumo"><div class="lbl">Summary</div><ul>
+    <li>Singular termina em <b>-self</b>; plural termina em <b>-selves</b>.</li>
+    <li>Uso 1 — <b>reflexivo</b>: sujeito e objeto são a mesma pessoa: <i>She hurt <b>herself</b>.</i></li>
+    <li>Uso 2 — <b>ênfase</b>: "eu mesmo, ele mesmo": <i>I fixed it <b>myself</b>.</i></li>
+    <li>Uso 3 — <b>by + reflexive</b> = sozinho: <i>He lives <b>by himself</b>.</i></li></ul></div>
+
+  <h3>1. As formas</h3>
+  <table class="small">
+    <tr><th>Subject pronoun</th><th>Object pronoun</th><th>Reflexive pronoun</th><th>Tradução</th></tr>
+    <tr><td>I</td><td>me</td><td><b>myself</b></td><td>me / eu mesmo(a)</td></tr>
+    <tr><td>you</td><td>you</td><td><b>yourself</b></td><td>se, te / você mesmo(a)</td></tr>
+    <tr><td>he</td><td>him</td><td><b>himself</b></td><td>se / ele mesmo</td></tr>
+    <tr><td>she</td><td>her</td><td><b>herself</b></td><td>se / ela mesma</td></tr>
+    <tr><td>it</td><td>it</td><td><b>itself</b></td><td>se / ele(a) mesmo(a) — coisas e animais</td></tr>
+    <tr><td>we</td><td>us</td><td><b>ourselves</b></td><td>nos / nós mesmos</td></tr>
+    <tr><td>you</td><td>you</td><td><b>yourselves</b></td><td>se / vocês mesmos</td></tr>
+    <tr><td>they</td><td>them</td><td><b>themselves</b></td><td>se / eles(as) mesmos(as)</td></tr>
+  </table>
+  <p class="small muted">Repare: <i>you</i> tem duas formas — <b>yourself</b> (uma pessoa) e <b>yourselves</b> (várias). <i>Himself</i> e <i>themselves</i> vêm do pronome objeto (<i>him, them</i>); os outros vêm do possessivo (<i>my, your, her, our</i>).</p>
+
+  <h3>2. Uso reflexivo: a ação volta para o sujeito</h3>
+  <div class="box">
+    <svg width="100%" height="70" viewBox="0 0 640 70">
+      <g font-family="Inter" font-size="15" fill="#24262b" font-style="italic" text-anchor="middle"><text x="150" y="40">Tom</text><text x="300" y="40">looked at</text><text x="460" y="40">himself</text><text x="560" y="40">in the mirror.</text></g>
+      <path d="M460 50 C 420 70, 190 70, 150 50" class="ink" stroke-width="1.4"/>
+      <path d="M156 56 L150 50 L158 48" class="ink" stroke-width="1.4"/>
+      <g font-family="Inter" font-size="9.5" fill="#5f636c" text-anchor="middle"><text x="150" y="14">sujeito</text><text x="460" y="14">mesma pessoa</text></g>
+    </svg>
+  </div>
+  <p>Verbos comuns com reflexivo: <i>hurt, cut, burn</i> (machucar-se, cortar-se, queimar-se), <i>enjoy</i> (divertir-se), <i>introduce</i> (apresentar-se), <i>teach</i> (aprender sozinho), <i>look at</i> (olhar-se), <i>help</i> (servir-se), <i>take care of</i> (cuidar de si), <i>talk to</i> (falar sozinho), <i>be proud of</i> (orgulhar-se).</p>
+  <p style="margin-left:10px"><i>Be careful! Don't <b>cut yourself</b>.</i> · <i>We <b>enjoyed ourselves</b> at the party.</i> · <i>She <b>taught herself</b> to play the guitar.</i> · <i>Please, <b>help yourselves</b> to some cake!</i></p>
+
+  <div class="two">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Compare</div>
+      <p class="small" style="margin:0"><i>Ana looked at <b>her</b>.</i> → olhou para <b>outra</b> mulher.<br><i>Ana looked at <b>herself</b>.</i> → olhou para <b>si mesma</b>.</p></div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Expressões úteis</div>
+      <p class="small" style="margin:0"><i>Enjoy yourself!</i> = Divirta-se! · <i>Help yourself!</i> = Sirva-se! · <i>Make yourself at home.</i> = Fique à vontade. · <i>Behave yourself!</i> = Comporte-se!</p></div>
+  </div>
+
+  <h3>3. Uso enfático: "eu mesmo"</h3>
+  <p>O reflexivo também mostra que foi <b>aquela pessoa</b>, e não outra, que fez a ação. Ele vem logo depois do sujeito ou no fim da frase — e pode ser retirado sem a frase ficar errada:</p>
+  <p style="margin-left:10px"><i>I painted my room <b>myself</b>.</i> (fui eu mesmo que pintei) · <i>The president <b>himself</b> answered the letter.</i> · <i>Did you make this cake <b>yourself</b>?</i></p>
+
+  <h3>4. By + reflexive = sozinho</h3>
+  <p><i>by myself</i> = <b>sozinho, sem companhia ou sem ajuda</b> (= <i>alone</i> / <i>on my own</i>):</p>
+  <p style="margin-left:10px"><i>I went to the cinema <b>by myself</b>.</i> · <i>My little sister can get dressed <b>by herself</b> now.</i> · <i>They did the project <b>by themselves</b>.</i></p>
+
+  <h3>5. Themselves × each other</h3>
+  <table class="small">
+    <tr><th></th><th>Significado</th><th>Exemplo</th></tr>
+    <tr><td><b>themselves / ourselves</b></td><td>cada um faz a ação <b>em si mesmo</b></td><td>Ana and Leo looked at <b>themselves</b> in the mirror. (cada um olhou para si)</td></tr>
+    <tr><td><b>each other</b></td><td>ação <b>recíproca</b> — um no outro</td><td>Ana and Leo looked at <b>each other</b>. (um olhou para o outro)</td></tr>
+  </table>
+
+  <div class="err"><div class="lbl">Common mistake</div>
+    1. Formas inventadas: <span class="wrong">hisself, theirselves, ourself</span> → <span class="right">himself, themselves, ourselves</span>.<br>
+    2. Verbos que são reflexivos em português, mas <b>não</b> em inglês: <span class="wrong">I feel myself tired</span> → <span class="right">I feel tired</span>; <span class="wrong">I woke myself up at 7</span> → <span class="right">I woke up at 7</span>. Também sem reflexivo: <i>relax, concentrate, get up, sit down, shower, get dressed, remember, worry</i>.<br>
+    3. Depois de preposição de <b>lugar</b>, usamos o pronome objeto: <i>She put the bag next to <b>her</b>.</i> (não <i>herself</i>).</div>
+
+  <div class="tip"><div class="lbl">Exam tip</div>Pergunte: <b>quem faz</b> e <b>quem recebe</b> a ação são a mesma pessoa? Sim → reflexivo. São duas pessoas, uma na outra? → <i>each other</i>. "Sozinho"? → <i>by + reflexive</i>.</div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Complete with the correct reflexive pronoun.</span><span class="pt">10 pts</span></div>
+      <ol class="items">
+        <li>I cut <span class="gap"></span> when I was cooking.</li>
+        <li>Lucas taught <span class="gap"></span> to play the drums.</li>
+        <li>Did you girls enjoy <span class="gap"></span> at the party?</li>
+        <li>My grandma lives by <span class="gap"></span>.</li>
+        <li>The cat is cleaning <span class="gap"></span>.</li>
+        <li>We painted the wall <span class="gap"></span>. It looks great!</li>
+        <li>Be careful with the knife, Ben! Don't hurt <span class="gap"></span>.</li>
+        <li>The students organised the festival by <span class="gap"></span>.</li>
+        <li>She looked at <span class="gap"></span> in the mirror and smiled.</li>
+        <li>My parents bought <span class="gap"></span> a new car.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Reflexive pronoun or object pronoun? Choose.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>My friends gave <span class="opt"><i>a</i>me</span><span class="opt"><i>b</i>myself</span> a present.</li>
+        <li>I made this sandwich <span class="opt"><i>a</i>me</span><span class="opt"><i>b</i>myself</span>.</li>
+        <li>Pedro was sad, so I called <span class="opt"><i>a</i>him</span><span class="opt"><i>b</i>himself</span>.</li>
+        <li>Pedro burned <span class="opt"><i>a</i>him</span><span class="opt"><i>b</i>himself</span> on the stove.</li>
+        <li>Can you help <span class="opt"><i>a</i>us</span><span class="opt"><i>b</i>ourselves</span> with this box, please?</li>
+        <li>We introduced <span class="opt"><i>a</i>us</span><span class="opt"><i>b</i>ourselves</span> to the new teacher.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Complete with a reflexive pronoun or <i>each other</i>.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Ana and Bia are best friends. They talk to <span class="gap"></span> every day.</li>
+        <li>The twins can dress <span class="gap"></span> now. They're five!</li>
+        <li>My brother and I never help <span class="gap"></span> with homework.</li>
+        <li>After the game, the players were proud of <span class="gap"></span>.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Correct the mistakes. One sentence is correct — write <i>OK</i>.</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>He did the homework by hisself. → <span class="gap l"></span></li>
+        <li>I feel myself very happy today. → <span class="gap l"></span></li>
+        <li>They built the treehouse theirselves. → <span class="gap l"></span></li>
+        <li>She enjoyed herself at the beach. → <span class="gap l"></span></li>
+        <li>We woke ourselves up early. → <span class="gap l"></span></li>
+        <li>You and your sister must behave yourself! → <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>Translate into English.</span><span class="pt">4 pts</span></div>
+      <ol class="items">
+        <li>Eu mesmo consertei minha bicicleta. <span class="gap l" style="min-width:90mm"></span></li>
+        <li>Ela foi ao shopping sozinha. <span class="gap l" style="min-width:90mm"></span></li>
+        <li>Divirtam-se, crianças! <span class="gap l" style="min-width:90mm"></span></li>
+        <li>O cachorro se machucou. <span class="gap l" style="min-width:90mm"></span></li>
+      </ol></div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="unit" id="u6"><span class="mk">@@u6@@</span>
+  <div class="kicker">Unit 6 · Review</div>
+  <h2>Revisão geral e leitura</h2>
+  <p>Agora tudo junto, como na prova. Leia o texto com atenção e depois faça os exercícios.</p>
+
+  <div class="box" style="padding:12px 16px">
+    <div class="lbl" style="color:var(--ink)">Reading · My first camping trip</div>
+    <p style="text-align:justify">Last July, my cousins and I went camping in the mountains. It was the <b>coldest</b> week of the year, and the nights were <b>much colder than</b> in the city. We didn't have <b>many</b> things with us — only <b>a few</b> blankets, <b>some</b> bread, <b>a little</b> cheese and <b>a lot of</b> chocolate!</p>
+    <p style="text-align:justify">On the first day, my cousin Rafa wanted to build the tent <b>by himself</b>, but it was <b>more difficult than</b> he thought. In the end, we built it <b>ourselves</b>, all together. My younger cousin, Clara, fell and hurt <b>herself</b> a little, but she was OK.</p>
+    <p style="text-align:justify">There was <b>no</b> electricity and there weren't <b>any</b> shops near the camp, so we cooked our food on the fire. The food wasn't <b>as good as</b> my mum's, but it was <b>the best</b> meal of the trip because we were so hungry. At night, we told stories to <b>each other</b> and looked at the stars. There were <b>too many</b> mosquitoes, but we really enjoyed <b>ourselves</b>. It was <b>the most exciting</b> trip of my life!</p>
+  </div>
+
+  <div class="exs">
+    <div class="ex"><div class="q"><span class="t"><span>A</span>Reading — true (T) or false (F)?</span><span class="pt">5 pts</span></div>
+      <ol class="items">
+        <li><span class="tf"></span> The city was colder than the mountains.</li>
+        <li><span class="tf"></span> They took more chocolate than cheese.</li>
+        <li><span class="tf"></span> Rafa built the tent alone.</li>
+        <li><span class="tf"></span> There were some shops near the camp.</li>
+        <li><span class="tf"></span> The narrator thinks it was the most exciting trip of his life.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>B</span>Find in the text:</span><span class="pt">6 pts</span></div>
+      <ol class="items">
+        <li>two superlatives: <span class="gap"></span> <span class="gap"></span></li>
+        <li>a comparison of equality: <span class="gap l"></span></li>
+        <li>a quantifier used with an uncountable noun: <span class="gap l"></span></li>
+        <li>a reflexive pronoun meaning "sozinho": <span class="gap l"></span></li>
+        <li>a reciprocal pronoun: <span class="gap l"></span></li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>C</span>Choose the correct option.</span><span class="pt">10 pts</span></div>
+      <ol class="items">
+        <li>This is <span class="opt"><i>a</i>the more</span><span class="opt"><i>b</i>the most</span><span class="opt"><i>c</i>most</span> popular game in Brazil.</li>
+        <li>How <span class="opt"><i>a</i>much</span><span class="opt"><i>b</i>many</span> sugar do you want?</li>
+        <li>My little brother can't ride a bike by <span class="opt"><i>a</i>him</span><span class="opt"><i>b</i>hisself</span><span class="opt"><i>c</i>himself</span> yet.</li>
+        <li>Rio is <span class="opt"><i>a</i>hot than</span><span class="opt"><i>b</i>hotter than</span><span class="opt"><i>c</i>more hot than</span> São Paulo.</li>
+        <li>There isn't <span class="opt"><i>a</i>some</span><span class="opt"><i>b</i>any</span><span class="opt"><i>c</i>no</span> juice left.</li>
+        <li>I have <span class="opt"><i>a</i>a little</span><span class="opt"><i>b</i>a few</span> questions about the test.</li>
+        <li>My test was <span class="opt"><i>a</i>worse</span><span class="opt"><i>b</i>badder</span><span class="opt"><i>c</i>worst</span> than yours.</li>
+        <li>They introduced <span class="opt"><i>a</i>theirselves</span><span class="opt"><i>b</i>them</span><span class="opt"><i>c</i>themselves</span> to the class.</li>
+        <li>There are <span class="opt"><i>a</i>too many</span><span class="opt"><i>b</i>too much</span> people on the bus.</li>
+        <li>My bag isn't as <span class="opt"><i>a</i>heavy</span><span class="opt"><i>b</i>heavier</span><span class="opt"><i>c</i>heaviest</span> as yours.</li>
+      </ol></div>
+    <div class="ex"><div class="q"><span class="t"><span>D</span>Complete the dialogue with ONE word in each gap.</span><span class="pt">8 pts</span></div>
+      <p style="line-height:2.1; margin:0">
+        <b>Bia:</b> Hi, Bernardo! Did you enjoy <span class="gap s"></span> at the school fair?<br>
+        <b>Bernardo:</b> Yes! It was <span class="gap s"></span> than last year. There were a <span class="gap s"></span> of games.<br>
+        <b>Bia:</b> How <span class="gap s"></span> games did you play?<br>
+        <b>Bernardo:</b> Only a <span class="gap s"></span>. The lines were <span class="gap s"></span> long! But I won the quiz. It was the <span class="gap s"></span> difficult quiz ever.<br>
+        <b>Bia:</b> Wow! Did someone help you?<br>
+        <b>Bernardo:</b> No, I did it all by <span class="gap s"></span>!
+      </p></div>
+    <div class="ex"><div class="q"><span class="t"><span>E</span>Writing — describe your family or your friends (5–6 sentences).</span><span class="pt">10 pts</span></div>
+      <p class="small muted" style="margin:0 0 4px">Use pelo menos: 2 comparativos/superlativos · 2 quantifiers · 1 reflexive pronoun.</p>
+      <div class="wline"></div><div class="wline"></div><div class="wline"></div><div class="wline"></div><div class="wline"></div><div class="wline"></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ CHECKLIST -->
+<section class="unit" id="u7"><span class="mk">@@u7@@</span>
+  <div class="kicker">Checklist</div>
+  <h2>Estou pronto para a prova?</h2>
+  <p>Marque o que você já sabe fazer. Se ficou alguma dúvida, volte à página indicada.</p>
+  <table>
+    <tr><th style="width:10mm"></th><th>Eu consigo…</th><th style="width:16mm">Página</th></tr>
+    <tr><td><span class="tf"></span></td><td>formar o comparativo e o superlativo de adjetivos <b>curtos</b> (-er/-est), terminados em <b>-y</b> e <b>longos</b> (more/most)</td><td><span class="pg">4</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar os irregulares <b>good, bad, far</b></td><td><span class="pg">4</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar <b>than</b>, <b>the … in/of</b> e <b>as … as / not as … as</b></td><td><span class="pg">6</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>reforçar o comparativo com <b>much / a bit</b> (e nunca com <i>very</i>)</td><td><span class="pg">6</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>separar substantivos <b>contáveis</b> e <b>incontáveis</b></td><td><span class="pg">10</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar <b>some, any, no</b> e os compostos (<i>somebody, anything, nowhere…</i>)</td><td><span class="pg">10</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>escolher entre <b>much / many / a lot of</b> e <b>how much / how many</b></td><td><span class="pg">12</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar <b>a few / a little</b> e <b>too much / too many / enough</b></td><td><span class="pg">12</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>escrever os 8 <b>reflexive pronouns</b> sem errar (<i>himself, themselves!</i>)</td><td><span class="pg">16</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>usar o reflexivo para ação que volta ao sujeito, para <b>ênfase</b> e com <b>by</b> (sozinho)</td><td><span class="pg">16</span></td></tr>
+    <tr><td><span class="tf"></span></td><td>diferenciar <b>themselves</b> de <b>each other</b></td><td><span class="pg">16</span></td></tr>
+  </table>
+
+  <div class="two" style="margin-top:6px">
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">No dia da prova</div>
+      <ol class="small" style="margin:0; padding-left:16px">
+        <li>Comparação? Conte as <b>sílabas</b> do adjetivo.</li>
+        <li>Procure <b>than</b> (comparativo) ou <b>the</b> (superlativo).</li>
+        <li>Quantidade? Pergunte: dá para <b>contar</b>?</li>
+        <li>Frase negativa ou pergunta → <b>any / much / many</b>.</li>
+        <li>Quem faz = quem recebe? → <b>-self / -selves</b>.</li>
+      </ol></div>
+    <div class="box" style="margin:0"><div class="lbl" style="color:var(--ink)">Os cinco erros que mais tiram ponto</div>
+      <ul class="small" style="margin:0; padding-left:16px">
+        <li><span class="wrong">more bigger</span> → <span class="right">bigger</span></li>
+        <li><span class="wrong">taller that</span> → <span class="right">taller than</span></li>
+        <li><span class="wrong">how many money</span> → <span class="right">how much money</span></li>
+        <li><span class="wrong">informations</span> → <span class="right">information</span></li>
+        <li><span class="wrong">hisself / theirselves</span> → <span class="right">himself / themselves</span></li>
+      </ul></div>
+  </div>
+</section>
+
+</body>
+</html>
