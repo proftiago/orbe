@@ -21,6 +21,7 @@ import re
 import select
 import subprocess
 import sys
+import termios
 import time
 
 
@@ -29,12 +30,26 @@ def out(d):
     sys.exit(0)
 
 
+def wait_noecho(fd):
+    """O passwd mostra a pergunta e só depois desliga o eco, limpando a entrada
+    (TCSAFLUSH): o que for escrito antes disso se perde. Espera o eco desligar."""
+    end = time.time() + 3
+    while time.time() < end:
+        try:
+            if not termios.tcgetattr(fd)[3] & termios.ECHO:
+                break
+        except termios.error:
+            break
+        time.sleep(0.02)
+    time.sleep(0.05)
+
+
 def change_user(old, new):
     pid, fd = pty.fork()
     if pid == 0:
         env = dict(os.environ, LC_ALL="C", LANG="C")
         os.execvpe("passwd", ["passwd"], env)
-    buf, sent, end = "", {"cur": 0, "new": 0, "re": 0}, time.time() + 25
+    buf, fresh, sent, end = "", "", {"cur": 0, "new": 0, "re": 0}, time.time() + 25
     while time.time() < end:
         r, _, _ = select.select([fd], [], [], 0.5)
         if not r:
@@ -46,7 +61,8 @@ def change_user(old, new):
         if not chunk:
             break
         buf += chunk
-        tail = buf.rstrip().lower()
+        fresh += chunk                              # só o que chegou depois da última resposta
+        tail = fresh.rstrip().lower()
         key = ("re" if re.search(r"(retype|re-enter|again).*password:$", tail)
                else "new" if re.search(r"new.*password:$", tail)
                else "cur" if re.search(r"password:$", tail) else None)
@@ -55,8 +71,10 @@ def change_user(old, new):
             if sent[key] > 1:                       # pediu de novo: a senha foi recusada
                 os.kill(pid, 9)
                 break
+            wait_noecho(fd)
             os.write(fd, ((old if key == "cur" else new) + "\n").encode())
             buf += "\n"
+            fresh = ""
     try:
         _, status = os.waitpid(pid, 0)
         code = os.waitstatus_to_exitcode(status)
