@@ -1,0 +1,351 @@
+package dev.orbe.pastas;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.TimeInterpolator;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+
+import java.util.List;
+
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+
+/** A pasta em tela cheia: fundo desfocado, nome no topo, apps em grade. */
+final class OrbeFolder {
+    static boolean bypass;              // true = deixa o launcher abrir a pasta original
+    static OrbeFolder current;
+
+    private static final int COLUMNS = 4;
+    private static final float BLUR_DP = 34f;
+    private static final int OPEN_MS = 560, CLOSE_MS = 300;
+
+    private final Activity act;
+    private final Object folder, info;
+    private final View icon;
+    private final float dp;
+    private FrameLayout root;
+    private View dim;
+    private LinearLayout panel;
+    private View blurTarget;
+    private ValueAnimator anim;
+    private OnBackInvokedCallback back;
+    private boolean closing;
+
+    private OrbeFolder(Activity act, Object folder, Object info, View icon) {
+        this.act = act;
+        this.folder = folder;
+        this.info = info;
+        this.icon = icon;
+        this.dp = act.getResources().getDisplayMetrics().density;
+    }
+
+    static boolean show(Object folder, Object info, View icon) {
+        Activity act = activityOf(icon.getContext());
+        if (act == null) return false;
+        if (current != null) current.close(false);
+        current = new OrbeFolder(act, folder, info, icon);
+        current.build();
+        current.open();
+        return true;
+    }
+
+    static void dismiss(boolean animate) {
+        if (current != null) current.close(animate);
+    }
+
+    private static Activity activityOf(Context c) {
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) return (Activity) c;
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ tela
+    private void build() {
+        ViewGroup decor = (ViewGroup) act.getWindow().getDecorView();
+        blurTarget = act.findViewById(android.R.id.content);
+
+        root = new FrameLayout(act);
+        root.setClickable(true);                       // toques não vazam para o launcher
+        root.setOnClickListener(v -> close(true));     // tocar fora fecha
+
+        dim = new View(act);
+        dim.setBackgroundColor(0x59000000);
+        dim.setAlpha(0f);
+        root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+
+        panel = new LinearLayout(act);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+
+        WindowInsets wi = decor.getRootWindowInsets();
+        int top = wi != null ? wi.getInsets(WindowInsets.Type.systemBars()).top : (int) (32 * dp);
+        int bottom = wi != null ? wi.getInsets(WindowInsets.Type.systemBars()).bottom : (int) (24 * dp);
+
+        // Nome da pasta no topo
+        TextView title = new TextView(act);
+        CharSequence name = (CharSequence) XposedHelpers.getObjectField(info, "title");
+        title.setText(TextUtils.isEmpty(name) ? "Pasta" : name);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        title.setGravity(Gravity.CENTER);
+        title.setShadowLayer(12 * dp, 0, 2 * dp, 0x55000000);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.topMargin = top + (int) (72 * dp);
+        tlp.leftMargin = tlp.rightMargin = (int) (32 * dp);
+        panel.addView(title, tlp);
+
+        List<?> items = (List<?>) XposedHelpers.callMethod(info, "getContents");
+        TextView count = new TextView(act);
+        count.setText(items.size() + (items.size() == 1 ? " app" : " apps"));
+        count.setTextColor(0xB3FFFFFF);
+        count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        count.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = (int) (4 * dp);
+        clp.bottomMargin = (int) (34 * dp);
+        panel.addView(count, clp);
+
+        // Grade de apps (rola se não couber)
+        ScrollView scroll = new ScrollView(act);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, 0, bottom + (int) (24 * dp));
+        GridLayout grid = new GridLayout(act);
+        grid.setColumnCount(COLUMNS);
+        int side = (int) (20 * dp);
+        int cellW = (act.getResources().getDisplayMetrics().widthPixels - 2 * side) / COLUMNS;
+        int iconPx = (int) (58 * dp);
+        int i = 0;
+        for (Object item : items) {
+            View cell = cell(item, cellW, iconPx);
+            cell.setAlpha(0f);
+            cell.setTranslationY(18 * dp);
+            cell.setTag(i++);
+            grid.addView(cell);
+        }
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL);
+        scroll.addView(grid, glp);
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        decor.addView(root, new ViewGroup.LayoutParams(-1, -1));
+    }
+
+    private View cell(Object item, int width, int iconPx) {
+        LinearLayout c = new LinearLayout(act);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, (int) (10 * dp), 0, (int) (14 * dp));
+
+        ImageView iv = new ImageView(act);
+        try {
+            Drawable d = (Drawable) XposedHelpers.callMethod(item, "newIcon", act);
+            iv.setImageDrawable(d);
+        } catch (Throwable t) {
+            XposedBridge.log("OrbePastas: ícone: " + t);
+        }
+        c.addView(iv, new LinearLayout.LayoutParams(iconPx, iconPx));
+
+        TextView label = new TextView(act);
+        Object t = XposedHelpers.getObjectField(item, "title");
+        label.setText(t != null ? t.toString() : "");
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        label.setShadowLayer(6 * dp, 0, 1 * dp, 0x66000000);
+        label.setGravity(Gravity.CENTER);
+        label.setMaxLines(1);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, -2);
+        llp.topMargin = (int) (7 * dp);
+        llp.leftMargin = llp.rightMargin = (int) (4 * dp);
+        c.addView(label, llp);
+
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = width;
+        c.setLayoutParams(lp);
+
+        // Toque de leve: o ícone afunda com mola
+        c.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    iv.animate().scaleX(.88f).scaleY(.88f).setDuration(140).setInterpolator(new DecelerateInterpolator()).start();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    iv.animate().scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new Spring(0.45f, 14f)).start();
+                    break;
+            }
+            return false;
+        });
+        c.setOnClickListener(v -> launch(iv, item));
+        c.setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            openOriginal();
+            return true;
+        });
+        return c;
+    }
+
+    private void launch(View v, Object item) {
+        try {
+            Intent intent = (Intent) XposedHelpers.callMethod(item, "getIntent");
+            XposedHelpers.callMethod(act, "startActivitySafely", v, intent, item);
+        } catch (Throwable t) {
+            XposedBridge.log("OrbePastas: abrir app: " + t);
+        }
+        // fecha depois que a animação de abertura do app começou
+        root.postDelayed(() -> close(false), 450);
+    }
+
+    /** Segurar um app: volta para a pasta original (arrastar, renomear, organizar). */
+    private void openOriginal() {
+        close(false);
+        bypass = true;
+        try {
+            XposedHelpers.callMethod(folder, "animateOpen");
+        } finally {
+            bypass = false;
+        }
+    }
+
+    // ------------------------------------------------------------- animações
+    private void open() {
+        int[] loc = new int[2];
+        icon.getLocationInWindow(loc);
+        float cx = loc[0] + icon.getWidth() / 2f, cy = loc[1] + icon.getHeight() / 2f;
+        float start = Math.max(0.12f, icon.getWidth() / (float) Math.max(1, act.getWindow().getDecorView().getWidth()));
+        panel.setPivotX(cx);
+        panel.setPivotY(cy);
+        panel.setScaleX(start);
+        panel.setScaleY(start);
+        panel.setAlpha(0f);
+        icon.animate().alpha(0f).setDuration(120).start();
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            back = () -> close(true);
+            act.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, back);
+        }
+
+        TimeInterpolator spring = new Spring(0.74f, 11.5f);
+        TimeInterpolator ease = new DecelerateInterpolator(1.8f);
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(OPEN_MS);
+        anim.addUpdateListener(a -> {
+            float f = a.getAnimatedFraction();
+            float s = spring.getInterpolation(f);
+            float e = ease.getInterpolation(Math.min(1f, f * 1.6f));
+            panel.setScaleX(start + (1 - start) * s);
+            panel.setScaleY(start + (1 - start) * s);
+            panel.setAlpha(Math.min(1f, f * 3f));
+            setBackdrop(e);
+        });
+        anim.start();
+
+        // Os apps entram um a um, de leve
+        ViewGroup grid = (ViewGroup) ((ViewGroup) panel.getChildAt(2)).getChildAt(0);
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View c = grid.getChildAt(i);
+            c.animate().alpha(1f).translationY(0f).setStartDelay(90 + i * 18L).setDuration(520)
+                    .setInterpolator(new Spring(0.7f, 12f)).start();
+        }
+    }
+
+    private void close(boolean animate) {
+        if (closing || root == null) return;
+        closing = true;
+        if (back != null && android.os.Build.VERSION.SDK_INT >= 33) {
+            act.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
+        }
+        if (anim != null) anim.cancel();
+        icon.animate().alpha(1f).setStartDelay(animate ? CLOSE_MS / 2 : 0).setDuration(160).start();
+        if (!animate) { finish(); return; }
+
+        float s0 = panel.getScaleX(), start = Math.max(0.12f, icon.getWidth() / (float) Math.max(1, root.getWidth()));
+        float a0 = panel.getAlpha();
+        TimeInterpolator ease = new DecelerateInterpolator(1.4f);
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(CLOSE_MS);
+        anim.addUpdateListener(a -> {
+            float f = ease.getInterpolation(a.getAnimatedFraction());
+            panel.setScaleX(s0 + (start - s0) * f);
+            panel.setScaleY(s0 + (start - s0) * f);
+            panel.setAlpha(a0 * (1 - Math.min(1f, f * 1.4f)));
+            setBackdrop(1 - f);
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) { finish(); }
+        });
+        anim.start();
+    }
+
+    private void finish() {
+        setBackdrop(0f);
+        ViewGroup parent = (ViewGroup) root.getParent();
+        if (parent != null) parent.removeView(root);
+        root = null;
+        if (current == this) current = null;
+    }
+
+    /** Desfoque do launcher (ícones) e do papel de parede, mais o escurecido. */
+    private void setBackdrop(float f) {
+        dim.setAlpha(f);
+        float r = BLUR_DP * dp * f;
+        if (blurTarget != null) {
+            blurTarget.setRenderEffect(r < 0.5f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+        }
+        try {
+            act.getWindow().setBackgroundBlurRadius((int) (r * 2.2f));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Mola amortecida (0..1), parecida com as molas do Orbe no notebook. */
+    static final class Spring implements TimeInterpolator {
+        private final double z, w, wd;
+
+        Spring(float damping, float stiffness) {
+            z = damping;
+            w = stiffness;
+            wd = w * Math.sqrt(1 - z * z);
+        }
+
+        @Override
+        public float getInterpolation(float t) {
+            if (t >= 1f) return 1f;
+            double e = Math.exp(-z * w * t);
+            return (float) (1 - e * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)));
+        }
+    }
+}

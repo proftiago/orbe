@@ -1,0 +1,59 @@
+package dev.orbe.pastas;
+
+import android.view.View;
+
+import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+import de.robv.android.xposed.callbacks.XC_LoadPackage.LoadPackageParam;
+
+/**
+ * Orbe Pastas: no lugar da pasta pequena do Launcher3 (Axion), abre uma pasta
+ * em tela cheia com o fundo desfocado e o nome no topo (estilo HyperOS/ColorOS).
+ *
+ * O gancho fica em Folder.animateOpen(): quando o launcher vai abrir uma pasta,
+ * mostramos a nossa tela (OrbeFolder) e pulamos a original. Segurar um app na
+ * nossa tela abre a pasta original, para arrastar, reorganizar e renomear.
+ */
+public class Hook implements IXposedHookLoadPackage {
+    static final String LAUNCHER = "com.android.launcher3";
+    static final int CONTAINER_ALL_APPS = -104;
+
+    @Override
+    public void handleLoadPackage(LoadPackageParam lp) {
+        if (!LAUNCHER.equals(lp.packageName)) return;
+        try {
+            Class<?> folderCls = XposedHelpers.findClass("com.android.launcher3.folder.Folder", lp.classLoader);
+            XposedHelpers.findAndHookMethod(folderCls, "animateOpen", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (OrbeFolder.bypass) return;          // edição: pasta original
+                    Object folder = param.thisObject;
+                    try {
+                        Object info = XposedHelpers.getObjectField(folder, "mInfo");
+                        // Pastas da gaveta de apps do Axion ficam com o visual original
+                        if (XposedHelpers.getIntField(info, "container") == CONTAINER_ALL_APPS) return;
+                        View icon = (View) XposedHelpers.getObjectField(folder, "mFolderIcon");
+                        if (icon == null || !icon.isAttachedToWindow()) return;
+                        if (OrbeFolder.show(folder, info, icon)) param.setResult(null);
+                    } catch (Throwable t) {
+                        XposedBridge.log("OrbePastas: " + t);   // em caso de erro, abre a original
+                    }
+                }
+            });
+            // Botão Home (ou gesto) com a pasta aberta: fecha com animação;
+            // saiu do launcher (abriu um app): fecha sem animação
+            Class<?> launcherCls = XposedHelpers.findClass("com.android.launcher3.Launcher", lp.classLoader);
+            XposedHelpers.findAndHookMethod(launcherCls, "onNewIntent", android.content.Intent.class, new XC_MethodHook() {
+                @Override protected void beforeHookedMethod(MethodHookParam param) { OrbeFolder.dismiss(true); }
+            });
+            XposedHelpers.findAndHookMethod(launcherCls, "onStop", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) { OrbeFolder.dismiss(false); }
+            });
+            XposedBridge.log("OrbePastas: pronto no launcher");
+        } catch (Throwable t) {
+            XposedBridge.log("OrbePastas: não achei a pasta do launcher: " + t);
+        }
+    }
+}

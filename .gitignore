@@ -3,3 +3,8 @@ __pycache__/
 pkg/out/
 pkg/*/pkg/
 pkg/*/src/
+android/ksu/out/
+android/ksu/modules/orbe-bloqueio/system/etc/hosts
+android/src/
+android/lsposed/*/out/
+android/lsposed/*/build/
