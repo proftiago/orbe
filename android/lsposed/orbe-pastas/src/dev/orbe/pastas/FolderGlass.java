@@ -19,6 +19,8 @@ import de.robv.android.xposed.XposedHelpers;
 final class FolderGlass {
     private static final ThreadLocal<Object> DREW = new ThreadLocal<>();     // PreviewBackground desenhado com vidro
     private static final ThreadLocal<Context> CTX = new ThreadLocal<>();
+    private static final ThreadLocal<float[]> EDGE = new ThreadLocal<>();   // l, t, r, b, raio
+    private static final android.graphics.Paint EDGE_PAINT = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private static Class<?> surfaceCls, colorsCls;
 
     static void install(ClassLoader cl) {
@@ -48,6 +50,7 @@ final class FolderGlass {
                     if (drew) {
                         DREW.set(bg);
                         CTX.set(icon.getContext());
+                        if (Prefs.glassEdge()) EDGE.set(new float[]{ r.left, r.top, r.right, r.bottom, radius });
                     }
                 } catch (Throwable t) {
                     XposedBridge.log("OrbePastas: vidro: " + t);
@@ -56,8 +59,19 @@ final class FolderGlass {
 
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
+                // Borda clara fina, como a beirada de um vidro
+                float[] e = EDGE.get();
+                if (e != null) {
+                    float dp = ((View) param.thisObject).getResources().getDisplayMetrics().density;
+                    EDGE_PAINT.setStyle(android.graphics.Paint.Style.STROKE);
+                    EDGE_PAINT.setStrokeWidth(1.1f * dp);
+                    EDGE_PAINT.setColor(0x38FFFFFF);
+                    float h = EDGE_PAINT.getStrokeWidth() / 2;
+                    ((Canvas) param.args[0]).drawRoundRect(e[0] + h, e[1] + h, e[2] - h, e[3] - h, e[4], e[4], EDGE_PAINT);
+                }
                 DREW.remove();
                 CTX.remove();
+                EDGE.remove();
             }
         });
 
@@ -72,7 +86,12 @@ final class FolderGlass {
 
     private static Object surfaceFor(View icon) {
         Object s = XposedHelpers.getAdditionalInstanceField(icon, "orbeGlass");
-        if (s != null) return s;
+        Object ver = XposedHelpers.getAdditionalInstanceField(icon, "orbeGlassVer");
+        if (s != null && ver != null && (Integer) ver == Prefs.version()) return s;
+        if (s != null) {
+            try { XposedHelpers.callMethod(s, "release"); } catch (Throwable ignored) { }
+        }
+        XposedHelpers.setAdditionalInstanceField(icon, "orbeGlassVer", Prefs.version());
         Object activity = XposedHelpers.getObjectField(icon, "mActivity");
         s = XposedHelpers.newInstance(surfaceCls, icon, activity);
         XposedHelpers.setAdditionalInstanceField(icon, "orbeGlass", s);
@@ -89,13 +108,20 @@ final class FolderGlass {
     }
 
     private static int glassColor(Context ctx) {
-        if (colorsCls != null && ctx != null) {
-            try { return (Integer) XposedHelpers.callStaticMethod(colorsCls, "surfaceEffect0", ctx); } catch (Throwable ignored) { }
-            try {
-                Object inst = XposedHelpers.getStaticObjectField(colorsCls, "INSTANCE");
-                return (Integer) XposedHelpers.callMethod(inst, "surfaceEffect0", ctx);
-            } catch (Throwable ignored) { }
+        int base = 0xFF1C1C1E;
+        String tone = Prefs.glassTone();
+        if ("light".equals(tone)) base = 0xFFFFFFFF;
+        else if ("dark".equals(tone)) base = 0xFF000000;
+        else if (colorsCls != null && ctx != null) {
+            try { base = (Integer) XposedHelpers.callStaticMethod(colorsCls, "surfaceEffect0", ctx); }
+            catch (Throwable t) {
+                try {
+                    Object inst = XposedHelpers.getStaticObjectField(colorsCls, "INSTANCE");
+                    base = (Integer) XposedHelpers.callMethod(inst, "surfaceEffect0", ctx);
+                } catch (Throwable ignored) { }
+            }
         }
-        return 0x33FFFFFF;
+        int alpha = Math.round(Math.max(0, Math.min(100, Prefs.glassOpacity())) * 2.55f);
+        return (alpha << 24) | (base & 0x00FFFFFF);
     }
 }

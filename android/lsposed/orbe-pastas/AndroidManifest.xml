@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.orbe.pastas"
-    android:versionCode="6"
-    android:versionName="1.5">
+    android:versionCode="7"
+    android:versionName="1.6">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
-    <application android:label="Orbe Pastas" android:hasCode="true">
+    <application android:label="Orbe Pastas" android:icon="@drawable/ic_launcher" android:hasCode="true">
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Pastas em tela cheia com desfoque, no estilo HyperOS/ColorOS (launcher do Axion)" />
-        <meta-data android:name="xposedminversion" android:value="82" />
+        <meta-data android:name="xposeddescription" android:value="Pastas em tela cheia com desfoque e pasta de vidro (launcher do Axion)" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedsharedprefs" android:value="true" />
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Orbe Pastas"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

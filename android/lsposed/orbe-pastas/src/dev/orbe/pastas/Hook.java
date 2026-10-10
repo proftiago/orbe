@@ -75,6 +75,16 @@ public class Hook implements IXposedHookLoadPackage {
                 }
             } catch (Throwable t) { XposedBridge.log("OrbePastas: fechar tudo: " + t); }
 
+            // Nome embaixo da pasta fechada: escondido (dá para ligar nos ajustes)
+            try {
+                Class<?> iconCls = XposedHelpers.findClass("com.android.launcher3.folder.FolderIcon", lp.classLoader);
+                XposedHelpers.findAndHookMethod(iconCls, "shouldShowFolderName", new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        if (!Prefs.showLabel()) param.setResult(false);
+                    }
+                });
+            } catch (Throwable t) { XposedBridge.log("OrbePastas: nome: " + t); }
+
             // Pasta fechada com vidro: usa o desfoque de fundo do próprio Axion
             try { FolderGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: vidro: " + t); }
 
@@ -82,7 +92,9 @@ public class Hook implements IXposedHookLoadPackage {
             // nenhum desfoque ficou ligado (desfoque esquecido = GPU trabalhando à toa)
             XposedHelpers.findAndHookMethod(launcherCls, "onResume", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
-                    OrbeFolder.clearIfIdle((android.app.Activity) param.thisObject);
+                    android.app.Activity a = (android.app.Activity) param.thisObject;
+                    OrbeFolder.clearIfIdle(a);
+                    if (Prefs.refresh()) Settings.apply(a);   // ajustes mudaram no app
                 }
             });
             XposedBridge.log("OrbePastas: pronto no launcher");

@@ -1,0 +1,56 @@
+package dev.orbe.pastas;
+
+import de.robv.android.xposed.XSharedPreferences;
+
+/**
+ * Ajustes do Orbe Pastas. O app (SettingsActivity) grava; o launcher lê pelo
+ * XSharedPreferences do Vector e relê quando o arquivo muda.
+ */
+final class Prefs {
+    static final String FILE = "orbe";
+    static final String GLASS_OPACITY = "glass_opacity";   // 0..100: quanto a cor cobre o desfoque
+    static final String GLASS_TONE = "glass_tone";         // auto | dark | light
+    static final String GLASS_EDGE = "glass_edge";         // borda clara de vidro
+    static final String BLUR_PCT = "blur_pct";             // força do desfoque do Axion (20..100)
+    static final String OPEN_BLUR = "open_blur";           // desfoque da pasta aberta (10..60)
+    static final String SHOW_LABEL = "show_label";         // nome embaixo da pasta fechada
+
+    static final int D_GLASS_OPACITY = 30, D_BLUR_PCT = 100, D_OPEN_BLUR = 40;
+    static final String D_GLASS_TONE = "auto";
+    static final boolean D_GLASS_EDGE = true, D_SHOW_LABEL = false;
+
+    private static XSharedPreferences xp;
+    private static int version;            // muda quando os ajustes mudam
+
+    /** No launcher: relê se o app gravou algo novo. Devolve true se mudou. */
+    static synchronized boolean refresh() {
+        if (xp == null) {
+            xp = new XSharedPreferences(BuildInfo.PACKAGE, FILE);
+            version++;
+            return true;
+        }
+        if (xp.hasFileChanged()) {
+            xp.reload();
+            version++;
+            return true;
+        }
+        return false;
+    }
+
+    static int version() { return version; }
+
+    private static synchronized void ensure() {
+        if (xp == null) refresh();
+    }
+
+    static int glassOpacity() { ensure(); return xp.getInt(GLASS_OPACITY, D_GLASS_OPACITY); }
+    static String glassTone() { ensure(); return xp.getString(GLASS_TONE, D_GLASS_TONE); }
+    static boolean glassEdge() { ensure(); return xp.getBoolean(GLASS_EDGE, D_GLASS_EDGE); }
+    static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
+    static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
+    static boolean showLabel() { ensure(); return xp.getBoolean(SHOW_LABEL, D_SHOW_LABEL); }
+
+    static final class BuildInfo {
+        static final String PACKAGE = "dev.orbe.pastas";
+    }
+}

@@ -1,0 +1,296 @@
+package dev.orbe.pastas;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/** Ajustes do Orbe Pastas (abre pelo ícone do app ou pelo Vector). */
+public class SettingsActivity extends Activity {
+    private SharedPreferences prefs;
+    private float dp;
+    private View previewTile;
+    private View previewEdge;
+    private View previewBlur;
+
+    private static final int BG = 0xFF000000, CARD = 0xFF141416, TEXT = 0xFFFFFFFF, DIM = 0xFF8A8A8E, ACC = 0xFFFFFFFF;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        dp = getResources().getDisplayMetrics().density;
+        try {
+            // O Vector deixa o launcher ler este arquivo (xposedsharedprefs)
+            prefs = getSharedPreferences(Prefs.FILE, Context.MODE_WORLD_READABLE);
+        } catch (SecurityException e) {
+            prefs = getSharedPreferences(Prefs.FILE, Context.MODE_PRIVATE);
+        }
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int pad = px(18);
+        col.setPadding(pad, px(24), pad, px(32));
+        scroll.addView(col);
+        scroll.setOnApplyWindowInsetsListener((v, ins) -> {
+            android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars());
+            col.setPadding(pad, i.top + px(20), pad, i.bottom + px(28));
+            return WindowInsets.CONSUMED;
+        });
+
+        TextView h = text("Orbe Pastas", 30, TEXT, true);
+        col.addView(h);
+        TextView sub = text("Vidro e desfoque das pastas da tela inicial", 14, DIM, false);
+        sub.setPadding(0, px(2), 0, px(18));
+        col.addView(sub);
+
+        col.addView(preview());
+
+        // ---- Pasta fechada
+        col.addView(section("Pasta fechada"));
+        LinearLayout c1 = card();
+        c1.addView(slider("Cor sobre o vidro", "menos = mais transparente", Prefs.GLASS_OPACITY, Prefs.D_GLASS_OPACITY, 0, 100, "%"));
+        c1.addView(divider());
+        c1.addView(tones());
+        c1.addView(divider());
+        c1.addView(toggle("Borda de vidro", "Contorno claro e fino, como a beirada do vidro", Prefs.GLASS_EDGE, Prefs.D_GLASS_EDGE));
+        c1.addView(divider());
+        c1.addView(toggle("Nome embaixo da pasta", "O nome sempre aparece em cima quando a pasta abre", Prefs.SHOW_LABEL, Prefs.D_SHOW_LABEL));
+        col.addView(c1);
+
+        // ---- Desfoque
+        col.addView(section("Desfoque"));
+        LinearLayout c2 = card();
+        c2.addView(slider("Força do desfoque", "Do Axion: vale também para a gaveta de apps", Prefs.BLUR_PCT, Prefs.D_BLUR_PCT, 20, 100, "%"));
+        c2.addView(divider());
+        c2.addView(slider("Pasta aberta", "Desfoque do fundo com a pasta em tela cheia", Prefs.OPEN_BLUR, Prefs.D_OPEN_BLUR, 10, 60, ""));
+        col.addView(c2);
+
+        TextView note = text("As mudanças aparecem quando você volta para a tela inicial.", 13, DIM, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(px(8), px(20), px(8), 0);
+        col.addView(note);
+
+        setContentView(scroll);
+        updatePreview();
+    }
+
+    // ----------------------------------------------------------------- prévia
+    private View preview() {
+        FrameLayout f = new FrameLayout(this);
+        GradientDrawable clip = new GradientDrawable();
+        clip.setCornerRadius(px(26));
+        f.setBackground(clip);
+        f.setClipToOutline(true);
+
+        // "papel de parede" colorido, desfocado atrás da pasta
+        previewBlur = new View(this);
+        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF1E3A8A, 0xFFEA580C, 0xFFF59E0B, 0xFF0F766E});
+        previewBlur.setBackground(wall);
+        f.addView(previewBlur, new FrameLayout.LayoutParams(-1, -1));
+
+        // a pasta: vidro + borda + 4 "ícones"
+        int size = px(132);
+        FrameLayout tile = new FrameLayout(this);
+        previewTile = new View(this);
+        tile.addView(previewTile, new FrameLayout.LayoutParams(-1, -1));
+        previewEdge = new View(this);
+        tile.addView(previewEdge, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setGravity(Gravity.CENTER);
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for (int c = 0; c < 2; c++) {
+                View ic = new View(this);
+                GradientDrawable d = new GradientDrawable();
+                d.setColor(new int[]{0xFF34C759, 0xFF0A84FF, 0xFFFF375F, 0xFFFFD60A}[r * 2 + c]);
+                d.setCornerRadius(px(12));
+                ic.setBackground(d);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(42), px(42));
+                lp.setMargins(px(6), px(6), px(6), px(6));
+                row.addView(ic, lp);
+            }
+            grid.addView(row);
+        }
+        tile.addView(grid, new FrameLayout.LayoutParams(-1, -1));
+        f.addView(tile, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(210));
+        lp.bottomMargin = px(8);
+        f.setLayoutParams(lp);
+        return f;
+    }
+
+    private void updatePreview() {
+        int alpha = Math.round(prefs.getInt(Prefs.GLASS_OPACITY, Prefs.D_GLASS_OPACITY) * 2.55f);
+        String tone = prefs.getString(Prefs.GLASS_TONE, Prefs.D_GLASS_TONE);
+        int base = "light".equals(tone) ? 0xFFFFFF : "dark".equals(tone) ? 0x000000 : 0x1C1C1E;
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(30));
+        g.setColor((alpha << 24) | base);
+        previewTile.setBackground(g);
+
+        GradientDrawable e = new GradientDrawable();
+        e.setCornerRadius(px(30));
+        e.setColor(Color.TRANSPARENT);
+        if (prefs.getBoolean(Prefs.GLASS_EDGE, Prefs.D_GLASS_EDGE)) e.setStroke(Math.max(1, Math.round(1.1f * dp)), 0x38FFFFFF);
+        previewEdge.setBackground(e);
+
+        // a prévia mostra o fundo desfocado de leve, só para dar a ideia
+        float r = prefs.getInt(Prefs.BLUR_PCT, Prefs.D_BLUR_PCT) * 0.6f * dp;
+        previewBlur.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.MIRROR));
+    }
+
+    // ------------------------------------------------------------- controles
+    private View slider(String title, String hint, String key, int def, int min, int max, String unit) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(px(16), px(14), px(16), px(10));
+        LinearLayout head = new LinearLayout(this);
+        TextView t = text(title, 16, TEXT, false);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView val = text("", 15, DIM, false);
+        head.addView(val);
+        v.addView(head);
+        TextView hd = text(hint, 12.5f, DIM, false);
+        v.addView(hd);
+        SeekBar sb = new SeekBar(this);
+        sb.setMin(min);
+        sb.setMax(max);
+        int cur = prefs.getInt(key, def);
+        sb.setProgress(cur);
+        val.setText(cur + unit);
+        sb.getProgressDrawable().setTint(ACC);
+        sb.getThumb().setTint(ACC);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
+                val.setText(p + unit);
+                prefs.edit().putInt(key, p).apply();
+                updatePreview();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = px(6);
+        v.addView(sb, lp);
+        return v;
+    }
+
+    private View toggle(String title, String hint, String key, boolean def) {
+        LinearLayout v = new LinearLayout(this);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(px(16), px(14), px(12), px(14));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        txt.addView(text(title, 16, TEXT, false));
+        txt.addView(text(hint, 12.5f, DIM, false));
+        v.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
+        Switch sw = new Switch(this);
+        sw.setChecked(prefs.getBoolean(key, def));
+        sw.setOnCheckedChangeListener((b, on) -> { prefs.edit().putBoolean(key, on).apply(); updatePreview(); });
+        v.addView(sw);
+        v.setOnClickListener(x -> sw.toggle());
+        return v;
+    }
+
+    private View tones() {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(px(16), px(14), px(16), px(14));
+        v.addView(text("Tom do vidro", 16, TEXT, false));
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, px(10), 0, 0);
+        String[][] opts = {{"auto", "Automático"}, {"dark", "Escuro"}, {"light", "Claro"}};
+        TextView[] chips = new TextView[opts.length];
+        for (int i = 0; i < opts.length; i++) {
+            String id = opts[i][0];
+            TextView c = text(opts[i][1], 14, TEXT, true);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(px(14), px(9), px(14), px(9));
+            chips[i] = c;
+            c.setOnClickListener(x -> {
+                prefs.edit().putString(Prefs.GLASS_TONE, id).apply();
+                paintChips(chips, opts);
+                updatePreview();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = px(8);
+            row.addView(c, lp);
+        }
+        paintChips(chips, opts);
+        v.addView(row);
+        return v;
+    }
+
+    private void paintChips(TextView[] chips, String[][] opts) {
+        String cur = prefs.getString(Prefs.GLASS_TONE, Prefs.D_GLASS_TONE);
+        for (int i = 0; i < chips.length; i++) {
+            boolean on = opts[i][0].equals(cur);
+            GradientDrawable d = new GradientDrawable();
+            d.setCornerRadius(px(20));
+            d.setColor(on ? ACC : 0xFF2C2C2E);
+            chips[i].setBackground(d);
+            chips[i].setTextColor(on ? 0xFF000000 : TEXT);
+        }
+    }
+
+    private View section(String s) {
+        TextView t = text(s.toUpperCase(), 12.5f, DIM, true);
+        t.setLetterSpacing(0.06f);
+        t.setPadding(px(6), px(22), 0, px(8));
+        return t;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(CARD);
+        d.setCornerRadius(px(22));
+        c.setBackground(d);
+        return c;
+    }
+
+    private View divider() {
+        View v = new View(this);
+        v.setBackgroundColor(0xFF232326);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, px(1) / 2));
+        lp.leftMargin = px(16);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    private TextView text(String s, float sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        return t;
+    }
+
+    private int px(float v) { return Math.round(v * dp); }
+}

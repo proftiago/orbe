@@ -42,7 +42,6 @@ final class OrbeFolder {
     static OrbeFolder current;
 
     private static final int COLUMNS = 4;
-    private static final float BLUR_DP = 34f;
     private static final int OPEN_MS = 560, CLOSE_MS = 300;
 
     private final Activity act;
@@ -423,7 +422,7 @@ final class OrbeFolder {
     /** Desfoque do launcher (ícones) e do papel de parede, mais o escurecido. */
     private void setBackdrop(float f) {
         dim.setAlpha(f);
-        float r = BLUR_DP * dp * f;
+        float r = Math.max(10, Math.min(60, Prefs.openBlur())) * dp * f;
         if (blurTarget != null) {
             blurTarget.setRenderEffect(r < 0.5f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
         }
