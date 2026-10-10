@@ -59,7 +59,7 @@ public class SettingsActivity extends Activity {
 
         TextView h = text("Orbe Pastas", 30, TEXT, true);
         col.addView(h);
-        TextView sub = text("Vidro e desfoque das pastas da tela inicial", 14, DIM, false);
+        TextView sub = text("Vidro e desfoque das pastas e do dock", 14, DIM, false);
         sub.setPadding(0, px(2), 0, px(18));
         col.addView(sub);
 
@@ -76,6 +76,24 @@ public class SettingsActivity extends Activity {
         c1.addView(divider());
         c1.addView(toggle("Nome embaixo da pasta", "O nome sempre aparece em cima quando a pasta abre", Prefs.SHOW_LABEL, Prefs.D_SHOW_LABEL));
         col.addView(c1);
+
+        // ---- Dock
+        col.addView(section("Dock"));
+        LinearLayout c3 = card();
+        c3.addView(toggle("Dock de vidro", "Barra de vidro atrás dos apps de baixo, com o mesmo tom das pastas", Prefs.DOCK_GLASS, Prefs.D_DOCK_GLASS));
+        col.addView(c3);
+
+        // ---- Animações
+        col.addView(section("Animações"));
+        LinearLayout c5 = card();
+        c5.addView(toggle("Abrir apps com mola", "A janela do app cresce do ícone com um leve balanço, como no Orbe do notebook", Prefs.SPRING_OPEN, Prefs.D_SPRING_OPEN));
+        col.addView(c5);
+
+        // ---- Notebook
+        col.addView(section("Notebook (Orbe)"));
+        LinearLayout c4 = card();
+        c4.addView(toggle("Papel de parede do notebook", "Quando o Orbe troca o papel de parede no PC, o celular troca junto (na rede de casa)", Prefs.WALL_SYNC, Prefs.D_WALL_SYNC));
+        col.addView(c4);
 
         // ---- Desfoque
         col.addView(section("Desfoque"));

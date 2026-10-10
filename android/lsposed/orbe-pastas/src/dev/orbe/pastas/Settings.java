@@ -26,7 +26,9 @@ final class Settings {
     }
 
     private static void refreshIcons(View v) {
-        if (v.getClass().getName().equals("com.android.launcher3.folder.FolderIcon")) {
+        String cn = v.getClass().getName();
+        if (cn.equals("com.android.launcher3.Hotseat")) v.invalidate();
+        if (cn.equals("com.android.launcher3.folder.FolderIcon")) {
             v.requestLayout();
             v.invalidate();
             try { XposedHelpers.callMethod(v, "updateTextVisibility"); } catch (Throwable ignored) { }

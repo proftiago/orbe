@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.orbe.pastas"
-    android:versionCode="9"
-    android:versionName="1.8">
+    android:versionCode="12"
+    android:versionName="2.1">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
-    <application android:label="Orbe Pastas" android:icon="@drawable/ic_launcher" android:hasCode="true">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <application android:label="Orbe" android:usesCleartextTraffic="true" android:icon="@drawable/ic_launcher" android:hasCode="true">
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Pastas em tela cheia com desfoque e pasta de vidro (launcher do Axion)" />
         <meta-data android:name="xposedminversion" android:value="93" />
@@ -17,5 +19,11 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
+        <!-- Ponte com o notebook: chamado pelo módulo Orbe Bateria (root) -->
+        <receiver android:name=".EstadoReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="dev.orbe.ESTADO" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

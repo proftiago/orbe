@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbe Leve</title>
+<style>
+  :root { --bg:#000; --s1:#121212; --s2:#1c1c1e; --s3:#2c2c2e; --fg:#fff; --soft:#c7c7c7; --dim:#8a8a8a;
+          --acc:#fff; --green:#30d158; --orange:#ff9f0a; --spring:cubic-bezier(.2,1.25,.35,1); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 15px/1.35 "Inter","Google Sans",Roboto,system-ui,sans-serif;
+         padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px); }
+  header { display: flex; align-items: center; gap: 10px; margin: 4px 4px 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px 0 10px; border-radius: 16px;
+           background: var(--acc); color: #000; font-weight: 700; }
+  .badge .dot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid #000; border-right-color: transparent; transform: rotate(-30deg); }
+  .lead { color: var(--dim); font-size: 13.5px; margin: 10px 6px 18px; }
+  h2 { font-size: 12.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px; margin: 20px 6px 8px; }
+  .list { background: var(--s1); border-radius: 22px; overflow: hidden; }
+  .it { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--s2); animation: up .4s var(--spring) both; }
+  .it:first-child { border-top: 0; }
+  @keyframes up { from { opacity: 0; transform: translateY(8px); } }
+  .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--s3); display: grid; place-items: center;
+         font-weight: 700; color: var(--soft); flex: none; overflow: hidden; }
+  .ico img { width: 100%; height: 100%; }
+  .txt { flex: 1; min-width: 0; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pkg { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cpu { color: var(--orange); font-size: 12px; font-weight: 600; }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: var(--s3); position: relative; flex: none; border: 0;
+        transition: background .25s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+               transition: transform .35s var(--spring); }
+  .sw.on { background: var(--green); }
+  .sw.on::after { transform: translateX(20px); }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--s2); border-radius: 14px; padding: 0 12px; height: 42px; margin-bottom: 10px; }
+  .search input { flex: 1; background: none; border: 0; outline: none; color: var(--fg); font: inherit; }
+  .empty { color: var(--dim); padding: 16px; text-align: center; font-size: 13.5px; }
+  .note { color: var(--dim); font-size: 12px; text-align: center; margin-top: 18px; line-height: 1.5; }
+  #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); opacity: 0;
+           background: var(--s3); padding: 10px 16px; border-radius: 18px; transition: all .35s var(--spring); pointer-events: none; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header><span class="badge"><span class="dot"></span>Leve</span></header>
+<p class="lead">Apps ligados aqui não rodam em segundo plano: só funcionam quando você abre. Mensagens importantes (push) continuam chegando.</p>
+
+<h2>Gastando mais agora</h2>
+<div class="list" id="heavy"><div class="empty">Medindo…</div></div>
+
+<h2>Todos os apps</h2>
+<label class="search"><span style="color:var(--dim)">⌕</span><input id="q" placeholder="Procurar app"></label>
+<div class="list" id="all"><div class="empty">Carregando…</div></div>
+
+<p class="note">Bancos e apps de entrega costumam ficar rodando à toa. Se um app parar de avisar algo importante, é só desligar aqui.<br>Orbe Leve</p>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const SH = "/data/adb/modules/orbe-leve/leve.sh";
+const $ = id => document.getElementById(id);
+function sh(cmd) {
+  return new Promise(res => {
+    if (typeof ksu === "undefined") return res("");
+    const cb = "cb" + Math.random().toString(36).slice(2);
+    window[cb] = (code, out) => { delete window[cb]; res(out || ""); };
+    ksu.exec(cmd, "{}", cb);
+  });
+}
+const KNOWN = { "com.c6bank.app": "C6 Bank", "com.whatsapp": "WhatsApp", "org.telegram.messenger": "Telegram",
+  "com.instagram.android": "Instagram", "com.android.chrome": "Chrome", "com.ubercab": "Uber", "com.taxis99": "99",
+  "com.paget96.batteryguru": "Battery Guru", "br.com.brainweb.ifood": "iFood", "br.com.intermedium": "Inter",
+  "com.google.android.youtube": "YouTube", "com.google.android.apps.youtube.music": "YT Music",
+  "com.google.android.googlequicksearchbox": "Google", "com.google.android.apps.nbu.files": "Files",
+  "ai.perplexity.app.android": "Perplexity", "com.nu.production": "Nubank", "com.facebook.katana": "Facebook" };
+let labels = {};
+function nice(p) {
+  if (labels[p]) return labels[p];
+  if (KNOWN[p]) return KNOWN[p];
+  const parts = p.split(".").filter(x => !["com", "br", "org", "app", "android", "mobile", "net", "io", "production"].includes(x));
+  const w = parts[parts.length - 1] || p;
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2000); }
+
+const state = {};
+function row(p, extra) {
+  const d = document.createElement("div");
+  d.className = "it";
+  d.dataset.p = p;
+  const n = nice(p);
+  d.innerHTML = `<div class="ico">${n.charAt(0)}</div><div class="txt"><div class="name"></div><div class="pkg"></div></div>${extra || ""}<button class="sw"></button>`;
+  d.querySelector(".name").textContent = n;
+  d.querySelector(".pkg").textContent = p;
+  const sw = d.querySelector(".sw");
+  sw.classList.toggle("on", !!state[p]);
+  sw.onclick = async () => {
+    const on = !state[p];
+    state[p] = on;
+    document.querySelectorAll(`.it[data-p="${p}"] .sw`).forEach(s => s.classList.toggle("on", on));
+    await sh(`sh ${SH} ${on ? "ligar" : "soltar"} ${p}`);
+    toast(on ? `${n} fica quieto em segundo plano` : `${n} voltou ao normal`);
+  };
+  if (typeof ksu !== "undefined") {
+    const img = new Image();
+    img.onload = () => { const i = d.querySelector(".ico"); i.textContent = ""; i.appendChild(img); };
+    img.src = "ksu://icon/" + p;
+  }
+  return d;
+}
+
+async function load() {
+  const apps = JSON.parse((await sh(`sh ${SH} apps`)) || "[]");
+  apps.forEach(a => state[a.p] = !!a.on);
+  // Nomes de verdade, se esta versão do KernelSU oferecer
+  try {
+    if (ksu.getPackagesInfo) {
+      const info = JSON.parse(ksu.getPackagesInfo(JSON.stringify(apps.map(a => a.p))));
+      info.forEach(i => { if (i.appLabel) labels[i.packageName] = i.appLabel; });
+    }
+  } catch (e) {}
+  const all = $("all");
+  all.innerHTML = "";
+  apps.sort((a, b) => nice(a.p).localeCompare(nice(b.p), "pt-BR")).forEach(a => all.appendChild(row(a.p)));
+  if (!apps.length) all.innerHTML = `<div class="empty">Nenhum app encontrado.</div>`;
+
+  const heavy = JSON.parse((await sh(`sh ${SH} pesados`)) || "[]").sort((a, b) => b.s - a.s).slice(0, 6);
+  const h = $("heavy");
+  h.innerHTML = "";
+  const fmt = s => s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s de CPU` : `${s} s de CPU`;
+  heavy.forEach(x => h.appendChild(row(x.p, `<span class="cpu">${fmt(x.s)}</span>`)));
+  if (!heavy.length) h.innerHTML = `<div class="empty">Nenhum app gastando agora.</div>`;
+}
+
+$("q").addEventListener("input", e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll("#all .it").forEach(d => {
+    d.style.display = (d.dataset.p + " " + nice(d.dataset.p)).toLowerCase().includes(q) ? "" : "none";
+  });
+});
+try { ksu.fullScreen(true); } catch (e) {}
+load();
+</script>
+</body>
+</html>

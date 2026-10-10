@@ -137,5 +137,17 @@ J
     fi
     sed -i "s|^description=.*|description=$desc|" "$MODDIR/module.prop"
 
+    # Ponte com o notebook (Orbe): só se a chave foi combinada e o app está instalado.
+    # Tela ligada: a cada minuto; desligada: a cada 10 (economiza bateria).
+    KEY=$(cat "$DIR/celular.key" 2>/dev/null)
+    if [ -n "$KEY" ]; then
+        tick=$(( ${tick:-0} + 1 ))
+        if [ "$on" = 1 ] || [ $(( tick % 10 )) = 0 ] || [ "$state" != "${last_state:-}" ]; then
+            am broadcast -a dev.orbe.ESTADO -n dev.orbe.pastas/.EstadoReceiver \
+                --es j "$(tr -d '\n' < "$DIR/state.json")" --es k "$KEY" >/dev/null 2>&1 &
+        fi
+        last_state=$state
+    fi
+
     last=$now; prev_cc=$cc; prev_cap=$cap; prev_on=$on
 done

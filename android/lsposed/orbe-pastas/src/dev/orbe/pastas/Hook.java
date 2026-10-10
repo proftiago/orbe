@@ -88,6 +88,12 @@ public class Hook implements IXposedHookLoadPackage {
             // Pasta fechada com vidro: usa o desfoque de fundo do próprio Axion
             try { FolderGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: vidro: " + t); }
 
+            // Abrir apps com mola (motor de animação do Axion)
+            try { SpringOpen.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: mola: " + t); }
+
+            // Dock de vidro
+            try { DockGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: dock: " + t); }
+
             // Proteção: ao voltar para a tela inicial sem pasta aberta, garante que
             // nenhum desfoque ficou ligado (desfoque esquecido = GPU trabalhando à toa)
             XposedHelpers.findAndHookMethod(launcherCls, "onResume", new XC_MethodHook() {

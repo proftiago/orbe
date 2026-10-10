@@ -14,10 +14,13 @@ final class Prefs {
     static final String BLUR_PCT = "blur_pct";             // força do desfoque do Axion (20..100)
     static final String OPEN_BLUR = "open_blur";           // desfoque da pasta aberta (10..60)
     static final String SHOW_LABEL = "show_label";         // nome embaixo da pasta fechada
+    static final String DOCK_GLASS = "dock_glass";         // barra de vidro atrás do dock
+    static final String WALL_SYNC = "wall_sync";           // papel de parede do notebook (Orbe)
+    static final String SPRING_OPEN = "spring_open";       // abrir apps com mola
 
     static final int D_GLASS_OPACITY = 30, D_BLUR_PCT = 100, D_OPEN_BLUR = 40;
     static final String D_GLASS_TONE = "auto";
-    static final boolean D_GLASS_EDGE = true, D_SHOW_LABEL = false;
+    static final boolean D_GLASS_EDGE = true, D_SHOW_LABEL = false, D_DOCK_GLASS = true, D_WALL_SYNC = true, D_SPRING_OPEN = true;
 
     private static XSharedPreferences xp;
     private static int version;            // muda quando os ajustes mudam
@@ -48,6 +51,8 @@ final class Prefs {
     static boolean glassEdge() { ensure(); return xp.getBoolean(GLASS_EDGE, D_GLASS_EDGE); }
     static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
     static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
+    static boolean springOpen() { ensure(); return xp.getBoolean(SPRING_OPEN, D_SPRING_OPEN); }
+    static boolean dockGlass() { ensure(); return xp.getBoolean(DOCK_GLASS, D_DOCK_GLASS); }
     static boolean showLabel() { ensure(); return xp.getBoolean(SHOW_LABEL, D_SHOW_LABEL); }
 
     static final class BuildInfo {

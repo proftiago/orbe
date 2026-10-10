@@ -1,5 +1,6 @@
 // Widgets na área de trabalho: relógio grande, próximos compromissos, próximo
-// jogo do Flamengo (e onde assistir) e tarefas de hoje, no canto esquerdo do wallpaper. Ficam por baixo das janelas
+// jogo do Flamengo (e onde assistir), o celular (bateria, temperatura e uso,
+// pela ponte orbe-celular) e tarefas de hoje, no canto esquerdo do wallpaper. Ficam por baixo das janelas
 // e só aparecem quando a área de trabalho está vazia (o terminal é
 // transparente e eles apareceriam por trás). Desligar: Configurações ›
 // Aparência › Widgets na área de trabalho.
@@ -8,9 +9,23 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Io
 import "../services"
 
 Scope {
+    // Estado do celular, gravado pelo serviço orbe-celular (só na rede de casa)
+    property var phone: null
+    readonly property bool phoneFresh: !!phone && (Today.now / 1000 - phone.recv) < 1800
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/orbe/celular.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { phone = JSON.parse(text()) } catch (e) { phone = null } }
+        onLoadFailed: phone = null
+    }
+    function hm(s) { return Math.floor(s / 3600) + "h" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") }
+    function pct(p10) { return (p10 / 10).toLocaleString(I18n.locale, "f", 1) + "%" }
+
     Variants {
         model: ShellState.widgets ? Quickshell.screens : []
         PanelWindow {
@@ -114,6 +129,47 @@ Scope {
                             visible: !!Futebol.game?.venue
                             Layout.fillWidth: true; elide: Text.ElideRight
                             text: "󰍎  " + (Futebol.game?.venue ?? "")
+                            color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
+                        }
+                    }
+
+                    // Celular: bateria, temperatura e uso da tela desde que saiu da tomada
+                    Card {
+                        visible: phoneFresh
+                        glyph: "󰄜"
+                        title: (phone?.model ?? I18n.t("Celular")) + "  ·  " + (phone && phone.state === "charging" ? I18n.t("Carregando") : I18n.t("Na bateria"))
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 14
+                            Text {
+                                text: (phone?.capacity ?? 0) + "%"
+                                color: (phone?.capacity ?? 100) <= 15 ? ShellState.red : ShellState.fg
+                                font.family: ShellState.uiFont; font.pixelSize: 26; font.bold: true
+                            }
+                            Text {
+                                text: "󰔏 " + ((phone?.temp ?? 0) / 10).toLocaleString(I18n.locale, "f", 1) + "°C"
+                                color: (phone?.temp ?? 0) >= 420 ? ShellState.orange : "#e6ffffff"
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
+                        Text {
+                            visible: phone?.state !== "charging"
+                            Layout.fillWidth: true; elide: Text.ElideRight
+                            text: "󰛩  " + I18n.t("Tela ligada") + " " + hm(phone?.on_s ?? 0) + " · " + pct(phone?.on_p10 ?? 0)
+                            color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                        }
+                        Text {
+                            visible: phone?.state !== "charging"
+                            Layout.fillWidth: true; elide: Text.ElideRight
+                            text: "󰤄  " + I18n.t("Tela desligada") + " " + hm(phone?.off_s ?? 0) + " · " + pct(phone?.off_p10 ?? 0)
+                            color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: 13
+                        }
+                        Text {
+                            text: {
+                                const m = Math.max(0, Math.round((Today.now / 1000 - (phone?.recv ?? 0)) / 60))
+                                return m < 1 ? I18n.t("atualizado agora") : I18n.t("atualizado há %1 min").arg(m)
+                            }
                             color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }
