@@ -56,7 +56,8 @@ public class EstadoReceiver extends BroadcastReceiver {
         SharedPreferences p = prefs(ctx);
         JSONObject msg = new JSONObject(json);
         msg.put("k", key);
-        msg.put("model", android.os.Build.MODEL);
+        String name = android.provider.Settings.Global.getString(ctx.getContentResolver(), "device_name");
+        msg.put("model", name != null && !name.isEmpty() ? name : android.os.Build.MODEL);
         byte[] data = msg.toString().getBytes(StandardCharsets.UTF_8);
 
         try (DatagramSocket s = new DatagramSocket()) {

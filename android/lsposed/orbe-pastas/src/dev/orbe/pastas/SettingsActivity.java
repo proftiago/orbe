@@ -80,7 +80,9 @@ public class SettingsActivity extends Activity {
         // ---- Dock
         col.addView(section("Dock"));
         LinearLayout c3 = card();
-        c3.addView(toggle("Dock de vidro", "Barra de vidro atrás dos apps de baixo, com o mesmo tom das pastas", Prefs.DOCK_GLASS, Prefs.D_DOCK_GLASS));
+        c3.addView(toggle("Dock de vidro", "Barra de vidro atrás dos apps de baixo", Prefs.DOCK_GLASS, Prefs.D_DOCK_GLASS));
+        c3.addView(divider());
+        c3.addView(toggle("Vidro fosco claro", "Desligado: o dock usa o mesmo tom e cor das pastas", Prefs.DOCK_FROST, Prefs.D_DOCK_FROST));
         col.addView(c3);
 
         // ---- Animações

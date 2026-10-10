@@ -17,6 +17,7 @@ import de.robv.android.xposed.XposedHelpers;
  */
 final class DockGlass {
     private static Class<?> surfaceCls;
+    private static boolean logged;
     private static final Paint FILL = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint EDGE = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -28,7 +29,7 @@ final class DockGlass {
             protected void beforeHookedMethod(MethodHookParam param) {
                 View v = (View) param.thisObject;
                 if (!"com.android.launcher3.Hotseat".equals(v.getClass().getName())) return;
-                if (!Prefs.dockGlass()) return;
+                if (!Prefs.dockGlass()) { if (!logged) { logged = true; XposedBridge.log("OrbePastas: dock desligado nos ajustes"); } return; }
                 try {
                     draw(v, (Canvas) param.args[0]);
                 } catch (Throwable t) {
@@ -75,18 +76,36 @@ final class DockGlass {
         float[] radii = { radius, radius, radius, radius, radius, radius, radius, radius };
         boolean drew = (Boolean) XposedHelpers.callMethod(surface, "drawRegion", canvas, hotseat,
                 Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), radii, alpha);
+        if (!logged) { logged = true; XposedBridge.log("OrbePastas: dock desenhou=" + drew + " área=" + r + " alpha=" + alpha); }
         if (!drew) return;
 
-        // Cor do vidro (mesmos ajustes das pastas) e borda clara
-        String tone = Prefs.glassTone();
-        int base = "light".equals(tone) ? 0xFFFFFF : "dark".equals(tone) ? 0x000000 : 0x1C1C1E;
-        int a = Math.round(Math.max(0, Math.min(100, Prefs.glassOpacity())) * 2.55f * alpha);
-        FILL.setColor((a << 24) | base);
+        // Vidro fosco: no tom automático, uma camada clara translúcida (fica "vidro"
+        // mesmo sobre fundos escuros); nos tons Escuro/Claro, a cor escolhida.
+        int base, a;
+        if (Prefs.dockFrost()) {
+            // Vidro fosco claro (padrão do dock): branco translúcido, sempre parece vidro
+            base = 0xFFFFFF; a = Math.round(26 * 2.55f);
+        } else {
+            // Igual às pastas: tom e quantidade de cor escolhidos para elas
+            String tone = Prefs.glassTone();
+            int op = Math.max(0, Math.min(100, Prefs.glassOpacity()));
+            base = "dark".equals(tone) ? 0x000000 : "light".equals(tone) ? 0xFFFFFF : 0x1C1C1E;
+            a = Math.round(op * 2.55f);
+        }
+        FILL.setShader(null);
+        FILL.setColor(((int) (a * alpha) << 24) | base);
         canvas.drawRoundRect(r, radius, radius, FILL);
-        if (Prefs.glassEdge()) {
+
+        // Brilho no alto, como luz batendo no vidro
+        FILL.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.top + r.height() * 0.6f,
+                ((int) (0x22 * alpha) << 24) | 0xFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(r, radius, radius, FILL);
+        FILL.setShader(null);
+
+        if (Prefs.dockFrost() || Prefs.glassEdge()) {
             EDGE.setStyle(Paint.Style.STROKE);
-            EDGE.setStrokeWidth(1.1f * dp);
-            EDGE.setColor(((int) (0x38 * alpha) << 24) | 0xFFFFFF);
+            EDGE.setStrokeWidth(1.2f * dp);
+            EDGE.setColor(((int) (0x55 * alpha) << 24) | 0xFFFFFF);
             float h = EDGE.getStrokeWidth() / 2;
             canvas.drawRoundRect(r.left + h, r.top + h, r.right - h, r.bottom - h, radius, radius, EDGE);
         }
