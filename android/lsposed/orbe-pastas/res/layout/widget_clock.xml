@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Relógio do Orbe para a tela inicial: igual ao widget da área de trabalho do notebook -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="start|center_vertical"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <TextClock
+        android:id="@+id/clock_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:fontFamily="@font/comfortaa"
+        android:fontVariationSettings="'wght' 300"
+        android:includeFontPadding="false"
+        android:textColor="#FFFFFFFF"
+        android:textSize="78sp"
+        android:letterSpacing="-0.02"
+        android:shadowColor="#55000000"
+        android:shadowDy="2"
+        android:shadowRadius="10" />
+
+    <TextClock
+        android:id="@+id/clock_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginStart="4dp"
+        android:format12Hour="EEEE, MMMM d"
+        android:format24Hour="EEEE, MMMM d"
+        android:fontFamily="@font/comfortaa"
+        android:fontVariationSettings="'wght' 600"
+        android:textColor="#E6FFFFFF"
+        android:textSize="18sp"
+        android:shadowColor="#55000000"
+        android:shadowDy="1"
+        android:shadowRadius="8" />
+</LinearLayout>

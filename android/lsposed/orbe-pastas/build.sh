@@ -7,15 +7,17 @@ SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 JAR="$SDK/platforms/android-36/android.jar"
 VER=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
-rm -rf build && mkdir -p build/classes build/dex out
+rm -rf build && mkdir -p build/classes build/dex build/gen out
+
+# Recursos primeiro (gera o R.java usado pelo widget)
+"$BT/aapt2" compile --dir res -o build/res.zip
+"$BT/aapt2" link -o build/unsigned.apk -I "$JAR" --manifest AndroidManifest.xml -A assets build/res.zip --java build/gen
 
 javac -nowarn -source 17 -target 17 -encoding UTF-8 \
-    -classpath "$JAR:libs/xposed-api-82.jar" -d build/classes $(find src -name '*.java') 2>&1 | grep -v '^warning\|^Note\|^1 warning' || true
+    -classpath "$JAR:libs/xposed-api-82.jar" -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v '^warning\|^Note\|^1 warning' || true
 ls build/classes/dev/orbe/pastas/Hook.class >/dev/null || { echo "javac falhou"; exit 1; }
 "$BT/d8" --release --min-api 31 --lib "$JAR" --classpath libs/xposed-api-82.jar \
     --output build/dex $(find build/classes -name '*.class')
-"$BT/aapt2" compile --dir res -o build/res.zip
-"$BT/aapt2" link -o build/unsigned.apk -I "$JAR" --manifest AndroidManifest.xml -A assets build/res.zip
 (cd build/dex && zip -q ../unsigned.apk classes.dex 2>/dev/null || python3 -c "
 import zipfile; z=zipfile.ZipFile('../unsigned.apk','a'); z.write('classes.dex'); z.close()")
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk

@@ -77,6 +77,15 @@ public class SettingsActivity extends Activity {
         c1.addView(toggle("Nome embaixo da pasta", "O nome sempre aparece em cima quando a pasta abre", Prefs.SHOW_LABEL, Prefs.D_SHOW_LABEL));
         col.addView(c1);
 
+        // ---- Widget de relógio
+        col.addView(section("Widget"));
+        LinearLayout c6 = card();
+        TextView pin = text("Adicionar o Relógio Orbe à tela inicial", 16, TEXT, false);
+        pin.setPadding(px(16), px(16), px(16), px(16));
+        pin.setOnClickListener(x -> pinClock());
+        c6.addView(pin);
+        col.addView(c6);
+
         // ---- Dock
         col.addView(section("Dock"));
         LinearLayout c3 = card();
@@ -90,12 +99,6 @@ public class SettingsActivity extends Activity {
         LinearLayout c5 = card();
         c5.addView(toggle("Abrir apps com mola", "A janela do app cresce do ícone com um leve balanço, como no Orbe do notebook", Prefs.SPRING_OPEN, Prefs.D_SPRING_OPEN));
         col.addView(c5);
-
-        // ---- Notebook
-        col.addView(section("Notebook (Orbe)"));
-        LinearLayout c4 = card();
-        c4.addView(toggle("Papel de parede do notebook", "Quando o Orbe troca o papel de parede no PC, o celular troca junto (na rede de casa)", Prefs.WALL_SYNC, Prefs.D_WALL_SYNC));
-        col.addView(c4);
 
         // ---- Desfoque
         col.addView(section("Desfoque"));
@@ -112,6 +115,22 @@ public class SettingsActivity extends Activity {
 
         setContentView(scroll);
         updatePreview();
+        if (getIntent().getBooleanExtra("pin_clock", false)) scroll.post(this::pinClock);
+    }
+
+    private void pinClock() {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(this);
+        if (m.isRequestPinAppWidgetSupported()) {
+            m.requestPinAppWidget(new android.content.ComponentName(this, ClockWidget.class), null, null);
+        } else {
+            android.widget.Toast.makeText(this, "Segure na tela inicial › Widgets › Orbe", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        if (i.getBooleanExtra("pin_clock", false)) pinClock();
     }
 
     // ----------------------------------------------------------------- prévia

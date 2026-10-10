@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clock_name">Relógio Orbe</string>
+    <string name="clock_desc">Hora e data no estilo do Orbe</string>
+</resources>

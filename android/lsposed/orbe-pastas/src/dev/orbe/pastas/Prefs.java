@@ -15,13 +15,12 @@ final class Prefs {
     static final String OPEN_BLUR = "open_blur";           // desfoque da pasta aberta (10..60)
     static final String SHOW_LABEL = "show_label";         // nome embaixo da pasta fechada
     static final String DOCK_GLASS = "dock_glass";         // barra de vidro atrás do dock
-    static final String WALL_SYNC = "wall_sync";           // papel de parede do notebook (Orbe)
     static final String SPRING_OPEN = "spring_open";       // abrir apps com mola
     static final String DOCK_FROST = "dock_frost";         // dock em vidro fosco claro (senão, igual às pastas)
 
     static final int D_GLASS_OPACITY = 30, D_BLUR_PCT = 100, D_OPEN_BLUR = 40;
     static final String D_GLASS_TONE = "auto";
-    static final boolean D_GLASS_EDGE = true, D_SHOW_LABEL = false, D_DOCK_GLASS = true, D_WALL_SYNC = true, D_SPRING_OPEN = true, D_DOCK_FROST = true;
+    static final boolean D_GLASS_EDGE = true, D_SHOW_LABEL = false, D_DOCK_GLASS = true, D_SPRING_OPEN = true, D_DOCK_FROST = true;
 
     private static XSharedPreferences xp;
     private static int version;            // muda quando os ajustes mudam
