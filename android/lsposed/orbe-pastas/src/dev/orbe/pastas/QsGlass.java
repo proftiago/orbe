@@ -27,6 +27,20 @@ final class QsGlass {
                 p.args[1] = translucent((Long) p.args[1], Math.min(1f, glass + 0.25f));
             }
         });
+        // Cor-base das células (barras de volume/brilho, cartões): vidro também
+        try {
+            Class<?> cell = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.grid.AxQsCellConfig", cl);
+            for (java.lang.reflect.Method m : cell.getDeclaredMethods()) {
+                if (!m.getName().startsWith("backgroundColor") || m.getReturnType() != long.class) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p) {
+                        if (Prefs.qsGlass() && p.getResult() instanceof Long)
+                            p.setResult(forceAlpha((Long) p.getResult(), Prefs.qsGlassOpacity() / 100f));
+                    }
+                });
+            }
+        } catch (Throwable t) { XposedBridge.log("OrbePastas: central (células): " + t); }
+
         // Cartão de música: o fundo do cartão também vira vidro
         try {
             Class<?> theme = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.media.AxMediaTheme", cl);
@@ -34,6 +48,8 @@ final class QsGlass {
                 @Override protected void beforeHookedMethod(MethodHookParam p) {
                     if (!Prefs.qsGlass() || p.args.length < 2 || !(p.args[1] instanceof Long)) return;
                     p.args[1] = forceAlpha((Long) p.args[1], Prefs.qsGlassOpacity() / 100f + 0.1f);
+                    if (p.args.length > 2 && p.args[2] instanceof Long)
+                        p.args[2] = forceAlpha((Long) p.args[2], 0.5f);       // véu sobre a capa, mais leve
                 }
             });
         } catch (Throwable t) { XposedBridge.log("OrbePastas: central (música): " + t); }

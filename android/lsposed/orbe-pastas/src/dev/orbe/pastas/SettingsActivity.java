@@ -45,77 +45,216 @@ public class SettingsActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        int pad = px(18);
-        col.setPadding(pad, px(24), pad, px(32));
-        scroll.addView(col);
-        scroll.setOnApplyWindowInsetsListener((v, ins) -> {
+        stage = new FrameLayout(this);
+        stage.setBackgroundColor(BG);
+        setContentView(stage);
+        stage.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars());
-            col.setPadding(pad, i.top + px(20), pad, i.bottom + px(28));
+            insetTop = i.top;
+            insetBottom = i.bottom;
+            if (current != null) current.getChildAt(0).setPadding(px(18), insetTop + px(14), px(18), insetBottom + px(28));
             return WindowInsets.CONSUMED;
         });
+        show("menu", false);
+        if (getIntent().getBooleanExtra("pin_clock", false)) stage.post(this::pinClock);
+    }
 
-        TextView h = text("Orbe Configuration", 30, TEXT, true);
-        col.addView(h);
-        TextView sub = text("Tudo do Orbe no celular: ilha, pastas, dock, widget, bateria e apps", 14, DIM, false);
+    // =============================================================== navegação
+    private FrameLayout stage;
+    private ScrollView current;
+    private String page = "menu";
+    private int insetTop, insetBottom;
+    private android.window.OnBackInvokedCallback backCb;
+
+    /** Abre uma página (menu ou uma categoria) deslizando. */
+    private void show(String id, boolean forward) {
+        ilhaCard = batCard = leveCard = null;
+        batSummary = null;
+        previewTile = previewEdge = previewBlur = null;
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(BG);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(px(18), insetTop + px(14), px(18), insetBottom + px(28));
+        sv.addView(col);
+        page = id;
+        if (id.equals("menu")) buildMenu(col);
+        else {
+            col.addView(header(TITLES.get(id)));
+            switch (id) {
+                case "ilha": buildIlha(col); break;
+                case "central": buildCentral(col); break;
+                case "pastas": buildPastas(col); break;
+                case "tela": buildTela(col); break;
+                case "desfoque": buildDesfoque(col); break;
+                case "bateria": batCard = card(); col.addView(section("Agora")); col.addView(batCard); break;
+                case "apps": leveCard = card(); col.addView(leveCard); break;
+                case "bloqueio": buildBloqueio(col); break;
+            }
+        }
+        ScrollView old = current;
+        current = sv;
+        stage.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        float w = getResources().getDisplayMetrics().widthPixels;
+        if (old != null) {
+            sv.setTranslationX(forward ? w * 0.35f : -w * 0.25f);
+            sv.setAlpha(0f);
+            sv.animate().translationX(0).alpha(1f).setDuration(380).setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start();
+            old.animate().translationX(forward ? -w * 0.25f : w * 0.35f).alpha(0f).setDuration(260)
+                    .withEndAction(() -> stage.removeView(old)).start();
+        }
+        if (previewTile != null) updatePreview();
+        fillIlha();
+        if (batCard != null || leveCard != null || batSummary != null) new Thread(this::loadRootStuff).start();
+        // voltar: da categoria para o menu
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCb);
+            backCb = null;
+            if (!id.equals("menu")) {
+                backCb = () -> show("menu", false);
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCb);
+            }
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (!page.equals("menu")) show("menu", false); else super.onBackPressed();
+    }
+
+    private static final java.util.Map<String, String> TITLES = new java.util.LinkedHashMap<>();
+    static {
+        TITLES.put("ilha", "Ilha");
+        TITLES.put("central", "Central de controle");
+        TITLES.put("pastas", "Pastas");
+        TITLES.put("tela", "Tela inicial");
+        TITLES.put("desfoque", "Desfoque");
+        TITLES.put("bateria", "Bateria");
+        TITLES.put("apps", "Apps em segundo plano");
+        TITLES.put("bloqueio", "Bloqueio de anúncios");
+    }
+
+    private TextView batSummary;
+
+    private void buildMenu(LinearLayout col) {
+        col.addView(text("Orbe Configuration", 32, TEXT, true));
+        TextView sub = text("Tudo do Orbe no celular", 14, DIM, false);
         sub.setPadding(0, px(2), 0, px(18));
         col.addView(sub);
+        LinearLayout g1 = card();
+        g1.addView(menuRow("ilha", "◎", 0xFFFF9F0A, "Estilo, tamanho e o que aparece"));
+        g1.addView(divider());
+        g1.addView(menuRow("central", "▦", 0xFF0A84FF, "Blocos de vidro estilo ColorOS 17"));
+        col.addView(g1);
+        col.addView(spacer());
+        LinearLayout g2 = card();
+        g2.addView(menuRow("pastas", "▣", 0xFF30D158, "Vidro, nome e pasta em tela cheia"));
+        g2.addView(divider());
+        g2.addView(menuRow("tela", "▭", 0xFF5E5CE6, "Dock de vidro, relógio e animações"));
+        g2.addView(divider());
+        g2.addView(menuRow("desfoque", "◐", 0xFF64D2FF, "Força do desfoque do sistema"));
+        col.addView(g2);
+        col.addView(spacer());
+        LinearLayout g3 = card();
+        View bat = menuRow("bateria", "⚡", 0xFF34C759, "Temperatura e uso da tela");
+        batSummary = (TextView) ((LinearLayout) ((LinearLayout) bat).getChildAt(1)).getChildAt(1);
+        g3.addView(bat);
+        g3.addView(divider());
+        g3.addView(menuRow("apps", "❚❚", 0xFFFF453A, "Segurar apps pesados"));
+        g3.addView(divider());
+        g3.addView(menuRow("bloqueio", "⛨", 0xFFBF5AF2, "Anúncios e rastreadores"));
+        col.addView(g3);
+    }
 
-        // ---- Ilha
-        col.addView(section("Ilha"));
+    private View menuRow(String id, String glyph, int color, String hint) {
+        LinearLayout v = new LinearLayout(this);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(px(14), px(12), px(14), px(12));
+        TextView ic = text(glyph, 17, 0xFFFFFFFF, true);
+        ic.setGravity(Gravity.CENTER);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(px(10));
+        ic.setBackground(d);
+        v.addView(ic, new LinearLayout.LayoutParams(px(34), px(34)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(text(TITLES.get(id), 16, TEXT, false));
+        t.addView(text(hint, 12.5f, DIM, false));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = px(14);
+        v.addView(t, tl);
+        v.addView(text("›", 22, 0xFF5A5A5F, false));
+        v.setOnClickListener(x -> show(id, true));
+        return v;
+    }
+
+    private View header(String title) {
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(0, 0, 0, px(6));
+        TextView back = text("‹", 30, TEXT, false);
+        back.setPadding(px(4), 0, px(14), px(4));
+        back.setOnClickListener(x -> show("menu", false));
+        h.addView(back);
+        h.addView(text(title, 26, TEXT, true));
+        return h;
+    }
+
+    private View spacer() {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, px(14)));
+        return v;
+    }
+
+    // ============================================================== páginas
+    private void buildIlha(LinearLayout col) {
         ilhaCard = card();
         col.addView(ilhaCard);
+        col.addView(section("Aparência"));
         LinearLayout c7 = card();
         c7.addView(styleChooser());
         c7.addView(divider());
         c7.addView(slider("Largura com algo rolando", "Pílula de música, carregador, chamada e timer (avisos e cartões ficam no tamanho normal)", "ilha_compact_w", 236, 110, 260, " dp"));
         c7.addView(divider());
         c7.addView(slider("Posição vertical", "Acerte para a ilha ficar centrada na câmera (negativo = sobe)", "ilha_offset_y", 0, -30, 30, " dp"));
-        c7.addView(divider());
-        c7.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
-        c7.addView(divider());
-        c7.addView(toggle("Mensagens e avisos", "As notificações passam pela ilha", "ilha_banners", true));
-        c7.addView(divider());
-        c7.addView(toggle("Carregador", "Animação ao ligar o cabo e aviso de bateria fraca", "ilha_charge", true));
-        c7.addView(divider());
-        c7.addView(toggle("Chamadas", "Ligação em andamento com o tempo", "ilha_calls", true));
-        c7.addView(divider());
-        c7.addView(toggle("Timers", "Contagem do timer do Relógio", "ilha_timers", true));
-        c7.addView(divider());
+        col.addView(c7);
+        col.addView(section("O que aparece"));
+        LinearLayout c8 = card();
+        c8.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
+        c8.addView(divider());
+        c8.addView(toggle("Mensagens e avisos", "As notificações passam pela ilha", "ilha_banners", true));
+        c8.addView(divider());
+        c8.addView(toggle("Carregador", "Animação ao ligar o cabo e aviso de bateria fraca", "ilha_charge", true));
+        c8.addView(divider());
+        c8.addView(toggle("Chamadas", "Ligação em andamento com o tempo", "ilha_calls", true));
+        c8.addView(divider());
+        c8.addView(toggle("Timers", "Contagem do timer do Relógio", "ilha_timers", true));
+        col.addView(c8);
+        col.addView(section("Testar"));
         LinearLayout tests = new LinearLayout(this);
-        tests.setPadding(px(12), px(12), px(12), px(12));
-        tests.addView(chip("Testar aviso", () -> ilhaTest("aviso")), new LinearLayout.LayoutParams(0, -2, 1f));
+        tests.addView(chip("Aviso", () -> ilhaTest("aviso")), new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.leftMargin = px(8);
-        tests.addView(chip("Testar carregador", () -> ilhaTest("carregador")), tl);
-        c7.addView(tests);
-        col.addView(c7);
+        tests.addView(chip("Carregador", () -> ilhaTest("carregador")), tl);
+        col.addView(tests);
+    }
 
-        // ---- Central de controle (SystemUI)
-        col.addView(section("Central de controle"));
+    private void buildCentral(LinearLayout col) {
         LinearLayout c9 = card();
-        c9.addView(toggle("Blocos de vidro", "Blocos translúcidos no estilo ColorOS 17 (no Vector, marque também a Interface do sistema)", "qs_glass", true));
+        c9.addView(toggle("Blocos de vidro", "Blocos, cartão de música e barras translúcidos (no Vector, marque também a Interface do sistema)", "qs_glass", true));
         c9.addView(divider());
-        c9.addView(slider("Transparência dos blocos", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
-        c9.addView(divider());
-        TextView apply = text("Aplicar agora (reinicia a interface do sistema)", 15, TEXT, false);
-        apply.setPadding(px(16), px(14), px(16), px(14));
-        apply.setOnClickListener(x -> new Thread(() -> {
+        c9.addView(slider("Transparência", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
+        col.addView(c9);
+        col.addView(spacer());
+        col.addView(chip("Aplicar agora (reinicia a interface do sistema)", () -> new Thread(() -> {
             String r = Root.run("killall com.android.systemui");
             if (r == null) runOnUiThread(() -> android.widget.Toast.makeText(this,
                     "Libere o root para o Orbe Configuration no KernelSU", android.widget.Toast.LENGTH_LONG).show());
-        }).start());
-        c9.addView(apply);
-        col.addView(c9);
+        }).start()));
+    }
 
-        // ---- Pastas
-        col.addView(section("Pastas"));
+    private void buildPastas(LinearLayout col) {
         col.addView(preview());
-
-        // ---- Pasta fechada
         col.addView(section("Pasta fechada"));
         LinearLayout c1 = card();
         c1.addView(slider("Cor sobre o vidro", "menos = mais transparente", Prefs.GLASS_OPACITY, Prefs.D_GLASS_OPACITY, 0, 100, "%"));
@@ -126,50 +265,40 @@ public class SettingsActivity extends Activity {
         c1.addView(divider());
         c1.addView(toggle("Nome embaixo da pasta", "O nome sempre aparece em cima quando a pasta abre", Prefs.SHOW_LABEL, Prefs.D_SHOW_LABEL));
         col.addView(c1);
+        col.addView(section("Pasta aberta"));
+        LinearLayout c2 = card();
+        c2.addView(slider("Desfoque do fundo", "Com a pasta aberta em tela cheia", Prefs.OPEN_BLUR, Prefs.D_OPEN_BLUR, 10, 60, ""));
+        col.addView(c2);
+        col.addView(note("As mudanças aparecem quando você volta para a tela inicial."));
+    }
 
-        // ---- Widget de relógio
-        col.addView(section("Widget"));
-        LinearLayout c6 = card();
-        TextView pin = text("Adicionar o Relógio Orbe à tela inicial", 16, TEXT, false);
-        pin.setPadding(px(16), px(16), px(16), px(16));
-        pin.setOnClickListener(x -> pinClock());
-        c6.addView(pin);
-        col.addView(c6);
-
-        // ---- Dock
+    private void buildTela(LinearLayout col) {
         col.addView(section("Dock"));
         LinearLayout c3 = card();
         c3.addView(toggle("Dock de vidro", "Barra de vidro atrás dos apps de baixo", Prefs.DOCK_GLASS, Prefs.D_DOCK_GLASS));
         c3.addView(divider());
         c3.addView(toggle("Vidro fosco claro", "Desligado: o dock usa o mesmo tom e cor das pastas", Prefs.DOCK_FROST, Prefs.D_DOCK_FROST));
         col.addView(c3);
-
-        // ---- Animações
+        col.addView(section("Widget"));
+        LinearLayout c6 = card();
+        View pin = info("Adicionar o Relógio Orbe", "Hora e data no estilo do Orbe, na tela inicial");
+        pin.setOnClickListener(x -> pinClock());
+        c6.addView(pin);
+        col.addView(c6);
         col.addView(section("Animações"));
         LinearLayout c5 = card();
-        c5.addView(toggle("Abrir apps com mola", "A janela do app cresce do ícone com um leve balanço, como no Orbe do notebook", Prefs.SPRING_OPEN, Prefs.D_SPRING_OPEN));
+        c5.addView(toggle("Abrir apps com mola", "A janela do app cresce do ícone com um leve balanço", Prefs.SPRING_OPEN, Prefs.D_SPRING_OPEN));
         col.addView(c5);
+        col.addView(note("As mudanças aparecem quando você volta para a tela inicial."));
+    }
 
-        // ---- Desfoque
-        col.addView(section("Desfoque"));
+    private void buildDesfoque(LinearLayout col) {
         LinearLayout c2 = card();
-        c2.addView(slider("Força do desfoque", "Do Axion: vale também para a gaveta de apps", Prefs.BLUR_PCT, Prefs.D_BLUR_PCT, 20, 100, "%"));
-        c2.addView(divider());
-        c2.addView(slider("Pasta aberta", "Desfoque do fundo com a pasta em tela cheia", Prefs.OPEN_BLUR, Prefs.D_OPEN_BLUR, 10, 60, ""));
+        c2.addView(slider("Força do desfoque", "Do Axion: vale para pastas, dock e gaveta de apps", Prefs.BLUR_PCT, Prefs.D_BLUR_PCT, 20, 100, "%"));
         col.addView(c2);
+    }
 
-        // ---- Bateria (módulo Orbe Bateria)
-        col.addView(section("Bateria"));
-        batCard = card();
-        col.addView(batCard);
-
-        // ---- Apps em segundo plano (módulo Orbe Leve)
-        col.addView(section("Apps em segundo plano"));
-        leveCard = card();
-        col.addView(leveCard);
-
-        // ---- Bloqueio de anúncios (módulo Orbe Bloqueio)
-        col.addView(section("Bloqueio de anúncios"));
+    private void buildBloqueio(LinearLayout col) {
         LinearLayout c8 = card();
         String dns = android.provider.Settings.Global.getString(getContentResolver(), "private_dns_specifier");
         boolean blk = "hostname".equals(android.provider.Settings.Global.getString(getContentResolver(), "private_dns_mode"))
@@ -177,21 +306,19 @@ public class SettingsActivity extends Activity {
         c8.addView(info(blk ? "Ativo" : "Desligado", blk ? "Anúncios e rastreadores bloqueados pelo DNS da AdGuard"
                 : "Instale o módulo Orbe Bloqueio no KernelSU para ligar"));
         col.addView(c8);
+    }
 
-        TextView note = text("Pastas, dock e animações mudam quando você volta para a tela inicial.", 13, DIM, false);
-        note.setGravity(Gravity.CENTER);
-        note.setPadding(px(8), px(20), px(8), 0);
-        col.addView(note);
-
-        setContentView(scroll);
-        updatePreview();
-        if (getIntent().getBooleanExtra("pin_clock", false)) scroll.post(this::pinClock);
+    private TextView note(String s) {
+        TextView t = text(s, 13, DIM, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(px(8), px(18), px(8), 0);
+        return t;
     }
 
     @Override protected void onResume() {
         super.onResume();
-        fillIlha();
-        new Thread(this::loadRootStuff).start();
+        if (stage != null) fillIlha();
+        if (batCard != null || leveCard != null || batSummary != null) new Thread(this::loadRootStuff).start();
     }
 
     // ---------------------------------------------------------------- ilha
@@ -221,10 +348,20 @@ public class SettingsActivity extends Activity {
 
     // ------------------------------------------------- módulos (root)
     private void loadRootStuff() {
-        String st = Root.run("cat /data/adb/orbe-bateria/state.json");
-        String leve = Root.run("test -f /data/adb/modules/orbe-leve/leve.sh && cat /data/adb/orbe-leve/apps 2>/dev/null; echo");
+        String st = (batCard != null || batSummary != null) ? Root.run("cat /data/adb/orbe-bateria/state.json") : null;
+        String leve = leveCard != null ? Root.run("test -f /data/adb/modules/orbe-leve/leve.sh && cat /data/adb/orbe-leve/apps 2>/dev/null; echo") : null;
         String heavy = leve != null ? Root.run("sh /data/adb/modules/orbe-leve/leve.sh pesados") : null;
-        runOnUiThread(() -> { fillBattery(st); fillLeve(leve, heavy); });
+        runOnUiThread(() -> {
+            if (batCard != null) fillBattery(st);
+            if (leveCard != null) fillLeve(leve, heavy);
+            if (batSummary != null && st != null) {
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(st);
+                    int t = o.getInt("temp");
+                    batSummary.setText(o.getInt("capacity") + "% · " + (t / 10) + "," + (t % 10) + " °C");
+                } catch (Exception ignored) { }
+            }
+        });
     }
 
     private void fillBattery(String json) {
@@ -336,7 +473,7 @@ public class SettingsActivity extends Activity {
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Segurar em segundo plano")
                 .setView(sv)
-                .setPositiveButton("Pronto", (d, w) -> onResume())
+                .setPositiveButton("Pronto", (d, w) -> show("apps", false))
                 .show();
     }
 
@@ -428,6 +565,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void updatePreview() {
+        if (previewTile == null || previewEdge == null || previewBlur == null) return;
         int alpha = Math.round(prefs.getInt(Prefs.GLASS_OPACITY, Prefs.D_GLASS_OPACITY) * 2.55f);
         String tone = prefs.getString(Prefs.GLASS_TONE, Prefs.D_GLASS_TONE);
         int base = "light".equals(tone) ? 0xFFFFFF : "dark".equals(tone) ? 0x000000 : 0x1C1C1E;
