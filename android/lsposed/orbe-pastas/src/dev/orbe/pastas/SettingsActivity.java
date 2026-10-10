@@ -73,7 +73,7 @@ public class SettingsActivity extends Activity {
         c7.addView(divider());
         c7.addView(slider("Largura com algo rolando", "Pílula de música, carregador, chamada e timer (avisos e cartões ficam no tamanho normal)", "ilha_compact_w", 236, 110, 260, " dp"));
         c7.addView(divider());
-        c7.addView(slider("Posição vertical", "iPhone: centrar na câmera (negativo = sobe) · ColorOS: altura acima da barra de gestos", "ilha_offset_y", 0, -30, 30, " dp"));
+        c7.addView(slider("Posição vertical", "Acerte para a ilha ficar centrada na câmera (negativo = sobe)", "ilha_offset_y", 0, -30, 30, " dp"));
         c7.addView(divider());
         c7.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
         c7.addView(divider());
@@ -521,7 +521,7 @@ public class SettingsActivity extends Activity {
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(px(16), px(14), px(16), px(14));
         v.addView(text("Estilo da ilha", 16, TEXT, false));
-        v.addView(text("iPhone: preta, em volta da câmera · ColorOS 17: vidro flutuando embaixo", 12.5f, DIM, false));
+        v.addView(text("iPhone: preta e sólida · ColorOS 17: vidro desfocado e fluido (as duas em volta da câmera)", 12.5f, DIM, false));
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, px(10), 0, 0);
         String[][] opts = {{"iphone", "iPhone"}, {"coloros", "ColorOS 17"}};

@@ -122,6 +122,7 @@ final class Island {
             camR = 6 * dp;
         }
 
+        android.util.Log.i("OrbeIlha", "câmera=" + cam + " centro=" + camX + "," + camY + " raio=" + camR + " tela=" + screenW + "x" + screenH);
         // acerto fino da altura (ajuste), em dp sem escala
         camY += Cfg.offsetY(ctx) * ctx.getResources().getDisplayMetrics().density;
 
@@ -219,11 +220,10 @@ final class Island {
     /** Largura da pílula com algo rolando (ajuste), nunca menor que a câmera + ícones. */
     int compactW() { return Math.max(Cfg.compactW(ctx), Math.round((camR * 2) / dp) + 64); }
 
-    private float compactH() { return Math.max(34 * dp, camR * 2 + 6 * dp); }
+    private float compactH() { return Math.max(cos ? 38 * dp : 34 * dp, camR * 2 + 6 * dp); }
 
     /** Retângulo da ilha em cada estado (centrada na câmera). */
     private RectF boundsFor(int st, int expandedHdp) {
-        if (cos) return boundsColorOS(st, expandedHdp);
         float h, w;
         float top = Math.max(0, camY - compactH() / 2);
         switch (st) {
@@ -241,22 +241,8 @@ final class Island {
         return new RectF(left, top, left + w, top + h);
     }
 
-    /** ColorOS 17: tudo ancorado embaixo, acima da barra de gestos; cresce para cima. */
-    private RectF boundsColorOS(int st, int expandedHdp) {
-        float bottom = screenH - navBottom - 14 * dp - Cfg.offsetY(ctx) * ctx.getResources().getDisplayMetrics().density;
-        float w, h;
-        switch (st) {
-            case COMPACT: w = Math.min(screenW - 32 * dp, compactW() * dp); h = 46 * dp; break;
-            case BANNER: w = Math.min(screenW - 24 * dp, 380 * dp); h = 76 * dp; break;
-            case EXPANDED: w = Math.min(screenW - 24 * dp, 400 * dp); h = expandedHdp * dp; break;
-            default: w = 46 * dp; h = 6 * dp;                       // parada: some num tracinho
-        }
-        float left = (screenW - w) / 2;
-        return new RectF(left, bottom - h, left + w, bottom);
-    }
-
     private float radiusFor(int st, RectF r) {
-        if (cos) return st == EXPANDED || st == BANNER ? 32 * dp : r.height() / 2;
+        if (cos) return st == EXPANDED ? 36 * dp : r.height() / 2;
         if (st == EXPANDED) return 42 * dp;
         if (st == BANNER) return 37 * dp;
         return r.height() / 2;
@@ -375,7 +361,7 @@ final class Island {
     /** Aviso compacto (carregador, bateria fraca). */
     void flash(View left, View right, int ms) {
         if (root == null || hidden) return;
-        go(BANNER == state ? BANNER : COMPACT, compactRow(left, right), 0);
+        go(COMPACT, compactRow(left, right), 0);
         state = BANNER;
         tapAction = this::endBanner;
         longAction = null;
@@ -479,18 +465,24 @@ final class Island {
             float l = cur.left - ox, t = cur.top - oy, r = cur.right - ox, b = cur.bottom - oy;
             if (!cos) { c.drawRoundRect(l, t, r, b, curRadius, curRadius, p); return; }
             syncGlass();
-            // vidro: tom escuro translúcido (mais forte se não houver desfoque), brilho no alto e borda clara
+            float rr = curRadius;
+            // sombra suave embaixo (a pílula "flutua")
             p.setShader(null);
-            p.setColor(blur != null ? 0x52101014 : 0xD9101014);
-            c.drawRoundRect(l, t, r, b, curRadius, curRadius, p);
-            p.setShader(new android.graphics.LinearGradient(0, t, 0, t + Math.min(cur.height(), 60 * dp),
-                    0x26FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(l, t, r, b, curRadius, curRadius, p);
+            p.setColor(blur != null ? 0x3A0E0E12 : 0xD90E0E12);
+            p.setShadowLayer(16 * dp, 0, 5 * dp, 0x50000000);
+            c.drawRoundRect(l, t, r, b, rr, rr, p);
+            p.clearShadowLayer();
+            // brilho no alto, como luz batendo no vidro
+            p.setShader(new android.graphics.LinearGradient(0, t, 0, t + Math.min(cur.height() * 0.55f, 70 * dp),
+                    0x2EFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(l, t, r, b, rr, rr, p);
             p.setShader(null);
-            edge.setStrokeWidth(1.1f * dp);
-            edge.setColor(0x40FFFFFF);
+            // borda em degradê: clara em cima, some embaixo
+            edge.setStrokeWidth(1.2f * dp);
+            edge.setShader(new android.graphics.LinearGradient(0, t, 0, b, 0x80FFFFFF, 0x14FFFFFF,
+                    android.graphics.Shader.TileMode.CLAMP));
             float h = edge.getStrokeWidth() / 2;
-            c.drawRoundRect(l + h, t + h, r - h, b - h, curRadius, curRadius, edge);
+            c.drawRoundRect(l + h, t + h, r - h, b - h, rr, rr, edge);
         }
     }
 
@@ -500,7 +492,7 @@ final class Island {
             org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("");
             Object vri = View.class.getMethod("getViewRootImpl").invoke(root);
             blur = vri.getClass().getMethod("createBackgroundBlurDrawable").invoke(vri);
-            blur.getClass().getMethod("setBlurRadius", int.class).invoke(blur, Math.round(28 * dp));
+            blur.getClass().getMethod("setBlurRadius", int.class).invoke(blur, Math.round(40 * dp));
             blur.getClass().getMethod("setColor", int.class).invoke(blur, 0x00000000);
             glass.setBackground((Drawable) blur);
         } catch (Throwable t) {
@@ -541,8 +533,8 @@ final class Island {
                     if (Math.abs(dy) > 8 * dp) ui.removeCallbacks(longPress);
                     float k = Math.min(Math.abs(dy), 320f) / 320f;
                     root.setPivotX(root.getWidth() / 2f);
-                    root.setPivotY(dy < 0 ? root.getHeight() : 0);
-                    root.setTranslationY(dy * 0.28f);
+                    root.setPivotY(0);                            // presa no topo: estica para baixo
+                    root.setTranslationY(dy < 0 ? dy * 0.18f : 0);
                     root.setScaleY(1f + k * 0.16f);
                     root.setScaleX(1f - k * 0.07f);
                     return true;
@@ -555,13 +547,13 @@ final class Island {
                                 .setInterpolator(new Spring(0.45, 12)).start();
                         content.animate().scaleX(1f).scaleY(1f).setDuration(300).start();
                         if (longFired) return true;
-                        if (dy > 56 * dp) {                       // para baixo: recolhe / dispensa
+                        if (dy < -28 * dp) {                      // para cima: recolhe / dispensa
                             if (state == BANNER) endBanner();
                             else if (state == EXPANDED) { expandedOf = null; refresh(); }
                             else { dismissed = src.ongoing(); refresh(); }
                             return true;
                         }
-                        if (dy < -40 * dp && state == COMPACT) {  // para cima: expande
+                        if (dy > 40 * dp && state == COMPACT) {   // para baixo: expande
                             Activity a = src.ongoing();
                             if (a != null) expand(a);
                             return true;

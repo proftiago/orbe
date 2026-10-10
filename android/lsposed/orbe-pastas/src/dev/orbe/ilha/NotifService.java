@@ -29,6 +29,7 @@ public class NotifService extends NotificationListenerService {
     private MediaSessionManager msm;
     private MediaController current;
     private final Map<String, Long> recent = new HashMap<>();   // evita repetir o mesmo aviso
+    private final Map<String, Long> seenKey = new HashMap<>();  // notificações já vistas (atualizações não contam)
 
     private final MediaController.Callback mediaCb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { mediaChanged(); }
@@ -120,11 +121,18 @@ public class NotifService extends NotificationListenerService {
             Hub.I.changed();
             return;
         }
-        // ColorOS 17: mensagens ficam com o aviso normal do Android (a Fluid Cloud é só para atividades)
-        if (!announce || !Cfg.on(this, Cfg.BANNERS) || Cfg.colorOS(this)) return;
+        if (!announce || !Cfg.on(this, Cfg.BANNERS)) return;
 
         // Aviso rápido de mensagens e afins
         if (sbn.isOngoing() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
+        // serviços em segundo plano e notificações que só se atualizam (bateria, downloads…)
+        if ((n.flags & (Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_NO_CLEAR)) != 0) return;
+        Long seen = seenKey.get(sbn.getKey());
+        if ((n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0 && seen != null) return;
+        if (seen != null && System.currentTimeMillis() - seen < 120000 && sbn.getPostTime() - seen < 120000
+                && !Notification.CATEGORY_MESSAGE.equals(n.category)) return;
+        seenKey.put(sbn.getKey(), System.currentTimeMillis());
+        if (seenKey.size() > 200) seenKey.clear();
         if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return;
         if (Notification.CATEGORY_PROGRESS.equals(n.category) || Notification.CATEGORY_TRANSPORT.equals(n.category)
                 || Notification.CATEGORY_SERVICE.equals(n.category) || Notification.CATEGORY_SYSTEM.equals(n.category)) return;
