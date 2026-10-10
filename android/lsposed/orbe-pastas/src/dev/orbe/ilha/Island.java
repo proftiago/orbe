@@ -200,6 +200,9 @@ final class Island {
     }
 
     // ============================================================= geometria
+    /** Largura da pílula com algo rolando (ajuste), nunca menor que a câmera + ícones. */
+    int compactW() { return Math.max(Cfg.compactW(ctx), Math.round((camR * 2) / dp) + 64); }
+
     private float compactH() { return Math.max(34 * dp, camR * 2 + 6 * dp); }
 
     /** Retângulo da ilha em cada estado (centrada na câmera). */
@@ -207,7 +210,7 @@ final class Island {
         float h, w;
         float top = Math.max(0, camY - compactH() / 2);
         switch (st) {
-            case COMPACT: w = Math.min(screenW - 24 * dp, 236 * dp); h = compactH(); break;
+            case COMPACT: w = Math.min(screenW - 24 * dp, compactW() * dp); h = compactH(); break;
             case BANNER: w = Math.min(screenW - 20 * dp, 380 * dp); h = 74 * dp; break;
             case EXPANDED: w = Math.min(screenW - 16 * dp, 400 * dp); h = expandedHdp * dp; break;
             default: {
@@ -374,8 +377,8 @@ final class Island {
     View compactRow(View left, View right) {
         LinearLayout row = new LinearLayout(ctx);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (9 * dp);
-        row.setPadding(pad, 0, (int) (12 * dp), 0);
+        int pad = (int) ((compactW() < 170 ? 7 : 9) * dp);
+        row.setPadding(pad, 0, (int) ((compactW() < 170 ? 9 : 12) * dp), 0);
         if (left != null) row.addView(left);
         View gap = new View(ctx);
         row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));

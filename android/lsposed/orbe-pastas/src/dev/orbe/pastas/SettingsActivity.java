@@ -69,7 +69,7 @@ public class SettingsActivity extends Activity {
         ilhaCard = card();
         col.addView(ilhaCard);
         LinearLayout c7 = card();
-        c7.addView(slider("Tamanho da ilha", "Diminua para uma ilha mais discreta", "ilha_scale", 100, 35, 100, "%"));
+        c7.addView(slider("Largura com algo rolando", "Pílula de música, carregador, chamada e timer (avisos e cartões ficam no tamanho normal)", "ilha_compact_w", 236, 110, 260, " dp"));
         c7.addView(divider());
         c7.addView(slider("Posição vertical", "Acerte para a ilha ficar centrada na câmera (negativo = sobe)", "ilha_offset_y", 0, -30, 30, " dp"));
         c7.addView(divider());

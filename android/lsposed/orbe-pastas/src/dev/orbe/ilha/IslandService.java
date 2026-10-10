@@ -39,7 +39,7 @@ public class IslandService extends AccessibilityService {
         LinearLayout right = new LinearLayout(this);
         TextView l = island.text(label + "  ", 13, Hub.DIM, false, 1);
         TextView pct = island.text(level + "%", 14, color, true, 1);
-        right.addView(l);
+        if (island.compactW() >= 200) right.addView(l);      // pílula estreita: só a porcentagem
         right.addView(pct);
         island.flash(bolt, right, 3200);
     }
