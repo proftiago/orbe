@@ -171,7 +171,7 @@ final class OrbeFolder {
         // Grade de apps
         GridLayout grid = new GridLayout(act);
         grid.setColumnCount(COLUMNS);
-        int side = (int) (20 * dp);
+        int side = (int) (24 * dp);                   // margem + respiro do painel
         int cellW = (act.getResources().getDisplayMetrics().widthPixels - 2 * side) / COLUMNS;
         int iconPx = (int) (58 * dp);
         int i = 0;
@@ -183,9 +183,18 @@ final class OrbeFolder {
             grid.addView(cell);
         }
         this.grid = grid;
+        grid.setPadding((int) (6 * dp), (int) (10 * dp), (int) (6 * dp), (int) (6 * dp));
+
+        // Painel de vidro atrás dos apps (mesmo tom, transparência e borda da pasta fechada)
+        FrameLayout card = new FrameLayout(act);
+        card.setBackground(glassPanel());
+        card.setClipToOutline(true);
+        card.addView(grid, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        card.setClickable(true);                      // tocar no painel (fora dos ícones) não fecha
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
+        glp.leftMargin = glp.rightMargin = (int) (12 * dp);
         glp.bottomMargin = (int) (40 * dp);          // um pouco acima do centro exato
-        block.addView(grid, glp);
+        block.addView(card, glp);
 
         root.setFocusableInTouchMode(true);
         root.setOnKeyListener((v, code, e) -> {
@@ -252,6 +261,19 @@ final class OrbeFolder {
             return true;
         });
         return c;
+    }
+
+    /** Fundo do painel: cor translúcida conforme os ajustes + borda clara. */
+    private GradientDrawable glassPanel() {
+        String tone = Prefs.glassTone();
+        int base = "light".equals(tone) ? 0xFFFFFF : "dark".equals(tone) ? 0x000000 : 0x1C1C1E;
+        // no painel a cor fica um pouco mais forte que na pasta fechada (o fundo já está desfocado)
+        int pct = Math.min(100, Prefs.glassOpacity() + 12);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(34 * dp);
+        g.setColor((Math.round(pct * 2.55f) << 24) | base);
+        if (Prefs.glassEdge()) g.setStroke(Math.max(1, Math.round(1.1f * dp)), 0x38FFFFFF);
+        return g;
     }
 
     /** Toque no nome: vira um campo de texto; Enter (ou fechar a pasta) salva. */
