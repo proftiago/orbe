@@ -21,7 +21,7 @@ sync() {  # sync <caminho relativo à home>
 }
 
 # Configuração do Orbe
-for p in .config/hypr .config/quickshell .config/kitty .config/matugen .config/qt6ct \
+for p in .config/hypr .config/quickshell .config/kitty .config/nvim .config/matugen .config/qt6ct \
          .config/fastfetch .config/gtk-3.0/settings.ini .config/gtk-4.0/settings.ini \
          .config/systemd/user/orbe-clean.service .config/systemd/user/orbe-clean.timer \
          .config/systemd/user/orbe-backup.service .config/systemd/user/orbe-backup.timer .config/systemd/user/orbe-gdrive.service .config/systemd/user/orbe-noise.service .config/systemd/user/orbe-daily.service .config/systemd/user/orbe-daily.timer .config/systemd/user/orbe-notes-sync.service .config/systemd/user/orbe-notes-sync.timer .config/systemd/user/orbe-print-watch.service .config/systemd/user/orbe-nuvem.service .config/systemd/user/orbe-nuvem.timer \

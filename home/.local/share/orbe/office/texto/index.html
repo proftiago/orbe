@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Orbe Texto</title>
+<link rel="stylesheet" href="../common/office.css">
+<link rel="stylesheet" href="texto.css">
+<style id="page-style"></style>
+<style id="print-style"></style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Barra de título -->
+  <header id="titlebar">
+    <div class="appbadge"><i class="fill">description</i>Texto</div>
+    <div class="qa">
+      <button class="sb" data-act="save" title="Salvar (Ctrl+S)"><i>save</i></button>
+      <button class="sb" data-act="undo" title="Desfazer (Ctrl+Z)"><i>undo</i></button>
+      <button class="sb" data-act="redo" title="Refazer (Ctrl+Y)"><i>redo</i></button>
+    </div>
+    <div id="docname"><span class="name" spellcheck="false" title="Renomear o documento">Documento1</span><span class="state"></span></div>
+    <label class="search"><i>search</i><input id="quickfind" placeholder="Pesquisar no documento (Ctrl+F)"></label>
+  </header>
+
+  <!-- Abas -->
+  <nav id="tabs">
+    <button class="file" data-tab="file">Arquivo</button>
+    <button data-tab="home" class="on">Página Inicial</button>
+    <button data-tab="insert">Inserir</button>
+    <button data-tab="layout">Layout</button>
+    <button data-tab="review">Revisão</button>
+    <button data-tab="view">Exibir</button>
+    <button data-tab="table" class="ctx" hidden>Tabela</button>
+    <button data-tab="image" class="ctx" hidden>Imagem</button>
+    <span class="grow"></span>
+    <button class="collapse" data-act="ribbon" title="Recolher a faixa de opções (Ctrl+F1)"><i>expand_less</i></button>
+  </nav>
+
+  <!-- Faixa de ferramentas -->
+  <section id="ribbon">
+
+    <!-- Página Inicial -->
+    <div class="panel on" data-panel="home">
+      <div class="group">
+        <div class="body">
+          <div class="split" style="flex-direction:column">
+            <button class="lb" data-act="paste" title="Colar (Ctrl+V)" style="height:56px;border-radius:10px 10px 0 0"><i>content_paste</i>Colar</button>
+            <button class="sb" data-act="pasteMenu" style="height:18px;border-radius:0 0 10px 10px;min-width:52px" title="Opções de colagem"><i style="font-size:15px">expand_more</i></button>
+          </div>
+          <div class="col">
+            <button class="sb" data-act="cut" title="Recortar (Ctrl+X)"><i>content_cut</i></button>
+            <button class="sb" data-act="copy" title="Copiar (Ctrl+C)"><i>content_copy</i></button>
+            <button class="sb" data-act="painter" title="Pincel de Formatação&#10;Copia a formatação de um lugar e aplica em outro. Clique duas vezes para usar várias vezes."><i>format_paint</i></button>
+          </div>
+        </div>
+        <div class="label">Área de Transferência</div>
+      </div>
+
+      <div class="group">
+        <div class="body col">
+          <div class="row">
+            <span class="combo"><input id="fontName" class="field" style="width:150px" spellcheck="false"><button class="arrow" data-act="fontMenu" tabindex="-1"><i>expand_more</i></button></span>
+            <span class="combo"><input id="fontSize" class="field" style="width:56px" spellcheck="false"><button class="arrow" data-act="sizeMenu" tabindex="-1"><i>expand_more</i></button></span>
+            <button class="sb" data-act="grow" title="Aumentar Fonte (Ctrl+])"><i>text_increase</i></button>
+            <button class="sb" data-act="shrink" title="Diminuir Fonte (Ctrl+[)"><i>text_decrease</i></button>
+            <button class="sb" data-act="caseMenu" title="Maiúsculas e Minúsculas"><i>match_case</i><i class="dd">expand_more</i></button>
+            <button class="sb" data-act="clearFormat" title="Limpar Toda a Formatação"><i>format_clear</i></button>
+          </div>
+          <div class="row">
+            <button class="sb" data-cmd="bold" title="Negrito (Ctrl+B)"><i>format_bold</i></button>
+            <button class="sb" data-cmd="italic" title="Itálico (Ctrl+I)"><i>format_italic</i></button>
+            <button class="sb" data-cmd="underline" title="Sublinhado (Ctrl+U)"><i>format_underlined</i></button>
+            <button class="sb" data-cmd="strikeThrough" title="Tachado"><i>strikethrough_s</i></button>
+            <button class="sb" data-cmd="subscript" title="Subscrito (Ctrl+=)"><i>subscript</i></button>
+            <button class="sb" data-cmd="superscript" title="Sobrescrito (Ctrl+Shift++)"><i>superscript</i></button>
+            <span class="split">
+              <button class="sb swatch" data-act="highlight" title="Cor do Realce do Texto"><i>ink_highlighter</i><span class="bar" id="hlBar" style="background:#ffff00"></span></button>
+              <button class="sb" data-act="highlightMenu"><i>expand_more</i></button>
+            </span>
+            <span class="split">
+              <button class="sb swatch" data-act="color" title="Cor da Fonte"><i>format_color_text</i><span class="bar" id="colorBar" style="background:#ff0000"></span></button>
+              <button class="sb" data-act="colorMenu"><i>expand_more</i></button>
+            </span>
+          </div>
+        </div>
+        <div class="label">Fonte</div>
+      </div>
+
+      <div class="group">
+        <div class="body col">
+          <div class="row">
+            <button class="sb" data-act="bullets" data-state="insertUnorderedList" title="Marcadores"><i>format_list_bulleted</i></button>
+            <button class="sb" data-act="numbering" data-state="insertOrderedList" title="Numeração"><i>format_list_numbered</i></button>
+            <button class="sb" data-act="listMenu" title="Estilo da lista"><i>checklist</i><i class="dd">expand_more</i></button>
+            <button class="sb" data-act="outdent" title="Diminuir Recuo"><i>format_indent_decrease</i></button>
+            <button class="sb" data-act="indent" title="Aumentar Recuo"><i>format_indent_increase</i></button>
+            <button class="sb" data-act="marks" title="Mostrar Tudo (Ctrl+*)&#10;Mostra as marcas de parágrafo"><i>format_paragraph</i></button>
+          </div>
+          <div class="row">
+            <button class="sb" data-cmd="justifyLeft" title="Alinhar à Esquerda (Ctrl+L)"><i>format_align_left</i></button>
+            <button class="sb" data-cmd="justifyCenter" title="Centralizar (Ctrl+E)"><i>format_align_center</i></button>
+            <button class="sb" data-cmd="justifyRight" title="Alinhar à Direita (Ctrl+R)"><i>format_align_right</i></button>
+            <button class="sb" data-cmd="justifyFull" title="Justificar (Ctrl+J)"><i>format_align_justify</i></button>
+            <button class="sb" data-act="spacingMenu" title="Espaçamento de Linha e Parágrafo"><i>format_line_spacing</i><i class="dd">expand_more</i></button>
+            <span class="split">
+              <button class="sb swatch" data-act="shading" title="Sombreamento"><i>format_color_fill</i><span class="bar" id="shadeBar" style="background:#fff2cc"></span></button>
+              <button class="sb" data-act="shadingMenu"><i>expand_more</i></button>
+            </span>
+            <button class="sb" data-act="bordersMenu" title="Bordas"><i>border_bottom</i><i class="dd">expand_more</i></button>
+          </div>
+        </div>
+        <div class="label">Parágrafo</div>
+      </div>
+
+      <div class="group">
+        <div class="body">
+          <div class="styles" id="styles"></div>
+        </div>
+        <div class="label">Estilos</div>
+      </div>
+
+      <div class="group">
+        <div class="body col">
+          <button class="sb" data-act="find" style="justify-content:flex-start"><i>search</i>Localizar</button>
+          <button class="sb" data-act="replace" style="justify-content:flex-start"><i>find_replace</i>Substituir</button>
+          <button class="sb" data-act="selectAll" style="justify-content:flex-start"><i>select_all</i>Selecionar</button>
+        </div>
+        <div class="label">Edição</div>
+      </div>
+    </div>
+
+    <!-- Inserir -->
+    <div class="panel" data-panel="insert">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="coverMenu"><i>auto_stories</i>Folha de Rosto<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="blankPage"><i>note_add</i>Página em Branco</button>
+          <button class="lb" data-act="pageBreak" title="Quebra de Página (Ctrl+Enter)"><i>insert_page_break</i>Quebra de Página</button>
+        </div>
+        <div class="label">Páginas</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="tableMenu"><i>table</i>Tabela<i class="dd">expand_more</i></button>
+        </div>
+        <div class="label">Tabelas</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="image"><i>image</i>Imagens</button>
+          <button class="lb" data-act="emojiMenu"><i>add_reaction</i>Emoji<i class="dd">expand_more</i></button>
+        </div>
+        <div class="label">Ilustrações</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="link" title="Link (Ctrl+K)"><i>link</i>Link</button>
+          <button class="lb" data-act="bookmarkToc"><i>toc</i>Sumário</button>
+        </div>
+        <div class="label">Links</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="headerFooter" data-which="header"><i>vertical_align_top</i>Cabeçalho</button>
+          <button class="lb" data-act="headerFooter" data-which="footer"><i>vertical_align_bottom</i>Rodapé</button>
+          <button class="lb" data-act="pageNumMenu"><i>tag</i>Número de Página<i class="dd">expand_more</i></button>
+        </div>
+        <div class="label">Cabeçalho e Rodapé</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="textbox"><i>text_fields</i>Caixa de Texto</button>
+          <button class="lb" data-act="dateTime"><i>calendar_today</i>Data e Hora</button>
+          <button class="lb" data-act="hr"><i>horizontal_rule</i>Linha</button>
+          <button class="lb" data-act="answerLines"><i>notes</i>Linhas para Resposta</button>
+        </div>
+        <div class="label">Texto</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="symbolMenu"><i>special_character</i>Símbolo<i class="dd">expand_more</i></button>
+        </div>
+        <div class="label">Símbolos</div>
+      </div>
+    </div>
+
+    <!-- Layout -->
+    <div class="panel" data-panel="layout">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="marginsMenu"><i>margin</i>Margens<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="orientMenu"><i>crop_portrait</i>Orientação<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="sizeMenuPage"><i>description</i>Tamanho<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="pageBreak"><i>insert_page_break</i>Quebras</button>
+        </div>
+        <div class="label">Configurar Página</div>
+      </div>
+      <div class="group">
+        <div class="body col" style="padding-top:4px">
+          <div class="label" style="height:16px;justify-content:flex-start">Recuo</div>
+          <label class="inline"><i style="font-size:17px">format_indent_increase</i>Esquerda <input type="number" class="field" id="indLeft" step="0.25" min="0"> cm</label>
+          <label class="inline"><i style="font-size:17px">format_indent_decrease</i>Primeira linha <input type="number" class="field" id="indFirst" step="0.25"> cm</label>
+        </div>
+        <div class="label">Parágrafo</div>
+      </div>
+      <div class="group">
+        <div class="body col" style="padding-top:4px">
+          <div class="label" style="height:16px;justify-content:flex-start">Espaçamento</div>
+          <label class="inline"><i style="font-size:17px">vertical_align_top</i>Antes <input type="number" class="field" id="spBefore" step="6" min="0"> pt</label>
+          <label class="inline"><i style="font-size:17px">vertical_align_bottom</i>Depois <input type="number" class="field" id="spAfter" step="6" min="0"> pt</label>
+        </div>
+        <div class="label">Espaçamento</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="wrapMenu"><i>wrap_text</i>Quebra de Texto<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="defaultFont"><i>font_download</i>Fonte Padrão</button>
+        </div>
+        <div class="label">Organizar</div>
+      </div>
+    </div>
+
+    <!-- Revisão -->
+    <div class="panel" data-panel="review">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="spell" title="Ortografia (F7)"><i>spellcheck</i>Ortografia</button>
+          <button class="lb" data-act="wordCount"><i>pin</i>Contar Palavras</button>
+        </div>
+        <div class="label">Revisão de Texto</div>
+      </div>
+    </div>
+
+    <!-- Exibir -->
+    <div class="panel" data-panel="view">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="viewRead"><i>menu_book</i>Modo de Leitura</button>
+          <button class="lb on" data-act="viewPrint" data-view="print"><i>article</i>Layout de Impressão</button>
+          <button class="lb" data-act="viewWeb" data-view="web"><i>web</i>Layout da Web</button>
+          <button class="lb" data-act="focusMode"><i>center_focus_strong</i>Foco</button>
+        </div>
+        <div class="label">Modos de Exibição</div>
+      </div>
+      <div class="group">
+        <div class="body col" style="padding-top:6px">
+          <label class="inline"><input type="checkbox" id="optRuler" checked> Régua</label>
+          <label class="inline"><input type="checkbox" id="optNav"> Painel de Navegação</label>
+          <label class="inline"><input type="checkbox" id="optDarkPage"> Página escura</label>
+        </div>
+        <div class="label">Mostrar</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="zoomDialog"><i>zoom_in</i>Zoom</button>
+          <button class="lb" data-act="zoom100"><i>crop_free</i>100%</button>
+          <button class="lb" data-act="zoomPage"><i>fit_page</i>Uma Página</button>
+          <button class="lb" data-act="zoomTwo"><i>auto_stories</i>Várias Páginas</button>
+          <button class="lb" data-act="zoomWidth"><i>fit_width</i>Largura da Página</button>
+        </div>
+        <div class="label">Zoom</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="newWindow"><i>open_in_new</i>Nova Janela</button>
+        </div>
+        <div class="label">Janela</div>
+      </div>
+    </div>
+
+    <!-- Tabela (contextual) -->
+    <div class="panel" data-panel="table">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="selTable"><i>select_all</i>Selecionar</button>
+          <button class="lb" data-act="tblGrid"><i>grid_on</i>Exibir Linhas de Grade</button>
+        </div>
+        <div class="label">Tabela</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="tblDelMenu"><i>delete</i>Excluir<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="rowAbove"><i>add_row_above</i>Inserir Acima</button>
+          <button class="lb" data-act="rowBelow"><i>add_row_below</i>Inserir Abaixo</button>
+          <button class="lb" data-act="colLeft"><i>add_column_left</i>Inserir à Esquerda</button>
+          <button class="lb" data-act="colRight"><i>add_column_right</i>Inserir à Direita</button>
+        </div>
+        <div class="label">Linhas e Colunas</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="mergeRight"><i>cell_merge</i>Mesclar com a Direita</button>
+          <button class="lb" data-act="splitCell"><i>splitscreen_vertical_add</i>Dividir Célula</button>
+        </div>
+        <div class="label">Mesclar</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="cellShade"><i>format_color_fill</i>Sombreamento<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="tblStyleMenu"><i>table_view</i>Estilos de Tabela<i class="dd">expand_more</i></button>
+          <button class="lb" data-act="headerRow"><i>table_rows</i>Linha de Cabeçalho</button>
+          <button class="lb" data-act="tblWidth"><i>width_full</i>Ajustar à Janela</button>
+        </div>
+        <div class="label">Design</div>
+      </div>
+    </div>
+
+    <!-- Imagem (contextual) -->
+    <div class="panel" data-panel="image">
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="imgAlign" data-align="left"><i>format_image_left</i>Esquerda</button>
+          <button class="lb" data-act="imgAlign" data-align="center"><i>image</i>Centro</button>
+          <button class="lb" data-act="imgAlign" data-align="right"><i>format_image_right</i>Direita</button>
+          <button class="lb" data-act="wrapMenu"><i>wrap_text</i>Quebra de Texto<i class="dd">expand_more</i></button>
+        </div>
+        <div class="label">Organizar</div>
+      </div>
+      <div class="group">
+        <div class="body col" style="padding-top:6px">
+          <label class="inline">Largura <input type="number" class="field" id="imgW" min="10" step="10"> px</label>
+          <label class="inline"><input type="range" id="imgRange" min="5" max="100" style="width:150px;accent-color:var(--acc)"> <span id="imgPct"></span></label>
+        </div>
+        <div class="label">Tamanho</div>
+      </div>
+      <div class="group">
+        <div class="body">
+          <button class="lb" data-act="imgBorder"><i>border_outer</i>Borda</button>
+          <button class="lb" data-act="imgRound"><i>rounded_corner</i>Cantos Arredondados</button>
+          <button class="lb" data-act="imgShadow"><i>shadow</i>Sombra</button>
+          <button class="lb" data-act="imgReset"><i>restart_alt</i>Redefinir</button>
+          <button class="lb" data-act="imgReplace"><i>swap_horiz</i>Alterar Imagem</button>
+          <button class="lb" data-act="imgDelete"><i>delete</i>Excluir</button>
+        </div>
+        <div class="label">Estilos de Imagem</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Área do documento -->
+  <div id="middle">
+    <aside id="nav" hidden>
+      <div class="navhead">
+        <b>Navegação</b>
+        <button class="sb" data-act="closeNav"><i>close</i></button>
+      </div>
+      <div class="navfind">
+        <label class="search" style="width:100%"><i>search</i><input id="navFind" placeholder="Pesquisar no documento"></label>
+        <div class="replace" hidden>
+          <label class="search" style="width:100%;margin-top:6px"><i>find_replace</i><input id="navReplace" placeholder="Substituir por"></label>
+          <div class="row" style="margin-top:6px;gap:6px">
+            <button class="btn" data-act="replaceOne">Substituir</button>
+            <button class="btn" data-act="replaceAll">Substituir Tudo</button>
+          </div>
+        </div>
+        <div class="row findopts">
+          <label class="inline"><input type="checkbox" id="findCase"> Maiúsc./minúsc.</label>
+          <label class="inline"><input type="checkbox" id="findWord"> Palavra inteira</label>
+        </div>
+        <div class="row findnav"><span id="findCount"></span><span style="flex:1"></span>
+          <button class="sb" data-act="findPrev" title="Anterior (Shift+Enter)"><i>keyboard_arrow_up</i></button>
+          <button class="sb" data-act="findNext" title="Próximo (Enter)"><i>keyboard_arrow_down</i></button>
+        </div>
+      </div>
+      <div class="navtabs"><button class="on" data-nt="heads">Títulos</button><button data-nt="results">Resultados</button></div>
+      <div id="navList"></div>
+    </aside>
+
+    <main id="workspace">
+      <div id="ruler"><div class="track"><div class="area"></div><div class="mk ml" title="Margem esquerda"></div><div class="mk mr" title="Margem direita"></div><div class="ticks"></div></div></div>
+      <div id="scroller">
+        <div id="canvas">
+          <div id="sheets"></div>
+          <div id="doc" contenteditable="true" spellcheck="true"><p><br></p></div>
+          <div id="imgbox" hidden><span class="h nw"></span><span class="h ne"></span><span class="h sw"></span><span class="h se"></span><span class="sz"></span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Barra de status -->
+  <footer id="status">
+    <button class="it" id="stPage" data-act="goto">Página 1 de 1</button>
+    <button class="it" id="stWords" data-act="wordCount">0 palavras</button>
+    <button class="it" id="stLang" data-act="spell">Português (Brasil)</button>
+    <span class="it" id="stSaved"></span>
+    <span class="grow"></span>
+    <button class="it" data-act="focusMode"><i style="font-size:16px;vertical-align:-3px">center_focus_strong</i> Foco</button>
+    <div class="views">
+      <button class="sb" data-act="viewRead" title="Modo de Leitura"><i>menu_book</i></button>
+      <button class="sb on" data-act="viewPrint" data-view="print" title="Layout de Impressão"><i>article</i></button>
+      <button class="sb" data-act="viewWeb" data-view="web" title="Layout da Web"><i>web</i></button>
+    </div>
+    <button class="sb" data-act="zoomOut" style="height:24px"><i style="font-size:16px">remove</i></button>
+    <input type="range" id="zoom" min="30" max="300" value="100">
+    <button class="sb" data-act="zoomIn" style="height:24px"><i style="font-size:16px">add</i></button>
+    <button class="it zoomv" id="zoomVal" data-act="zoomDialog">100%</button>
+  </footer>
+</div>
+
+<!-- Tela Arquivo -->
+<div id="backstage">
+  <nav>
+    <button class="back" data-act="closeBackstage"><i>arrow_back</i>Texto</button>
+    <button class="it" data-bs="home"><i>home</i>Início</button>
+    <button class="it" data-bs="new"><i>note_add</i>Novo</button>
+    <button class="it" data-bs="open"><i>folder_open</i>Abrir</button>
+    <button class="it" data-bs="info"><i>info</i>Informações</button>
+    <span style="height:10px"></span>
+    <button class="it" data-act="save"><i>save</i>Salvar</button>
+    <button class="it" data-act="saveAs"><i>save_as</i>Salvar como</button>
+    <button class="it" data-act="exportPdf"><i>picture_as_pdf</i>Exportar PDF</button>
+    <button class="it" data-act="print"><i>print</i>Imprimir</button>
+    <span class="grow"></span>
+    <button class="it" data-act="closeDoc"><i>close</i>Fechar</button>
+  </nav>
+  <main id="bsMain"></main>
+</div>
+
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="../common/office.js"></script>
+<script src="templates.js"></script>
+<script src="texto.js"></script>
+</body>
+</html>

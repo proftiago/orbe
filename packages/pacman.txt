@@ -152,6 +152,7 @@ mpvpaper
 mtools
 nano
 nano-syntax-highlighting
+neovim
 netctl
 networkmanager
 networkmanager-openvpn
@@ -180,8 +181,10 @@ pv
 python
 python-dateutil
 python-defusedxml
+python-docx
 python-markdown
 python-numpy
+python-openpyxl
 python-packaging
 python-pymupdf
 python-pyqt5
@@ -208,6 +211,7 @@ ripgrep
 rsync
 s-nail
 sane-airscan
+scrcpy
 sg3_utils
 showtime
 slurp
@@ -222,6 +226,8 @@ tesseract-data-por
 texinfo
 timeshift
 ttf-bitstream-vera
+ttf-caladea
+ttf-carlito
 ttf-dejavu
 ttf-jetbrains-mono-nerd
 ttf-liberation

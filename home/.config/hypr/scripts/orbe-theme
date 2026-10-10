@@ -5,6 +5,8 @@
     orbe-theme TEMA '#destaque' --force  (refaz mesmo sem mudança)
 
 - kitty: fundo, texto, as 16 cores do terminal e o cursor/seleção no destaque;
+- Neovim: paleta em ~/.config/nvim/lua/orbe/palette.lua (o colorscheme "orbe"
+  relê sozinho quando o arquivo muda);
 - GTK 3/4 (gtk.css) e Qt (qt6ct): fundos, cartões e menus nas cores do tema;
 - bordas do Hyprland (modules/colors.lua; valem no próximo recarregamento);
 - ícones na cor de destaque e tela de login (reaproveita o apply-theme).
@@ -90,6 +92,15 @@ def kitty_conf(t, acc, on_acc):
     return "\n".join(out) + "\n"
 
 
+def nvim_palette(t, acc, on_acc):
+    keys = ["bg", "s0", "s1", "s2", "s3", "s4", "s5", "fg", "fgSoft", "fgDim", "fgFaint", "accent2",
+            "red", "orange", "yellow", "green", "blue", "magenta", "cyan"]
+    rows = [f'    {k} = "{t[k]}",' for k in keys]
+    rows += [f'    acc = "{acc}",', f'    onAcc = "{on_acc}",', f'    light = {"true" if t.get("light") else "false"},']
+    return ("-- Gerado por hypr/scripts/orbe-theme (tema do Orbe): não editar à mão.\nreturn {\n"
+            + "\n".join(rows) + "\n}\n")
+
+
 def qt_colors(t, acc, on_acc):
     # WindowText, Button, Light, Midlight, Dark, Mid, Text, BrightText, ButtonText, Base, Window,
     # Shadow, Highlight, HighlightedText, Link, LinkVisited, AlternateBase, NoRole, ToolTipBase,
@@ -143,6 +154,7 @@ def main():
     write(os.path.join(HOME, ".config/gtk-3.0/gtk.css"), css)
     write(os.path.join(HOME, ".config/gtk-4.0/gtk.css"), css)
     write(os.path.join(HOME, ".config/kitty/colors.conf"), kitty_conf(t, acc, on_acc))
+    write(os.path.join(HOME, ".config/nvim/lua/orbe/palette.lua"), nvim_palette(t, acc, on_acc))
     write(os.path.join(HOME, ".config/qt6ct/colors/matugen.conf"), qt_colors(t, acc, on_acc))
     write(os.path.join(HOME, ".config/hypr/modules/colors.lua"), hypr_colors(t, acc))
 
