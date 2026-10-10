@@ -50,6 +50,7 @@ final class OrbeFolder {
     private final float dp;
     private FrameLayout root;
     private View dim;
+    private Backdrop backdrop;
     private LinearLayout panel;
     private GridLayout grid;
     private TextView title;
@@ -85,7 +86,6 @@ final class OrbeFolder {
         if (current != null) return;
         View content = act.findViewById(android.R.id.content);
         if (content != null) content.setRenderEffect(null);
-        try { act.getWindow().setBackgroundBlurRadius(0); } catch (Throwable ignored) { }
     }
 
     static void dismiss(boolean animate) {
@@ -109,8 +109,12 @@ final class OrbeFolder {
         root.setClickable(true);                       // toques não vazam para o launcher
         root.setOnClickListener(v -> close(true));     // tocar fora fecha
 
+        // Vidro em tela cheia: papel de parede desfocado pelo motor do Axion...
+        backdrop = new Backdrop(act);
+        root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+        // ...e a cor do vidro por cima (tom e transparência dos ajustes)
         dim = new View(act);
-        dim.setBackgroundColor(0x59000000);
+        dim.setBackground(glassPanel());
         dim.setAlpha(0f);
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
 
@@ -171,7 +175,7 @@ final class OrbeFolder {
         // Grade de apps
         GridLayout grid = new GridLayout(act);
         grid.setColumnCount(COLUMNS);
-        int side = (int) (24 * dp);                   // margem + respiro do painel
+        int side = (int) (20 * dp);
         int cellW = (act.getResources().getDisplayMetrics().widthPixels - 2 * side) / COLUMNS;
         int iconPx = (int) (58 * dp);
         int i = 0;
@@ -183,18 +187,9 @@ final class OrbeFolder {
             grid.addView(cell);
         }
         this.grid = grid;
-        grid.setPadding((int) (6 * dp), (int) (10 * dp), (int) (6 * dp), (int) (6 * dp));
-
-        // Painel de vidro atrás dos apps (mesmo tom, transparência e borda da pasta fechada)
-        FrameLayout card = new FrameLayout(act);
-        card.setBackground(glassPanel());
-        card.setClipToOutline(true);
-        card.addView(grid, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        card.setClickable(true);                      // tocar no painel (fora dos ícones) não fecha
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
-        glp.leftMargin = glp.rightMargin = (int) (12 * dp);
         glp.bottomMargin = (int) (40 * dp);          // um pouco acima do centro exato
-        block.addView(card, glp);
+        block.addView(grid, glp);
 
         root.setFocusableInTouchMode(true);
         root.setOnKeyListener((v, code, e) -> {
@@ -263,17 +258,47 @@ final class OrbeFolder {
         return c;
     }
 
-    /** Fundo do painel: cor translúcida conforme os ajustes + borda clara. */
-    private GradientDrawable glassPanel() {
+    /** Cor do vidro em tela cheia, conforme os ajustes (um pouco mais forte, para ler os nomes). */
+    private android.graphics.drawable.ColorDrawable glassPanel() {
         String tone = Prefs.glassTone();
         int base = "light".equals(tone) ? 0xFFFFFF : "dark".equals(tone) ? 0x000000 : 0x1C1C1E;
-        // no painel a cor fica um pouco mais forte que na pasta fechada (o fundo já está desfocado)
         int pct = Math.min(100, Prefs.glassOpacity() + 12);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(34 * dp);
-        g.setColor((Math.round(pct * 2.55f) << 24) | base);
-        if (Prefs.glassEdge()) g.setStroke(Math.max(1, Math.round(1.1f * dp)), 0x38FFFFFF);
-        return g;
+        return new android.graphics.drawable.ColorDrawable((Math.round(pct * 2.55f) << 24) | base);
+    }
+
+    /** Desenha o fundo desfocado com o AxBackdropBlurSurface do Axion (o do vidro dos menus). */
+    final class Backdrop extends View {
+        private Object surface;
+        private float frac;
+        private boolean failed;
+
+        Backdrop(Context c) { super(c); }
+
+        void setFraction(float f) { frac = f; invalidate(); }
+
+        boolean working() { return !failed; }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            if (failed || frac <= 0.01f) return;
+            try {
+                if (surface == null) {
+                    Class<?> cls = XposedHelpers.findClass("com.android.launcher3.graphics.AxBackdropBlurSurface",
+                            act.getClassLoader());
+                    surface = XposedHelpers.newInstance(cls, this, act);
+                }
+                boolean ok = (Boolean) XposedHelpers.callMethod(surface, "drawRegion", canvas, this,
+                        0, 0, getWidth(), getHeight(), null, frac);
+                if (!ok) failed = true;
+            } catch (Throwable t) {
+                failed = true;
+                XposedBridge.log("OrbePastas: fundo desfocado: " + t);
+            }
+        }
+
+        void release() {
+            if (surface != null) try { XposedHelpers.callMethod(surface, "release"); } catch (Throwable ignored) { }
+            surface = null;
+        }
     }
 
     /** Toque no nome: vira um campo de texto; Enter (ou fechar a pasta) salva. */
@@ -435,22 +460,21 @@ final class OrbeFolder {
     private void finish() {
         try { setBackdrop(0f); } catch (Throwable t) { XposedBridge.log("OrbePastas: limpar: " + t); }
         if (blurTarget != null) blurTarget.setRenderEffect(null);
+        if (backdrop != null) backdrop.release();
         ViewGroup parent = (ViewGroup) root.getParent();
         if (parent != null) parent.removeView(root);
         root = null;
         if (current == this) current = null;
     }
 
-    /** Desfoque do launcher (ícones) e do papel de parede, mais o escurecido. */
+    /** Vidro: fundo desfocado (Axion) + cor; sem o motor do Axion, desfoca o launcher como antes. */
     private void setBackdrop(float f) {
         dim.setAlpha(f);
-        float r = Math.max(10, Math.min(60, Prefs.openBlur())) * dp * f;
+        if (backdrop != null) backdrop.setFraction(f);
+        boolean fallback = backdrop == null || !backdrop.working();
+        float r = fallback ? Math.max(10, Math.min(60, Prefs.openBlur())) * dp * f : 0f;
         if (blurTarget != null) {
             blurTarget.setRenderEffect(r < 0.5f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
-        }
-        try {
-            act.getWindow().setBackgroundBlurRadius((int) (r * 2.2f));
-        } catch (Throwable ignored) {
         }
     }
 
