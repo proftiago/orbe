@@ -7,3 +7,5 @@ android/ksu/out/
 android/src/
 android/lsposed/*/out/
 android/lsposed/*/build/
+android/apps/*/out/
+android/apps/*/build/

@@ -1,0 +1,88 @@
+package dev.orbe.ilha;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.os.BatteryManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/**
+ * Serviço de acessibilidade: é o que permite desenhar a ilha por cima de tudo,
+ * inclusive da barra de status. Não lê o conteúdo da tela. Também avisa
+ * quando o carregador é ligado e quando a bateria fica fraca.
+ */
+public class IslandService extends AccessibilityService {
+    private Island island;
+
+    private final BroadcastReceiver power = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (island == null) return;
+            Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            int level = b == null ? 0 : Math.round(100f * b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
+                    / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)));
+            if (Intent.ACTION_POWER_CONNECTED.equals(i.getAction())) charging(level, Hub.GREEN, "Carregando");
+            else if (Intent.ACTION_BATTERY_LOW.equals(i.getAction())) charging(level, Hub.RED, "Bateria fraca");
+        }
+    };
+
+    void charging(int level, int color, String label) {
+        Icons.Icon bolt = new Icons.Icon(this, Icons.BOLT, color);
+        bolt.setProgress(level / 100f);
+        bolt.setLayoutParams(new LinearLayout.LayoutParams(island.px(22), island.px(22)));
+        LinearLayout right = new LinearLayout(this);
+        TextView l = island.text(label + "  ", 13, Hub.DIM, false, 1);
+        TextView pct = island.text(level + "%", 14, color, true, 1);
+        right.addView(l);
+        right.addView(pct);
+        island.flash(bolt, right, 3200);
+    }
+
+    @Override protected void onServiceConnected() {
+        Hub.I.ctx = getApplicationContext();
+        island = new Island(this, Hub.I);
+        Hub.I.island = island;
+        island.attach();
+        island.setHidden(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_POWER_CONNECTED);
+        f.addAction(Intent.ACTION_BATTERY_LOW);
+        registerReceiver(power, f, Context.RECEIVER_EXPORTED);
+        registerReceiver(test, new IntentFilter("dev.orbe.ilha.TESTE"), Context.RECEIVER_NOT_EXPORTED);
+    }
+
+    /** Testes pela tela do app (MainActivity). */
+    private final BroadcastReceiver test = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (island == null) return;
+            String w = i.getStringExtra("o");
+            if ("carregador".equals(w)) charging(83, Hub.GREEN, "Carregando");
+            else if ("aviso".equals(w)) island.banner(getDrawable(R.drawable.ic_launcher), null,
+                    "Orbe Ilha", "É assim que as mensagens aparecem aqui em cima.", null, 4200);
+        }
+    };
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (island != null) {
+            island.detach();
+            island.attach();       // tela girou ou mudou de tamanho: recalcula a câmera
+            island.setHidden(c.orientation == Configuration.ORIENTATION_LANDSCAPE);
+        }
+    }
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+
+    @Override public void onInterrupt() { }
+
+    @Override public void onDestroy() {
+        try { unregisterReceiver(power); unregisterReceiver(test); } catch (Exception ignored) { }
+        if (island != null) island.detach();
+        Hub.I.island = null;
+        super.onDestroy();
+    }
+}
