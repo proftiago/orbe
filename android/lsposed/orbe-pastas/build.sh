@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Monta o Orbe Pastas (módulo LSPosed) sem Gradle: javac -> d8 -> aapt2 -> apksigner.
 #   ./build.sh   ->  out/orbe-pastas-<versão>.apk
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)

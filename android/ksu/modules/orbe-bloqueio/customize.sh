@@ -1,8 +1,8 @@
 SKIPUNZIP=0
-ui_print "- Orbe Bloqueio"
-n=$(grep -c '^0\.0\.0\.0 ' "$MODPATH/system/etc/hosts" 2>/dev/null)
-ui_print "  $n endereços de anúncio e rastreio bloqueados"
-ui_print "  Vale depois de reiniciar o celular."
-ui_print "  Algum app ou site parou? Desative o módulo no KernelSU."
-set_perm "$MODPATH/system/etc/hosts" 0 0 0644
+ui_print "- Orbe Bloqueio 2"
+ui_print "  Anúncios e rastreadores bloqueados pelo DNS privado"
+ui_print "  da AdGuard: sem gasto de bateria no celular."
+ui_print "  Vale depois de reiniciar."
+set_perm "$MODPATH/service.sh" 0 0 0755
+set_perm "$MODPATH/uninstall.sh" 0 0 0755
 set_perm "$MODPATH/action.sh" 0 0 0755

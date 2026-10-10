@@ -11,7 +11,7 @@
 MODDIR=${0%/*}
 DIR=/data/adb/orbe-bateria
 PS=/sys/class/power_supply/battery
-INTERVAL=30
+INTERVAL=60
 mkdir -p "$DIR"
 echo $$ > "$DIR/pid"
 

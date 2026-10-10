@@ -52,6 +52,7 @@ final class OrbeFolder {
     private FrameLayout root;
     private View dim;
     private LinearLayout panel;
+    private GridLayout grid;
     private View blurTarget;
     private ValueAnimator anim;
     private OnBackInvokedCallback back;
@@ -73,6 +74,13 @@ final class OrbeFolder {
         current.build();
         current.open();
         return true;
+    }
+
+    static void clearIfIdle(Activity act) {
+        if (current != null) return;
+        View content = act.findViewById(android.R.id.content);
+        if (content != null) content.setRenderEffect(null);
+        try { act.getWindow().setBackgroundBlurRadius(0); } catch (Throwable ignored) { }
     }
 
     static void dismiss(boolean animate) {
@@ -101,30 +109,43 @@ final class OrbeFolder {
         dim.setAlpha(0f);
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
 
-        panel = new LinearLayout(act);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
-
         WindowInsets wi = decor.getRootWindowInsets();
         int top = wi != null ? wi.getInsets(WindowInsets.Type.systemBars()).top : (int) (32 * dp);
         int bottom = wi != null ? wi.getInsets(WindowInsets.Type.systemBars()).bottom : (int) (24 * dp);
 
-        // Nome da pasta no topo
+        // panel = tela inteira que anima; dentro, uma rolagem cujo conteúdo fica
+        // centralizado na vertical quando cabe (fillViewport)
+        panel = new LinearLayout(act);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+
+        ScrollView scroll = new ScrollView(act);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, top + (int) (24 * dp), 0, bottom + (int) (24 * dp));
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+
+        LinearLayout block = new LinearLayout(act);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setGravity(Gravity.CENTER);
+        scroll.addView(block, new FrameLayout.LayoutParams(-1, -1));
+
+        // Nome da pasta em cima da grade
         TextView title = new TextView(act);
         CharSequence name = (CharSequence) XposedHelpers.getObjectField(info, "title");
         title.setText(TextUtils.isEmpty(name) ? "Pasta" : name);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
-        title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, 650, false));
         title.setGravity(Gravity.CENTER);
-        title.setShadowLayer(12 * dp, 0, 2 * dp, 0x55000000);
+        title.setShadowLayer(14 * dp, 0, 2 * dp, 0x55000000);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-        tlp.topMargin = top + (int) (72 * dp);
-        tlp.leftMargin = tlp.rightMargin = (int) (32 * dp);
-        panel.addView(title, tlp);
+        tlp.leftMargin = tlp.rightMargin = (int) (28 * dp);
+        block.addView(title, tlp);
 
         List<?> items = (List<?>) XposedHelpers.callMethod(info, "getContents");
         TextView count = new TextView(act);
@@ -133,16 +154,11 @@ final class OrbeFolder {
         count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         count.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-        clp.topMargin = (int) (4 * dp);
-        clp.bottomMargin = (int) (34 * dp);
-        panel.addView(count, clp);
+        clp.topMargin = (int) (2 * dp);
+        clp.bottomMargin = (int) (30 * dp);
+        block.addView(count, clp);
 
-        // Grade de apps (rola se não couber)
-        ScrollView scroll = new ScrollView(act);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(0, 0, 0, bottom + (int) (24 * dp));
+        // Grade de apps
         GridLayout grid = new GridLayout(act);
         grid.setColumnCount(COLUMNS);
         int side = (int) (20 * dp);
@@ -156,9 +172,10 @@ final class OrbeFolder {
             cell.setTag(i++);
             grid.addView(cell);
         }
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL);
-        scroll.addView(grid, glp);
-        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        this.grid = grid;
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
+        glp.bottomMargin = (int) (40 * dp);          // um pouco acima do centro exato
+        block.addView(grid, glp);
 
         decor.addView(root, new ViewGroup.LayoutParams(-1, -1));
     }
@@ -274,7 +291,6 @@ final class OrbeFolder {
         anim.start();
 
         // Os apps entram um a um, de leve
-        ViewGroup grid = (ViewGroup) ((ViewGroup) panel.getChildAt(2)).getChildAt(0);
         for (int i = 0; i < grid.getChildCount(); i++) {
             View c = grid.getChildAt(i);
             c.animate().alpha(1f).translationY(0f).setStartDelay(90 + i * 18L).setDuration(520)
@@ -311,7 +327,8 @@ final class OrbeFolder {
     }
 
     private void finish() {
-        setBackdrop(0f);
+        try { setBackdrop(0f); } catch (Throwable t) { XposedBridge.log("OrbePastas: limpar: " + t); }
+        if (blurTarget != null) blurTarget.setRenderEffect(null);
         ViewGroup parent = (ViewGroup) root.getParent();
         if (parent != null) parent.removeView(root);
         root = null;

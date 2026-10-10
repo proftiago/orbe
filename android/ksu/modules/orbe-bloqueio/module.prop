@@ -1,6 +1,6 @@
 id=orbe-bloqueio
 name=Orbe Bloqueio
-version=1.0
-versionCode=1
+version=2.0
+versionCode=3
 author=Tiago (Orbe)
-description=Bloqueia anúncios e rastreadores no sistema inteiro (lista StevenBlack). Use o botão de ação para atualizar a lista.
+description=Bloqueia anúncios e rastreadores pelo DNS privado da AdGuard (sem gasto de bateria). Ao remover, volta o DNS de antes.

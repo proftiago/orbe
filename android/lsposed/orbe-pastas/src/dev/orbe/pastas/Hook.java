@@ -51,6 +51,13 @@ public class Hook implements IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(launcherCls, "onStop", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) { OrbeFolder.dismiss(false); }
             });
+            // Proteção: ao voltar para a tela inicial sem pasta aberta, garante que
+            // nenhum desfoque ficou ligado (desfoque esquecido = GPU trabalhando à toa)
+            XposedHelpers.findAndHookMethod(launcherCls, "onResume", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    OrbeFolder.clearIfIdle((android.app.Activity) param.thisObject);
+                }
+            });
             XposedBridge.log("OrbePastas: pronto no launcher");
         } catch (Throwable t) {
             XposedBridge.log("OrbePastas: não achei a pasta do launcher: " + t);
