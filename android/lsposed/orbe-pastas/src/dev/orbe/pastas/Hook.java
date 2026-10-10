@@ -51,6 +51,33 @@ public class Hook implements IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(launcherCls, "onStop", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) { OrbeFolder.dismiss(false); }
             });
+            // Voltar (botão ou gesto) com a nossa pasta aberta: fecha ela
+            try {
+                XposedHelpers.findAndHookMethod(launcherCls, "onBackPressed", new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        if (OrbeFolder.isOpen()) { OrbeFolder.dismiss(true); param.setResult(null); }
+                    }
+                });
+            } catch (Throwable t) { XposedBridge.log("OrbePastas: voltar: " + t); }
+            // Gesto de Home / qualquer "fechar tudo" do launcher também fecha a pasta
+            try {
+                Class<?> afv = XposedHelpers.findClass("com.android.launcher3.AbstractFloatingView", lp.classLoader);
+                XC_MethodHook closeAll = new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        boolean anim = param.args.length > 1 && param.args[1] instanceof Boolean && (Boolean) param.args[1];
+                        OrbeFolder.dismiss(anim);
+                    }
+                };
+                for (java.lang.reflect.Method m : afv.getDeclaredMethods()) {
+                    if (m.getName().startsWith("closeAllOpenViews") || m.getName().equals("closeOpenViews")) {
+                        XposedBridge.hookMethod(m, closeAll);
+                    }
+                }
+            } catch (Throwable t) { XposedBridge.log("OrbePastas: fechar tudo: " + t); }
+
+            // Pasta fechada com vidro: usa o desfoque de fundo do próprio Axion
+            try { FolderGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: vidro: " + t); }
+
             // Proteção: ao voltar para a tela inicial sem pasta aberta, garante que
             // nenhum desfoque ficou ligado (desfoque esquecido = GPU trabalhando à toa)
             XposedHelpers.findAndHookMethod(launcherCls, "onResume", new XC_MethodHook() {

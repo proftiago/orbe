@@ -53,6 +53,8 @@ final class OrbeFolder {
     private View dim;
     private LinearLayout panel;
     private GridLayout grid;
+    private TextView title;
+    private android.widget.EditText editor;
     private View blurTarget;
     private ValueAnimator anim;
     private OnBackInvokedCallback back;
@@ -74,6 +76,10 @@ final class OrbeFolder {
         current.build();
         current.open();
         return true;
+    }
+
+    static boolean isOpen() {
+        return current != null && !current.closing;
     }
 
     static void clearIfIdle(Activity act) {
@@ -130,12 +136,16 @@ final class OrbeFolder {
         LinearLayout block = new LinearLayout(act);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setGravity(Gravity.CENTER);
+        block.setClickable(true);
+        block.setOnClickListener(v -> close(true));     // tocar numa área vazia fecha
         scroll.addView(block, new FrameLayout.LayoutParams(-1, -1));
 
         // Nome da pasta em cima da grade
         TextView title = new TextView(act);
         CharSequence name = (CharSequence) XposedHelpers.getObjectField(info, "title");
-        title.setText(TextUtils.isEmpty(name) ? "Pasta" : name);
+        title.setText(TextUtils.isEmpty(name) ? "Toque para dar um nome" : name);
+        if (TextUtils.isEmpty(name)) title.setAlpha(0.6f);
+        title.setOnClickListener(v -> rename(title));
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
         title.setTypeface(Typeface.create(Typeface.DEFAULT, 650, false));
@@ -146,6 +156,7 @@ final class OrbeFolder {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
         tlp.leftMargin = tlp.rightMargin = (int) (28 * dp);
         block.addView(title, tlp);
+        this.title = title;
 
         List<?> items = (List<?>) XposedHelpers.callMethod(info, "getContents");
         TextView count = new TextView(act);
@@ -177,7 +188,16 @@ final class OrbeFolder {
         glp.bottomMargin = (int) (40 * dp);          // um pouco acima do centro exato
         block.addView(grid, glp);
 
+        root.setFocusableInTouchMode(true);
+        root.setOnKeyListener((v, code, e) -> {
+            if (code == android.view.KeyEvent.KEYCODE_BACK && e.getAction() == android.view.KeyEvent.ACTION_UP) {
+                close(true);
+                return true;
+            }
+            return code == android.view.KeyEvent.KEYCODE_BACK;
+        });
         decor.addView(root, new ViewGroup.LayoutParams(-1, -1));
+        root.requestFocus();
     }
 
     private View cell(Object item, int width, int iconPx) {
@@ -233,6 +253,70 @@ final class OrbeFolder {
             return true;
         });
         return c;
+    }
+
+    /** Toque no nome: vira um campo de texto; Enter (ou fechar a pasta) salva. */
+    private void rename(TextView tv) {
+        if (editor != null) return;
+        CharSequence cur = (CharSequence) XposedHelpers.getObjectField(info, "title");
+        android.widget.EditText ed = new android.widget.EditText(act);
+        ed.setText(cur == null ? "" : cur);
+        ed.setHint("Nome da pasta");
+        ed.setHintTextColor(0x80FFFFFF);
+        ed.setTextColor(Color.WHITE);
+        ed.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+        ed.setTypeface(tv.getTypeface());
+        ed.setGravity(Gravity.CENTER);
+        ed.setSingleLine(true);
+        ed.setSelectAllOnFocus(true);
+        ed.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x33FFFFFF);
+        bg.setCornerRadius(18 * dp);
+        ed.setBackground(bg);
+        ed.setPadding((int) (16 * dp), (int) (6 * dp), (int) (16 * dp), (int) (6 * dp));
+        ViewGroup parent = (ViewGroup) tv.getParent();
+        int idx = parent.indexOfChild(tv);
+        tv.setVisibility(View.GONE);
+        parent.addView(ed, idx, tv.getLayoutParams());
+        editor = ed;
+        ed.setOnEditorActionListener((v, actionId, e) -> { finishRename(true); return true; });
+        ed.requestFocus();
+        ed.post(() -> {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) act.getSystemService(Context.INPUT_METHOD_SERVICE);
+            imm.showSoftInput(ed, 0);
+        });
+    }
+
+    private void finishRename(boolean save) {
+        if (editor == null) return;
+        android.widget.EditText ed = editor;
+        editor = null;
+        String name = ed.getText().toString().trim();
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) act.getSystemService(Context.INPUT_METHOD_SERVICE);
+        imm.hideSoftInputFromWindow(ed.getWindowToken(), 0);
+        if (save) {
+            try {
+                Object writer = XposedHelpers.callMethod(act, "getModelWriter");
+                XposedHelpers.callMethod(info, "setTitle", name, writer);
+                XposedHelpers.callMethod(icon, "onTitleChanged", name);
+                try {
+                    Object fn = XposedHelpers.callMethod(folder, "getFolderName");
+                    XposedHelpers.callMethod(fn, "setText", name);
+                } catch (Throwable ignored) { }
+                icon.requestLayout();
+                icon.invalidate();
+            } catch (Throwable t) {
+                XposedBridge.log("OrbePastas: renomear: " + t);
+            }
+            title.setText(name.isEmpty() ? "Toque para dar um nome" : name);
+            title.setAlpha(name.isEmpty() ? 0.6f : 1f);
+        }
+        ((ViewGroup) ed.getParent()).removeView(ed);
+        title.setVisibility(View.VISIBLE);
+        root.requestFocus();
     }
 
     private void launch(View v, Object item) {
@@ -300,6 +384,7 @@ final class OrbeFolder {
 
     private void close(boolean animate) {
         if (closing || root == null) return;
+        if (editor != null) finishRename(true);       // fechou editando: salva o nome
         closing = true;
         if (back != null && android.os.Build.VERSION.SDK_INT >= 33) {
             act.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
