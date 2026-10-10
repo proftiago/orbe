@@ -120,7 +120,8 @@ public class NotifService extends NotificationListenerService {
             Hub.I.changed();
             return;
         }
-        if (!announce || !Cfg.on(this, Cfg.BANNERS)) return;
+        // ColorOS 17: mensagens ficam com o aviso normal do Android (a Fluid Cloud é só para atividades)
+        if (!announce || !Cfg.on(this, Cfg.BANNERS) || Cfg.colorOS(this)) return;
 
         // Aviso rápido de mensagens e afins
         if (sbn.isOngoing() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;

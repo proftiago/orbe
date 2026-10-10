@@ -53,6 +53,13 @@ final class Island {
     // Câmera (centro e raio, em px da tela)
     private float camX, camY, camR;
 
+    // Estilo ColorOS 17 (Fluid Cloud): pílula de vidro embaixo, acima da barra de gestos
+    private final boolean cos;
+    private int screenH, navBottom;
+    private View glass;                 // fundo desfocado (BackgroundBlurDrawable do sistema)
+    private Object blur;                // o drawable de desfoque, se o Android deixou criar
+    private ValueAnimator pulse;
+
     // Janela e desenho
     private FrameLayout root;
     private WindowManager.LayoutParams lp;
@@ -93,12 +100,16 @@ final class Island {
         this.src = src;
         this.wm = ctx.getSystemService(WindowManager.class);
         this.scale = Cfg.scale(ctx);
+        this.cos = Cfg.colorOS(ctx);
         this.dp = ctx.getResources().getDisplayMetrics().density * scale;
     }
 
     // ================================================================= janela
     void attach() {
         screenW = wm.getCurrentWindowMetrics().getBounds().width();
+        screenH = wm.getCurrentWindowMetrics().getBounds().height();
+        navBottom = wm.getCurrentWindowMetrics().getWindowInsets()
+                .getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
         android.view.DisplayCutout cut = wm.getCurrentWindowMetrics().getWindowInsets().getDisplayCutout();
         android.graphics.Rect cam = cut != null ? cut.getBoundingRectTop() : null;
         if (cam != null && !cam.isEmpty()) {
@@ -120,6 +131,10 @@ final class Island {
                 return super.dispatchTouchEvent(e);
             }
         };
+        if (cos) {
+            glass = new View(ctx);
+            root.addView(glass, new FrameLayout.LayoutParams(0, 0));
+        }
         shape = new Shape(ctx);
         root.addView(shape, new FrameLayout.LayoutParams(-1, -1));
         content = new FrameLayout(ctx);
@@ -142,10 +157,11 @@ final class Island {
         RectF idle = boundsFor(IDLE, 0);
         cur.set(idle);
         curRadius = idle.height() / 2;
-        shape.setVisibility(View.INVISIBLE);
+        shape.setVisibility(View.INVISIBLE); if (glass != null) glass.setVisibility(View.INVISIBLE);
         placeWindow(idle, idle);
         wm.addView(root, lp);
         setTouchable(false);
+        if (cos) root.post(this::makeBlur);       // precisa da janela já presa à tela
         refresh();
     }
 
@@ -176,7 +192,7 @@ final class Island {
     private void placeWindow(RectF a, RectF b) {
         RectF u = new RectF(a);
         u.union(b);
-        int pad = (int) (2 * dp);
+        int pad = (int) ((cos ? 18 : 2) * dp);
         lp.x = (int) Math.floor(u.left) - pad;
         lp.y = (int) Math.floor(u.top) - pad;
         lp.width = (int) Math.ceil(u.width()) + 2 * pad;
@@ -207,6 +223,7 @@ final class Island {
 
     /** Retângulo da ilha em cada estado (centrada na câmera). */
     private RectF boundsFor(int st, int expandedHdp) {
+        if (cos) return boundsColorOS(st, expandedHdp);
         float h, w;
         float top = Math.max(0, camY - compactH() / 2);
         switch (st) {
@@ -224,7 +241,22 @@ final class Island {
         return new RectF(left, top, left + w, top + h);
     }
 
+    /** ColorOS 17: tudo ancorado embaixo, acima da barra de gestos; cresce para cima. */
+    private RectF boundsColorOS(int st, int expandedHdp) {
+        float bottom = screenH - navBottom - 14 * dp - Cfg.offsetY(ctx) * ctx.getResources().getDisplayMetrics().density;
+        float w, h;
+        switch (st) {
+            case COMPACT: w = Math.min(screenW - 32 * dp, compactW() * dp); h = 46 * dp; break;
+            case BANNER: w = Math.min(screenW - 24 * dp, 380 * dp); h = 76 * dp; break;
+            case EXPANDED: w = Math.min(screenW - 24 * dp, 400 * dp); h = expandedHdp * dp; break;
+            default: w = 46 * dp; h = 6 * dp;                       // parada: some num tracinho
+        }
+        float left = (screenW - w) / 2;
+        return new RectF(left, bottom - h, left + w, bottom);
+    }
+
     private float radiusFor(int st, RectF r) {
+        if (cos) return st == EXPANDED || st == BANNER ? 32 * dp : r.height() / 2;
         if (st == EXPANDED) return 42 * dp;
         if (st == BANNER) return 37 * dp;
         return r.height() / 2;
@@ -242,7 +274,7 @@ final class Island {
         toRadius = radiusFor(st, target);
         placeWindow(cur, target);
         setTouchable(st != IDLE);
-        if (st != IDLE) shape.setVisibility(View.VISIBLE);
+        if (st != IDLE) shape.setVisibility(View.VISIBLE); if (glass != null) glass.setVisibility(View.VISIBLE);
         swapContent(newContent, grow);
         if (grow && st != COMPACT) root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
 
@@ -265,7 +297,7 @@ final class Island {
                 curRadius = toRadius;
                 placeWindow(to, to);
                 // parada: depois de encolher para dentro da câmera, some de vez
-                if (state == IDLE) shape.setVisibility(View.INVISIBLE);
+                if (state == IDLE) shape.setVisibility(View.INVISIBLE); if (glass != null) glass.setVisibility(View.INVISIBLE);
             }
         });
         morph.start();
@@ -294,7 +326,9 @@ final class Island {
     void refresh() {
         if (root == null) return;
         if (state == BANNER) return;                 // o aviso volta sozinho ao terminar
-        Activity a = src.ongoing();
+        Activity now = src.ongoing();
+        if (now == null) dismissed = null;
+        final Activity a = now == dismissed ? null : now;   // dispensada: some até mudar
         if (state == EXPANDED && a != null && a == expandedOf) return;
         expandedOf = null;
         if (a == null) {
@@ -310,6 +344,7 @@ final class Island {
     }
 
     private Activity expandedOf;
+    private Activity dismissed;
 
     void expand(Activity a) {
         expandedOf = a;
@@ -429,15 +464,58 @@ final class Island {
 
     int px(float d) { return Math.round(d * dp); }
 
-    /** O fundo preto que muda de forma. */
+    /** O fundo que muda de forma: preto (iPhone) ou vidro (ColorOS 17). */
     private final class Shape extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Shape(Context c) { super(c); p.setColor(Color.BLACK); }
+        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Shape(Context c) {
+            super(c);
+            p.setColor(Color.BLACK);
+            edge.setStyle(Paint.Style.STROKE);
+        }
         @Override protected void onDraw(Canvas c) {
             if (root == null) return;
             float ox = lp.x, oy = lp.y;
-            c.drawRoundRect(cur.left - ox, cur.top - oy, cur.right - ox, cur.bottom - oy, curRadius, curRadius, p);
+            float l = cur.left - ox, t = cur.top - oy, r = cur.right - ox, b = cur.bottom - oy;
+            if (!cos) { c.drawRoundRect(l, t, r, b, curRadius, curRadius, p); return; }
+            syncGlass();
+            // vidro: tom escuro translúcido (mais forte se não houver desfoque), brilho no alto e borda clara
+            p.setShader(null);
+            p.setColor(blur != null ? 0x52101014 : 0xD9101014);
+            c.drawRoundRect(l, t, r, b, curRadius, curRadius, p);
+            p.setShader(new android.graphics.LinearGradient(0, t, 0, t + Math.min(cur.height(), 60 * dp),
+                    0x26FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(l, t, r, b, curRadius, curRadius, p);
+            p.setShader(null);
+            edge.setStrokeWidth(1.1f * dp);
+            edge.setColor(0x40FFFFFF);
+            float h = edge.getStrokeWidth() / 2;
+            c.drawRoundRect(l + h, t + h, r - h, b - h, curRadius, curRadius, edge);
         }
+    }
+
+    /** Cria o desfoque de fundo do próprio Android (o mesmo dos painéis do sistema). */
+    private void makeBlur() {
+        try {
+            org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("");
+            Object vri = View.class.getMethod("getViewRootImpl").invoke(root);
+            blur = vri.getClass().getMethod("createBackgroundBlurDrawable").invoke(vri);
+            blur.getClass().getMethod("setBlurRadius", int.class).invoke(blur, Math.round(28 * dp));
+            blur.getClass().getMethod("setColor", int.class).invoke(blur, 0x00000000);
+            glass.setBackground((Drawable) blur);
+        } catch (Throwable t) {
+            blur = null;
+            android.util.Log.w("OrbeIlha", "sem desfoque de fundo: " + t);
+        }
+    }
+
+    /** A camada de vidro acompanha a forma da ilha a cada quadro. */
+    private void syncGlass() {
+        if (glass == null || blur == null) return;
+        int l = Math.round(cur.left - lp.x), t = Math.round(cur.top - lp.y);
+        glass.layout(l, t, l + Math.round(cur.width()), t + Math.round(cur.height()));
+        try { blur.getClass().getMethod("setCornerRadius", float.class).invoke(blur, curRadius); } catch (Throwable ignored) { }
+        glass.setVisibility(shape.getVisibility());
     }
 
     /** Toque: abre/expande; segurar: expande/recolhe; deslizar para cima: recolhe. */
@@ -457,8 +535,41 @@ final class Island {
                     content.animate().scaleX(0.96f).scaleY(0.96f).setDuration(120).start();
                     ui.postDelayed(longPress, 420);
                     return true;
+                case MotionEvent.ACTION_MOVE: {
+                    if (!cos) return true;
+                    float dy = e.getRawY() - downY;
+                    if (Math.abs(dy) > 8 * dp) ui.removeCallbacks(longPress);
+                    float k = Math.min(Math.abs(dy), 320f) / 320f;
+                    root.setPivotX(root.getWidth() / 2f);
+                    root.setPivotY(dy < 0 ? root.getHeight() : 0);
+                    root.setTranslationY(dy * 0.28f);
+                    root.setScaleY(1f + k * 0.16f);
+                    root.setScaleX(1f - k * 0.07f);
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
                     ui.removeCallbacks(longPress);
+                    if (cos) {
+                        float dy = e.getRawY() - downY;
+                        root.animate().translationY(0).scaleX(1f).scaleY(1f).setDuration(520)
+                                .setInterpolator(new Spring(0.45, 12)).start();
+                        content.animate().scaleX(1f).scaleY(1f).setDuration(300).start();
+                        if (longFired) return true;
+                        if (dy > 56 * dp) {                       // para baixo: recolhe / dispensa
+                            if (state == BANNER) endBanner();
+                            else if (state == EXPANDED) { expandedOf = null; refresh(); }
+                            else { dismissed = src.ongoing(); refresh(); }
+                            return true;
+                        }
+                        if (dy < -40 * dp && state == COMPACT) {  // para cima: expande
+                            Activity a = src.ongoing();
+                            if (a != null) expand(a);
+                            return true;
+                        }
+                        if (Math.abs(dy) > 16 * dp) return true;
+                        if (tapAction != null) tapAction.run();
+                        return true;
+                    }
                     content.animate().scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(new Spring(0.5, 14)).start();
                     if (longFired) return true;
                     if (downY - e.getRawY() > 24 * dp) {           // deslizou para cima

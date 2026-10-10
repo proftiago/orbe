@@ -69,9 +69,11 @@ public class SettingsActivity extends Activity {
         ilhaCard = card();
         col.addView(ilhaCard);
         LinearLayout c7 = card();
+        c7.addView(styleChooser());
+        c7.addView(divider());
         c7.addView(slider("Largura com algo rolando", "Pílula de música, carregador, chamada e timer (avisos e cartões ficam no tamanho normal)", "ilha_compact_w", 236, 110, 260, " dp"));
         c7.addView(divider());
-        c7.addView(slider("Posição vertical", "Acerte para a ilha ficar centrada na câmera (negativo = sobe)", "ilha_offset_y", 0, -30, 30, " dp"));
+        c7.addView(slider("Posição vertical", "iPhone: centrar na câmera (negativo = sobe) · ColorOS: altura acima da barra de gestos", "ilha_offset_y", 0, -30, 30, " dp"));
         c7.addView(divider());
         c7.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
         c7.addView(divider());
@@ -511,6 +513,49 @@ public class SettingsActivity extends Activity {
         paintChips(chips, opts);
         v.addView(row);
         return v;
+    }
+
+    /** Estilo da ilha: iPhone (topo, preta) ou ColorOS 17 (embaixo, vidro). */
+    private View styleChooser() {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(px(16), px(14), px(16), px(14));
+        v.addView(text("Estilo da ilha", 16, TEXT, false));
+        v.addView(text("iPhone: preta, em volta da câmera · ColorOS 17: vidro flutuando embaixo", 12.5f, DIM, false));
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, px(10), 0, 0);
+        String[][] opts = {{"iphone", "iPhone"}, {"coloros", "ColorOS 17"}};
+        TextView[] chips = new TextView[2];
+        for (int i = 0; i < 2; i++) {
+            String id = opts[i][0];
+            TextView c = text(opts[i][1], 14, TEXT, true);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(px(14), px(9), px(14), px(9));
+            chips[i] = c;
+            c.setOnClickListener(x -> {
+                prefs.edit().putString("ilha_style", id).apply();
+                paintStyle(chips, opts);
+                sendBroadcast(new android.content.Intent("dev.orbe.ilha.TESTE").setPackage(getPackageName()).putExtra("o", "carregador"));
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = px(8);
+            row.addView(c, lp);
+        }
+        paintStyle(chips, opts);
+        v.addView(row);
+        return v;
+    }
+
+    private void paintStyle(TextView[] chips, String[][] opts) {
+        String cur = prefs.getString("ilha_style", "iphone");
+        for (int i = 0; i < chips.length; i++) {
+            boolean on = opts[i][0].equals(cur);
+            GradientDrawable d = new GradientDrawable();
+            d.setCornerRadius(px(20));
+            d.setColor(on ? ACC : 0xFF2C2C2E);
+            chips[i].setBackground(d);
+            chips[i].setTextColor(on ? 0xFF000000 : TEXT);
+        }
     }
 
     private void paintChips(TextView[] chips, String[][] opts) {

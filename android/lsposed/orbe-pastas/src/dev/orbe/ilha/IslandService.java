@@ -72,6 +72,10 @@ public class IslandService extends AccessibilityService {
         @Override public void onReceive(Context c, Intent i) {
             if (island == null) return;
             String w = i.getStringExtra("o");
+            if (w != null && w.startsWith("estilo:")) {            // teste: troca o estilo
+                Cfg.prefs(c).edit().putString(Cfg.STYLE, w.substring(7)).apply();
+                return;
+            }
             if ("carregador".equals(w)) charging(83, Hub.GREEN, "Carregando");
             else if ("musica".equals(w) && Hub.I.media != null) island.expand(Hub.I.media);
             else if ("aviso".equals(w)) island.banner(getDrawable(R.drawable.ic_launcher), null,
