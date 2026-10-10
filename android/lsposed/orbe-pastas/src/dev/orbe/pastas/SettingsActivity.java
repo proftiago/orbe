@@ -69,7 +69,9 @@ public class SettingsActivity extends Activity {
         ilhaCard = card();
         col.addView(ilhaCard);
         LinearLayout c7 = card();
-        c7.addView(slider("Tamanho da ilha", "Diminua para uma ilha mais discreta", "ilha_scale", 100, 60, 100, "%"));
+        c7.addView(slider("Tamanho da ilha", "Diminua para uma ilha mais discreta", "ilha_scale", 100, 35, 100, "%"));
+        c7.addView(divider());
+        c7.addView(slider("Posição vertical", "Acerte para a ilha ficar centrada na câmera (negativo = sobe)", "ilha_offset_y", 0, -30, 30, " dp"));
         c7.addView(divider());
         c7.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
         c7.addView(divider());
@@ -454,7 +456,10 @@ public class SettingsActivity extends Activity {
                 updatePreview();
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) {
+                if (key.startsWith("ilha_")) sendBroadcast(new android.content.Intent("dev.orbe.ilha.TESTE")
+                        .setPackage(getPackageName()).putExtra("o", "carregador"));
+            }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = px(6);

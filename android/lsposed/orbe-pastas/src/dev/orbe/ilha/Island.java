@@ -111,6 +111,9 @@ final class Island {
             camR = 6 * dp;
         }
 
+        // acerto fino da altura (ajuste), em dp sem escala
+        camY += Cfg.offsetY(ctx) * ctx.getResources().getDisplayMetrics().density;
+
         root = new FrameLayout(ctx) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { onOutside(); return true; }
@@ -197,12 +200,12 @@ final class Island {
     }
 
     // ============================================================= geometria
-    private float compactH() { return Math.max(34 * dp, camR * 2 + 14 * dp); }
+    private float compactH() { return Math.max(34 * dp, camR * 2 + 6 * dp); }
 
     /** Retângulo da ilha em cada estado (centrada na câmera). */
     private RectF boundsFor(int st, int expandedHdp) {
         float h, w;
-        float top = Math.max(3 * dp, camY - compactH() / 2);
+        float top = Math.max(0, camY - compactH() / 2);
         switch (st) {
             case COMPACT: w = Math.min(screenW - 24 * dp, 236 * dp); h = compactH(); break;
             case BANNER: w = Math.min(screenW - 20 * dp, 380 * dp); h = 74 * dp; break;
