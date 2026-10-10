@@ -24,6 +24,7 @@ import android.widget.TextView;
 /** Ajustes do Orbe Pastas (abre pelo ícone do app ou pelo Vector). */
 public class SettingsActivity extends Activity {
     private SharedPreferences prefs;
+    private LinearLayout ilhaCard, batCard, leveCard;
     private float dp;
     private View previewTile;
     private View previewEdge;
@@ -57,12 +58,40 @@ public class SettingsActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
 
-        TextView h = text("Orbe Pastas", 30, TEXT, true);
+        TextView h = text("Orbe Configuration", 30, TEXT, true);
         col.addView(h);
-        TextView sub = text("Vidro e desfoque das pastas e do dock", 14, DIM, false);
+        TextView sub = text("Tudo do Orbe no celular: ilha, pastas, dock, widget, bateria e apps", 14, DIM, false);
         sub.setPadding(0, px(2), 0, px(18));
         col.addView(sub);
 
+        // ---- Ilha
+        col.addView(section("Ilha"));
+        ilhaCard = card();
+        col.addView(ilhaCard);
+        LinearLayout c7 = card();
+        c7.addView(slider("Tamanho da ilha", "Diminua para uma ilha mais discreta", "ilha_scale", 100, 60, 100, "%"));
+        c7.addView(divider());
+        c7.addView(toggle("Música", "Capa e barrinhas enquanto toca; toque para os controles", "ilha_media", true));
+        c7.addView(divider());
+        c7.addView(toggle("Mensagens e avisos", "As notificações passam pela ilha", "ilha_banners", true));
+        c7.addView(divider());
+        c7.addView(toggle("Carregador", "Animação ao ligar o cabo e aviso de bateria fraca", "ilha_charge", true));
+        c7.addView(divider());
+        c7.addView(toggle("Chamadas", "Ligação em andamento com o tempo", "ilha_calls", true));
+        c7.addView(divider());
+        c7.addView(toggle("Timers", "Contagem do timer do Relógio", "ilha_timers", true));
+        c7.addView(divider());
+        LinearLayout tests = new LinearLayout(this);
+        tests.setPadding(px(12), px(12), px(12), px(12));
+        tests.addView(chip("Testar aviso", () -> ilhaTest("aviso")), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = px(8);
+        tests.addView(chip("Testar carregador", () -> ilhaTest("carregador")), tl);
+        c7.addView(tests);
+        col.addView(c7);
+
+        // ---- Pastas
+        col.addView(section("Pastas"));
         col.addView(preview());
 
         // ---- Pasta fechada
@@ -108,7 +137,27 @@ public class SettingsActivity extends Activity {
         c2.addView(slider("Pasta aberta", "Desfoque do fundo com a pasta em tela cheia", Prefs.OPEN_BLUR, Prefs.D_OPEN_BLUR, 10, 60, ""));
         col.addView(c2);
 
-        TextView note = text("As mudanças aparecem quando você volta para a tela inicial.", 13, DIM, false);
+        // ---- Bateria (módulo Orbe Bateria)
+        col.addView(section("Bateria"));
+        batCard = card();
+        col.addView(batCard);
+
+        // ---- Apps em segundo plano (módulo Orbe Leve)
+        col.addView(section("Apps em segundo plano"));
+        leveCard = card();
+        col.addView(leveCard);
+
+        // ---- Bloqueio de anúncios (módulo Orbe Bloqueio)
+        col.addView(section("Bloqueio de anúncios"));
+        LinearLayout c8 = card();
+        String dns = android.provider.Settings.Global.getString(getContentResolver(), "private_dns_specifier");
+        boolean blk = "hostname".equals(android.provider.Settings.Global.getString(getContentResolver(), "private_dns_mode"))
+                && "dns.adguard-dns.com".equals(dns);
+        c8.addView(info(blk ? "Ativo" : "Desligado", blk ? "Anúncios e rastreadores bloqueados pelo DNS da AdGuard"
+                : "Instale o módulo Orbe Bloqueio no KernelSU para ligar"));
+        col.addView(c8);
+
+        TextView note = text("Pastas, dock e animações mudam quando você volta para a tela inicial.", 13, DIM, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(px(8), px(20), px(8), 0);
         col.addView(note);
@@ -116,6 +165,181 @@ public class SettingsActivity extends Activity {
         setContentView(scroll);
         updatePreview();
         if (getIntent().getBooleanExtra("pin_clock", false)) scroll.post(this::pinClock);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        fillIlha();
+        new Thread(this::loadRootStuff).start();
+    }
+
+    // ---------------------------------------------------------------- ilha
+    private void fillIlha() {
+        if (ilhaCard == null) return;
+        ilhaCard.removeAllViews();
+        boolean a11y = has(android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "dev.orbe.ilha.IslandService");
+        boolean notif = has("enabled_notification_listeners", "dev.orbe.ilha.NotifService");
+        View a = info(a11y ? "Ilha ligada" : "Ligar a ilha", "Acessibilidade › Orbe Ilha (desenha em cima da barra de status)");
+        a.setOnClickListener(x -> startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        ilhaCard.addView(a);
+        ilhaCard.addView(divider());
+        View n = info(notif ? "Lendo notificações" : "Permitir notificações", "Para música, chamadas, timers e mensagens");
+        n.setOnClickListener(x -> startActivity(new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        ilhaCard.addView(n);
+    }
+
+    private boolean has(String key, String cls) {
+        String v = android.provider.Settings.Secure.getString(getContentResolver(), key);
+        return v != null && v.contains(cls);
+    }
+
+    private void ilhaTest(String what) {
+        sendBroadcast(new android.content.Intent("dev.orbe.ilha.TESTE").setPackage(getPackageName()).putExtra("o", what));
+        moveTaskToBack(true);
+    }
+
+    // ------------------------------------------------- módulos (root)
+    private void loadRootStuff() {
+        String st = Root.run("cat /data/adb/orbe-bateria/state.json");
+        String leve = Root.run("test -f /data/adb/modules/orbe-leve/leve.sh && cat /data/adb/orbe-leve/apps 2>/dev/null; echo");
+        String heavy = leve != null ? Root.run("sh /data/adb/modules/orbe-leve/leve.sh pesados") : null;
+        runOnUiThread(() -> { fillBattery(st); fillLeve(leve, heavy); });
+    }
+
+    private void fillBattery(String json) {
+        batCard.removeAllViews();
+        if (json == null) {
+            batCard.addView(info("Sem acesso", "No KernelSU › Superusuário, libere o root para o Orbe Configuration (e instale o módulo Orbe Bateria)"));
+            return;
+        }
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            int t = o.getInt("temp");
+            boolean ch = "charging".equals(o.optString("state"));
+            batCard.addView(info(o.getInt("capacity") + "%  ·  " + (t / 10) + "," + (t % 10) + " °C",
+                    ch ? "Carregando · os contadores recomeçam ao tirar da tomada" : "Desde que saiu da tomada"));
+            if (!ch) {
+                batCard.addView(divider());
+                batCard.addView(info("Tela ligada  " + hm(o.getInt("on_s")) + "  ·  " + p10(o.getInt("on_p10")),
+                        rate(o.getInt("on_p10"), o.getInt("on_s"))));
+                batCard.addView(divider());
+                batCard.addView(info("Tela desligada  " + hm(o.getInt("off_s")) + "  ·  " + p10(o.getInt("off_p10")),
+                        rate(o.getInt("off_p10"), o.getInt("off_s"))));
+            }
+        } catch (Exception e) {
+            batCard.addView(info("Medindo…", "Volte em um minuto"));
+        }
+    }
+
+    private static String hm(int s) { return (s / 3600) + "h" + String.format("%02d", s % 3600 / 60); }
+    private static String p10(int v) { return (v / 10) + "," + (v % 10) + "%"; }
+    private static String rate(int p10, int s) {
+        if (s < 600) return "medindo…";
+        double r = p10 / 10.0 / (s / 3600.0);
+        return String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f%% por hora", r);
+    }
+
+    private final java.util.Set<String> held = new java.util.HashSet<>();
+
+    private void fillLeve(String list, String heavyJson) {
+        leveCard.removeAllViews();
+        if (list == null) {
+            leveCard.addView(info("Sem acesso", "Libere o root para o Orbe Configuration e instale o módulo Orbe Leve"));
+            return;
+        }
+        held.clear();
+        for (String l : list.split("\n")) if (!l.trim().isEmpty()) held.add(l.trim());
+        leveCard.addView(info("Segurar apps pesados", "Apps ligados aqui só rodam quando você abre. Notificações importantes continuam chegando."));
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(heavyJson == null ? "[]" : heavyJson.trim());
+            java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length(); i++) l.add(a.getJSONObject(i));
+            l.sort((x, y) -> y.optInt("s") - x.optInt("s"));
+            for (int i = 0; i < Math.min(5, l.size()); i++) {
+                leveCard.addView(divider());
+                leveCard.addView(appRow(l.get(i).getString("p"), l.get(i).getInt("s") + " s de CPU agora"));
+            }
+        } catch (Exception ignored) { }
+        leveCard.addView(divider());
+        View all = info("Escolher entre todos os apps…", held.size() + " segurado(s)");
+        all.setOnClickListener(x -> pickApps());
+        leveCard.addView(all);
+    }
+
+    private View appRow(String pkg, String hint) {
+        android.content.pm.PackageManager pm = getPackageManager();
+        String label = pkg;
+        android.graphics.drawable.Drawable icon = null;
+        try {
+            android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            label = pm.getApplicationLabel(ai).toString();
+            icon = pm.getApplicationIcon(ai);
+        } catch (Exception ignored) { }
+        LinearLayout v = new LinearLayout(this);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(px(16), px(10), px(12), px(10));
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        if (icon != null) iv.setImageDrawable(icon);
+        v.addView(iv, new LinearLayout.LayoutParams(px(36), px(36)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(text(label, 15, TEXT, false));
+        if (hint != null) t.addView(text(hint, 12, DIM, false));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl.leftMargin = px(12);
+        v.addView(t, tl);
+        Switch sw = new Switch(this);
+        sw.setChecked(held.contains(pkg));
+        sw.setOnCheckedChangeListener((b, on) -> new Thread(() -> {
+            Root.run("sh /data/adb/modules/orbe-leve/leve.sh " + (on ? "ligar " : "soltar ") + pkg);
+            if (on) held.add(pkg); else held.remove(pkg);
+        }).start());
+        v.addView(sw);
+        return v;
+    }
+
+    private void pickApps() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        java.util.List<android.content.pm.ApplicationInfo> apps = new java.util.ArrayList<>();
+        for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+            if (ai.packageName.equals(getPackageName())) continue;
+            apps.add(ai);
+        }
+        apps.sort((a, b) -> pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (android.content.pm.ApplicationInfo ai : apps) list.addView(appRow(ai.packageName, null));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(list);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Segurar em segundo plano")
+                .setView(sv)
+                .setPositiveButton("Pronto", (d, w) -> onResume())
+                .show();
+    }
+
+    private View info(String title, String hint) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(px(16), px(14), px(16), px(14));
+        v.addView(text(title, 16, TEXT, false));
+        TextView h = text(hint, 12.5f, DIM, false);
+        h.setPadding(0, px(2), 0, 0);
+        v.addView(h);
+        return v;
+    }
+
+    private TextView chip(String label, Runnable r) {
+        TextView c = text(label, 14, TEXT, true);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(px(10), px(11), px(10), px(11));
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(px(20));
+        d.setColor(0xFF2C2C2E);
+        c.setBackground(d);
+        c.setOnClickListener(x -> r.run());
+        return c;
     }
 
     private void pinClock() {

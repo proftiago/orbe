@@ -46,7 +46,8 @@ final class Island {
     private final Context ctx;
     private final WindowManager wm;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    final float dp;
+    float dp;                 // dp já multiplicado pelo tamanho da ilha (ajuste)
+    private float scale = 1f;
     private int screenW;
 
     // Câmera (centro e raio, em px da tela)
@@ -91,7 +92,8 @@ final class Island {
         this.ctx = ctx;
         this.src = src;
         this.wm = ctx.getSystemService(WindowManager.class);
-        this.dp = ctx.getResources().getDisplayMetrics().density;
+        this.scale = Cfg.scale(ctx);
+        this.dp = ctx.getResources().getDisplayMetrics().density * scale;
     }
 
     // ================================================================= janela
@@ -137,6 +139,7 @@ final class Island {
         RectF idle = boundsFor(IDLE, 0);
         cur.set(idle);
         curRadius = idle.height() / 2;
+        shape.setVisibility(View.INVISIBLE);
         placeWindow(idle, idle);
         wm.addView(root, lp);
         setTouchable(false);
@@ -204,7 +207,11 @@ final class Island {
             case COMPACT: w = Math.min(screenW - 24 * dp, 236 * dp); h = compactH(); break;
             case BANNER: w = Math.min(screenW - 20 * dp, 380 * dp); h = 74 * dp; break;
             case EXPANDED: w = Math.min(screenW - 16 * dp, 400 * dp); h = expandedHdp * dp; break;
-            default: w = Math.max(96 * dp, camR * 2 + 64 * dp); h = compactH();
+            default: {
+                // parada: encolhe até o tamanho do furo da câmera (fica invisível)
+                float d = camR * 2 + 2;
+                return new RectF(camX - d / 2, camY - d / 2, camX + d / 2, camY + d / 2);
+            }
         }
         float left = camX - w / 2;
         left = Math.max(8 * dp, Math.min(screenW - 8 * dp - w, left));
@@ -229,6 +236,7 @@ final class Island {
         toRadius = radiusFor(st, target);
         placeWindow(cur, target);
         setTouchable(st != IDLE);
+        if (st != IDLE) shape.setVisibility(View.VISIBLE);
         swapContent(newContent, grow);
         if (grow && st != COMPACT) root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
 
@@ -250,6 +258,8 @@ final class Island {
                 cur.set(to);
                 curRadius = toRadius;
                 placeWindow(to, to);
+                // parada: depois de encolher para dentro da câmera, some de vez
+                if (state == IDLE) shape.setVisibility(View.INVISIBLE);
             }
         });
         morph.start();
@@ -395,7 +405,7 @@ final class Island {
         TextView t = new TextView(ctx);
         t.setText(s == null ? "" : s);
         t.setTextColor(color);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * scale);
         t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         t.setMaxLines(lines);
         t.setEllipsize(TextUtils.TruncateAt.END);

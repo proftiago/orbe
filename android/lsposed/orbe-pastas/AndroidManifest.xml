@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.orbe.pastas"
-    android:versionCode="15"
-    android:versionName="2.4">
+    android:versionCode="21"
+    android:versionName="3.1">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:label="Orbe" android:usesCleartextTraffic="true" android:icon="@drawable/ic_launcher" android:hasCode="true">
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <application android:label="Orbe Configuration" android:usesCleartextTraffic="true" android:icon="@drawable/ic_launcher" android:hasCode="true">
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Pastas em tela cheia com desfoque e pasta de vidro (launcher do Axion)" />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="Orbe Pastas"
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Orbe Configuration"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -25,6 +27,21 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_info" />
         </receiver>
+        <!-- Orbe Ilha: desenha a ilha por cima de tudo (inclusive a barra de status) -->
+        <service android:name="dev.orbe.ilha.IslandService" android:exported="false" android:label="Orbe Ilha"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility" />
+        </service>
+        <!-- Orbe Ilha: música, chamadas, timers e notificações -->
+        <service android:name="dev.orbe.ilha.NotifService" android:exported="false" android:label="Orbe Ilha"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <!-- Ponte com o notebook: chamado pelo módulo Orbe Bateria (root) -->
         <receiver android:name=".EstadoReceiver" android:exported="true">
             <intent-filter>

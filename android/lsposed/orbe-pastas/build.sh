@@ -31,4 +31,4 @@ if [ ! -f "$KS" ]; then
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:orbe-android --ks-key-alias orbe \
     --out "out/orbe-pastas-$VER.apk" build/aligned.apk
-echo "out/orbe-pastas-$VER.apk"
+cp "out/orbe-pastas-$VER.apk" "out/orbe-configuration-$VER.apk"; echo "out/orbe-configuration-$VER.apk"

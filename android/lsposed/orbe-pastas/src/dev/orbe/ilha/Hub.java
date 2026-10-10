@@ -34,9 +34,9 @@ final class Hub implements Island.Sources {
     Timer timer;
 
     @Override public Island.Activity ongoing() {
-        if (call != null) return call;
-        if (timer != null && timer.end > System.currentTimeMillis()) return timer;
-        if (media != null && media.playing()) return media;
+        if (call != null && Cfg.on(ctx, Cfg.CALLS)) return call;
+        if (timer != null && timer.end > System.currentTimeMillis() && Cfg.on(ctx, Cfg.TIMERS)) return timer;
+        if (media != null && media.playing() && Cfg.on(ctx, Cfg.MEDIA)) return media;
         return null;
     }
 

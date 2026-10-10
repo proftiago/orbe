@@ -1,5 +1,7 @@
 package dev.orbe.ilha;
 
+import dev.orbe.pastas.R;
+
 import android.accessibilityservice.AccessibilityService;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -21,7 +23,7 @@ public class IslandService extends AccessibilityService {
 
     private final BroadcastReceiver power = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (island == null) return;
+            if (island == null || !Cfg.on(c, Cfg.CHARGE)) return;
             Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             int level = b == null ? 0 : Math.round(100f * b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
                     / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)));
@@ -42,7 +44,17 @@ public class IslandService extends AccessibilityService {
         island.flash(bolt, right, 3200);
     }
 
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsCb = (sp, key) -> {
+        if (key != null && key.startsWith("ilha_") && island != null) {
+            island.detach();
+            island = new Island(this, Hub.I);
+            Hub.I.island = island;
+            island.attach();
+        }
+    };
+
     @Override protected void onServiceConnected() {
+        Cfg.prefs(this).registerOnSharedPreferenceChangeListener(prefsCb);
         Hub.I.ctx = getApplicationContext();
         island = new Island(this, Hub.I);
         Hub.I.island = island;
@@ -61,6 +73,7 @@ public class IslandService extends AccessibilityService {
             if (island == null) return;
             String w = i.getStringExtra("o");
             if ("carregador".equals(w)) charging(83, Hub.GREEN, "Carregando");
+            else if ("musica".equals(w) && Hub.I.media != null) island.expand(Hub.I.media);
             else if ("aviso".equals(w)) island.banner(getDrawable(R.drawable.ic_launcher), null,
                     "Orbe Ilha", "É assim que as mensagens aparecem aqui em cima.", null, 4200);
         }

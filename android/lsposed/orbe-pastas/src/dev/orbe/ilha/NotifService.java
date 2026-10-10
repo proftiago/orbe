@@ -107,7 +107,7 @@ public class NotifService extends NotificationListenerService {
             if (Hub.I.call == null) Hub.I.call = new Hub.Call();
             Hub.I.call.from(n);
             Hub.I.changed();
-            if (announce && Hub.I.call.since == 0 && Hub.I.island != null) Hub.I.island.expand(Hub.I.call);
+            if (announce && Hub.I.call.since == 0 && Hub.I.island != null && Cfg.on(this, Cfg.CALLS)) Hub.I.island.expand(Hub.I.call);
             return;
         }
         // Timer do relógio
@@ -120,7 +120,7 @@ public class NotifService extends NotificationListenerService {
             Hub.I.changed();
             return;
         }
-        if (!announce) return;
+        if (!announce || !Cfg.on(this, Cfg.BANNERS)) return;
 
         // Aviso rápido de mensagens e afins
         if (sbn.isOngoing() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
