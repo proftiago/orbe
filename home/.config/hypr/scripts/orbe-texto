@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Orbe Texto (documentos no estilo do Word): ~/.local/share/orbe/office/texto
+d="$HOME/.local/share/orbe/office/texto"; [ -f "$d/main.py" ] || d=/usr/share/orbe/data/office/texto
+exec python3 "$d/main.py" "$@"

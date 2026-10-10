@@ -169,7 +169,32 @@ def _para_style_css(p):
         css.append(f"margin-top: {round(pf.space_before.pt):g}pt")
     if pf.space_after is not None:
         css.append(f"margin-bottom: {round(pf.space_after.pt):g}pt")
+    pPr = p._p.pPr
+    if pPr is not None:
+        shd = pPr.find(qn("w:shd"))
+        fill = shd.get(qn("w:fill")) if shd is not None else None
+        if fill and fill not in ("auto", "FFFFFF"):
+            css.append(f"background-color: #{fill.lower()}")
+        bdr = pPr.find(qn("w:pBdr"))
+        if bdr is not None:
+            sides = [c.tag.split("}")[1] for c in bdr if c.get(qn("w:val")) not in (None, "nil", "none")]
+            if len(sides) >= 4:
+                css.append("border: 1px solid #000; padding: 4pt 6pt")
+            else:
+                css += [f"border-{k}: 1px solid #000" for k in sides if k in ("top", "bottom")]
     return ' style="' + "; ".join(css) + '"' if css else ""
+
+
+def _is_answer_line(p):
+    """Linha de resposta do Orbe: parágrafo vazio só com borda inferior e altura fixa."""
+    if p.text.strip():
+        return False
+    pPr = p._p.pPr
+    bdr = pPr.find(qn("w:pBdr")) if pPr is not None else None
+    if bdr is None or [c.tag.split("}")[1] for c in bdr] != ["bottom"]:
+        return False
+    ls = p.paragraph_format.line_spacing
+    return ls is not None and not isinstance(ls, float) and abs(ls.pt - 26) < 1
 
 
 def _list_info(p, doc):
@@ -250,7 +275,16 @@ def _table_html(tbl, doc, part):
                 attrs += f' style="background-color: #{fill.lower()}"'
             cells.append(f"<td{attrs}>{inner}</td>")
         rows.append("<tr>" + "".join(cells) + "</tr>")
-    return '<table class="grid"><tbody>' + "".join(rows) + "</tbody></table>"
+    cls = "grid"
+    try:
+        style = (tbl.style.name or "") if tbl.style is not None else ""
+        tblPr = tbl._tbl.tblPr
+        borders = tblPr.find(qn("w:tblBorders")) if tblPr is not None else None
+        if style in ("Normal Table", "Table Normal", "") and borders is None:
+            cls = "nogrid"
+    except Exception:
+        pass
+    return f'<table class="{cls}"><tbody>' + "".join(rows) + "</tbody></table>"
 
 
 def _blocks_html(container, doc, part):
@@ -290,6 +324,9 @@ def _blocks_html(container, doc, part):
                 out.append('<div class="page-break" contenteditable="false"></div>')
             # Quebra de página dentro do parágrafo: vira um bloco próprio
             pieces = inner.split('<span class="__pagebreak"></span>')
+            if _is_answer_line(p):
+                out.append('<p class="line"><br></p>')
+                continue
             tag, cls = _block_tag(p)
             css = _para_style_css(p)
             for i, piece in enumerate(pieces):
@@ -681,11 +718,42 @@ class Writer:
             pt = _length_pt(st["margin-bottom"])
             if pt is not None:
                 pf.space_after = Pt(pt)
+        pPr = p._p.get_or_add_pPr()
+        bg = _color(st.get("background-color"))
+        if bg:
+            shd = OxmlElement("w:shd")
+            for k, v in (("val", "clear"), ("color", "auto"), ("fill", bg.upper())):
+                shd.set(qn("w:" + k), v)
+            pPr.append(shd)
+        sides = []
+        if st.get("border"):
+            sides = ["top", "left", "bottom", "right"]
+        else:
+            sides = [k for k in ("top", "bottom") if st.get("border-" + k)]
+        if "line" in (node.attrs.get("class") or "").split():
+            sides = ["bottom"]
+            pf.space_before, pf.space_after = Pt(0), Pt(0)
+            pf.line_spacing = Pt(26)
+        if sides:
+            bdr = OxmlElement("w:pBdr")
+            for side in sides:
+                el = OxmlElement("w:" + side)
+                for k, v in (("val", "single"), ("sz", "6"), ("space", "4" if len(sides) == 4 else "1"), ("color", "000000")):
+                    el.set(qn("w:" + k), v)
+                bdr.append(el)
+            # pBdr vem antes de shd/spacing na ordem do schema: insere no começo útil
+            pPr.insert_element_before(bdr, "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
+                                      "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN", "w:bidi",
+                                      "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind", "w:contextualSpacing",
+                                      "w:mirrorIndents", "w:suppressOverlap", "w:jc", "w:textDirection",
+                                      "w:textAlignment", "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle",
+                                      "w:rPr", "w:sectPr", "w:pPrChange")
 
     # --- blocos -------------------------------------------------------
     def blocks(self, container, node, list_ctx=None, in_cell=False):
         """container: Document ou célula (_Cell); node: Node com filhos."""
         pending_inline = []
+        prev_table = last_table = False
 
         def flush():
             if not pending_inline:
@@ -707,6 +775,10 @@ class Writer:
             flush()
             tag = ch.tag
             cls = ch.attrs.get("class", "")
+            prev_table, last_table = last_table, tag == "table"
+            if tag == "div" and "toc" in cls.split():
+                self.toc(container, ch)
+                continue
             if tag in ("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre") and "page-break" not in cls:
                 # div com blocos dentro: desce
                 if tag in ("div", "blockquote") and any(not isinstance(c, str) and c.tag in
@@ -752,6 +824,9 @@ class Writer:
             elif tag in ("ul", "ol"):
                 self.list_block(container, ch, 0 if list_ctx is None else list_ctx + 1)
             elif tag == "table":
+                # duas tabelas seguidas: o Word as juntaria sem um parágrafo entre elas
+                if prev_table and not in_cell:
+                    container.add_paragraph()
                 if in_cell:
                     # tabela dentro de célula: o python-docx não aninha bem; vira texto
                     p = container.add_paragraph()
@@ -762,10 +837,46 @@ class Writer:
                 self.blocks(container, ch, list_ctx, in_cell)
         flush()
 
+    def toc(self, container, node):
+        sec = self.doc.sections[0]
+        width = sec.page_width - sec.left_margin - sec.right_margin
+        for p_node in node.children:
+            if isinstance(p_node, str) or p_node.tag != "p":
+                continue
+            cls = (p_node.attrs.get("class") or "").split()
+            p = container.add_paragraph()
+            if "toc-title" in cls:
+                try:
+                    p.style = self.doc.styles["Heading 1"]
+                except KeyError:
+                    pass
+                self.inline(p, p_node, {})
+                continue
+            lvl = 1
+            for c in cls:
+                if c.startswith("t") and c[1:].isdigit():
+                    lvl = int(c[1:])
+            p.paragraph_format.left_indent = Cm(lvl - 1)
+            p.paragraph_format.space_after = Pt(3)
+            tabs = OxmlElement("w:tabs")
+            tab = OxmlElement("w:tab")
+            tab.set(qn("w:val"), "right")
+            tab.set(qn("w:leader"), "dot")
+            tab.set(qn("w:pos"), str(int(width / 635)))     # EMU -> twips
+            tabs.append(tab)
+            p._p.get_or_add_pPr().append(tabs)
+            spans = [c for c in p_node.children if not isinstance(c, str)]
+            if spans:
+                self.inline(p, spans[0], {})
+            p.add_run("\t" + (spans[-1].children[0] if spans and spans[-1].children else ""))
+
     def list_block(self, container, node, level):
         kind = node.tag
         num_id = self._new_num("List Number") if kind == "ol" and level == 0 else None
         for li in node.children:
+            if not isinstance(li, str) and li.tag in ("ul", "ol"):
+                self.list_block(container, li, level + 1)
+                continue
             if isinstance(li, str) or li.tag != "li":
                 continue
             inline = Node("li")
@@ -800,10 +911,11 @@ class Writer:
             return
         ncols = max(sum(int(td.attrs.get("colspan", 1) or 1) for td in r) for r in rows)
         t = self.doc.add_table(rows=len(rows), cols=ncols)
-        try:
-            t.style = self.doc.styles["Table Grid"]
-        except KeyError:
-            pass
+        if "nogrid" not in (node.attrs.get("class") or "").split():
+            try:
+                t.style = self.doc.styles["Table Grid"]
+            except KeyError:
+                pass
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
         for ri, r in enumerate(rows):
             ci = 0
@@ -827,7 +939,6 @@ class Writer:
                         for run in p.runs:
                             run.font.bold = True
                 ci += span
-        self.doc.add_paragraph()
 
 
 def _setup_page(doc, s):

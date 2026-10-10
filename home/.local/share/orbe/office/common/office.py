@@ -394,7 +394,7 @@ class OfficeApp:
         return True
 
     def run(self):
-        args = [os.path.abspath(a) for a in sys.argv[1:] if not a.startswith("-")]
+        args = [a if a.startswith("template:") else os.path.abspath(a) for a in sys.argv[1:] if not a.startswith("-")]
         os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--enable-features=OverlayScrollbar")
         QApplication.setDesktopFileName("orbe-" + self.app_id)
         self.qapp = QApplication(sys.argv[:1])
