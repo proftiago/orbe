@@ -94,6 +94,23 @@ public class SettingsActivity extends Activity {
         c7.addView(tests);
         col.addView(c7);
 
+        // ---- Central de controle (SystemUI)
+        col.addView(section("Central de controle"));
+        LinearLayout c9 = card();
+        c9.addView(toggle("Blocos de vidro", "Blocos translúcidos no estilo ColorOS 17 (no Vector, marque também a Interface do sistema)", "qs_glass", true));
+        c9.addView(divider());
+        c9.addView(slider("Transparência dos blocos", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
+        c9.addView(divider());
+        TextView apply = text("Aplicar agora (reinicia a interface do sistema)", 15, TEXT, false);
+        apply.setPadding(px(16), px(14), px(16), px(14));
+        apply.setOnClickListener(x -> new Thread(() -> {
+            String r = Root.run("killall com.android.systemui");
+            if (r == null) runOnUiThread(() -> android.widget.Toast.makeText(this,
+                    "Libere o root para o Orbe Configuration no KernelSU", android.widget.Toast.LENGTH_LONG).show());
+        }).start());
+        c9.addView(apply);
+        col.addView(c9);
+
         // ---- Pastas
         col.addView(section("Pastas"));
         col.addView(preview());

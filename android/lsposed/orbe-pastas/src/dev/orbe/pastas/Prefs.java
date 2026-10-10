@@ -16,6 +16,8 @@ final class Prefs {
     static final String SHOW_LABEL = "show_label";         // nome embaixo da pasta fechada
     static final String DOCK_GLASS = "dock_glass";         // barra de vidro atrás do dock
     static final String SPRING_OPEN = "spring_open";       // abrir apps com mola
+    static final String QS_GLASS = "qs_glass";             // central de controle de vidro (SystemUI)
+    static final String QS_GLASS_OPACITY = "qs_glass_opacity";  // 15..80 (%)
     static final String DOCK_FROST = "dock_frost";         // dock em vidro fosco claro (senão, igual às pastas)
 
     static final int D_GLASS_OPACITY = 30, D_BLUR_PCT = 100, D_OPEN_BLUR = 40;
@@ -51,6 +53,8 @@ final class Prefs {
     static boolean glassEdge() { ensure(); return xp.getBoolean(GLASS_EDGE, D_GLASS_EDGE); }
     static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
     static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
+    static boolean qsGlass() { ensure(); return xp.getBoolean(QS_GLASS, true); }
+    static int qsGlassOpacity() { ensure(); return Math.max(15, Math.min(80, xp.getInt(QS_GLASS_OPACITY, 38))); }
     static boolean dockFrost() { ensure(); return xp.getBoolean(DOCK_FROST, D_DOCK_FROST); }
     static boolean springOpen() { ensure(); return xp.getBoolean(SPRING_OPEN, D_SPRING_OPEN); }
     static boolean dockGlass() { ensure(); return xp.getBoolean(DOCK_GLASS, D_DOCK_GLASS); }

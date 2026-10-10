@@ -22,6 +22,10 @@ public class Hook implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(LoadPackageParam lp) {
+        if ("com.android.systemui".equals(lp.packageName)) {
+            try { QsGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: central: " + t); }
+            return;
+        }
         if (!LAUNCHER.equals(lp.packageName)) return;
         try {
             Class<?> folderCls = XposedHelpers.findClass("com.android.launcher3.folder.Folder", lp.classLoader);
