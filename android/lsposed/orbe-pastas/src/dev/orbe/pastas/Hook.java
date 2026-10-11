@@ -26,6 +26,7 @@ public class Hook implements IXposedHookLoadPackage {
             try { QsGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: central: " + t); }
             try { NotifGlass.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: notificações: " + t); }
             try { QsPlayer.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: player: " + t); }
+            try { PowerMenu.install(lp.classLoader); } catch (Throwable t) { XposedBridge.log("OrbePastas: menu de desligar: " + t); }
             return;
         }
         if (!LAUNCHER.equals(lp.packageName)) return;

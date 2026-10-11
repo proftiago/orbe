@@ -277,6 +277,8 @@ public class SettingsActivity extends Activity {
         c9.addView(divider());
         c9.addView(toggle("Vidro claro", "Branco fosco, como no iOS 26 (desligado: vidro escuro)", "qs_tone_light", true));
         c9.addView(divider());
+        c9.addView(toggle("Menu de desligar estilo iPhone", "Segurar o botão de ligar abre \"deslize para desligar\" (reinicie a interface para aplicar)", "power_ios", true));
+        c9.addView(divider());
         c9.addView(toggle("Painel de volume Orbe", "Cápsula de vidro estilo ColorOS nos botões de volume (usa o serviço da Ilha)", "orbe_volume", true));
         c9.addView(divider());
         c9.addView(toggle("Borda de vidro", "Contorno claro e fino em cada bloco", "qs_glass_edge", true));
