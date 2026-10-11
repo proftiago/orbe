@@ -58,20 +58,18 @@ public class PowerActivity extends Activity {
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(px(33), 0, px(33), 0);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        cl.topMargin = Math.round(getResources().getDisplayMetrics().heightPixels * 0.12f);
-        root.addView(col, cl);
+        col.setPadding(px(42), 0, px(42), px(40));
+        root.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
 
-        col.addView(new Slider(this, Slider.OFF, "deslize para desligar", () -> power("desligar")), new LinearLayout.LayoutParams(-1, px(86)));
-        col.addView(new View(this), new LinearLayout.LayoutParams(1, px(52)));
-        col.addView(new Slider(this, Slider.RESTART, "deslize para reiniciar", () -> power("reiniciar")), new LinearLayout.LayoutParams(-1, px(86)));
-        col.addView(new View(this), new LinearLayout.LayoutParams(1, px(22)));
-        col.addView(new Slider(this, Slider.SOS, "emergência", this::emergency), new LinearLayout.LayoutParams(-1, px(86)));
+        col.addView(new Slider(this, Slider.OFF, "deslize para desligar", () -> power("desligar")), new LinearLayout.LayoutParams(-1, px(72)));
+        col.addView(new View(this), new LinearLayout.LayoutParams(1, px(40)));
+        col.addView(new Slider(this, Slider.RESTART, "deslize para reiniciar", () -> power("reiniciar")), new LinearLayout.LayoutParams(-1, px(72)));
+        col.addView(new View(this), new LinearLayout.LayoutParams(1, px(18)));
+        col.addView(new Slider(this, Slider.SOS, "emergência", this::emergency), new LinearLayout.LayoutParams(-1, px(72)));
         TextView hint = new TextView(this);
         hint.setText("Deslize para abrir a ligação de emergência");
         hint.setTextColor(0x99FFFFFF);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
         hl.topMargin = px(14);
@@ -91,7 +89,7 @@ public class PowerActivity extends Activity {
         };
         close.setContentDescription("Fechar");
         close.setOnClickListener(v -> leave());
-        FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(px(72), px(72), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(px(62), px(62), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         xl.bottomMargin = px(64);
         root.addView(close, xl);
         setContentView(root);
@@ -181,7 +179,7 @@ public class PowerActivity extends Activity {
             this.action = action;
             track.setColor(0x33FFFFFF);
             thumb.setColor(kind == SOS ? 0xFFFF3B30 : Color.WHITE);
-            text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 19, c.getResources().getDisplayMetrics()));
+            text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16.5f, c.getResources().getDisplayMetrics()));
             text.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
             setContentDescription(label);
         }

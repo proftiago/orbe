@@ -55,6 +55,11 @@ public class PlayerActivity extends Activity {
     private LinearLayout sheet;
     private Bitmap lastArt;
     private float downY;
+    // letra
+    private Lyrics.View2 lyrics;
+    private TextView lyricsBtn;
+    private boolean lyricsOn;
+    private String lyricsKey;
 
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onMetadataChanged(MediaMetadata m) { bind(); }
@@ -62,7 +67,7 @@ public class PlayerActivity extends Activity {
         @Override public void onSessionDestroyed() { finish(); }
     };
     private final Runnable tick = new Runnable() {
-        @Override public void run() { updateProgress(); ui.postDelayed(this, 500); }
+        @Override public void run() { updateProgress(); ui.postDelayed(this, lyricsOn ? 150 : 500); }
     };
 
     @Override protected void onCreate(Bundle b) {
@@ -106,7 +111,12 @@ public class PlayerActivity extends Activity {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(16)); }
         });
         int side = cardW - px(52);
-        sheet.addView(art, new LinearLayout.LayoutParams(side, side));
+        FrameLayout artBox = new FrameLayout(this);
+        artBox.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        lyrics = new Lyrics.View2(this, ms -> { if (mc != null) mc.getTransportControls().seekTo(ms); });
+        lyrics.setVisibility(View.GONE);
+        artBox.addView(lyrics, new FrameLayout.LayoutParams(-1, -1));
+        sheet.addView(artBox, new LinearLayout.LayoutParams(side, side));
 
         // título (com barrinhas) e artista
         LinearLayout tr = new LinearLayout(this);
@@ -177,13 +187,28 @@ public class PlayerActivity extends Activity {
         ab.setCornerRadius(px(16));
         appName.setBackground(ab);
         appName.setOnClickListener(v -> openApp());
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2);
-        al.gravity = Gravity.CENTER_HORIZONTAL;
+        lyricsBtn = text(12.5f, 0xE6FFFFFF, true);
+        lyricsBtn.setText("Letra");
+        lyricsBtn.setGravity(Gravity.CENTER);
+        lyricsBtn.setPadding(px(14), px(7), px(14), px(7));
+        lyricsBtn.setOnClickListener(v -> setLyrics(!lyricsOn, true));
+        GradientDrawable lb = new GradientDrawable();
+        lb.setColor(0x33FFFFFF);
+        lb.setCornerRadius(px(16));
+        lyricsBtn.setBackground(lb);
+        LinearLayout pills = new LinearLayout(this);
+        pills.setGravity(Gravity.CENTER);
+        pills.addView(lyricsBtn);
+        LinearLayout.LayoutParams anl = new LinearLayout.LayoutParams(-2, -2);
+        anl.leftMargin = px(8);
+        pills.addView(appName, anl);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
         al.topMargin = px(14);
-        sheet.addView(appName, al);
+        sheet.addView(pills, al);
 
         setContentView(root);
         connect();
+        if (getSharedPreferences("player", MODE_PRIVATE).getBoolean("letra", false)) setLyrics(true, false);
 
         // entrada: cresce com mola, como o cartão da foto
         sheet.setScaleX(0.86f);
@@ -247,6 +272,7 @@ public class PlayerActivity extends Activity {
                 art.setImageBitmap(b);
             }
         }
+        if (lyricsOn) loadLyrics();
         boolean p = playing();
         play.set(p ? Btn.PAUSE : Btn.PLAY);
         if (bars != null) bars.setPlaying(p);
@@ -260,6 +286,54 @@ public class PlayerActivity extends Activity {
             appName.setText("Abrir o app");
         }
         updateProgress();
+    }
+
+    /** Mostra a letra no lugar da capa (com troca suave) ou volta para a capa. */
+    private void setLyrics(boolean on, boolean animate) {
+        lyricsOn = on;
+        getSharedPreferences("player", MODE_PRIVATE).edit().putBoolean("letra", on).apply();
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(px(16));
+        bg.setColor(on ? 0xF2FFFFFF : 0x33FFFFFF);
+        lyricsBtn.setBackground(bg);
+        lyricsBtn.setTextColor(on ? 0xFF1C1C1E : 0xE6FFFFFF);
+        View show = on ? lyrics : art, hide = on ? art : lyrics;
+        if (on) loadLyrics();
+        show.setVisibility(View.VISIBLE);
+        if (animate) {
+            show.setAlpha(0f);
+            show.animate().alpha(1f).setDuration(260).start();
+            hide.animate().alpha(0f).setDuration(200).withEndAction(() -> { hide.setVisibility(View.GONE); hide.setAlpha(1f); }).start();
+        } else hide.setVisibility(View.GONE);
+        ui.removeCallbacks(tick);
+        ui.post(tick);
+    }
+
+    private final long openedAt = SystemClock.elapsedRealtime();
+    private String testTitle() { return getIntent().getStringExtra("letra_teste_t"); }
+
+    private void loadLyrics() {
+        String t, a;
+        if (testTitle() != null) {                      // teste (adb): letra de outra música
+            t = testTitle();
+            a = s(getIntent().getStringExtra("letra_teste_a"));
+        } else {
+            if (mc == null || mc.getMetadata() == null) { lyrics.setResult(null, "Nada tocando"); return; }
+            MediaMetadata m = mc.getMetadata();
+            t = s(m.getString(MediaMetadata.METADATA_KEY_TITLE));
+            a = s(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
+            if (a.isEmpty()) a = s(m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST));
+        }
+        String key = a + "|" + t;
+        if (key.equals(lyricsKey)) return;
+        lyricsKey = key;
+        lyrics.setResult(null, "Procurando a letra…");
+        final String k = key;
+        Lyrics.find(this, t, a, testTitle() != null ? 0 : duration(), r -> {
+            if (!k.equals(lyricsKey)) return;                   // a música já mudou
+            lyrics.setResult(r, r == null ? "Letra não encontrada" : "");
+            updateProgress();
+        });
     }
 
     private boolean playing() {
@@ -280,6 +354,10 @@ public class PlayerActivity extends Activity {
             p += (long) ((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
         long d = duration();
         progress.setValue(d > 0 ? (float) p / d : 0);
+        if (lyricsOn) {
+            if (testTitle() != null) lyrics.setPosition(SystemClock.elapsedRealtime() - openedAt + 20000, 0);
+            else lyrics.setPosition(p, d);
+        }
         pos.setText(clock(p));
         rem.setText(d > 0 ? clock(d) : "");
     }
