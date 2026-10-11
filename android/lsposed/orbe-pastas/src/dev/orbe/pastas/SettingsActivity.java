@@ -248,8 +248,9 @@ public class SettingsActivity extends Activity {
         c10.addView(divider());
         c10.addView(toggle("Carga completa", "Aviso quando a bateria chega a 100% no carregador", "ilha_ev_bateria", true));
         col.addView(c10);
-        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 7);
+        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
         col.addView(section("Testar"));
         LinearLayout tests = new LinearLayout(this);
         tests.addView(chip("Aviso", () -> ilhaTest("aviso")), new LinearLayout.LayoutParams(0, -2, 1f));
@@ -276,6 +277,10 @@ public class SettingsActivity extends Activity {
         c9.addView(slider("Transparência", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
         c9.addView(divider());
         c9.addView(toggle("Vidro claro", "Branco fosco, como no iOS 26 (desligado: vidro escuro)", "qs_tone_light", true));
+        c9.addView(divider());
+        c9.addView(toggle("Widgets na tela de bloqueio", "Clima, bateria e próximo alarme acima do relógio (reinicie a interface para aplicar)", "ls_widgets", true));
+        c9.addView(divider());
+        c9.addView(slider("Altura dos widgets", "Ajuste fino da posição (positivo = desce)", "ls_widgets_y", 0, -20, 80, " dp"));
         c9.addView(divider());
         c9.addView(toggle("Menu de desligar estilo iPhone", "Segurar o botão de ligar abre \"deslize para desligar\" (reinicie a interface para aplicar)", "power_ios", true));
         c9.addView(divider());

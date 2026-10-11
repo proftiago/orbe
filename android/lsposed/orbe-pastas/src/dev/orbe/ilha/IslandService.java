@@ -72,9 +72,16 @@ public class IslandService extends AccessibilityService {
         registerReceiver(test, new IntentFilter("dev.orbe.ilha.TESTE"), Context.RECEIVER_NOT_EXPORTED);
         events = new Events(this);
         events.start();
+        weather = new Weather(this);
+        weather.start();
+        registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON), Context.RECEIVER_EXPORTED);
     }
 
     private Events events;
+    private Weather weather;
+    private final BroadcastReceiver screenOn = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (weather != null) weather.maybe(); }
+    };
 
     /** Testes pela tela do app (MainActivity). */
     private final BroadcastReceiver test = new BroadcastReceiver() {
@@ -162,6 +169,8 @@ public class IslandService extends AccessibilityService {
     @Override public void onDestroy() {
         try { unregisterReceiver(power); unregisterReceiver(test); } catch (Exception ignored) { }
         if (events != null) events.stop();
+        if (weather != null) weather.stop();
+        try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
         if (island != null) island.detach();
         if (volume != null) volume.hide();
         Hub.I.island = null;

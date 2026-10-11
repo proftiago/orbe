@@ -54,6 +54,13 @@ final class Prefs {
     static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
     static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
     static boolean qsGlass() { ensure(); return xp.getBoolean(QS_GLASS, true); }
+    // widgets da tela de bloqueio (clima vem do app: Weather)
+    static boolean lockWidgets() { ensure(); return xp.getBoolean("ls_widgets", true); }
+    static int lockWidgetsY() { ensure(); return xp.getInt("ls_widgets_y", 0); }
+    static long wxTime() { ensure(); return xp.getLong("wx_time", 0); }
+    static int wxTemp() { ensure(); return xp.getInt("wx_temp", 0); }
+    static int wxCode() { ensure(); return xp.getInt("wx_code", 0); }
+    static boolean wxDay() { ensure(); return xp.getBoolean("wx_day", true); }
     static boolean powerIos() { ensure(); return xp.getBoolean("power_ios", true); }
     static boolean qsLight() { ensure(); return !"escuro".equals(xp.getString("qs_tone", "claro")); }
     static boolean qsPlayer() { ensure(); return xp.getBoolean("qs_player", true); }
