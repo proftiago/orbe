@@ -54,6 +54,7 @@ final class Prefs {
     static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
     static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
     static boolean qsGlass() { ensure(); return xp.getBoolean(QS_GLASS, true); }
+    static boolean qsLight() { ensure(); return !"escuro".equals(xp.getString("qs_tone", "claro")); }
     static boolean qsPlayer() { ensure(); return xp.getBoolean("qs_player", true); }
     static boolean notifGlass() { ensure(); return xp.getBoolean("notif_glass", true); }
     static boolean qsGlassEdge() { ensure(); return xp.getBoolean("qs_glass_edge", true); }

@@ -50,6 +50,7 @@ public class PlayerActivity extends Activity {
     private TextView title, artist, pos, rem, appName;
     private Scrub progress, volume;
     private Btn play;
+    private Bars bars;
     private FrameLayout root;
     private LinearLayout sheet;
     private Bitmap lastArt;
@@ -68,78 +69,70 @@ public class PlayerActivity extends Activity {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
         setShowWhenLocked(true);
+        // Janela translúcida com o fundo (o que estiver atrás) desfocado
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         getWindow().setDecorFitsSystemWindows(false);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                | android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        android.view.WindowManager.LayoutParams wl = getWindow().getAttributes();
+        wl.setBlurBehindRadius(px(36));
+        wl.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        wl.dimAmount = 0.28f;
+        getWindow().setAttributes(wl);
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
-        bg = new ImageView(this);
-        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        bg.setRenderEffect(RenderEffect.createBlurEffect(90 * dp, 90 * dp, Shader.TileMode.MIRROR));
-        bg.setScaleX(1.3f);
-        bg.setScaleY(1.3f);
-        root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
-        View veil = new View(this);
-        veil.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x55000000, 0x33000000, 0x99000000}));
-        root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
+        root.setOnClickListener(v -> close());                 // tocar fora fecha
 
+        // O cartão de vidro (como na foto): claro, translúcido, borda clara
         sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars());
-            sheet.setPadding(px(28), i.top + px(10), px(28), i.bottom + px(18));
-            return WindowInsets.CONSUMED;
-        });
-
-        // alça
-        View grab = new View(this);
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(0x66FFFFFF);
-        gd.setCornerRadius(px(3));
-        grab.setBackground(gd);
-        sheet.addView(grab, new LinearLayout.LayoutParams(px(40), px(5)));
-
-        View top = new View(this);
-        sheet.addView(top, new LinearLayout.LayoutParams(1, 0, 0.6f));
+        sheet.setClickable(true);
+        GradientDrawable glass = new GradientDrawable();
+        glass.setCornerRadius(px(40));
+        glass.setColor(0x2EFFFFFF);
+        glass.setStroke(Math.max(1, px(1.3f)), 0x80FFFFFF);
+        sheet.setBackground(glass);
+        sheet.setPadding(px(26), px(26), px(26), px(18));
+        int cardW = Math.min(getResources().getDisplayMetrics().widthPixels - px(52), px(420));
+        root.addView(sheet, new FrameLayout.LayoutParams(cardW, -2, Gravity.CENTER));
 
         // capa
         art = new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setClipToOutline(true);
         art.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(22)); }
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(16)); }
         });
-        art.setElevation(px(24));
-        int side = Math.min(getResources().getDisplayMetrics().widthPixels - px(56), px(360));
+        int side = cardW - px(52);
         sheet.addView(art, new LinearLayout.LayoutParams(side, side));
 
-        View mid = new View(this);
-        sheet.addView(mid, new LinearLayout.LayoutParams(1, 0, 0.5f));
-
-        // título e artista
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.VERTICAL);
-        title = text(22, Color.WHITE, true);
-        artist = text(18, 0xB3FFFFFF, false);
-        head.addView(title);
-        head.addView(artist);
-        sheet.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        // título (com barrinhas) e artista
+        LinearLayout tr = new LinearLayout(this);
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.setPadding(0, px(18), 0, 0);
+        title = text(19, Color.WHITE, true);
+        tr.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        bars = new Bars(this);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(px(26), px(14));
+        bl.leftMargin = px(10);
+        tr.addView(bars, bl);
+        sheet.addView(tr);
+        artist = text(16, 0xB3FFFFFF, false);
+        sheet.addView(artist);
 
         // progresso
         progress = new Scrub(this, f -> {
             long d = duration();
             if (mc != null && d > 0) mc.getTransportControls().seekTo((long) (f * d));
         });
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, px(28));
-        pl.topMargin = px(22);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, px(26));
+        pl.topMargin = px(16);
         sheet.addView(progress, pl);
         LinearLayout times = new LinearLayout(this);
-        pos = text(12.5f, 0x99FFFFFF, false);
-        rem = text(12.5f, 0x99FFFFFF, false);
+        pos = text(12, 0x99FFFFFF, false);
+        rem = text(12, 0x99FFFFFF, false);
         times.addView(pos, new LinearLayout.LayoutParams(0, -2, 1f));
         times.addView(rem);
         sheet.addView(times, new LinearLayout.LayoutParams(-1, -2));
@@ -147,47 +140,56 @@ public class PlayerActivity extends Activity {
         // controles
         LinearLayout ctl = new LinearLayout(this);
         ctl.setGravity(Gravity.CENTER);
+        ctl.setPadding(0, px(18), 0, px(18));
         Btn prev = new Btn(this, Btn.PREV, () -> { if (mc != null) mc.getTransportControls().skipToPrevious(); });
         play = new Btn(this, Btn.PLAY, () -> {
             if (mc == null) return;
             if (playing()) mc.getTransportControls().pause(); else mc.getTransportControls().play();
         });
         Btn next = new Btn(this, Btn.NEXT, () -> { if (mc != null) mc.getTransportControls().skipToNext(); });
-        ctl.addView(prev, new LinearLayout.LayoutParams(px(64), px(64)));
-        ctl.addView(space(px(44)));
-        ctl.addView(play, new LinearLayout.LayoutParams(px(76), px(76)));
-        ctl.addView(space(px(44)));
-        ctl.addView(next, new LinearLayout.LayoutParams(px(64), px(64)));
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        sheet.addView(ctl, cl);
+        ctl.addView(prev, new LinearLayout.LayoutParams(px(52), px(52)));
+        ctl.addView(space(px(46)));
+        ctl.addView(play, new LinearLayout.LayoutParams(px(58), px(58)));
+        ctl.addView(space(px(46)));
+        ctl.addView(next, new LinearLayout.LayoutParams(px(52), px(52)));
+        sheet.addView(ctl, new LinearLayout.LayoutParams(-1, -2));
 
-        // volume
+        // volume, com alto-falantes dos dois lados
         AudioManager am = getSystemService(AudioManager.class);
+        LinearLayout vr = new LinearLayout(this);
+        vr.setGravity(Gravity.CENTER_VERTICAL);
+        vr.addView(new Speaker(this, false), new LinearLayout.LayoutParams(px(18), px(18)));
         volume = new Scrub(this, f -> am.setStreamVolume(AudioManager.STREAM_MUSIC,
                 Math.round(f * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0));
         volume.setValue((float) am.getStreamVolume(AudioManager.STREAM_MUSIC) / am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-        sheet.addView(volume, new LinearLayout.LayoutParams(-1, px(28)));
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(0, px(26), 1f);
+        vl.leftMargin = vl.rightMargin = px(10);
+        vr.addView(volume, vl);
+        vr.addView(new Speaker(this, true), new LinearLayout.LayoutParams(px(18), px(18)));
+        sheet.addView(vr, new LinearLayout.LayoutParams(-1, -2));
 
-        // abrir o app de música
-        appName = text(13.5f, 0xCCFFFFFF, true);
+        // botão de baixo: abrir o app (pílula pequena, como o botão de transmitir da foto)
+        appName = text(12.5f, 0xE6FFFFFF, true);
         appName.setGravity(Gravity.CENTER);
-        appName.setPadding(px(16), px(10), px(16), px(10));
+        appName.setPadding(px(14), px(7), px(14), px(7));
         GradientDrawable ab = new GradientDrawable();
-        ab.setColor(0x26FFFFFF);
-        ab.setCornerRadius(px(20));
+        ab.setColor(0x33FFFFFF);
+        ab.setCornerRadius(px(16));
         appName.setBackground(ab);
         appName.setOnClickListener(v -> openApp());
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2);
-        al.topMargin = px(18);
+        al.gravity = Gravity.CENTER_HORIZONTAL;
+        al.topMargin = px(14);
         sheet.addView(appName, al);
 
         setContentView(root);
         connect();
 
-        // entrada: sobe de baixo com mola
-        sheet.setTranslationY(getResources().getDisplayMetrics().heightPixels * 0.35f);
+        // entrada: cresce com mola, como o cartão da foto
+        sheet.setScaleX(0.86f);
+        sheet.setScaleY(0.86f);
         sheet.setAlpha(0f);
-        sheet.animate().translationY(0).alpha(1f).setDuration(520).setInterpolator(new PathInterpolator(0.2f, 1.1f, 0.3f, 1f)).start();
+        sheet.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(480).setInterpolator(new PathInterpolator(0.2f, 1.25f, 0.3f, 1f)).start();
     }
 
     private void connect() {
@@ -243,13 +245,13 @@ public class PlayerActivity extends Activity {
             if (b != null && b != lastArt) {
                 lastArt = b;
                 art.setImageBitmap(b);
-                bg.setImageBitmap(b);
             }
         }
         boolean p = playing();
         play.set(p ? Btn.PAUSE : Btn.PLAY);
+        if (bars != null) bars.setPlaying(p);
         // como no iPhone: a capa encolhe um pouco quando pausa
-        float sc = p ? 1f : 0.86f;
+        float sc = p ? 1f : 0.92f;
         art.animate().scaleX(sc).scaleY(sc).setDuration(480).setInterpolator(new PathInterpolator(0.25f, 1.25f, 0.4f, 1f)).start();
         try {
             appName.setText("Abrir " + getPackageManager().getApplicationLabel(
@@ -279,7 +281,7 @@ public class PlayerActivity extends Activity {
         long d = duration();
         progress.setValue(d > 0 ? (float) p / d : 0);
         pos.setText(clock(p));
-        rem.setText(d > 0 ? "-" + clock(d - p) : "");
+        rem.setText(d > 0 ? clock(d) : "");
     }
 
     private void openApp() {
@@ -312,7 +314,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void close() {
-        sheet.animate().translationY(getResources().getDisplayMetrics().heightPixels).alpha(0.4f).setDuration(260)
+        sheet.animate().scaleX(0.9f).scaleY(0.9f).alpha(0f).setDuration(200)
                 .withEndAction(() -> { finish(); overridePendingTransition(0, android.R.anim.fade_out); }).start();
     }
 
@@ -382,6 +384,48 @@ public class PlayerActivity extends Activity {
             a.setDuration(220);
             a.addUpdateListener(x -> { thick = (float) x.getAnimatedValue(); invalidate(); });
             a.start();
+        }
+    }
+
+    /** Barrinhas ao lado do título (dançam enquanto toca). */
+    static final class Bars extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean playing;
+        private final long t0 = System.currentTimeMillis();
+        Bars(Context c) { super(c); p.setColor(0xCCFFFFFF); }
+        void setPlaying(boolean on) { playing = on; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            int n = 6;
+            float w = getWidth(), h = getHeight(), bw = w / (n * 1.8f);
+            float t = (System.currentTimeMillis() - t0) / 1000f;
+            for (int i = 0; i < n; i++) {
+                float k = playing ? (float) (0.3 + 0.7 * Math.abs(Math.sin(t * (3 + i * 0.6) + i))) : 0.35f;
+                float bh = Math.max(bw, h * k), x = i * bw * 1.8f;
+                c.drawRoundRect(x, (h - bh) / 2, x + bw, (h + bh) / 2, bw / 2, bw / 2, p);
+            }
+            if (playing && isAttachedToWindow()) postInvalidateOnAnimation();
+        }
+    }
+
+    /** Alto-falante (volume baixo / alto). */
+    static final class Speaker extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean loud;
+        Speaker(Context c, boolean loud) { super(c); this.loud = loud; p.setColor(0x99FFFFFF); }
+        @Override protected void onDraw(Canvas c) {
+            float s = Math.min(getWidth(), getHeight()), cy = getHeight() / 2f;
+            android.graphics.Path path = new android.graphics.Path();
+            path.moveTo(s * .08f, cy - s * .14f); path.lineTo(s * .26f, cy - s * .14f); path.lineTo(s * .5f, cy - s * .34f);
+            path.lineTo(s * .5f, cy + s * .34f); path.lineTo(s * .26f, cy + s * .14f); path.lineTo(s * .08f, cy + s * .14f); path.close();
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+            if (loud) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(s * .08f);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                android.graphics.RectF o = new android.graphics.RectF(s * .38f, cy - s * .3f, s * .9f, cy + s * .3f);
+                c.drawArc(o, -50, 100, false, p);
+            }
         }
     }
 

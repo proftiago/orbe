@@ -245,6 +245,8 @@ public class SettingsActivity extends Activity {
         c9.addView(divider());
         c9.addView(slider("Transparência", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
         c9.addView(divider());
+        c9.addView(toggle("Vidro claro", "Branco fosco, como no iOS 26 (desligado: vidro escuro)", "qs_tone_light", true));
+        c9.addView(divider());
         c9.addView(toggle("Borda de vidro", "Contorno claro e fino em cada bloco", "qs_glass_edge", true));
         c9.addView(divider());
         c9.addView(toggle("Player estilo iPhone", "Tocar no cartão de música abre o player do Orbe (capa grande, progresso e volume)", "qs_player", true));
@@ -641,7 +643,11 @@ public class SettingsActivity extends Activity {
         v.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
         Switch sw = new Switch(this);
         sw.setChecked(prefs.getBoolean(key, def));
-        sw.setOnCheckedChangeListener((b, on) -> { prefs.edit().putBoolean(key, on).apply(); updatePreview(); });
+        sw.setOnCheckedChangeListener((b, on) -> {
+            prefs.edit().putBoolean(key, on).apply();
+            if (key.equals("qs_tone_light")) prefs.edit().putString("qs_tone", on ? "claro" : "escuro").apply();
+            updatePreview();
+        });
         v.addView(sw);
         v.setOnClickListener(x -> sw.toggle());
         return v;

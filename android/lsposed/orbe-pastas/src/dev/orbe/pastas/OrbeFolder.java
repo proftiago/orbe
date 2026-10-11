@@ -138,7 +138,7 @@ final class OrbeFolder {
 
         LinearLayout block = new LinearLayout(act);
         block.setOrientation(LinearLayout.VERTICAL);
-        block.setGravity(Gravity.CENTER);
+        block.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);   // como na foto: nome no alto, apps logo abaixo
         block.setClickable(true);
         block.setOnClickListener(v -> close(true));     // tocar numa área vazia fecha
         scroll.addView(block, new FrameLayout.LayoutParams(-1, -1));
@@ -150,14 +150,17 @@ final class OrbeFolder {
         if (TextUtils.isEmpty(name)) title.setAlpha(0.6f);
         title.setOnClickListener(v -> rename(title));
         title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
-        title.setTypeface(Typeface.create(Typeface.DEFAULT, 650, false));
-        title.setGravity(Gravity.CENTER);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
+        title.setGravity(Gravity.START);
         title.setShadowLayer(14 * dp, 0, 2 * dp, 0x55000000);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
+        int sideTitle = (int) (20 * dp) + (int) (4 * dp);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-        tlp.leftMargin = tlp.rightMargin = (int) (28 * dp);
+        tlp.leftMargin = sideTitle;
+        tlp.rightMargin = (int) (28 * dp);
+        tlp.topMargin = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.13f);
         block.addView(title, tlp);
         this.title = title;
 
@@ -170,7 +173,10 @@ final class OrbeFolder {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
         clp.topMargin = (int) (2 * dp);
         clp.bottomMargin = (int) (30 * dp);
+        count.setVisibility(View.GONE);
         block.addView(count, clp);
+        View gap = new View(act);
+        block.addView(gap, new LinearLayout.LayoutParams(1, (int) (26 * dp)));
 
         // Grade de apps
         GridLayout grid = new GridLayout(act);

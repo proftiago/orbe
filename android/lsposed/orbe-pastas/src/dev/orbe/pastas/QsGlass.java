@@ -27,6 +27,20 @@ final class QsGlass {
                 p.args[1] = translucent((Long) p.args[1], Math.min(1f, glass + 0.25f));
             }
         });
+        // Blocos redondos pequenos: a cor vem de AxTileColorsDefaults.backgroundTileColors()
+        try {
+            Class<?> defs = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.grid.AxTileColorsDefaults", cl);
+            for (java.lang.reflect.Method m : defs.getDeclaredMethods()) {
+                if (!m.getName().startsWith("backgroundTileColors") || m.getReturnType() != long.class) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p) {
+                        if (Prefs.qsGlass() && p.getResult() instanceof Long)
+                            p.setResult(translucent((Long) p.getResult(), Prefs.qsGlassOpacity() / 100f));
+                    }
+                });
+            }
+        } catch (Throwable t) { XposedBridge.log("OrbePastas: central (redondos): " + t); }
+
         // Cor-base das células (barras de volume/brilho, cartões): vidro também
         try {
             Class<?> cell = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.grid.AxQsCellConfig", cl);
@@ -90,6 +104,10 @@ final class QsGlass {
     static long forceAlpha(long c, float k) {
         if ((c & 0x3FL) != 0) return c;
         int argb = (int) (c >>> 32);
+        if (Prefs.qsLight()) {                 // vidro claro: branco translúcido
+            int na = Math.round(255 * Math.min(1f, k) * 0.6f);
+            return ((long) ((na << 24) | 0xFFFFFF) & 0xFFFFFFFFL) << 32;
+        }
         int a = Math.round(((argb >>> 24) & 0xFF) * Math.min(1f, k));
         return ((long) ((a << 24) | (argb & 0xFFFFFF)) & 0xFFFFFFFFL) << 32;
     }
@@ -104,6 +122,11 @@ final class QsGlass {
         float max = Math.max(r, Math.max(g, b)) / 255f, min = Math.min(r, Math.min(g, b)) / 255f;
         float sat = max == 0 ? 0 : (max - min) / max;
         boolean active = max > 0.62f || sat > 0.35f;
+        if (!active && Prefs.qsLight()) {
+            // vidro fosco claro: branco translúcido (como na foto de referência)
+            int na = Math.round(255 * glass * 0.62f);
+            return ((long) ((na << 24) | 0xFFFFFF) & 0xFFFFFFFFL) << 32;
+        }
         float k = active ? Math.min(1f, glass + 0.5f) : glass;
         int na = Math.round(a * k);
         long out = ((long) ((na << 24) | (argb & 0xFFFFFF)) & 0xFFFFFFFFL) << 32;
