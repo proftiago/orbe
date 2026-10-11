@@ -246,6 +246,10 @@ public class SettingsActivity extends Activity {
         c9.addView(slider("Transparência", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
         c9.addView(divider());
         c9.addView(toggle("Borda de vidro", "Contorno claro e fino em cada bloco", "qs_glass_edge", true));
+        c9.addView(divider());
+        c9.addView(toggle("Player estilo iPhone", "Tocar no cartão de música abre o player do Orbe (capa grande, progresso e volume)", "qs_player", true));
+        c9.addView(divider());
+        c9.addView(toggle("Notificações de vidro", "Cartões de notificação translúcidos e desfocados", "notif_glass", true));
         col.addView(c9);
         col.addView(spacer());
         col.addView(chip("Aplicar agora (reinicia a interface do sistema)", () -> new Thread(() -> {
