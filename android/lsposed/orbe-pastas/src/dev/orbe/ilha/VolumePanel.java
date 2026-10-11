@@ -220,14 +220,34 @@ final class VolumePanel {
         if (!expanded) return;
         expanded = false;
         if (more != null) more.invalidate();
-        for (View v : extras) {
-            bars.removeIf(b -> b.getParent() == v);
-            if (animate) v.animate().alpha(0f).translationX(px(24)).setDuration(160).withEndAction(() -> row.removeView(v)).start();
-            else row.removeView(v);
-        }
+        final List<View> going = new ArrayList<>(extras);
         extras.clear();
-        for (int k = 0; k < row.getChildCount(); k++) showLabels(row.getChildAt(k), false);
-        if (animate) later(2200);
+        for (View v : going) bars.removeIf(b -> b.getParent() == v);
+        // Todas saem juntas numa só animação (o desfoque some junto) e a janela encolhe
+        // uma vez só no fim: remover uma a uma fazia a janela mudar de largura aos saltos.
+        Runnable done = () -> {
+            for (View v : going) row.removeView(v);
+            if (!expanded) for (int k = 0; k < row.getChildCount(); k++) showLabels(row.getChildAt(k), false);
+        };
+        if (!animate) { done.run(); return; }
+        for (View v : going) v.animate().cancel();
+        ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
+        out.setDuration(200);
+        out.setInterpolator(new android.view.animation.PathInterpolator(0.3f, 0f, 0.8f, 0.15f));
+        out.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            for (View v : going) {
+                v.setAlpha(1f - f);
+                v.setTranslationX(px(24) * f);
+                View bar = ((LinearLayout) v).getChildAt(0);
+                if (bar.getBackground() != null) bar.getBackground().setAlpha(Math.round(255 * (1f - f)));
+            }
+        });
+        out.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) { done.run(); }
+        });
+        out.start();
+        later(2200);
     }
 
     private static void showLabels(View v, boolean on) {
