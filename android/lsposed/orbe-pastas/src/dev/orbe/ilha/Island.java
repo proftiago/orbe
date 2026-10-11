@@ -23,6 +23,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
@@ -155,11 +156,29 @@ final class Island {
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         lp.setTitle("OrbeIlha");
+        fixedPlaced = false;                          // nova janela (girou a tela, mudou o ajuste)
+        useTouchRegion();
         RectF idle = boundsFor(IDLE, 0);
         cur.set(idle);
         curRadius = idle.height() / 2;
         shape.setVisibility(View.INVISIBLE); if (glass != null) glass.setVisibility(View.INVISIBLE);
         placeWindow(idle, idle);
+        winX = lp.x;
+        winY = lp.y;
+        layoutContent();
+        // Posição REAL da janela: o sistema aplica a mudança de tamanho/posição um quadro
+        // depois de pedida. Desenhar pela posição pedida fazia a pílula pular para o lado
+        // por um quadro no fim das animações; aqui só reposicionamos quando ela muda de fato.
+        root.getViewTreeObserver().addOnPreDrawListener(() -> {
+            if (root == null) return true;
+            root.getLocationOnScreen(loc);
+            if (loc[0] == winX && loc[1] == winY) return true;
+            winX = loc[0];
+            winY = loc[1];
+            layoutContent();
+            shape.invalidate();
+            return false;                                  // pula este quadro e desenha já certo
+        });
         wm.addView(root, lp);
         setTouchable(false);
         if (cos) root.post(this::makeBlur);       // precisa da janela já presa à tela
@@ -189,27 +208,80 @@ final class Island {
         }
     }
 
-    /** A janela cobre só a ilha (antes e depois da animação), para não roubar toques da tela. */
+    /**
+     * A janela fica PARADA cobrindo o topo da tela; só a área da ilha recebe toques
+     * (região de toque, como a interface do sistema faz). Mover/redimensionar a janela
+     * a cada animação fazia a pílula pular para o lado por um quadro: o Android aplica
+     * a posição nova e o desenho novo em momentos diferentes.
+     */
+    private final android.graphics.Rect touch = new android.graphics.Rect();
+    private int winX, winY;
+    private final int[] loc = new int[2];
+    private boolean regionOk, fixedPlaced;
+
     private void placeWindow(RectF a, RectF b) {
         RectF u = new RectF(a);
         u.union(b);
         int pad = (int) ((cos ? 18 : 2) * dp);
-        lp.x = (int) Math.floor(u.left) - pad;
-        lp.y = (int) Math.floor(u.top) - pad;
-        lp.width = (int) Math.ceil(u.width()) + 2 * pad;
-        lp.height = (int) Math.ceil(u.height()) + 2 * pad;
-        if (root != null && root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
+        touch.set((int) Math.floor(u.left) - pad, (int) Math.floor(u.top) - pad,
+                (int) Math.ceil(u.right) + pad, (int) Math.ceil(u.bottom) + pad);
+        if (regionOk) {
+            if (!fixedPlaced) {
+                fixedPlaced = true;
+                lp.x = 0;
+                lp.y = 0;
+                lp.width = screenW;
+                lp.height = (int) (Math.max(0, camY) + 250 * dp);   // cabe a ilha aberta (até 184 dp) esticada
+                if (root != null && root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
+            }
+            if (root != null) root.invalidate();               // recalcula a região de toque
+        } else {
+            lp.x = touch.left;
+            lp.y = touch.top;
+            lp.width = touch.width();
+            lp.height = touch.height();
+            if (root != null && root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
+        }
         layoutContent();
+    }
+
+    /** Liga a região de toque (API interna do Android, liberada pelo HiddenApiBypass). */
+    private void useTouchRegion() {
+        try {
+            org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("");
+            Class<?> l = Class.forName("android.view.ViewTreeObserver$OnComputeInternalInsetsListener");
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(l.getClassLoader(), new Class<?>[]{l}, (o, m, args) -> {
+                if (m.getDeclaringClass() == Object.class) {
+                    switch (m.getName()) {
+                        case "equals": return o == args[0];
+                        case "hashCode": return System.identityHashCode(o);
+                        default: return "OrbeIlhaToque";
+                    }
+                }
+                if ("onComputeInternalInsets".equals(m.getName())) {
+                    Object info = args[0];
+                    info.getClass().getMethod("setTouchableInsets", int.class).invoke(info, 3);   // TOUCHABLE_INSETS_REGION
+                    ((android.graphics.Region) info.getClass().getField("touchableRegion").get(info)).set(touch);
+                }
+                return null;
+            });
+            ViewTreeObserver.class.getMethod("addOnComputeInternalInsetsListener", l).invoke(root.getViewTreeObserver(), proxy);
+            regionOk = true;
+        } catch (Throwable t) {
+            regionOk = false;
+            android.util.Log.w("OrbeIlha", "sem região de toque, janela móvel: " + t);
+        }
     }
 
     private void layoutContent() {
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) content.getLayoutParams();
         p.width = Math.round(to.isEmpty() ? cur.width() : to.width());
         p.height = Math.round(to.isEmpty() ? cur.height() : to.height());
-        p.leftMargin = Math.round((to.isEmpty() ? cur.left : to.left) - lp.x);
-        p.topMargin = Math.round((to.isEmpty() ? cur.top : to.top) - lp.y);
+        p.leftMargin = Math.round((to.isEmpty() ? cur.left : to.left) - winX);
+        p.topMargin = Math.round((to.isEmpty() ? cur.top : to.top) - winY);
         content.setLayoutParams(p);
         final float r = to.isEmpty() ? curRadius : toRadius;
+        syncGlass();
         content.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
         });
@@ -272,6 +344,7 @@ final class Island {
             cur.set(lerp(from.left, to.left, f), lerp(from.top, to.top, f),
                     lerp(from.right, to.right, f), lerp(from.bottom, to.bottom, f));
             curRadius = lerp(fromRadius, toRadius, Math.min(1f, f));
+            syncGlass();                                   // antes do desenho: vidro e forma no mesmo quadro
             shape.invalidate();
         });
         morph.addListener(new AnimatorListenerAdapter() {
@@ -282,6 +355,7 @@ final class Island {
                 cur.set(to);
                 curRadius = toRadius;
                 placeWindow(to, to);
+                syncGlass();
                 // parada: depois de encolher para dentro da câmera, some de vez
                 if (state == IDLE) shape.setVisibility(View.INVISIBLE); if (glass != null) glass.setVisibility(View.INVISIBLE);
             }
@@ -293,7 +367,11 @@ final class Island {
         View old = shown;
         shown = v;
         if (old != null) {
-            old.animate().alpha(0f).setDuration(90).withEndAction(() -> content.removeView(old)).start();
+            old.animate().cancel();
+            // Encolhendo: o conteúdo grande sai na hora. Se ficasse esmaecendo, ele seria
+            // espremido no tamanho novo da pílula e "tremeria" para o lado antes de sumir.
+            if (grow) old.animate().alpha(0f).setDuration(90).withEndAction(() -> content.removeView(old)).start();
+            else content.removeView(old);
         }
         if (v != null) {
             v.setAlpha(0f);
@@ -378,6 +456,9 @@ final class Island {
         if (src.ongoing() == null) go(IDLE, null, 0);
     }
 
+    /** Recolhe a ilha aberta (teste e uso interno). */
+    void collapse() { onOutside(); }
+
     private void onOutside() {
         if (state == EXPANDED) { expandedOf = null; refresh(); }
     }
@@ -461,14 +542,16 @@ final class Island {
         }
         @Override protected void onDraw(Canvas c) {
             if (root == null) return;
-            float ox = lp.x, oy = lp.y;
+            float ox = winX, oy = winY;
             float l = cur.left - ox, t = cur.top - oy, r = cur.right - ox, b = cur.bottom - oy;
             if (!cos) { c.drawRoundRect(l, t, r, b, curRadius, curRadius, p); return; }
-            syncGlass();
             float rr = curRadius;
             // sombra suave embaixo (a pílula "flutua")
             p.setShader(null);
-            p.setColor(blur != null ? 0x3A0E0E12 : 0xD90E0E12);
+            // quanto maior a ilha, mais escuro o vidro (aberta, capa e controles precisam de contraste)
+            float k = Math.max(0f, Math.min(1f, (cur.height() - compactH()) / (70 * dp)));
+            int a = blur != null ? Math.round(0x3A + k * (0xE8 - 0x3A)) : 0xE8;
+            p.setColor((a << 24) | 0x0E0E12);
             p.setShadowLayer(16 * dp, 0, 5 * dp, 0x50000000);
             c.drawRoundRect(l, t, r, b, rr, rr, p);
             p.clearShadowLayer();
@@ -504,7 +587,7 @@ final class Island {
     /** A camada de vidro acompanha a forma da ilha a cada quadro. */
     private void syncGlass() {
         if (glass == null || blur == null) return;
-        int l = Math.round(cur.left - lp.x), t = Math.round(cur.top - lp.y);
+        int l = Math.round(cur.left - winX), t = Math.round(cur.top - winY);
         glass.layout(l, t, l + Math.round(cur.width()), t + Math.round(cur.height()));
         try { blur.getClass().getMethod("setCornerRadius", float.class).invoke(blur, curRadius); } catch (Throwable ignored) { }
         glass.setVisibility(shape.getVisibility());

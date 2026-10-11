@@ -104,6 +104,7 @@ public class IslandService extends AccessibilityService {
                 Hub.I.chrono = ch;
                 Hub.I.changed();
             }
+            else if ("recolher".equals(w)) island.collapse();
             else if ("fim".equals(w)) { Hub.I.chrono = null; Hub.I.changed(); }
             else if ("lanterna".equals(w)) {             // liga de verdade por 4 s (testa o caminho real)
                 try {
