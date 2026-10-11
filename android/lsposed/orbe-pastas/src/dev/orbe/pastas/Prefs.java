@@ -54,6 +54,7 @@ final class Prefs {
     static int blurPct() { ensure(); return xp.getInt(BLUR_PCT, D_BLUR_PCT); }
     static int openBlur() { ensure(); return xp.getInt(OPEN_BLUR, D_OPEN_BLUR); }
     static boolean qsGlass() { ensure(); return xp.getBoolean(QS_GLASS, true); }
+    static boolean qsGlassEdge() { ensure(); return xp.getBoolean("qs_glass_edge", true); }
     static int qsGlassOpacity() { ensure(); return Math.max(15, Math.min(80, xp.getInt(QS_GLASS_OPACITY, 38))); }
     static boolean dockFrost() { ensure(); return xp.getBoolean(DOCK_FROST, D_DOCK_FROST); }
     static boolean springOpen() { ensure(); return xp.getBoolean(SPRING_OPEN, D_SPRING_OPEN); }

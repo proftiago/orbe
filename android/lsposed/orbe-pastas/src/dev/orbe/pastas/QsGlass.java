@@ -41,6 +41,36 @@ final class QsGlass {
             }
         } catch (Throwable t) { XposedBridge.log("OrbePastas: central (células): " + t); }
 
+        // Borda clara de vidro em cada bloco: AxTileExpandable recebe a forma e o Modifier do bloco
+        try {
+            Class<?> tileKt = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.grid.AxTileKt", cl);
+            Class<?> borderKt = XposedHelpers.findClass("androidx.compose.foundation.BorderKt", cl);
+            Class<?> modifierCls = XposedHelpers.findClass("androidx.compose.ui.Modifier", cl);
+            Class<?> shapeCls = XposedHelpers.findClass("androidx.compose.ui.graphics.Shape", cl);
+            final java.lang.reflect.Method border = borderKt.getDeclaredMethod("border-xT4_qwU",
+                    modifierCls, float.class, long.class, shapeCls);
+            for (java.lang.reflect.Method m : tileKt.getDeclaredMethods()) {
+                if (!m.getName().equals("AxTileExpandable")) continue;
+                Class<?>[] pt = m.getParameterTypes();
+                int iShape = -1, iMod = -1;
+                for (int i = 0; i < pt.length; i++) {
+                    if (pt[i] == shapeCls && iShape < 0) iShape = i;
+                    if (pt[i] == modifierCls && iMod < 0) iMod = i;
+                }
+                if (iShape < 0 || iMod < 0) continue;
+                final int is = iShape, im = iMod;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam p) {
+                        if (!Prefs.qsGlass() || !Prefs.qsGlassEdge() || p.args[is] == null || p.args[im] == null) return;
+                        try {
+                            long white = (0x47FFFFFFL & 0xFFFFFFFFL) << 32;      // branco a ~28%
+                            p.args[im] = border.invoke(null, p.args[im], 1.2f, white, p.args[is]);
+                        } catch (Throwable ignored) { }
+                    }
+                });
+            }
+        } catch (Throwable t) { XposedBridge.log("OrbePastas: central (borda): " + t); }
+
         // Cartão de música: o fundo do cartão também vira vidro
         try {
             Class<?> theme = XposedHelpers.findClass("com.android.systemui.qs.ax.ui.media.AxMediaTheme", cl);

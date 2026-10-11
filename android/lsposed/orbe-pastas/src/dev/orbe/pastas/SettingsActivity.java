@@ -244,6 +244,8 @@ public class SettingsActivity extends Activity {
         c9.addView(toggle("Blocos de vidro", "Blocos, cartão de música e barras translúcidos (no Vector, marque também a Interface do sistema)", "qs_glass", true));
         c9.addView(divider());
         c9.addView(slider("Transparência", "Menos = mais vidro", "qs_glass_opacity", 38, 15, 80, "%"));
+        c9.addView(divider());
+        c9.addView(toggle("Borda de vidro", "Contorno claro e fino em cada bloco", "qs_glass_edge", true));
         col.addView(c9);
         col.addView(spacer());
         col.addView(chip("Aplicar agora (reinicia a interface do sistema)", () -> new Thread(() -> {
