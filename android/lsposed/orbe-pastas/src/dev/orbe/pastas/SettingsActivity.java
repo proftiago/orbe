@@ -230,6 +230,26 @@ public class SettingsActivity extends Activity {
         c8.addView(divider());
         c8.addView(toggle("Timers", "Contagem do timer do Relógio", "ilha_timers", true));
         col.addView(c8);
+        col.addView(section("Eventos do sistema"));
+        LinearLayout c10 = card();
+        c10.addView(toggle("Modo de toque", "Som, vibrar ou silencioso ao trocar", "ilha_ev_som", true));
+        c10.addView(divider());
+        c10.addView(toggle("Fones", "Fone Bluetooth conectado (com a bateria) e fone com fio", "ilha_ev_fones", true));
+        c10.addView(divider());
+        c10.addView(toggle("Lanterna", "Fica na ilha enquanto ligada; toque para desligar", "ilha_ev_lanterna", true));
+        c10.addView(divider());
+        c10.addView(toggle("Cronômetro e gravações", "Cronômetro, gravação de tela e gravador de voz com o tempo", "ilha_ev_cronometro", true));
+        c10.addView(divider());
+        c10.addView(toggle("Desbloqueio", "Cadeado abrindo ao desbloquear", "ilha_ev_desbloqueio", true));
+        c10.addView(divider());
+        c10.addView(toggle("Alarme", "Horário do próximo alarme ao programar", "ilha_ev_alarme", true));
+        c10.addView(divider());
+        c10.addView(toggle("Conexões", "Roteador, VPN e modo avião", "ilha_ev_rede", true));
+        c10.addView(divider());
+        c10.addView(toggle("Carga completa", "Aviso quando a bateria chega a 100% no carregador", "ilha_ev_bateria", true));
+        col.addView(c10);
+        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 7);
         col.addView(section("Testar"));
         LinearLayout tests = new LinearLayout(this);
         tests.addView(chip("Aviso", () -> ilhaTest("aviso")), new LinearLayout.LayoutParams(0, -2, 1f));
@@ -237,6 +257,16 @@ public class SettingsActivity extends Activity {
         tl.leftMargin = px(8);
         tests.addView(chip("Carregador", () -> ilhaTest("carregador")), tl);
         col.addView(tests);
+        LinearLayout tests2 = new LinearLayout(this);
+        tests2.setPadding(0, px(8), 0, 0);
+        tests2.addView(chip("Fone", () -> ilhaTest("fone")), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl2.leftMargin = px(8);
+        tests2.addView(chip("Silencioso", () -> ilhaTest("som")), tl2);
+        LinearLayout.LayoutParams tl3 = new LinearLayout.LayoutParams(0, -2, 1f);
+        tl3.leftMargin = px(8);
+        tests2.addView(chip("Alarme", () -> ilhaTest("alarme")), tl3);
+        col.addView(tests2);
     }
 
     private void buildCentral(LinearLayout col) {

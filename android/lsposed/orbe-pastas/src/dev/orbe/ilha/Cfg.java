@@ -10,7 +10,11 @@ final class Cfg {
     static final String OFFSET_Y = "ilha_offset_y";
     static final String STYLE = "ilha_style";            // iphone (topo, preta) | coloros (embaixo, vidro)  // -30..30 dp: acerto fino da altura em relação à câmera
     static final String MEDIA = "ilha_media", BANNERS = "ilha_banners", CHARGE = "ilha_charge",
-            CALLS = "ilha_calls", TIMERS = "ilha_timers", VOLUME = "orbe_volume";
+            CALLS = "ilha_calls", TIMERS = "ilha_timers", VOLUME = "orbe_volume",
+            // eventos do sistema (como no PenguinOS)
+            EV_SOUND = "ilha_ev_som", EV_AUDIO = "ilha_ev_fones", EV_TORCH = "ilha_ev_lanterna",
+            EV_UNLOCK = "ilha_ev_desbloqueio", EV_ALARM = "ilha_ev_alarme", EV_NET = "ilha_ev_rede",
+            EV_CHRONO = "ilha_ev_cronometro", EV_BATTERY = "ilha_ev_bateria";
 
     private static SharedPreferences sp;
 

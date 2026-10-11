@@ -70,7 +70,11 @@ public class IslandService extends AccessibilityService {
         f.addAction(Intent.ACTION_BATTERY_LOW);
         registerReceiver(power, f, Context.RECEIVER_EXPORTED);
         registerReceiver(test, new IntentFilter("dev.orbe.ilha.TESTE"), Context.RECEIVER_NOT_EXPORTED);
+        events = new Events(this);
+        events.start();
     }
+
+    private Events events;
 
     /** Testes pela tela do app (MainActivity). */
     private final BroadcastReceiver test = new BroadcastReceiver() {
@@ -83,6 +87,40 @@ public class IslandService extends AccessibilityService {
             }
             if ("carregador".equals(w)) charging(83, Hub.GREEN, "Carregando");
             else if ("musica".equals(w) && Hub.I.media != null) island.expand(Hub.I.media);
+            else if ("som".equals(w)) events.show(Icons.BELL_OFF, Hub.RED, "Silencioso", null, 2000);
+            else if ("fone".equals(w)) events.show(Icons.HEADPHONES, Hub.GREEN, "Galaxy Buds", "80%", 3200);
+            else if ("desbloqueio".equals(w)) events.show(Icons.UNLOCK, 0xFFFFFFFF, "Desbloqueado", null, 1300);
+            else if ("alarme".equals(w)) events.show(Icons.ALARM, Hub.ORANGE, "Alarme", "07:00", 2800);
+            else if ("vpn".equals(w)) events.show(Icons.SHIELD, 0xFF0A84FF, "VPN", "Conectada", 2400);
+            else if ("aviao".equals(w)) events.show(Icons.PLANE, Hub.ORANGE, "Modo avião", "Ligado", 2400);
+            else if ("roteador".equals(w)) events.show(Icons.HOTSPOT, Hub.GREEN, "Roteador", "Ligado", 2400);
+            else if ("vibrar".equals(w)) events.show(Icons.VIBRATE, Hub.ORANGE, "Vibrar", null, 2000);
+            else if ("cronometro".equals(w) || "gravacao".equals(w)) {
+                Hub.Chrono ch = new Hub.Chrono();
+                ch.recording = "gravacao".equals(w);
+                ch.screen = ch.recording;
+                ch.label = ch.recording ? "Gravando a tela" : "Cronômetro";
+                ch.base = System.currentTimeMillis() - 83000;
+                Hub.I.chrono = ch;
+                Hub.I.changed();
+            }
+            else if ("fim".equals(w)) { Hub.I.chrono = null; Hub.I.changed(); }
+            else if ("lanterna".equals(w)) {             // liga de verdade por 4 s (testa o caminho real)
+                try {
+                    android.hardware.camera2.CameraManager cm = getSystemService(android.hardware.camera2.CameraManager.class);
+                    for (String id : cm.getCameraIdList()) {
+                        Boolean fl = cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                        if (Boolean.TRUE.equals(fl)) {
+                            cm.setTorchMode(id, true);
+                            final String cid = id;
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                                try { cm.setTorchMode(cid, false); } catch (Exception ignored) { }
+                            }, 4000);
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) { }
+            }
             else if ("aviso".equals(w)) island.banner(getDrawable(R.drawable.ic_launcher), null,
                     "Orbe Ilha", "É assim que as mensagens aparecem aqui em cima.", null, 4200);
         }
@@ -122,6 +160,7 @@ public class IslandService extends AccessibilityService {
 
     @Override public void onDestroy() {
         try { unregisterReceiver(power); unregisterReceiver(test); } catch (Exception ignored) { }
+        if (events != null) events.stop();
         if (island != null) island.detach();
         if (volume != null) volume.hide();
         Hub.I.island = null;

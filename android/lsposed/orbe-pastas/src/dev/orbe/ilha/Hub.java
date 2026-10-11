@@ -32,11 +32,16 @@ final class Hub implements Island.Sources {
     Media media;
     Call call;
     Timer timer;
+    Chrono chrono;          // cronômetro, gravação de tela, gravador de voz (tempo contando)
+    Torch torch;
 
     @Override public Island.Activity ongoing() {
         if (call != null && Cfg.on(ctx, Cfg.CALLS)) return call;
+        if (chrono != null && chrono.recording && Cfg.on(ctx, Cfg.EV_CHRONO)) return chrono;
         if (timer != null && timer.end > System.currentTimeMillis() && Cfg.on(ctx, Cfg.TIMERS)) return timer;
+        if (chrono != null && Cfg.on(ctx, Cfg.EV_CHRONO)) return chrono;
         if (media != null && media.playing() && Cfg.on(ctx, Cfg.MEDIA)) return media;
+        if (torch != null && Cfg.on(ctx, Cfg.EV_TORCH)) return torch;
         return null;
     }
 
@@ -310,6 +315,111 @@ final class Hub implements Island.Sources {
 
         @Override public void open() {
             if (open != null) try { open.send(null, 0, null, null, null, null, Util.bal()); } catch (Exception ignored) { }
+        }
+    }
+
+    // ======================================================================
+    //  Tempo contando (cronômetro, gravação de tela, gravador de voz)
+    // ======================================================================
+    static final class Chrono implements Island.Activity {
+        long base;              // System.currentTimeMillis() do início
+        boolean recording;      // gravação: vermelho e prioridade maior
+        boolean screen;         // gravação de tela (senão: voz)
+        String label = "Cronômetro";
+        PendingIntent open;
+        private TextView small, big;
+
+        int color() { return recording ? RED : ORANGE; }
+        int icon() { return recording ? (screen ? Icons.REC : Icons.MIC) : Icons.STOPWATCH; }
+        String elapsed() { return Util.clock(System.currentTimeMillis() - base); }
+
+        @Override public View compactLeft(Island is) {
+            Icons.Icon i = new Icons.Icon(ctx(is), icon(), color());
+            i.setLayoutParams(new LinearLayout.LayoutParams(is.px(20), is.px(20)));
+            if (recording) {                                   // ponto vermelho pulsando
+                android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(i, "alpha", 1f, 0.35f);
+                a.setDuration(700);
+                a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                a.start();
+            }
+            return i;
+        }
+
+        @Override public View compactRight(Island is) {
+            small = is.text(elapsed(), 14, color(), true, 1);
+            return small;
+        }
+
+        @Override public int expandedHeightDp() { return 132; }
+
+        @Override public View expanded(Island is) {
+            Context c = ctx(is);
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(is.px(22), 0, is.px(20), 0);
+            row.addView(new Icons.Icon(c, icon(), color()), new LinearLayout.LayoutParams(is.px(40), is.px(40)));
+            LinearLayout txt = new LinearLayout(c);
+            txt.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+            tl.leftMargin = is.px(14);
+            txt.addView(is.text(label, 14, DIM, false, 1));
+            big = is.text(elapsed(), 38, color(), false, 1);
+            big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            txt.addView(big);
+            row.addView(txt, tl);
+            row.addView(pill(is, "Abrir", color(), this::open));
+            return row;
+        }
+
+        @Override public void tick() {
+            if (small != null) small.setText(elapsed());
+            if (big != null) big.setText(elapsed());
+        }
+
+        @Override public void open() {
+            if (open != null) try { open.send(null, 0, null, null, null, null, Util.bal()); } catch (Exception ignored) { }
+        }
+    }
+
+    // ======================================================================
+    //  Lanterna ligada
+    // ======================================================================
+    static final class Torch implements Island.Activity {
+        static final int YELLOW = 0xFFFFD60A;
+        String cameraId;
+
+        @Override public View compactLeft(Island is) {
+            Icons.Icon i = new Icons.Icon(ctx(is), Icons.TORCH, YELLOW);
+            i.setLayoutParams(new LinearLayout.LayoutParams(is.px(20), is.px(20)));
+            return i;
+        }
+
+        @Override public View compactRight(Island is) {
+            return is.text(is.compactW() >= 200 ? "Lanterna" : "Ligada", 13, YELLOW, true, 1);
+        }
+
+        @Override public int expandedHeightDp() { return 112; }
+
+        @Override public View expanded(Island is) {
+            Context c = ctx(is);
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(is.px(22), 0, is.px(20), 0);
+            row.addView(new Icons.Icon(c, Icons.TORCH, YELLOW), new LinearLayout.LayoutParams(is.px(40), is.px(40)));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+            tl.leftMargin = is.px(14);
+            row.addView(is.text("Lanterna ligada", 18, Color.WHITE, true, 1), tl);
+            row.addView(pill(is, "Desligar", YELLOW, this::open));
+            return row;
+        }
+
+        /** Tocar: desliga a lanterna. */
+        @Override public void open() {
+            try {
+                android.hardware.camera2.CameraManager cm = I.ctx.getSystemService(android.hardware.camera2.CameraManager.class);
+                if (cameraId != null) cm.setTorchMode(cameraId, false);
+            } catch (Exception ignored) { }
         }
     }
 

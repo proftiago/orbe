@@ -12,7 +12,9 @@ import android.view.View;
 
 /** Ícones desenhados à mão (sem recursos) e as barrinhas de áudio. */
 final class Icons {
-    static final int PLAY = 0, PAUSE = 1, PREV = 2, NEXT = 3, BOLT = 4, PHONE = 5, TIMER = 6, BELL = 7;
+    static final int PLAY = 0, PAUSE = 1, PREV = 2, NEXT = 3, BOLT = 4, PHONE = 5, TIMER = 6, BELL = 7,
+            BELL_OFF = 8, VIBRATE = 9, HEADPHONES = 10, BLUETOOTH = 11, TORCH = 12, HOTSPOT = 13, UNLOCK = 14,
+            ALARM = 15, SHIELD = 16, PLANE = 17, REC = 18, STOPWATCH = 19, MIC = 20;
 
     static final class Icon extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -94,6 +96,10 @@ final class Icons {
                     c.drawLine(cx - s * .1f, cy - s * .38f, cx + s * .1f, cy - s * .38f, p);
                     break;
                 }
+                case BELL_OFF: case VIBRATE: case HEADPHONES: case BLUETOOTH: case TORCH: case HOTSPOT:
+                case UNLOCK: case ALARM: case SHIELD: case PLANE: case REC: case STOPWATCH: case MIC:
+                    more(c, cx, cy, s);
+                    break;
                 case BELL: {
                     path.moveTo(cx - s * .3f, cy + s * .2f);
                     path.cubicTo(cx - s * .22f, cy + s * .05f, cx - s * .26f, cy - s * .32f, cx, cy - s * .32f);
@@ -104,6 +110,142 @@ final class Icons {
                     break;
                 }
             }
+        }
+
+        private void line(float s) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(s * .1f);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        /** Ícones dos eventos do sistema (traço arredondado, como os demais). */
+        private void more(Canvas c, float cx, float cy, float s) {
+            Path path = new Path();
+            switch (kind) {
+                case BELL_OFF: {
+                    int layer = c.saveLayer(0, 0, getWidth(), getHeight(), null);
+                    path.moveTo(cx - s * .3f, cy + s * .2f);
+                    path.cubicTo(cx - s * .22f, cy + s * .05f, cx - s * .26f, cy - s * .32f, cx, cy - s * .32f);
+                    path.cubicTo(cx + s * .26f, cy - s * .32f, cx + s * .22f, cy + s * .05f, cx + s * .3f, cy + s * .2f);
+                    path.close();
+                    c.drawPath(path, p);
+                    c.drawCircle(cx, cy + s * .3f, s * .07f, p);
+                    line(s);
+                    p.setStrokeWidth(s * .22f);                  // abre uma folga transparente atrás do risco
+                    p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+                    c.drawLine(cx - s * .36f, cy - s * .38f, cx + s * .36f, cy + s * .38f, p);
+                    p.setXfermode(null);
+                    p.setStrokeWidth(s * .09f);
+                    c.drawLine(cx - s * .36f, cy - s * .38f, cx + s * .36f, cy + s * .38f, p);
+                    c.restoreToCount(layer);
+                    break;
+                }
+                case VIBRATE:
+                    line(s);
+                    c.drawRoundRect(cx - s * .17f, cy - s * .3f, cx + s * .17f, cy + s * .3f, s * .07f, s * .07f, p);
+                    c.drawLine(cx - s * .34f, cy - s * .14f, cx - s * .34f, cy + s * .14f, p);
+                    c.drawLine(cx + s * .34f, cy - s * .14f, cx + s * .34f, cy + s * .14f, p);
+                    break;
+                case HEADPHONES:
+                    line(s);
+                    c.drawArc(new RectF(cx - s * .32f, cy - s * .32f, cx + s * .32f, cy + s * .32f), 180, 180, false, p);
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRoundRect(cx - s * .38f, cy - s * .02f, cx - s * .2f, cy + s * .3f, s * .07f, s * .07f, p);
+                    c.drawRoundRect(cx + s * .2f, cy - s * .02f, cx + s * .38f, cy + s * .3f, s * .07f, s * .07f, p);
+                    break;
+                case BLUETOOTH:
+                    line(s);
+                    path.moveTo(cx - s * .2f, cy - s * .16f);
+                    path.lineTo(cx + s * .18f, cy + s * .16f);
+                    path.lineTo(cx, cy + s * .34f);
+                    path.lineTo(cx, cy - s * .34f);
+                    path.lineTo(cx + s * .18f, cy - s * .16f);
+                    path.lineTo(cx - s * .2f, cy + s * .16f);
+                    c.drawPath(path, p);
+                    break;
+                case TORCH:
+                    path.moveTo(cx - s * .2f, cy - s * .34f);
+                    path.lineTo(cx + s * .2f, cy - s * .34f);
+                    path.lineTo(cx + s * .2f, cy - s * .16f);
+                    path.lineTo(cx + s * .1f, cy - s * .02f);
+                    path.lineTo(cx + s * .1f, cy + s * .34f);
+                    path.lineTo(cx - s * .1f, cy + s * .34f);
+                    path.lineTo(cx - s * .1f, cy - s * .02f);
+                    path.lineTo(cx - s * .2f, cy - s * .16f);
+                    path.close();
+                    rounded(c, path);
+                    break;
+                case HOTSPOT:
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawCircle(cx, cy + s * .02f, s * .07f, p);
+                    line(s);
+                    c.drawArc(new RectF(cx - s * .18f, cy - s * .16f, cx + s * .18f, cy + s * .2f), 200, 140, false, p);
+                    c.drawArc(new RectF(cx - s * .34f, cy - s * .32f, cx + s * .34f, cy + s * .36f), 200, 140, false, p);
+                    c.drawLine(cx, cy + s * .1f, cx, cy + s * .36f, p);
+                    break;
+                case UNLOCK:
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRoundRect(cx - s * .26f, cy - s * .04f, cx + s * .26f, cy + s * .34f, s * .07f, s * .07f, p);
+                    line(s);
+                    c.drawArc(new RectF(cx - s * .02f, cy - s * .4f, cx + s * .34f, cy + s * .04f), 180, 180, false, p);
+                    c.drawLine(cx - s * .02f, cy - s * .18f, cx - s * .02f, cy - s * .04f, p);
+                    break;
+                case ALARM:
+                    line(s);
+                    c.drawCircle(cx, cy + s * .04f, s * .28f, p);
+                    c.drawLine(cx, cy + s * .04f, cx, cy - s * .12f, p);
+                    c.drawLine(cx, cy + s * .04f, cx + s * .12f, cy + s * .12f, p);
+                    c.drawLine(cx - s * .36f, cy - s * .2f, cx - s * .22f, cy - s * .34f, p);
+                    c.drawLine(cx + s * .36f, cy - s * .2f, cx + s * .22f, cy - s * .34f, p);
+                    break;
+                case SHIELD:
+                    path.moveTo(cx, cy - s * .36f);
+                    path.lineTo(cx + s * .28f, cy - s * .24f);
+                    path.cubicTo(cx + s * .28f, cy + s * .08f, cx + s * .16f, cy + s * .26f, cx, cy + s * .36f);
+                    path.cubicTo(cx - s * .16f, cy + s * .26f, cx - s * .28f, cy + s * .08f, cx - s * .28f, cy - s * .24f);
+                    path.close();
+                    c.drawPath(path, p);
+                    break;
+                case PLANE:
+                    path.moveTo(cx, cy - s * .38f);
+                    path.cubicTo(cx + s * .06f, cy - s * .38f, cx + s * .06f, cy - s * .3f, cx + s * .06f, cy - s * .12f);
+                    path.lineTo(cx + s * .38f, cy + s * .06f);
+                    path.lineTo(cx + s * .38f, cy + s * .14f);
+                    path.lineTo(cx + s * .06f, cy + s * .04f);
+                    path.lineTo(cx + s * .06f, cy + s * .24f);
+                    path.lineTo(cx + s * .16f, cy + s * .32f);
+                    path.lineTo(cx + s * .16f, cy + s * .38f);
+                    path.lineTo(cx, cy + s * .33f);
+                    path.lineTo(cx - s * .16f, cy + s * .38f);
+                    path.lineTo(cx - s * .16f, cy + s * .32f);
+                    path.lineTo(cx - s * .06f, cy + s * .24f);
+                    path.lineTo(cx - s * .06f, cy + s * .04f);
+                    path.lineTo(cx - s * .38f, cy + s * .14f);
+                    path.lineTo(cx - s * .38f, cy + s * .06f);
+                    path.lineTo(cx - s * .06f, cy - s * .12f);
+                    path.cubicTo(cx - s * .06f, cy - s * .3f, cx - s * .06f, cy - s * .38f, cx, cy - s * .38f);
+                    c.drawPath(path, p);
+                    break;
+                case REC:
+                    c.drawCircle(cx, cy, s * .24f, p);
+                    break;
+                case STOPWATCH:
+                    line(s);
+                    c.drawCircle(cx, cy + s * .06f, s * .28f, p);
+                    c.drawLine(cx, cy + s * .06f, cx + s * .1f, cy - s * .06f, p);
+                    c.drawLine(cx - s * .08f, cy - s * .36f, cx + s * .08f, cy - s * .36f, p);
+                    c.drawLine(cx + s * .22f, cy - s * .2f, cx + s * .3f, cy - s * .28f, p);
+                    break;
+                case MIC:
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawRoundRect(cx - s * .12f, cy - s * .36f, cx + s * .12f, cy + s * .08f, s * .12f, s * .12f, p);
+                    line(s);
+                    c.drawArc(new RectF(cx - s * .24f, cy - s * .16f, cx + s * .24f, cy + s * .22f), 0, 180, false, p);
+                    c.drawLine(cx, cy + s * .22f, cx, cy + s * .36f, p);
+                    break;
+            }
+            p.setStyle(Paint.Style.FILL);
         }
 
         private void ring(Canvas c, float cx, float cy, float s) {

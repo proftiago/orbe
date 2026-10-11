@@ -89,6 +89,26 @@ public class NotifService extends NotificationListenerService {
         Notification n = sbn.getNotification();
         if (Notification.CATEGORY_CALL.equals(n.category) && Hub.I.call != null) { Hub.I.call = null; Hub.I.changed(); }
         if (isTimer(sbn) && Hub.I.timer != null) { Hub.I.timer = null; Hub.I.changed(); }
+        if (Hub.I.chrono != null && sbn.getKey().equals(chronoKey)) { Hub.I.chrono = null; chronoKey = null; Hub.I.changed(); }
+    }
+
+    private String chronoKey;
+
+    /** Tempo contando para cima numa notificação fixa: cronômetro, gravação de tela, gravador. */
+    private boolean isChrono(StatusBarNotification sbn) {
+        Notification n = sbn.getNotification();
+        if (!sbn.isOngoing() || Notification.CATEGORY_CALL.equals(n.category)) return false;
+        if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return false;
+        if (n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)) return false;
+        String pkg = sbn.getPackageName();
+        if (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) return true;
+        return isRecording(sbn) && n.when > 0;
+    }
+
+    private boolean isRecording(StatusBarNotification sbn) {
+        String pkg = sbn.getPackageName();
+        String ch = sbn.getNotification().getChannelId();
+        return pkg.contains("recorder") || (ch != null && ch.toLowerCase().contains("record"));
     }
 
     private boolean isTimer(StatusBarNotification sbn) {
@@ -118,6 +138,24 @@ public class NotifService extends NotificationListenerService {
             Hub.I.timer.open = n.contentIntent;
             CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
             if (t != null && t.length() < 30) Hub.I.timer.label = t.toString();
+            Hub.I.changed();
+            return;
+        }
+        // Cronômetro / gravação de tela / gravador de voz
+        if (isChrono(sbn)) {
+            Hub.Chrono ch = Hub.I.chrono;
+            if (ch == null || !sbn.getKey().equals(chronoKey)) {
+                if (ch != null && ch.recording && !isRecording(sbn)) return;      // gravação tem prioridade
+                ch = new Hub.Chrono();
+            }
+            ch.recording = isRecording(sbn);
+            ch.screen = ch.recording && pkg.equals("com.android.systemui");
+            ch.base = n.when > 0 ? n.when : System.currentTimeMillis();
+            ch.open = n.contentIntent;
+            ch.label = ch.recording ? (ch.screen ? "Gravando a tela" : "Gravando áudio") : "Cronômetro";
+            boolean isNew = Hub.I.chrono == null;
+            Hub.I.chrono = ch;
+            chronoKey = sbn.getKey();
             Hub.I.changed();
             return;
         }
