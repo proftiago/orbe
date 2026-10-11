@@ -54,6 +54,11 @@ public class IslandService extends AccessibilityService {
     };
 
     @Override protected void onServiceConnected() {
+        android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+        if (info != null) {
+            info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+            setServiceInfo(info);
+        }
         Cfg.prefs(this).registerOnSharedPreferenceChangeListener(prefsCb);
         Hub.I.ctx = getApplicationContext();
         island = new Island(this, Hub.I);
@@ -94,11 +99,31 @@ public class IslandService extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
 
+    private VolumePanel volume;
+
+    /** Botões de volume: com a tela ligada, o painel do Orbe (estilo ColorOS) assume. */
+    @Override protected boolean onKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k != android.view.KeyEvent.KEYCODE_VOLUME_UP && k != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        if (!Cfg.on(this, Cfg.VOLUME)) return false;
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        if (pm == null || !pm.isInteractive()) return false;           // tela desligada: comportamento normal
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (am != null && am.getMode() == android.media.AudioManager.MODE_RINGTONE) return false;   // tocando: o sistema silencia
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            if (volume == null) volume = new VolumePanel(this);
+            try { volume.step(k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1); }
+            catch (Throwable t) { android.util.Log.w("OrbeVolume", t); return false; }
+        }
+        return true;
+    }
+
     @Override public void onInterrupt() { }
 
     @Override public void onDestroy() {
         try { unregisterReceiver(power); unregisterReceiver(test); } catch (Exception ignored) { }
         if (island != null) island.detach();
+        if (volume != null) volume.hide();
         Hub.I.island = null;
         super.onDestroy();
     }

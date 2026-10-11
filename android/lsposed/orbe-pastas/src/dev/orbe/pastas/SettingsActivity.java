@@ -247,6 +247,8 @@ public class SettingsActivity extends Activity {
         c9.addView(divider());
         c9.addView(toggle("Vidro claro", "Branco fosco, como no iOS 26 (desligado: vidro escuro)", "qs_tone_light", true));
         c9.addView(divider());
+        c9.addView(toggle("Painel de volume Orbe", "Cápsula de vidro estilo ColorOS nos botões de volume (usa o serviço da Ilha)", "orbe_volume", true));
+        c9.addView(divider());
         c9.addView(toggle("Borda de vidro", "Contorno claro e fino em cada bloco", "qs_glass_edge", true));
         c9.addView(divider());
         c9.addView(toggle("Player estilo iPhone", "Tocar no cartão de música abre o player do Orbe (capa grande, progresso e volume)", "qs_player", true));

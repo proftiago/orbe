@@ -10,7 +10,7 @@ final class Cfg {
     static final String OFFSET_Y = "ilha_offset_y";
     static final String STYLE = "ilha_style";            // iphone (topo, preta) | coloros (embaixo, vidro)  // -30..30 dp: acerto fino da altura em relação à câmera
     static final String MEDIA = "ilha_media", BANNERS = "ilha_banners", CHARGE = "ilha_charge",
-            CALLS = "ilha_calls", TIMERS = "ilha_timers";
+            CALLS = "ilha_calls", TIMERS = "ilha_timers", VOLUME = "orbe_volume";
 
     private static SharedPreferences sp;
 
