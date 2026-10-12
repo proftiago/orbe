@@ -3,9 +3,13 @@
 e no Flathub, mostra os destaques e os instalados, e instala/remove num
 terminal (para você ver o que acontece e confirmar a senha se precisar).
 
+    orbe-store home                JSON da página inicial (banners, seções, populares)
+    orbe-store category CAT        JSON com os apps de uma categoria do Flathub
+    orbe-store ranking             JSON com os mais instalados no mês (Flathub)
+    orbe-store status FONTE ID     JSON {"installed": bool}
     orbe-store featured            JSON com os destaques por categoria
     orbe-store search TEXTO        JSON com os resultados (repo, AUR, Flathub)
-    orbe-store info FONTE ID       JSON com os detalhes
+    orbe-store info FONTE ID [NOME] JSON com os detalhes (capturas, descrição, estrelas)
     orbe-store installed           JSON com os apps instalados por você
     orbe-store install FONTE ID    abre o terminal instalando
     orbe-store remove FONTE ID     abre o terminal removendo
@@ -17,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -57,6 +62,130 @@ FEATURED = [
         ("repo", "flameshot", "Flameshot", "flameshot", _("Capturas de tela com anotações")),
     ]),
 ]
+
+
+# ---------------------------------------------------------------- Flathub, estrelas e cache
+FH = "https://flathub.org/api/v2"
+CACHE = os.path.expanduser("~/.cache/orbe/store")
+# Banners da página inicial: (fonte para instalar, id para instalar, id no Flathub)
+BANNERS = [
+    ("repo", "xournalpp", "com.github.xournalpp.xournalpp"),
+    ("flatpak", "org.geogebra.GeoGebra", "org.geogebra.GeoGebra"),
+    ("repo", "krita", "org.kde.krita"),
+    ("repo", "obs-studio", "com.obsproject.Studio"),
+    ("repo", "inkscape", "org.inkscape.Inkscape"),
+    ("repo", "kdenlive", "org.kde.kdenlive"),
+]
+
+
+def http_json(url, data=None, timeout=15):
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
+                                 headers={"User-Agent": "orbe-store", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def cached(key, ttl, fn):
+    """Resultado guardado em ~/.cache/orbe/store; sem internet, usa o último que deu certo."""
+    path = os.path.join(CACHE, re.sub(r"[^A-Za-z0-9._-]", "_", key) + ".json")
+    try:
+        if time.time() - os.path.getmtime(path) < ttl:
+            return json.load(open(path))
+    except (OSError, ValueError):
+        pass
+    try:
+        data = fn()
+        os.makedirs(CACHE, exist_ok=True)
+        with open(path + ".tmp", "w") as f:
+            json.dump(data, f)
+        os.replace(path + ".tmp", path)
+        return data
+    except Exception:  # noqa: BLE001
+        try:
+            return json.load(open(path))
+        except (OSError, ValueError):
+            return None
+
+
+_RATINGS = None
+
+
+def rating_for(ids):
+    """Média de estrelas (ODRS, o serviço de avaliações do GNOME) e quantas avaliações."""
+    global _RATINGS
+    if _RATINGS is None:
+        _RATINGS = cached("odrs", 3 * 86400, lambda: http_json("https://odrs.gnome.org/1.0/reviews/api/ratings", timeout=30)) or {}
+    total = soma = 0
+    seen = set()
+    for i in ids:
+        if not i:
+            continue
+        for k in (i, i + ".desktop", i.lower() + ".desktop"):
+            r = _RATINGS.get(k)
+            if r and k not in seen:
+                seen.add(k)
+                for n in range(1, 6):
+                    soma += n * r.get(f"star{n}", 0)
+                    total += r.get(f"star{n}", 0)
+    return (round(soma / total, 1), total) if total else (0, 0)
+
+
+def appstream(fid):
+    return cached("as-" + fid, 7 * 86400, lambda: http_json(f"{FH}/appstream/{fid}")) or {}
+
+
+def collection(name, n):
+    return cached(f"col-{name}-{n}", 6 * 3600, lambda: http_json(f"{FH}/collection/{name}?page=1&per_page={n}").get("hits", [])) or []
+
+
+def fh_item(h, inst_flat):
+    r, n = rating_for([h.get("app_id"), h.get("name", "").lower()])
+    return {"source": "flatpak", "id": h["app_id"], "name": h.get("name", h["app_id"]), "desc": h.get("summary") or "",
+            "icon": h.get("icon") or flatpak_icon(h["app_id"]), "dev": h.get("developer_name") or "",
+            "installs": h.get("installs_last_month") or 0, "rating": r, "ratingCount": n,
+            "category": h.get("main_categories") or "", "installed": h["app_id"] in inst_flat}
+
+
+def screenshots(a, width=752):
+    """URLs das capturas no tamanho mais próximo de `width`."""
+    out = []
+    for s in a.get("screenshots") or []:
+        sizes = [z for z in s.get("sizes", []) if z.get("src")]
+        if not sizes:
+            continue
+        best = min(sizes, key=lambda z: abs(int(z.get("width") or 0) - width))
+        out.append(best["src"])
+    return out
+
+
+def brand_color(a):
+    b = a.get("branding") or []
+    cols = b.get("colors", []) if isinstance(b, dict) else b
+    for pref in ("dark", "light", None):
+        for c in cols:
+            if c.get("type") == "primary" and (pref is None or c.get("scheme_preference") == pref):
+                return c.get("value")
+    return ""
+
+
+def clean_html(html):
+    """Descrição do AppStream em HTML simples que o Qt mostra (p, ul, li, em, code)."""
+    html = re.sub(r"<(/?)(?!p\b|/p\b|ul\b|/ul\b|ol\b|/ol\b|li\b|/li\b|em\b|/em\b|code\b|/code\b)[^>]*>", "", html or "")
+    return html.strip()
+
+
+def flathub_id_for(name, ident, hint=""):
+    """Id no Flathub de um app do repositório (para pegar capturas e descrição)."""
+    if hint and "." in hint:
+        return hint
+    def find():
+        hits = http_json(f"{FH}/search", {"query": name or ident}).get("hits", [])
+        for h in hits:
+            aid = h.get("app_id", "")
+            if h.get("name", "").lower() in ((name or "").lower(), ident.lower()) or aid.lower().endswith("." + ident.lower()):
+                return aid
+        return ""
+    return cached("map-" + ident, 30 * 86400, find) or ""
 
 
 def run(*cmd, timeout=40):
@@ -145,7 +274,8 @@ def search(q):
     return sorted(repo + flat + aur, key=rank)[:80]
 
 
-def info(source, ident):
+def info(source, ident, name=""):
+    hint = next((icon for cat in FEATURED for (src, i, n, icon, d) in cat[1] if i == ident), "")
     if source in ("repo", "aur"):
         txt = run("pacman", "-Si", ident) if source == "repo" else run("yay", "-Si", "--aur", ident)
         d = {}
@@ -153,17 +283,86 @@ def info(source, ident):
             if " : " in line:
                 k, v = line.split(" : ", 1)
                 d[k.strip()] = v.strip()
-        return {"name": ident, "desc": d.get("Description", ""), "version": d.get("Version", ""),
-                "url": d.get("URL", ""), "size": d.get("Installed Size", d.get("Download Size", "")),
-                "license": d.get("Licenses", ""), "depends": d.get("Depends On", "")}
-    txt = run("flatpak", "remote-info", "flathub", ident)
-    d = {}
-    for line in txt.splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            d[k.strip()] = v.strip()
-    return {"name": ident, "desc": txt.splitlines()[0] if txt else "", "version": d.get("Version", ""),
-            "size": d.get("Installed", d.get("Download", "")), "license": d.get("License", ""), "url": ""}
+        out = {"name": name or ident, "summary": d.get("Description", ""), "version": d.get("Version", ""),
+               "url": d.get("URL", ""), "size": d.get("Installed Size", d.get("Download Size", "")),
+               "license": d.get("Licenses", ""), "dev": "", "fid": flathub_id_for(name, ident, hint)}
+    else:
+        txt = run("flatpak", "remote-info", "flathub", ident)
+        d = {}
+        for line in txt.splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                d[k.strip()] = v.strip()
+        size = d.get("Installed", d.get("Download", ""))
+        if not size:                                   # sem o flatpak instalado: tamanho pelo Flathub
+            summ = cached("sum-" + ident, 7 * 86400, lambda: http_json(f"{FH}/summary/{ident}")) or {}
+            b = summ.get("installed_size") or summ.get("download_size") or 0
+            size = f"{b / 1048576:.1f} MiB" if b else ""
+        out = {"name": name or ident, "summary": "", "version": d.get("Version", ""), "url": "",
+               "size": size, "license": d.get("License", ""), "dev": "", "fid": ident}
+    a = appstream(out["fid"]) if out["fid"] else {}
+    if a:
+        out["summary"] = out["summary"] or a.get("summary", "")
+        out["descHtml"] = clean_html(a.get("description", ""))
+        if source != "flatpak":                        # avisos que só valem para a versão Flatpak
+            out["descHtml"] = re.sub(r"<p>(?:(?!</p>).)*flatpak(?:(?!</p>).)*</p>", "", out["descHtml"], flags=re.I | re.S).strip()
+        out["screens"] = screenshots(a)
+        out["shotsBig"] = screenshots(a, 1248)
+        out["dev"] = a.get("developer_name") or ""
+        out["license"] = out["license"] or a.get("project_license", "")
+        out["url"] = out["url"] or (a.get("urls") or {}).get("homepage", "")
+        rel = a.get("releases") or []
+        if not out["version"] and rel:
+            out["version"] = rel[0].get("version", "")
+        cats = a.get("categories") or []
+        out["category"] = next((c for c in cats if c in CATS), "")
+        out["color"] = brand_color(a)
+    out["rating"], out["ratingCount"] = rating_for([out["fid"], ident, (name or "").lower()])
+    return out
+
+
+CATS = ["Education", "Office", "Network", "AudioVideo", "Graphics", "Game", "Development", "Science", "Utility", "System"]
+
+
+def category(cat):
+    inst_repo, inst_flat = installed_sets()
+    hits = cached(f"cat-{cat}", 12 * 3600, lambda: http_json(f"{FH}/collection/category/{cat}?page=1&per_page=60").get("hits", [])) or []
+    return [fh_item(h, inst_flat) for h in hits]
+
+
+def ranking():
+    inst_repo, inst_flat = installed_sets()
+    return [fh_item(h, inst_flat) for h in collection("popular", 50)]
+
+
+def status(source, ident):
+    inst_repo, inst_flat = installed_sets()
+    return {"installed": ident in (inst_flat if source == "flatpak" else inst_repo)}
+
+
+def home():
+    inst_repo, inst_flat = installed_sets()
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        fut = {k: ex.submit(collection, k, n) for k, n in (("popular", 10), ("trending", 12), ("recently-added", 12))}
+        ban = {fid: ex.submit(appstream, fid) for _, _, fid in BANNERS}
+        ex.submit(rating_for, [])
+    banners = []
+    for source, ident, fid in BANNERS:
+        a = ban[fid].result()
+        if not a:
+            continue
+        shots = screenshots(a, 752)
+        r, n = rating_for([fid, ident])
+        banners.append({"source": source, "id": ident, "name": a.get("name", ident), "desc": a.get("summary", ""),
+                        "icon": (a.get("icon") or flatpak_icon(fid)) if source == "flatpak" else next(
+                            (icon for cat in FEATURED for (src, i, nm, icon, d) in cat[1] if i == ident), ident),
+                        "shot": shots[0] if shots else "", "color": brand_color(a) or "",
+                        "rating": r, "ratingCount": n, "dev": a.get("developer_name") or "",
+                        "installed": ident in (inst_flat if source == "flatpak" else inst_repo)})
+    return {"banners": banners, "sections": featured(),
+            "popular": [fh_item(h, inst_flat) for h in fut["popular"].result()],
+            "trending": [fh_item(h, inst_flat) for h in fut["trending"].result()],
+            "new": [fh_item(h, inst_flat) for h in fut["recently-added"].result()]}
 
 
 def featured():
@@ -172,8 +371,10 @@ def featured():
     for cat, apps in FEATURED:
         items = []
         for source, ident, name, icon, desc in apps:
+            r, n = rating_for([icon if "." in icon else "", ident, name.lower()])
             items.append({"source": source, "id": ident, "name": name, "icon": icon if source == "repo" else (flatpak_icon(ident) or icon),
-                          "desc": desc, "installed": ident in (inst_flat if source == "flatpak" else inst_repo)})
+                          "desc": desc, "rating": r, "ratingCount": n,
+                          "installed": ident in (inst_flat if source == "flatpak" else inst_repo)})
         out.append({"category": cat, "apps": items})
     return out
 
@@ -222,7 +423,10 @@ def act(kind, source, ident):
         sys.exit("id inválido")
     if kind == "install":
         cmd = {"repo": f"sudo pacman -S --needed {ident}", "aur": f"yay -S --needed {ident}",
-               "flatpak": f"flatpak install -y flathub {ident}"}[source]
+               # sem o Flatpak: instala e liga o Flathub; os apps ficam na sua conta (sem senha)
+               "flatpak": "command -v flatpak >/dev/null || sudo pacman -S --needed --noconfirm flatpak; "
+                          "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && "
+                          f"flatpak install --user -y flathub {ident}"}[source]
         terminal(_("Instalando") + " " + ident, cmd)
     else:
         cmd = {"repo": f"sudo pacman -Rns {ident}", "aur": f"yay -Rns {ident}", "flatpak": f"flatpak uninstall -y {ident}"}[source]
@@ -231,12 +435,20 @@ def act(kind, source, ident):
 
 def main():
     cmd, a = (sys.argv[1] if len(sys.argv) > 1 else "featured"), sys.argv[2:]
-    if cmd == "featured":
+    if cmd == "home":
+        out = home()
+    elif cmd == "category" and a:
+        out = category(a[0])
+    elif cmd == "ranking":
+        out = ranking()
+    elif cmd == "status" and len(a) == 2:
+        out = status(a[0], a[1])
+    elif cmd == "featured":
         out = featured()
     elif cmd == "search" and a:
         out = search(" ".join(a))
-    elif cmd == "info" and len(a) == 2:
-        out = info(a[0], a[1])
+    elif cmd == "info" and len(a) >= 2:
+        out = info(a[0], a[1], " ".join(a[2:]))
     elif cmd == "installed":
         out = installed()
     elif cmd in ("install", "remove") and len(a) == 2:

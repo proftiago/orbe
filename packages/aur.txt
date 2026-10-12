@@ -5,3 +5,4 @@ mactahoe-icon-theme-git
 pamtester
 python-pywalfox
 timeshift-autosnap
+tsui

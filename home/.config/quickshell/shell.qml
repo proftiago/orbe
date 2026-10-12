@@ -115,6 +115,8 @@ ShellRoot {
         target: "store"
         function toggle(): void { storeApp.get().ipc.toggle() }
         function search(text: string): void { storeApp.get().ipc.search(text) }
+        function go(page: string, arg: string): void { storeApp.get().ipc.go(page, arg) }
+        function app(source: string, id: string, name: string): void { storeApp.get().ipc.app(source, id, name) }
     }
     IpcHandler {
         target: "reader"

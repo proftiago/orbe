@@ -221,6 +221,7 @@ snapshot
 sof-firmware
 sudo
 sysfsutils
+tailscale
 tesseract
 tesseract-data-eng
 tesseract-data-por
