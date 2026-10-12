@@ -47,6 +47,7 @@ cups-pdf
 decibels
 device-mapper
 devtools
+dgen-sdl
 diffutils
 dmemcg-booster
 dmidecode

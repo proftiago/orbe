@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Notion
+Comment=Web app — www.notion.so
+Exec=/home/tiago/.config/hypr/scripts/launch-webapp --browser=google-chrome-stable "https://www.notion.so/"
+Terminal=false
+Type=Application
+Icon=notion
+StartupNotify=true
+StartupWMClass=chrome-www.notion.so__-Default
+Categories=Network;WebBrowser;
+X-WebApp-URL=https://www.notion.so/

@@ -1,10 +1,19 @@
 #!/bin/bash
 # Abre um endereço como web app (janela própria, sem barra do navegador).
-# Uso: launch-webapp URL [argumentos extras do navegador]
+# Uso: launch-webapp [--browser=NAVEGADOR] URL [argumentos extras do navegador]
+#
+# --browser=google-chrome-stable fixa o navegador deste web app (os outros
+# continuam no navegador padrão).
 #
 # Usa o navegador padrão se ele for baseado no Chromium (os que têm o modo
 # --app); senão, o primeiro Chromium instalado. Assim, trocar o navegador
 # padrão troca o de todos os web apps (mesma ideia do omarchy-launch-webapp).
+
+forced=""
+if [[ $1 == --browser=* ]]; then
+  forced=$(command -v "${1#--browser=}" 2>/dev/null)
+  shift
+fi
 
 browser=$(xdg-settings get default-web-browser 2>/dev/null)
 
@@ -18,6 +27,7 @@ browser_exec=""
 if [[ -n $browser ]]; then
   browser_exec=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' {~/.local,/usr}/share/applications/"$browser" 2>/dev/null | head -1)
 fi
+[[ -n $forced ]] && browser_exec=$forced
 if [[ -z $browser_exec ]]; then
   browser_exec=$(command -v google-chrome-stable chromium brave vivaldi-stable microsoft-edge-stable 2>/dev/null | head -1)
 fi
