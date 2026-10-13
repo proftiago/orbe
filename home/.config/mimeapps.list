@@ -24,3 +24,4 @@ application/x-7z-compressed=org.gnome.FileRoller.desktop
 application/x-rar=org.gnome.FileRoller.desktop
 application/x-tar=org.gnome.FileRoller.desktop
 application/gzip=org.gnome.FileRoller.desktop
+x-scheme-handler/discord-455712169795780630=discord-455712169795780630.desktop

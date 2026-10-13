@@ -55,6 +55,7 @@ dmraid
 dnsmasq
 docker
 docker-compose
+dolphin-emu
 dosfstools
 duf
 e2fsprogs
@@ -128,6 +129,10 @@ libdvdcss
 libgsf
 libnma
 libopenraw
+libretro-beetle-psx-hw
+libretro-core-info
+libretro-genesis-plus-gx
+libretro-snes9x
 limine
 limine-mkinitcpio-hook
 linux-cachyos
@@ -209,6 +214,9 @@ rclone
 realtime-privileges
 rebuild-detector
 reflector
+retroarch
+retroarch-assets-ozone
+retroarch-assets-xmb
 ripgrep
 rsync
 s-nail
