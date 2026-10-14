@@ -59,7 +59,9 @@ def gtk_css(t, acc, on_acc):
         "secondary_sidebar_backdrop_color": t["s1"], "secondary_sidebar_border_color": "transparent",
         "secondary_sidebar_shade_color": "transparent",
         "card_bg_color": t["s2"], "card_fg_color": t["fg"], "card_shade_color": "transparent",
-        "popover_bg_color": t["s2"], "popover_fg_color": t["fg"], "popover_shade_color": "transparent",
+        # Menus se destacam da janela: no claro ficam mais claros que ela, no escuro mais altos
+        "popover_bg_color": mix(t["bg"], "#ffffff", 0.55) if t.get("light") else t["s3"],
+        "popover_fg_color": t["fg"], "popover_shade_color": "transparent",
         "dialog_bg_color": t["s1"], "dialog_fg_color": t["fg"],
         "thumbnail_bg_color": t["s2"], "thumbnail_fg_color": t["fg"],
         "shade_color": "transparent",
@@ -71,25 +73,87 @@ def gtk_css(t, acc, on_acc):
     lines.append("\n/* libadwaita 1.6+ (variáveis CSS) */\n:root {")
     lines += [f"  --{k.replace('_', '-')}: {v};" for k, v in m.items()]
     lines.append("}\n")
+    # Menus com relevo: borda fina, sombra, cantos e o item sob o mouse no destaque
+    light = bool(t.get("light"))
+    border = mix(m["popover_bg_color"], t["fg"], 0.16 if light else 0.12)
+    hover = mix(m["popover_bg_color"], acc, 0.18 if light else 0.28)
+    shadow = "rgba(0, 0, 0, 0.18)" if light else "rgba(0, 0, 0, 0.55)"
+    lines.append(f"""/* Menus (GTK 3: menu; GTK 4: popover.menu) */
+menu, .menu, .context-menu, popover.menu > contents, popover > contents {{
+  background-color: {m['popover_bg_color']};
+  border: 1px solid {border};
+  border-radius: 12px;
+  box-shadow: 0 8px 24px {shadow}, 0 1px 3px {shadow};
+}}
+menu, .menu, .context-menu {{ padding: 6px; }}
+menu menuitem, .menu menuitem, .context-menu menuitem {{ border-radius: 8px; padding: 6px 10px; }}
+menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover,
+popover.menu modelbutton:hover, popover.menu modelbutton:selected {{
+  background-color: {hover};
+  color: {t['fg']};
+}}
+menu separator, popover.menu separator {{ background-color: {border}; margin: 4px 6px; }}
+menu menuitem accelerator, popover.menu modelbutton accelerator {{ color: {t['fgDim']}; }}
+""")
     return "\n".join(lines)
 
 
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def tune(c, bg, light, sat=1.0, minc=4.5):
+    """Mais saturação e contraste mínimo com o fundo (escurece no claro, clareia no escuro)."""
+    r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, l, s = at.colorsys.rgb_to_hls(r, g, b)
+    s = min(1.0, s * sat)
+    for _ in range(60):
+        out = "#" + "".join(f"{round(x * 255):02x}" for x in at.colorsys.hls_to_rgb(h, l, s))
+        if contrast(out, bg) >= minc or not 0.02 < l < 0.98:
+            return out
+        l += -0.01 if light else 0.01
+    return out
+
+
 def kitty_conf(t, acc, on_acc):
-    ansi = [t["s3"], t["red"], t["green"], t["yellow"], t["blue"], t["magenta"], t["cyan"], t["fgSoft"]]
-    bright = [t["s5"]] + [mix(c, "#ffffff", 0.12) for c in ansi[1:7]] + [t["fg"]]
+    light = bool(t.get("light"))
+    bg = t["bg"]
+    hues = [t["red"], t["green"], t["yellow"], t["blue"], t["magenta"], t["cyan"]]
+    if light:
+        # Tema claro: as cores normais são as vivas (legíveis no fundo claro) e as
+        # "brilhantes" são as mais fortes; preto é escuro e branco é claro, como no
+        # Catppuccin Latte — senão o cinza das sugestões do fish some no fundo.
+        normal = [tune(mix(c, "#ffffff", 0.10), bg, True, 1.35, 4.0) for c in hues]
+        strong = [tune(c, bg, True, 1.2, 5.0) for c in hues]
+        ansi = [t["fgSoft"]] + normal + [t["s4"]]
+        bright = [tune(t["fgFaint"], bg, True, 1.0, 3.2)] + strong + [t["s3"]]
+    else:
+        normal = [tune(c, bg, False, 1.15, 4.5) for c in hues]
+        strong = [tune(mix(c, "#ffffff", 0.18), bg, False, 1.25, 6.0) for c in hues]
+        ansi = [t["s3"]] + normal + [t["fgSoft"]]
+        bright = [tune(t["s5"], bg, False, 1.0, 3.2)] + strong + [t["fg"]]
     out = ["# Gerado por hypr/scripts/orbe-theme (tema do Orbe): não editar à mão.",
-           f"background              {t['bg']}",
+           f"background              {bg}",
            f"foreground              {t['fg']}",
+           # Claro: fundo mais opaco (o blur por trás deixava o texto lavado)
+           f"background_opacity      {0.94 if light else 0.85}",
            f"cursor                  {acc}",
            f"cursor_text_color       {on_acc}",
-           f"selection_background    {mix(t['bg'], acc, 0.35)}",
+           f"selection_background    {mix(bg, acc, 0.30 if light else 0.40)}",
            f"selection_foreground    {t['fg']}",
-           f"url_color               {acc}",
-           f"active_tab_background   {t['s3']}",
-           f"active_tab_foreground   {t['fg']}",
-           f"inactive_tab_background {t['s0']}",
+           f"url_color               {tune(acc, bg, light, 1.1, 4.5)}",
+           f"active_border_color     {acc}",
+           f"inactive_border_color   {t['s4']}",
+           f"active_tab_background   {acc}",
+           f"active_tab_foreground   {on_acc}",
+           "active_tab_font_style   bold",
+           f"inactive_tab_background {t['s2']}",
            f"inactive_tab_foreground {t['fgDim']}",
-           f"tab_bar_background      {t['bg']}"]
+           f"tab_bar_background      {t['s0']}",
+           f"mark1_background        {mix(bg, t['blue'], 0.35)}",
+           f"mark2_background        {mix(bg, t['yellow'], 0.35)}",
+           f"mark3_background        {mix(bg, t['magenta'], 0.35)}"]
     out += [f"color{i:<2}                 {c}" for i, c in enumerate(ansi + bright)]
     return "\n".join(out) + "\n"
 

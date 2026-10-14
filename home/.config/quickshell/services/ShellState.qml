@@ -120,8 +120,13 @@ Singleton {
     property string style: "black"
     readonly property var styleSpec: styles[style] ?? styles.black
     // fundo da ilha, bolinhas e menus: o fundo do tema (Vidro: translúcido; Suave: uma superfície)
-    readonly property color panel: style === "glass" ? Qt.alpha(t.bg, 0.40) : style === "soft" ? t.s2 : t.bg
+    // Tema claro: o fundo fica mais claro que o do tema para os botões (s2/s3) se destacarem
+    readonly property color panel: style === "glass" ? Qt.alpha(t.bg, 0.40) : style === "soft" ? t.s2
+                                 : light ? Qt.tint(t.bg, "#8cffffff") : t.bg
     readonly property int panelRadius: styleSpec.radius     // cantos dos menus
+    // Contorno da ilha e dos menus: no claro separa o menu do fundo (sem ele fica tudo chapado)
+    readonly property int panelBorder: light && style !== "glass" ? 1 : 0
+    readonly property color panelEdge: Qt.alpha(t.fg, 0.16)
     function setStyle(s) {
         if (!(s in styles)) return
         style = s

@@ -1,0 +1,47 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1094220,
+    "appName": "Ultra",
+    "appType": "watchface",
+    "version": {
+      "code": 1,
+      "name": "1.0.0"
+    },
+    "vender": "orbe",
+    "description": "Ultra: hora gigante em números finos, marcações na borda e três círculos",
+    "icon": "images/preview.png"
+  },
+  "permissions": ["data:user.hd.heart_rate", "data:user.hd.step"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "1.0.0",
+      "target": "1.0.1",
+      "minVersion": "1.0.0"
+    }
+  },
+  "targets": {
+    "bip6": {
+      "module": {
+        "watchface": {
+          "path": "watchface/bip6/index",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        }
+      },
+      "platforms": [
+        { "deviceSource": 9765120 },
+        { "deviceSource": 9765121 },
+        { "deviceSource": 10158337 }
+      ],
+      "designWidth": 390
+    }
+  },
+  "i18n": {
+    "en-US": { "appName": "Ultra" },
+    "pt-BR": { "appName": "Ultra" }
+  },
+  "defaultLanguage": "en-US",
+  "debug": false
+}

@@ -268,6 +268,8 @@ PanelWindow {
               : bar.open ? calendar.implicitHeight + 32 : bar.islandHeight
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        border.width: ShellState.panelBorder
+        border.color: ShellState.panelEdge
         // Vidro líquido (só no estilo Vidro)
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
@@ -591,6 +593,8 @@ PanelWindow {
               : bar.btOpen ? bt.implicitHeight : ball.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        border.width: ShellState.panelBorder
+        border.color: ShellState.panelEdge
         // Vidro líquido (só no estilo Vidro)
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 
@@ -688,6 +692,8 @@ PanelWindow {
         height: bar.mediaOpen ? mediaPanel.implicitHeight : mediaBall.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         color: ShellState.panel
+        border.width: ShellState.panelBorder
+        border.color: ShellState.panelEdge
         // Vidro líquido (só no estilo Vidro)
         GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
 

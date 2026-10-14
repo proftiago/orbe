@@ -1,0 +1,47 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1094217,
+    "appName": "Orbe",
+    "appType": "watchface",
+    "version": {
+      "code": 1,
+      "name": "1.0.0"
+    },
+    "vender": "orbe",
+    "description": "Mostrador Orbe: hora grande, data e anéis de passos, bateria e batimentos",
+    "icon": "images/preview.png"
+  },
+  "permissions": ["data:user.hd.heart_rate", "data:user.hd.step"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "1.0.0",
+      "target": "1.0.1",
+      "minVersion": "1.0.0"
+    }
+  },
+  "targets": {
+    "bip6": {
+      "module": {
+        "watchface": {
+          "path": "watchface/bip6/index",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        }
+      },
+      "platforms": [
+        { "deviceSource": 9765120 },
+        { "deviceSource": 9765121 },
+        { "deviceSource": 10158337 }
+      ],
+      "designWidth": 390
+    }
+  },
+  "i18n": {
+    "en-US": { "appName": "Orbe" },
+    "pt-BR": { "appName": "Orbe" }
+  },
+  "defaultLanguage": "en-US",
+  "debug": false
+}
