@@ -1,19 +1,69 @@
 // Mostrador "Trilha" para o Amazfit Bip 6 (390×450), no estilo do Wayfinder.
-// O fundo (anéis, marcações, letras e "PASSOS ·" em curva) é uma imagem; aqui
-// ficam só as partes que mudam. Posições e imagens vêm de layout.js, gerado
-// por gerar-imagens.py. Na tela sempre ligada (AOD) aparece só a hora em cinza.
+// O fundo (anéis, marcações, letras e "PASSOS ·" em curva) é uma imagem por
+// cor. Tocar na bolinha do topo troca a cor (fica salva no arquivo "cor").
+// Tocar na bateria, nos batimentos, na temperatura, na distância ou nos passos
+// abre o app do relógio. Na tela sempre ligada (AOD) aparece só a hora em cinza.
+// Posições e imagens vêm de layout.js, gerado por gerar-imagens.py.
 import { L } from './layout'
 
 const NORMAL = hmUI.show_level.ONLY_NORMAL
 const ARCO_CANTO = 10
+const ARQ_COR = 'cor'
 
+let indice = 0
+let C = L.cores[0]
+let ws = []                 // widgets da tela (apagados e refeitos ao trocar a cor)
 let arcoBateria = null
 let arcoCoracao = null
 let slotsPassos = []
 let sensores = {}
 
+// ---------- cor salva (1 byte no arquivo "cor" da pasta /data do mostrador)
+function lerCor() {
+  try {
+    const [, err] = hmFS.stat(ARQ_COR)
+    if (err === 0) {
+      const fd = hmFS.open(ARQ_COR, hmFS.O_RDONLY)
+      const buf = new ArrayBuffer(1)
+      hmFS.read(fd, buf, 0, 1)
+      hmFS.close(fd)
+      const v = new Uint8Array(buf)[0]
+      if (v < L.cores.length) return v
+    }
+  } catch (e) {}
+  return 0
+}
+
+function salvarCor(i) {
+  try {
+    const fd = hmFS.open(ARQ_COR, hmFS.O_WRONLY | hmFS.O_CREAT | hmFS.O_TRUNC)
+    hmFS.write(fd, new Uint8Array([i]).buffer, 0, 1)
+    hmFS.close(fd)
+  } catch (e) {}
+}
+
+// Troca a cor depois do toque (fora do click_func, que pertence a um widget que vai ser apagado)
+function proximaCor() {
+  const t = timer.createTimer(30, 100000, () => {
+    timer.stopTimer(t)
+    ws.forEach((w) => hmUI.deleteWidget(w))
+    ws = []
+    indice = (indice + 1) % L.cores.length
+    salvarCor(indice)
+    desenhar()
+    atualizar()
+  }, {})
+}
+
+// ---------- desenho
+function novo(tipo, opcoes) {
+  const w = hmUI.createWidget(tipo, opcoes)
+  ws.push(w)
+  return w
+}
+
 function arco(c, r, a0, a1, cor, nivel, largura) {
-  return hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
+  return novo(hmUI.widget.ARC_PROGRESS, {
     center_x: c[0], center_y: c[1], radius: r,
     start_angle: a0, end_angle: a1,
     color: cor, line_width: largura, level: nivel,
@@ -22,16 +72,15 @@ function arco(c, r, a0, a1, cor, nivel, largura) {
 }
 
 // Número que o próprio relógio atualiza (type = dado do sistema)
-function numero(cfg, tipo, alinha, extras) {
-  const o = Object.assign({
+function numero(cfg, arr, tipo, alinha, extras) {
+  return novo(hmUI.widget.TEXT_IMG, Object.assign({
     x: cfg.x, y: cfg.y, w: cfg.w,
-    font_array: cfg.arr,
+    font_array: arr,
     h_space: 0,
     align_h: alinha,
     type: tipo,
     show_level: NORMAL
-  }, extras || {})
-  return hmUI.createWidget(hmUI.widget.TEXT_IMG, o)
+  }, extras || {}))
 }
 
 function nivel(valor, total) {
@@ -51,7 +100,7 @@ function atualizar() {
     const txt = String(Math.min(99999, Math.max(0, p.current || 0)))
     slotsPassos.forEach((w, i) => {
       if (i < txt.length) {
-        w.setProperty(hmUI.prop.SRC, L.passos[i].arr[Number(txt[i])])
+        w.setProperty(hmUI.prop.SRC, C.passos[i].arr[Number(txt[i])])
         w.setProperty(hmUI.prop.VISIBLE, true)
       } else {
         w.setProperty(hmUI.prop.VISIBLE, false)
@@ -60,72 +109,96 @@ function atualizar() {
   }
 }
 
+function desenhar() {
+  C = L.cores[indice]
+  novo(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: L.W, h: L.H, color: 0x000000 })
+  novo(hmUI.widget.IMG, { x: 0, y: 0, src: C.fundo, show_level: NORMAL })
+
+  // Arcos dos cantos (trilho escuro + cor) e o do mostrador de temperatura
+  const centro = [L.CX, L.CY]
+  arco(centro, L.R_ARCO_CANTO, -78, -18, C.escuro, 100, ARCO_CANTO)
+  arcoBateria = arco(centro, L.R_ARCO_CANTO, -78, -18, C.cor, 0, ARCO_CANTO)
+  arco(centro, L.R_ARCO_CANTO, 18, 78, C.escuro, 100, ARCO_CANTO)
+  arcoCoracao = arco(centro, L.R_ARCO_CANTO, 18, 78, C.cor, 0, ARCO_CANTO)
+  arco(L.SUB, L.SUB_R, -150, 150, C.cor, 100, 9)
+
+  // Hora (normal e AOD)
+  const h = L.hora
+  for (const [arr, dp, nivelTela] of [[h.arr, h.dp, NORMAL], [h.aod, h.aod_dp, hmUI.show_level.ONLY_AOD]]) {
+    novo(hmUI.widget.IMG_TIME, {
+      hour_zero: 1,
+      hour_startX: h.x, hour_startY: h.y,
+      hour_array: arr,
+      hour_space: 0,
+      hour_unit_sc: dp, hour_unit_tc: dp, hour_unit_en: dp,
+      hour_align: hmUI.align.LEFT,
+      minute_zero: 1,
+      minute_follow: 1,
+      minute_startX: h.x + 2 * h.w + 22, minute_startY: h.y,
+      minute_array: arr,
+      minute_space: 0,
+      minute_align: hmUI.align.LEFT,
+      show_level: nivelTela
+    })
+  }
+
+  // Data: dia (branco) + dia da semana (na cor)
+  const d = L.data
+  novo(hmUI.widget.IMG_DATE, {
+    day_startX: d.x, day_startY: d.y,
+    day_sc_array: d.arr, day_tc_array: d.arr, day_en_array: d.arr,
+    day_zero: 1, day_space: 0, day_align: hmUI.align.LEFT,
+    show_level: NORMAL
+  })
+  novo(hmUI.widget.IMG_WEEK, {
+    x: d.semana_x, y: d.semana_y,
+    week_en: C.semana, week_tc: C.semana, week_sc: C.semana,
+    show_level: NORMAL
+  })
+
+  // Cantos de cima: bateria (esquerda) e batimentos (direita)
+  numero(L.bateria, L.bateria.arr, hmUI.data_type.BATTERY, hmUI.align.LEFT,
+    { unit_sc: L.bateria.pct, unit_tc: L.bateria.pct, unit_en: L.bateria.pct })
+  numero(L.coracao, L.coracao.arr, hmUI.data_type.HEART, hmUI.align.RIGHT, { invalid_image: L.coracao.traco })
+  novo(hmUI.widget.IMG, { x: C.coracao_icone_x, y: L.coracao.icone_y, src: C.coracao_icone, show_level: NORMAL })
+
+  // Distância (km) embaixo da hora
+  numero(L.distancia, C.dist.arr, hmUI.data_type.DISTANCE, hmUI.align.LEFT,
+    { dot_image: C.dist.ponto, unit_sc: C.dist.km, unit_tc: C.dist.km, unit_en: C.dist.km })
+
+  // Temperatura: atual no meio, mínima e máxima nas pontas do arco
+  numero(L.temp, L.temp.arr, hmUI.data_type.WEATHER_CURRENT, hmUI.align.CENTER_H,
+    { unit_sc: L.temp.grau, unit_tc: L.temp.grau, unit_en: L.temp.grau, negative_image: L.temp.menos, invalid_image: L.temp.menos })
+  numero(L.minima, C.minmax.arr, hmUI.data_type.WEATHER_LOW, hmUI.align.RIGHT, { negative_image: C.minmax.menos, invalid_image: C.minmax.menos })
+  numero(L.maxima, C.minmax.arr, hmUI.data_type.WEATHER_HIGH, hmUI.align.LEFT, { negative_image: C.minmax.menos, invalid_image: C.minmax.menos })
+
+  // Passos em curva e o ícone no canto
+  slotsPassos = C.passos.map((s) => novo(hmUI.widget.IMG, { x: s.x, y: s.y, src: s.arr[0], show_level: NORMAL }))
+  novo(hmUI.widget.IMG, { x: C.passos_icone.x, y: C.passos_icone.y, src: C.passos_icone.src, show_level: NORMAL })
+
+  // Toques: cada área abre o app do dado (imagens transparentes)
+  for (const t of L.toques) {
+    novo(hmUI.widget.IMG_CLICK, {
+      x: t.x, y: t.y, w: t.w, h: t.h, src: t.src,
+      type: hmUI.data_type[t.tipo],
+      show_level: NORMAL
+    })
+  }
+
+  // Bolinha do topo: troca a cor
+  const b = L.botao_cor
+  novo(hmUI.widget.BUTTON, {
+    x: b.x, y: b.y, w: b.w, h: b.h, text: '',
+    normal_src: b.src, press_src: b.src,
+    click_func: proximaCor,
+    show_level: NORMAL
+  })
+}
+
 WatchFace({
   init_view() {
-    hmUI.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: L.W, h: L.H, color: 0x000000 })
-    hmUI.createWidget(hmUI.widget.IMG, { x: 0, y: 0, src: L.fundo, show_level: NORMAL })
-
-    // Arcos dos cantos (trilho escuro + cor) e o do mostrador de temperatura
-    const centro = [L.CX, L.CY]
-    arco(centro, L.R_ARCO_CANTO, -78, -18, L.VERMELHO_ESCURO, 100, ARCO_CANTO)
-    arcoBateria = arco(centro, L.R_ARCO_CANTO, -78, -18, L.VERMELHO, 0, ARCO_CANTO)
-    arco(centro, L.R_ARCO_CANTO, 18, 78, L.VERMELHO_ESCURO, 100, ARCO_CANTO)
-    arcoCoracao = arco(centro, L.R_ARCO_CANTO, 18, 78, L.VERMELHO, 0, ARCO_CANTO)
-    arco(L.SUB, L.SUB_R, -150, 150, L.VERMELHO, 100, 9)
-
-    // Hora (normal e AOD)
-    const h = L.hora
-    for (const [arr, dp, nivelTela] of [[h.arr, h.dp, NORMAL], [h.aod, h.aod_dp, hmUI.show_level.ONLY_AOD]]) {
-      hmUI.createWidget(hmUI.widget.IMG_TIME, {
-        hour_zero: 1,
-        hour_startX: h.x, hour_startY: h.y,
-        hour_array: arr,
-        hour_space: 0,
-        hour_unit_sc: dp, hour_unit_tc: dp, hour_unit_en: dp,
-        hour_align: hmUI.align.LEFT,
-        minute_zero: 1,
-        minute_follow: 1,
-        minute_startX: h.x + 2 * h.w + 22, minute_startY: h.y,
-        minute_array: arr,
-        minute_space: 0,
-        minute_align: hmUI.align.LEFT,
-        show_level: nivelTela
-      })
-    }
-
-    // Data: dia (branco) + dia da semana (vermelho)
-    const d = L.data
-    hmUI.createWidget(hmUI.widget.IMG_DATE, {
-      day_startX: d.x, day_startY: d.y,
-      day_sc_array: d.arr, day_tc_array: d.arr, day_en_array: d.arr,
-      day_zero: 1, day_space: 0, day_align: hmUI.align.LEFT,
-      show_level: NORMAL
-    })
-    hmUI.createWidget(hmUI.widget.IMG_WEEK, {
-      x: d.semana_x, y: d.semana_y,
-      week_en: d.semana, week_tc: d.semana, week_sc: d.semana,
-      show_level: NORMAL
-    })
-
-    // Cantos de cima: bateria (esquerda) e batimentos (direita)
-    numero(L.bateria, hmUI.data_type.BATTERY, hmUI.align.LEFT,
-      { unit_sc: L.bateria.pct, unit_tc: L.bateria.pct, unit_en: L.bateria.pct })
-    numero(L.coracao, hmUI.data_type.HEART, hmUI.align.RIGHT, { invalid_image: L.coracao.traco })
-    hmUI.createWidget(hmUI.widget.IMG, { x: L.coracao.icone_x, y: L.coracao.icone_y, src: L.coracao.icone, show_level: NORMAL })
-
-    // Distância (km) embaixo da hora
-    numero(L.distancia, hmUI.data_type.DISTANCE, hmUI.align.LEFT,
-      { dot_image: L.distancia.ponto, unit_sc: L.distancia.km, unit_tc: L.distancia.km, unit_en: L.distancia.km })
-
-    // Temperatura: atual no meio, mínima e máxima nas pontas do arco
-    numero(L.temp, hmUI.data_type.WEATHER_CURRENT, hmUI.align.CENTER_H,
-      { unit_sc: L.temp.grau, unit_tc: L.temp.grau, unit_en: L.temp.grau, negative_image: L.temp.menos, invalid_image: L.temp.menos })
-    numero(L.minima, hmUI.data_type.WEATHER_LOW, hmUI.align.RIGHT, { negative_image: L.minima.menos, invalid_image: L.minima.menos })
-    numero(L.maxima, hmUI.data_type.WEATHER_HIGH, hmUI.align.LEFT, { negative_image: L.maxima.menos, invalid_image: L.maxima.menos })
-
-    // Passos em curva e o ícone no canto
-    slotsPassos = L.passos.map((s) => hmUI.createWidget(hmUI.widget.IMG, { x: s.x, y: s.y, src: s.arr[0], show_level: NORMAL }))
-    hmUI.createWidget(hmUI.widget.IMG, { x: L.passos_icone.x, y: L.passos_icone.y, src: L.passos_icone.src, show_level: NORMAL })
+    indice = lerCor()
+    desenhar()
 
     sensores.bateria = hmSensor.createSensor(hmSensor.id.BATTERY)
     sensores.coracao = hmSensor.createSensor(hmSensor.id.HEART)

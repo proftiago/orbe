@@ -5,8 +5,8 @@
     "appName": "Classico",
     "appType": "watchface",
     "version": {
-      "code": 1,
-      "name": "1.0.0"
+      "code": 3,
+      "name": "1.2.0"
     },
     "vender": "orbe",
     "description": "Clássico: analógico com faixa de números, ponteiros vazados e detalhes em azul",

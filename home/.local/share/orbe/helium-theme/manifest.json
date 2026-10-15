@@ -2,103 +2,103 @@
   "manifest_version": 3,
   "name": "Orbe",
   "description": "Cores do tema do Orbe (gerado por hypr/scripts/orbe-theme)",
-  "version": "1.27343.25114",
+  "version": "1.27343.31524",
   "theme": {
     "colors": {
       "frame": [
-        242,
-        229,
-        188
+        13,
+        13,
+        13
       ],
       "frame_inactive": [
-        242,
-        229,
-        188
+        13,
+        13,
+        13
       ],
       "frame_incognito": [
-        251,
-        241,
-        199
+        0,
+        0,
+        0
       ],
       "frame_incognito_inactive": [
-        251,
-        241,
-        199
+        0,
+        0,
+        0
       ],
       "toolbar": [
-        235,
-        219,
-        178
+        18,
+        18,
+        18
       ],
       "toolbar_text": [
-        60,
-        56,
-        54
+        255,
+        255,
+        255
       ],
       "toolbar_button_icon": [
-        60,
-        56,
-        54
+        255,
+        255,
+        255
       ],
       "tab_text": [
-        60,
-        56,
-        54
+        255,
+        255,
+        255
       ],
       "tab_background_text": [
-        102,
-        92,
-        84
+        138,
+        138,
+        138
       ],
       "tab_background_text_inactive": [
-        124,
-        111,
-        100
+        107,
+        107,
+        107
       ],
       "bookmark_text": [
-        80,
-        73,
-        69
-      ],
-      "omnibox_background": [
-        224,
-        208,
-        166
-      ],
-      "omnibox_text": [
-        60,
-        56,
-        54
-      ],
-      "ntp_background": [
-        251,
-        241,
+        199,
+        199,
         199
       ],
+      "omnibox_background": [
+        28,
+        28,
+        30
+      ],
+      "omnibox_text": [
+        255,
+        255,
+        255
+      ],
+      "ntp_background": [
+        0,
+        0,
+        0
+      ],
       "ntp_text": [
-        60,
-        56,
-        54
+        255,
+        255,
+        255
       ],
       "ntp_link": [
-        175,
-        58,
-        3
+        255,
+        255,
+        255
       ],
       "ntp_header": [
-        235,
-        219,
-        178
+        18,
+        18,
+        18
       ],
       "background_tab": [
-        242,
-        229,
-        188
+        13,
+        13,
+        13
       ],
       "background_tab_inactive": [
-        242,
-        229,
-        188
+        13,
+        13,
+        13
       ]
     },
     "properties": {

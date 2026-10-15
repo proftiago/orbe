@@ -5,340 +5,246 @@ cantos com arcos, hora grande, mostrador de temperatura e passos em curva.
 
     python3 gerar-imagens.py     (depois: zeus build / zeus preview)
 
-Gera assets/bip6/images/* (fundo, números, ícones), watchface/bip6/layout.js
-(posições usadas pelo index.js) e previa-grande.png.
+Cada cor de CORES vira um conjunto de imagens (assets/bip6/images/cN/);
+a cor se troca tocando no botão de cor do mostrador (L.botao_cor).
+Gera também watchface/bip6/layout.js, previa-grande.png (cor 1) e
+previa-cores.png (todas as cores lado a lado).
 """
 import json
-import math
 import os
-from PIL import Image, ImageDraw, ImageFont
+import sys
+from PIL import Image, ImageDraw
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-IMG = os.path.join(AQUI, "assets", "bip6", "images")
-FONTES = os.path.expanduser("~/.local/share/fonts")
-FONTE = os.path.join(FONTES, "orbe-clock/Inter[opsz,wght].ttf")
-FONTE_ICONE = "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"
+sys.path.insert(0, os.path.join(AQUI, "..", "comum"))
+import zepp  # noqa: E402
+from zepp import W, H, S, INTER, fonte, fonte_altura, ponto, texto_img, conjunto, icone_img  # noqa: E402
 
-W, H = 390, 450
 CX, CY = 195, 226
-S = 4                                   # superamostragem do fundo (bordas suaves)
+
+# Cores (a primeira é a padrão): principal, trilho escuro, bloco do topo, bolinha
+CORES = [
+    {"nome": "Vermelho", "cor": "#ff5a3c", "escuro": "#5a1d14", "bloco": "#c9483a", "bolinha": "#ff8a3c"},
+    {"nome": "Laranja",  "cor": "#ff9f0a", "escuro": "#5a3a08", "bloco": "#c97c0e", "bolinha": "#ffc04d"},
+    {"nome": "Verde",    "cor": "#30d158", "escuro": "#0f4a20", "bloco": "#23a345", "bolinha": "#7ee89a"},
+    {"nome": "Azul",     "cor": "#3a9bff", "escuro": "#0f2f55", "bloco": "#2c74c4", "bolinha": "#86c2ff"},
+    {"nome": "Branco",   "cor": "#f0f0f0", "escuro": "#3a3a3a", "bloco": "#8e8e8e", "bolinha": "#ffffff"},
+]
 
 PRETO = "#000000"
 BRANCO = "#ffffff"
-MARCA = "#e4e4f2"                       # marcações claras (leve tom lilás, como no original)
-VERMELHO = "#ff5a3c"
-VERMELHO_ESCURO = "#5a1d14"
-VERMELHO_BLOCO = "#c9483a"
+MARCA = "#e4e4f2"
 CINZA_AOD = "#8a8a8a"
 
-# Anéis
-R_MARCAS = 166          # borda de fora das marcações claras
-R_INTERNO = 118         # círculo vermelho fino
-R_ARCO_CANTO = 182      # arcos da bateria e dos batimentos
-SUB = (270, 326)        # centro do mostrador de temperatura
+R_MARCAS = 166
+R_INTERNO = 118
+R_ARCO_CANTO = 182
+SUB = (270, 326)
 SUB_R = 50
-TEXTO_CURVO_R = 181     # meio das letras de "PASSOS"
+CURVO_R = 181
+
+out = zepp.Saida(AQUI)
 
 
-def fonte(tam, peso=600):
-    f = ImageFont.truetype(FONTE, tam)
-    f.set_variation_by_axes([min(32, max(14, tam)), peso])
-    return f
-
-
-def fonte_altura(altura, peso=600):
-    """Fonte em que o "0" tem a altura pedida."""
-    t = altura
-    for _ in range(30):
-        f = fonte(t, peso)
-        b = f.getbbox("0")
-        h = b[3] - b[1]
-        if abs(h - altura) <= 0:
-            break
-        t = max(4, round(t * altura / h))
-    return f
-
-
-def ponto(ang, r, c=(CX, CY)):
-    """Ângulo em graus no sentido horário a partir das 12 h."""
-    a = math.radians(ang)
-    return c[0] + r * math.sin(a), c[1] - r * math.cos(a)
-
-
-def salvar(im, rel):
-    p = os.path.join(IMG, rel)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    im.save(p)
-    return "images/" + rel
-
-
-def texto_img(texto, f, cor, alt=None, topo=None, pad=2):
-    """Texto numa imagem justa (mesma altura para todo o conjunto se alt/topo vierem)."""
-    b = f.getbbox(texto)
-    if topo is None:
-        topo, alt = b[1], b[3] - b[1]
-    im = Image.new("RGBA", (b[2] - b[0] + 2 * pad, alt + 2 * pad), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((pad - b[0], pad - topo), texto, font=f, fill=cor)
-    return im
-
-
-def conjunto(pasta, f, cor, extras=()):
-    """0–9 em células de largura igual + extras (%, °, -, ., unidades)."""
-    caixas = {c: f.getbbox(c) for c in "0123456789"}
-    larg = max(b[2] - b[0] for b in caixas.values()) + 2
-    topo = min(b[1] for b in caixas.values())
-    alt = max(b[3] for b in caixas.values()) - topo
-    arr = []
-    for c, b in caixas.items():
-        im = Image.new("RGBA", (larg, alt + 4), (0, 0, 0, 0))
-        ImageDraw.Draw(im).text(((larg - (b[2] - b[0])) / 2 - b[0], 2 - topo), c, font=f, fill=cor)
-        arr.append(salvar(im, f"{pasta}/{c}.png"))
-    out = {"arr": arr, "w": larg, "h": alt + 4}
-    for nome, texto, fx, cx in extras:
-        im = texto_img(texto, fx or f, cx or cor, alt, topo)
-        out[nome] = salvar(im, f"{pasta}/{nome}.png")
-        out[nome + "_w"] = im.width
-    return out
-
-
-def icone(rel, glifo, cor, tam):
-    f = ImageFont.truetype(FONTE_ICONE, tam)
-    b = f.getbbox(glifo)
-    im = Image.new("RGBA", (b[2] - b[0] + 2, b[3] - b[1] + 2), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((1 - b[0], 1 - b[1]), glifo, font=f, fill=cor)
-    return salvar(im, rel), im.size
+def P0(ang, r, c=(CX, CY)):
+    return ponto(ang, r, c)
 
 
 # ---------------------------------------------------------------- fundo
-def letra_rodada(d_im, texto, f, cor, ang, r):
-    """Letra no anel, com o topo virado para o centro (como no original)."""
-    im = texto_img(texto, f, cor, pad=4)
-    rot = im.rotate(-ang, resample=Image.BICUBIC, expand=True)
-    x, y = ponto(ang, r)
-    d_im.alpha_composite(rot, (round(x - rot.width / 2), round(y - rot.height / 2)))
-
-
-def fundo():
+def fundo(pal):
+    cor = pal["cor"]
     big = Image.new("RGBA", (W * S, H * S), PRETO)
     d = ImageDraw.Draw(big)
     s = lambda v: v * S
-    P = lambda ang, r, c=(CX, CY): tuple(v * S for v in ponto(ang, r, c))
+    P = lambda ang, r, c=(CX, CY): tuple(v * S for v in P0(ang, r, c))
 
-    # Bloco vermelho embaixo do ponteiro (trapézio no topo)
-    pts = [P(a, r) for a, r in ((-11, 150), (11, 150), (11, 128), (-11, 128))]
-    d.polygon(pts, fill=VERMELHO_BLOCO)
+    d.polygon([P(a, r) for a, r in ((-11, 150), (11, 150), (11, 128), (-11, 128))], fill=pal["bloco"])
 
-    # Marcações claras a cada 5°, maiores a cada 30°; letras nos pontos cardeais
     cardeais = {0: "N", 90: "L", 180: "S", 270: "O"}
     for i in range(72):
         a = i * 5
         if a in cardeais:
             continue
         maior = a % 30 == 0
-        r1 = R_MARCAS - (15 if maior else 9)
-        d.line([P(a, r1), P(a, R_MARCAS)], fill=MARCA, width=s(3 if maior else 2))
+        d.line([P(a, R_MARCAS - (15 if maior else 9)), P(a, R_MARCAS)], fill=MARCA, width=s(3 if maior else 2))
 
-    # Círculo interno vermelho e as marcações vermelhas por fora dele
-    d.ellipse([s(CX - R_INTERNO), s(CY - R_INTERNO), s(CX + R_INTERNO), s(CY + R_INTERNO)],
-              outline=VERMELHO, width=s(2))
+    d.ellipse([s(CX - R_INTERNO), s(CY - R_INTERNO), s(CX + R_INTERNO), s(CY + R_INTERNO)], outline=cor, width=s(2))
     for i in range(60):
         a = i * 6
-        maior = a % 30 == 0
-        d.line([P(a, R_INTERNO + 5), P(a, R_INTERNO + (19 if maior else 12))], fill=VERMELHO, width=s(2))
+        d.line([P(a, R_INTERNO + 5), P(a, R_INTERNO + (19 if a % 30 == 0 else 12))], fill=cor, width=s(2))
 
-    # Ponteiro (triângulo) e a bolinha do Orbe em cima
-    d.polygon([P(0, R_MARCAS + 6), (s(CX - 7), s(CY - R_MARCAS - 18)), (s(CX + 7), s(CY - R_MARCAS - 18))], fill=VERMELHO)
+    d.polygon([P(0, R_MARCAS + 6), (s(CX - 7), s(CY - R_MARCAS - 18)), (s(CX + 7), s(CY - R_MARCAS - 18))], fill=cor)
     oy = CY - R_MARCAS - 34
-    d.ellipse([s(CX - 11), s(oy - 11), s(CX + 11), s(oy + 11)], fill="#ff8a3c")
+    d.ellipse([s(CX - 11), s(oy - 11), s(CX + 11), s(oy + 11)], fill=pal["bolinha"])
     d.arc([s(CX - 6), s(oy - 6), s(CX + 6), s(oy + 6)], -60, 220, fill=PRETO, width=s(2))
     d.ellipse([s(CX - 2), s(oy - 2), s(CX + 2), s(oy + 2)], fill=PRETO)
 
-    # Mostrador da temperatura: disco preto por cima do anel + marcações à esquerda
     sx, sy = SUB
     d.ellipse([s(sx - 66), s(sy - 66), s(sx + 66), s(sy + 66)], fill=PRETO)
-    for i in range(0, 17):
-        a = 240 + i * 6           # só no lado de cima à esquerda (embaixo ficam a mínima e a máxima)
-        d.line([P(a, SUB_R + 9, SUB), P(a, SUB_R + (17 if i % 5 == 0 else 13), SUB)], fill=VERMELHO, width=s(2))
+    for i in range(17):
+        a = 240 + i * 6           # só em cima à esquerda (embaixo ficam a mínima e a máxima)
+        d.line([P(a, SUB_R + 9, SUB), P(a, SUB_R + (17 if i % 5 == 0 else 13), SUB)], fill=cor, width=s(2))
 
     im = big.resize((W, H), Image.LANCZOS)
 
-    # Letras (desenhadas já no tamanho final, giradas)
-    fl = fonte(17, 700)
+    fl = fonte(INTER, 17, 700)
     for a, t in cardeais.items():
         if a == 0:
-            continue          # o N fica escondido pelo bloco/ponteiro, como no original
-        letra_rodada(im, t, fl, VERMELHO, a, R_MARCAS - 8)
+            continue          # o N fica atrás do bloco, como no original
+        letra = texto_img(t, fl, cor, pad=4).rotate(-a, resample=Image.BICUBIC, expand=True)
+        x, y = P0(a, R_MARCAS - 8)
+        im.alpha_composite(letra, (round(x - letra.width / 2), round(y - letra.height / 2)))
 
-    # "PASSOS ·" em curva no canto de baixo à esquerda (lê da esquerda para a direita)
-    fc = fonte(19, 700)
-    ang = 246.0
-    for ch in "PASSOS ·":
-        larg = fc.getlength(ch)
-        meio = ang - math.degrees((larg / 2) / TEXTO_CURVO_R)
-        if ch != " ":
-            # embaixo do círculo: topo para o centro = girar (ângulo − 180) no horário
-            c = texto_img(ch, fc, VERMELHO, pad=3)
-            rot = c.rotate(-(meio - 180), resample=Image.BICUBIC, expand=True)
-            x, y = ponto(meio, TEXTO_CURVO_R)
-            im.alpha_composite(rot, (round(x - rot.width / 2), round(y - rot.height / 2)))
-        ang -= math.degrees((larg + 1.5) / TEXTO_CURVO_R)
+    ang = zepp.letras_curvas(im, "PASSOS ·", fonte(INTER, 19, 700), 246.0, CURVO_R, (CX, CY), cor)
     return im, ang
-
-
-def digitos_curvos(ang0, fc, n=5):
-    """Para cada posição depois de "PASSOS ·", os 10 dígitos já girados."""
-    caixas = {c: fc.getbbox(c) for c in "0123456789"}
-    larg = max(b[2] - b[0] for b in caixas.values()) + 1
-    topo = min(b[1] for b in caixas.values())
-    alt = max(b[3] for b in caixas.values()) - topo
-    slots = []
-    ang = ang0
-    for i in range(n):
-        meio = ang - math.degrees((larg / 2) / TEXTO_CURVO_R)
-        x, y = ponto(meio, TEXTO_CURVO_R)
-        arr = []
-        for c in "0123456789":
-            b = caixas[c]
-            im = Image.new("RGBA", (larg + 6, alt + 6), (0, 0, 0, 0))
-            ImageDraw.Draw(im).text(((larg + 6 - (b[2] - b[0])) / 2 - b[0], 3 - topo), c, font=fc, fill=VERMELHO)
-            rot = im.rotate(-(meio - 180), resample=Image.BICUBIC, expand=True)
-            arr.append(salvar(rot, f"curvo/{i}_{c}.png"))
-        slots.append({"x": round(x - rot.width / 2), "y": round(y - rot.height / 2), "arr": arr})
-        ang -= math.degrees((larg + 1) / TEXTO_CURVO_R)
-    return slots
 
 
 # ---------------------------------------------------------------- tudo
 def main():
-    os.makedirs(IMG, exist_ok=True)
-    L = {"W": W, "H": H, "CX": CX, "CY": CY, "R_ARCO_CANTO": R_ARCO_CANTO, "SUB": SUB, "SUB_R": SUB_R,
-         "VERMELHO": int(VERMELHO[1:], 16), "VERMELHO_ESCURO": int(VERMELHO_ESCURO[1:], 16)}
+    L = {"W": W, "H": H, "CX": CX, "CY": CY, "R_ARCO_CANTO": R_ARCO_CANTO, "SUB": SUB, "SUB_R": SUB_R}
 
-    bg, ang_fim = fundo()
-    L["fundo"] = salvar(bg.convert("RGB"), "fundo.png")
+    # ---- partes neutras (iguais em todas as cores)
+    fh = fonte_altura(INTER, 60, 560)
+    hora = conjunto(out, "hora", fh, BRANCO)
+    aod = conjunto(out, "hora_aod", fh, CINZA_AOD)
 
-    # Hora grande
-    fh = fonte_altura(60, 560)
-    hora = conjunto("hora", fh, BRANCO)
-    aod = conjunto("hora_aod", fh, CINZA_AOD)
-    pts = Image.new("RGBA", (22, hora["h"]), (0, 0, 0, 0))
-    dp = ImageDraw.Draw(pts)
-    for yy in (hora["h"] * 0.33, hora["h"] * 0.70):
-        dp.ellipse([6, yy - 5, 16, yy + 5], fill=BRANCO)
-    hora["dp"] = salvar(pts, "hora/dp.png")
-    pa = pts.copy()
-    ImageDraw.Draw(pa).rectangle([0, 0, 22, hora["h"]], fill=(0, 0, 0, 0))
-    for yy in (hora["h"] * 0.33, hora["h"] * 0.70):
-        ImageDraw.Draw(pa).ellipse([6, yy - 5, 16, yy + 5], fill=CINZA_AOD)
-    aod["dp"] = salvar(pa, "hora_aod/dp.png")
+    def pontos(cor):
+        im = Image.new("RGBA", (22, hora["h"]), (0, 0, 0, 0))
+        for yy in (hora["h"] * 0.33, hora["h"] * 0.70):
+            ImageDraw.Draw(im).ellipse([6, yy - 5, 16, yy + 5], fill=cor)
+        return im
     larg_hora = 4 * hora["w"] + 22
     L["hora"] = {"x": round(CX - larg_hora / 2), "y": round(CY - hora["h"] / 2) + 4, "w": hora["w"],
-                 "arr": hora["arr"], "dp": hora["dp"], "aod": aod["arr"], "aod_dp": aod["dp"]}
+                 "arr": hora["arr"], "dp": out.salvar(pontos(BRANCO), "hora/dp.png"),
+                 "aod": aod["arr"], "aod_dp": out.salvar(pontos(CINZA_AOD), "hora_aod/dp.png")}
 
-    # Bateria (canto de cima à esquerda) e batimentos (direita)
-    fb = fonte_altura(30, 700)
-    bat = conjunto("bat", fb, BRANCO, [("pct", "%", fonte_altura(26, 700), None)])
+    fb = fonte_altura(INTER, 30, 700)
+    bat = conjunto(out, "bat", fb, BRANCO, [("pct", "%", fonte_altura(INTER, 26, 700))])
     L["bateria"] = {"x": 20, "y": 34, "w": 130, "arr": bat["arr"], "pct": bat["pct"]}
-    cor_ic, (cw, ch) = icone("icones/coracao.png", "\U000f02d1", VERMELHO, 26)
-    bpm = conjunto("bpm", fb, BRANCO, [("traco", "–", None, None)])
-    L["coracao"] = {"x": W - 20 - 130, "y": 34, "w": 130, "arr": bpm["arr"], "traco": bpm["traco"],
-                    "icone": cor_ic, "icone_x": W - 24 - cw, "icone_y": 34 + bpm["h"] + 6}
+    bpm = conjunto(out, "bpm", fb, BRANCO, [("traco", "–")])
+    L["coracao"] = {"x": W - 150, "y": 34, "w": 130, "arr": bpm["arr"], "traco": bpm["traco"],
+                    "icone_y": 34 + bpm["h"] + 6}
 
-    # Data: dia branco + dia da semana vermelho
-    fd = fonte_altura(22, 650)
-    dia = conjunto("dia", fd, BRANCO)
-    semana = []
-    for i, t in enumerate(["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]):
-        semana.append(salvar(texto_img(t, fonte(28, 700), VERMELHO), f"semana/{i}.png"))
-    sem_w = max(Image.open(os.path.join(IMG, f"semana/{i}.png")).width for i in range(7))
-    total = 2 * dia["w"] + 10 + sem_w
-    dx = round(CX - total / 2)
-    L["data"] = {"x": dx, "y": L["hora"]["y"] - dia["h"] - 14, "arr": dia["arr"], "w": dia["w"],
-                 "semana": semana, "semana_x": dx + 2 * dia["w"] + 10, "semana_y": L["hora"]["y"] - dia["h"] - 15}
-
-    # Distância (como o "R 500 M" do original), à esquerda embaixo da hora
-    fr = fonte_altura(17, 700)
-    dist = conjunto("dist", fr, VERMELHO, [("ponto", ",", None, None), ("km", " KM", None, None)])
-    L["distancia"] = {"x": 70, "y": L["hora"]["y"] + hora["h"] + 14, "w": 140, "arr": dist["arr"],
-                      "ponto": dist["ponto"], "km": dist["km"]}
-
-    # Temperatura: atual no meio, mínima e máxima nas pontas do arco
-    ft = fonte_altura(38, 650)
-    temp = conjunto("temp", ft, BRANCO, [("grau", "°", None, None), ("menos", "-", None, None)])
-    fm = fonte_altura(18, 700)
-    mm = conjunto("minmax", fm, VERMELHO, [("menos", "-", None, None)])
+    fd = fonte_altura(INTER, 22, 650)
+    dia = conjunto(out, "dia", fd, BRANCO)
+    ft = fonte_altura(INTER, 38, 650)
+    temp = conjunto(out, "temp", ft, BRANCO, [("grau", "°"), ("menos", "-")])
     sx, sy = SUB
     L["temp"] = {"x": sx - 60, "y": sy - temp["h"] // 2, "w": 120, "arr": temp["arr"], "grau": temp["grau"],
                  "menos": temp["menos"]}
-    lx, ly = ponto(-150, SUB_R - 6, SUB)
-    hx, hy = ponto(150, SUB_R - 6, SUB)
-    L["minima"] = {"x": round(lx) - 50, "y": round(ly) + 4, "w": 50, "arr": mm["arr"], "menos": mm["menos"]}
-    L["maxima"] = {"x": round(hx), "y": round(hy) + 4, "w": 50, "arr": mm["arr"], "menos": mm["menos"]}
 
-    # Passos em curva + ícone no canto
-    L["passos"] = digitos_curvos(ang_fim, fonte(19, 700))
-    pic, (pw, ph) = icone("icones/passos.png", "\U000f0583", VERMELHO, 30)
-    L["passos_icone"] = {"src": pic, "x": 40 - pw // 2, "y": 404 - ph // 2}
+    nomes_semana = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]
+    fs = fonte(INTER, 28, 700)
+    sem_w = max(fs.getbbox(t)[2] - fs.getbbox(t)[0] + 4 for t in nomes_semana)
+    dx = round(CX - (2 * dia["w"] + 10 + sem_w) / 2)
+    L["data"] = {"x": dx, "y": L["hora"]["y"] - dia["h"] - 14, "arr": dia["arr"],
+                 "semana_x": dx + 2 * dia["w"] + 10, "semana_y": L["hora"]["y"] - dia["h"] - 15}
+    L["distancia"] = {"x": 70, "y": L["hora"]["y"] + hora["h"] + 14, "w": 140}
+    lx, ly = P0(-150, SUB_R - 6, SUB)
+    hx, hy = P0(150, SUB_R - 6, SUB)
+    L["minima"] = {"x": round(lx) - 50, "y": round(ly) + 4, "w": 50}
+    L["maxima"] = {"x": round(hx), "y": round(hy) + 4, "w": 50}
+
+    # ---- uma versão por cor
+    L["cores"] = []
+    for i, pal in enumerate(CORES):
+        c = f"c{i + 1}"
+        cor = pal["cor"]
+        bg, ang_fim = fundo(pal)
+        C = {"nome": pal["nome"], "cor": zepp.hexint(cor), "escuro": zepp.hexint(pal["escuro"])}
+        C["fundo"] = out.salvar(bg.convert("RGB"), f"{c}/fundo.png")
+        C["semana"] = [out.salvar(texto_img(t, fs, cor), f"{c}/semana/{k}.png") for k, t in enumerate(nomes_semana)]
+        ic = icone_img("\U000f02d1", cor, 26)
+        C["coracao_icone"] = out.salvar(ic, f"{c}/coracao.png")
+        C["coracao_icone_x"] = W - 24 - ic.width
+        dist = conjunto(out, f"{c}/dist", fonte_altura(INTER, 17, 700), cor, [("ponto", ","), ("km", " KM")])
+        C["dist"] = {"arr": dist["arr"], "ponto": dist["ponto"], "km": dist["km"]}
+        mm = conjunto(out, f"{c}/minmax", fonte_altura(INTER, 18, 700), cor, [("menos", "-")])
+        C["minmax"] = {"arr": mm["arr"], "menos": mm["menos"]}
+        C["passos"], _, _ = zepp.digitos_curvos(out, f"{c}/curvo", fonte(INTER, 19, 700), cor, ang_fim,
+                                               CURVO_R, (CX, CY), 5)
+        pic = icone_img("\U000f0583", cor, 30)
+        C["passos_icone"] = {"src": out.salvar(pic, f"{c}/passos.png"), "x": 40 - pic.width // 2, "y": 404 - pic.height // 2}
+        L["cores"].append(C)
+
+    # Áreas de toque: abrem o app do dado (o tipo vira hmUI.data_type[tipo])
+    L["toques"] = [
+        {"x": 6, "y": 14, "w": 150, "h": 90, "tipo": "BATTERY", "src": zepp.zona_toque(out, "bateria", 150, 90)},
+        {"x": W - 156, "y": 14, "w": 150, "h": 110, "tipo": "HEART", "src": zepp.zona_toque(out, "coracao", 150, 110)},
+        {"x": sx - 64, "y": sy - 64, "w": 128, "h": 128, "tipo": "WEATHER_CURRENT",
+         "src": zepp.zona_toque(out, "clima", 128, 128, True)},
+        {"x": 8, "y": 300, "w": 150, "h": 140, "tipo": "STEP", "src": zepp.zona_toque(out, "passos", 150, 140)},
+        {"x": 60, "y": L["distancia"]["y"] - 8, "w": 130, "h": 40, "tipo": "DISTANCE",
+         "src": zepp.zona_toque(out, "distancia", 130, 40)},
+    ]
+
+    # Prévias: a grande (cor 1) e todas as cores lado a lado
+    # Botão invisível que troca a cor (tocar nele passa para a próxima)
+    b = {"x": CX - 40, "y": 0, "w": 80, "h": 64}
+    b["src"] = zepp.invisivel(out, "cor", b["w"], b["h"])
+    L["botao_cor"] = b
+
+    lado = Image.new("RGBA", (W * len(CORES) + 20 * (len(CORES) - 1), H), (0, 0, 0, 0))
+    for i in range(len(CORES)):
+        im = previa(L, i)
+        lado.alpha_composite(zepp.cantos(im), (i * (W + 20), 0))
+        if i == 0:
+            zepp.cantos(im).save(os.path.join(AQUI, "previa-grande.png"))
+            out.salvar(im.resize((266, 307), Image.LANCZOS), "preview.png")
+    lado.save(os.path.join(AQUI, "previa-cores.png"))
 
     js = ("// Gerado por gerar-imagens.py: não editar à mão.\n"
           "export const L = " + json.dumps(L, ensure_ascii=False, indent=1) + "\n")
     open(os.path.join(AQUI, "watchface/bip6/layout.js"), "w").write(js)
 
-    previa(L)
 
-
-def previa(L):
-    """Mostrador montado com valores de exemplo (como no original)."""
-    abre = lambda p: Image.open(os.path.join(AQUI, "assets/bip6", p)).convert("RGBA")
-    im = abre(L["fundo"])
+def previa(L, i):
+    """Mostrador montado com valores de exemplo, na cor i."""
+    C = L["cores"][i]
+    ab = out.abrir
+    im = ab(C["fundo"])
     d = ImageDraw.Draw(im)
+    cor = "#%06x" % C["cor"]
+    esc = "#%06x" % C["escuro"]
 
-    def numero(cfg, valor, alinha="esq", extras=()):
-        gs = [abre(cfg["arr"][int(c)]) for c in valor] + [abre(e) for e in extras]
+    def numero(cfg, arr, valor, alinha="esq", extras=()):
+        gs = [ab(arr[int(c)]) for c in valor] + [ab(e) for e in extras]
         tot = sum(g.width for g in gs)
         x = cfg["x"] if alinha == "esq" else cfg["x"] + cfg["w"] - tot if alinha == "dir" else cfg["x"] + (cfg["w"] - tot) // 2
         for g in gs:
             im.alpha_composite(g, (x, cfg["y"]))
             x += g.width
 
-    def arco(c, r, a0, a1, cor, larg):
-        d.arc([c[0] - r, c[1] - r, c[0] + r, c[1] + r], a0 - 90, a1 - 90, fill=cor, width=larg)
+    def arco(c, r, a0, a1, cr, larg):
+        d.arc([c[0] - r, c[1] - r, c[0] + r, c[1] + r], a0 - 90, a1 - 90, fill=cr, width=larg)
 
-    arco((CX, CY), R_ARCO_CANTO, -78, -18, VERMELHO_ESCURO, 10)
-    arco((CX, CY), R_ARCO_CANTO, -78, -78 + 60 * 0.98, VERMELHO, 10)
-    arco((CX, CY), R_ARCO_CANTO, 18, 78, VERMELHO_ESCURO, 10)
-    arco((CX, CY), R_ARCO_CANTO, 18, 18 + 60 * 0.3, VERMELHO, 10)
-    arco(SUB, SUB_R, -150, 150, VERMELHO_ESCURO, 9)
-    arco(SUB, SUB_R, -150, 150, VERMELHO, 9)
+    arco((CX, CY), R_ARCO_CANTO, -78, -18, esc, 10)
+    arco((CX, CY), R_ARCO_CANTO, -78, -78 + 60 * 0.98, cor, 10)
+    arco((CX, CY), R_ARCO_CANTO, 18, 78, esc, 10)
+    arco((CX, CY), R_ARCO_CANTO, 18, 18 + 60 * 0.3, cor, 10)
+    arco(SUB, SUB_R, -150, 150, cor, 9)
 
     h = L["hora"]
     x = h["x"]
     for c in "12:13":
-        g = abre(h["dp"] if c == ":" else h["arr"][int(c)])
+        g = ab(h["dp"] if c == ":" else h["arr"][int(c)])
         im.alpha_composite(g, (x, h["y"]))
         x += g.width
-    numero(L["bateria"], "98", "esq", [L["bateria"]["pct"]])
-    numero(L["coracao"], "72", "dir")
-    im.alpha_composite(abre(L["coracao"]["icone"]), (L["coracao"]["icone_x"], L["coracao"]["icone_y"]))
+    numero(L["bateria"], L["bateria"]["arr"], "98", "esq", [L["bateria"]["pct"]])
+    numero(L["coracao"], L["coracao"]["arr"], "72", "dir")
+    im.alpha_composite(ab(C["coracao_icone"]), (C["coracao_icone_x"], L["coracao"]["icone_y"]))
     dt = L["data"]
-    numero(dt, "14")
-    im.alpha_composite(abre(dt["semana"][1]), (dt["semana_x"], dt["semana_y"]))
-    numero(L["distancia"], "32", "esq", [L["distancia"]["km"]])
-    numero(L["temp"], "9", "meio", [L["temp"]["grau"]])
-    numero(L["minima"], "7", "dir")
-    numero(L["maxima"], "10", "esq")
-    for slot, c in zip(L["passos"], "6482"):
-        im.alpha_composite(abre(slot["arr"][int(c)]), (slot["x"], slot["y"]))
-    pi = L["passos_icone"]
-    im.alpha_composite(abre(pi["src"]), (pi["x"], pi["y"]))
-
-    # Cantos arredondados da tela (só para a prévia)
-    m = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, W - 1, H - 1], 86, fill=255)
-    out = Image.new("RGBA", (W, H), (30, 30, 30, 255))
-    out.paste(im, (0, 0), m)
-    out.save(os.path.join(AQUI, "previa-grande.png"))
-    salvar(im.resize((266, 307), Image.LANCZOS), "preview.png")
+    numero(dt, dt["arr"], "14")
+    im.alpha_composite(ab(C["semana"][1]), (dt["semana_x"], dt["semana_y"]))
+    numero(L["distancia"], C["dist"]["arr"], "32", "esq", [C["dist"]["km"]])
+    numero(L["temp"], L["temp"]["arr"], "9", "meio", [L["temp"]["grau"]])
+    numero(L["minima"], C["minmax"]["arr"], "7", "dir")
+    numero(L["maxima"], C["minmax"]["arr"], "10", "esq")
+    for slot, c in zip(C["passos"], "6482"):
+        im.alpha_composite(ab(slot["arr"][int(c)]), (slot["x"], slot["y"]))
+    pi = C["passos_icone"]
+    im.alpha_composite(ab(pi["src"]), (pi["x"], pi["y"]))
+    return im
 
 
 if __name__ == "__main__":
