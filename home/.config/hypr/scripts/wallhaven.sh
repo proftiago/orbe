@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 # Baixa um papel de parede aleatório do Wallhaven e aplica (awww, com transição).
 # Uso: wallhaven.sh [termo de busca]
-#   Sem argumento, usa $WALLHAVEN_QUERY; sem ele, sorteia um tema de anime/HQ da
-#   lista abaixo e escolhe entre os mais favoritados do Wallhaven (bom para
-#   compartilhar a tela na aula: nada de imagem aleatória).
+#   Sem argumento, usa $WALLHAVEN_QUERY; sem ele, traz uma imagem aleatória de
+#   todo o Wallhaven (geral + anime, só SFW), nas cores do tema do Orbe.
 #
 # Configuração (variáveis de ambiente opcionais):
 #   WALLHAVEN_QUERY       termo de busca, ex.: "nature" ou "landscape"
-#   WALLHAVEN_CATEGORIES  general/anime/people em bits (padrão: 010 = anime, ou 110
-#                         com um tema de HQ, que no Wallhaven fica em "general")
+#   WALLHAVEN_CATEGORIES  general/anime/people em bits (padrão: 110 = geral + anime)
 #   WALLHAVEN_PURITY      sfw/sketchy/nsfw em bits  (padrão 100 = só SFW)
 #   WALLHAVEN_API_KEY     necessária apenas para purity sketchy/nsfw
 #   WALLHAVEN_KEEP        quantos papéis de parede manter no disco (padrão 20)
 #   WALLHAVEN_NO_APPLY    só baixa e imprime o caminho (não aplica)
-#   WALLHAVEN_SORTING     random/favorites/toplist (padrão: favorites sem tema, random com tema)
+#   WALLHAVEN_SORTING     random/favorites/toplist (padrão: random)
 #   WALLHAVEN_COLORS      cores do filtro do Wallhaven, separadas por espaço (padrão: as do
 #                         tema do Orbe em uso, "wallColors" em quickshell/services/themes.json)
 #   WALLHAVEN_THEME       tema do Orbe cujas cores valem (padrão: o tema em uso)
@@ -26,20 +24,9 @@ pics="$(xdg-user-dir PICTURES)"
 dir="$pics/wallpapers/wallhaven"
 current="$pics/wallpapers/current"
 query="${1:-${WALLHAVEN_QUERY:-}}"
-# Animes e HQs (gosto do Tiago): sem tema pedido, sorteia
-comics=("calvin and hobbes" "comics" "comic art" "Marvel Comics" "DC Comics" "Spider-Man" "Batman")
-anime=("Studio Ghibli" "One Piece" "Naruto" "Dragon Ball" "Demon Slayer" "Jujutsu Kaisen" "Attack on Titan"
-       "One-Punch Man" "Cowboy Bebop" "Your Name" "Makoto Shinkai" "landscape" "city" "scenery")
-sorting=random
-pick_anime=0
-if [[ -z "$query" ]]; then
-    n=$(( ${#comics[@]} + ${#anime[@]} )); k=$((RANDOM % n))
-    if [ $k -lt ${#comics[@]} ]; then query=${comics[$k]}; else query=${anime[$((k - ${#comics[@]}))]}; pick_anime=1; fi
-    sorting=favorites
-fi
-sorting="${WALLHAVEN_SORTING:-$sorting}"   # o wallpaper do dia pede "favorites" com tema
-# Temas de anime só na categoria anime; HQs ficam em "general" no Wallhaven
-if [ $pick_anime -eq 1 ]; then categories="${WALLHAVEN_CATEGORIES:-010}"; else categories="${WALLHAVEN_CATEGORIES:-110}"; fi
+# Sem tema pedido: imagem aleatória de todo o Wallhaven (geral + anime)
+sorting="${WALLHAVEN_SORTING:-random}"   # o wallpaper do dia pede "favorites" com tema
+categories="${WALLHAVEN_CATEGORIES:-110}"
 purity="${WALLHAVEN_PURITY:-100}"
 
 # Cores do tema do Orbe em uso: a busca só traz imagens nesses tons (uma
