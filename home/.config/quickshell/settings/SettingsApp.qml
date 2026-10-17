@@ -43,28 +43,50 @@ Scope {
     property bool railSearch: false        // busca aberta no topo (lateral estreita)
     property string pageAction: ""     // ação pedida ao abrir a página (a página consome e limpa)
     property string page: "connections"
-    // Barra lateral enxuta: poucas categorias; as páginas de cada uma viram abas
-    readonly property var categories: [
-        { id: "net",      title: I18n.t("Rede e Bluetooth"),        icon: "󰖩", tabs: ["connections"] },
-        { id: "sound",    title: I18n.t("Som"),                     icon: "󰕾", tabs: ["sound"] },
-        { id: "displays", title: I18n.t("Telas"),                   icon: "󰍹", tabs: ["monitors"] },
-        { id: "look",     title: I18n.t("Aparência"),               icon: "󰏘", tabs: ["look", "lockscreen", "fonts"] },
-        { id: "power",    title: I18n.t("Energia e bateria"),       icon: "󰂄", tabs: ["power"] },
-        { id: "devices",  title: I18n.t("Teclado, mouse e mais"),   icon: "󰌌", tabs: ["input", "binds", "printers", "camera"] },
-        { id: "apps",     title: "Apps",                            icon: "󰀻", tabs: ["apps", "defaults", "notifications", "snippets"] },
-        { id: "privacy",  title: I18n.t("Privacidade e segurança"), icon: "󰒃", tabs: ["privacy", "security", "screentime"] },
-        { id: "system",   title: I18n.t("Sistema"),                 icon: "󰒓", tabs: ["updates", "backup", "storage", "language", "time", "doctor", "about"] }
+    // Barra lateral: todas as páginas, em grupos (um clique = uma página, sem abas)
+    readonly property var navModel: [
+        { header: I18n.t("Geral") },
+        { id: "connections", icon: "󰖩" },
+        { id: "sound", icon: "󰕾" },
+        { id: "monitors", icon: "󰍹" },
+        { id: "power", icon: "󰂄" },
+        { header: I18n.t("Personalização") },
+        { id: "look", icon: "󰏘" },
+        { id: "lockscreen", icon: "󰌾" },
+        { id: "fonts", icon: "󰛖" },
+        { header: I18n.t("Dispositivos") },
+        { id: "input", icon: "󰌌" },
+        { id: "binds", icon: "󰌓" },
+        { id: "printers", icon: "󰐪" },
+        { id: "camera", icon: "󰄀" },
+        { header: "Apps" },
+        { id: "apps", icon: "󰀻" },
+        { id: "defaults", icon: "󰁔" },
+        { id: "notifications", icon: "󰂚" },
+        { id: "snippets", icon: "󰅌" },
+        { header: I18n.t("Privacidade e segurança") },
+        { id: "privacy", icon: "󰒃" },
+        { id: "security", icon: "󰌆" },
+        { id: "screentime", icon: "󱎫" },
+        { header: I18n.t("Sistema") },
+        { id: "updates", icon: "󰚰" },
+        { id: "backup", icon: "󰁯" },
+        { id: "storage", icon: "󰋊" },
+        { id: "language", icon: "󰗊" },
+        { id: "time", icon: "󰥔" },
+        { id: "doctor", icon: "󰓙" },
+        { id: "about", icon: "󰋼" }
     ]
+    function pageIcon(id) { return navModel.find(n => n.id === id)?.icon ?? "󰀉" }
     readonly property var tabTitles: ({
         connections: I18n.t("Conexões"), sound: I18n.t("Som"), monitors: I18n.t("Monitores"),
-        look: I18n.t("Tema e janelas"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
+        look: I18n.t("Aparência"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
         power: I18n.t("Energia"), input: I18n.t("Teclado e mouse"), binds: I18n.t("Atalhos"), printers: I18n.t("Impressoras"), camera: I18n.t("Câmera"),
         apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"),
         privacy: I18n.t("Privacidade"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
         updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), language: I18n.t("Idioma e região"),
         time: I18n.t("Data e hora"), doctor: I18n.t("Diagnóstico"), about: I18n.t("Sobre"), account: I18n.t("Sua conta")
     })
-    readonly property var category: categories.find(c => c.tabs.includes(page)) ?? null
     // Palavras que levam a cada página na busca (além do nome dela)
     readonly property var pageWords: ({
         connections: "wi-fi wifi internet rede bluetooth celular kde connect ip", sound: "som volume alto-falante caixa fone microfone ruído mixer audio",
@@ -80,11 +102,10 @@ Scope {
     readonly property var pageResults: {
         const q = plain(query.trim())
         if (!q) return []
-        return Object.keys(tabTitles).filter(id => plain(tabTitles[id] + " " + (pageWords[id] ?? "") + " " + (categories.find(c => c.tabs.includes(id))?.title ?? "")).includes(q))
+        return Object.keys(tabTitles).filter(id => plain(tabTitles[id] + " " + (pageWords[id] ?? "")).includes(q))
     }
-    property var lastTab: ({})             // última aba aberta em cada categoria
-    onPageChanged: if (category) { const t = Object.assign({}, lastTab); t[category.id] = page; lastTab = t }
-    function openCategory(c) { page = lastTab[c.id] ?? c.tabs[0] }
+    function go(id) { page = id; searchInput.text = ""; query = ""; railSearch = false }
+    onPageChanged: content.contentY = 0
     // Conta (cartão no topo da barra lateral)
     property var me: ({ name: "", avatar: "" })
     Process {
@@ -372,7 +393,7 @@ Scope {
                             Text { width: parent.width; elide: Text.ElideRight; text: app.me.name || I18n.t("Sua conta"); color: parent.parent.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 14; font.bold: true }
                             Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: parent.parent.sel ? ShellState.onAccent : ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
                         }
-                        MouseArea { id: meA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.page = "account"; searchInput.text = ""; app.query = ""; app.railSearch = false } }
+                        MouseArea { id: meA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.go("account") }
                     }
                     // Páginas: rola quando a janela é baixa (desfazer/salvo ficam embaixo)
                     Item {
@@ -384,32 +405,49 @@ Scope {
                         clip: true
                         spacing: 2
                         boundsBehavior: Flickable.StopAtBounds
-                        model: app.categories
+                        model: app.navModel
                         delegate: Item {
                             id: navItem
                             required property var modelData
-                            readonly property bool sel: !app.query && app.category?.id === modelData.id
+                            required property int index
+                            readonly property bool isHeader: modelData.header !== undefined
+                            readonly property bool sel: !isHeader && !app.query && app.page === modelData.id
+                            readonly property string title: isHeader ? modelData.header : (app.tabTitles[modelData.id] ?? modelData.id)
                             width: nav.width
-                            height: 38
+                            // Títulos dos grupos: na lateral estreita viram um risquinho
+                            height: isHeader ? (side.rail ? (index === 0 ? 0 : 14) : (index === 0 ? 20 : 32)) : 34
+                            Text {
+                                visible: navItem.isHeader && !side.rail
+                                x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                                text: navItem.title
+                                color: ShellState.textFaint
+                                font.family: app.font; font.pixelSize: 11; font.bold: true
+                            }
                             Rectangle {
+                                visible: navItem.isHeader && side.rail && navItem.index > 0
+                                anchors.centerIn: parent
+                                width: 16; height: 1; color: ShellState.s4
+                            }
+                            Rectangle {
+                                visible: !navItem.isHeader
                                 anchors.fill: parent
-                                radius: 19
+                                radius: 17
                                 color: navItem.sel ? ShellState.accent : navArea.containsMouse ? ShellState.s1 : "transparent"
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
                                     id: navIcon
                                     x: side.rail ? (parent.width - width) / 2 : 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: navItem.modelData.icon
+                                    text: navItem.modelData.icon ?? ""
                                     color: navItem.sel ? ShellState.onAccent : ShellState.fg
-                                    font.family: app.iconFont; font.pixelSize: 17
+                                    font.family: app.iconFont; font.pixelSize: 16
                                 }
                                 Text {
                                     visible: !side.rail
                                     anchors.left: navIcon.right; anchors.leftMargin: 11
                                     anchors.right: parent.right; anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: navItem.modelData.title
+                                    text: navItem.title
                                     elide: Text.ElideRight
                                     color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.font; font.pixelSize: 13; font.bold: navItem.sel
@@ -417,18 +455,19 @@ Scope {
                                 MouseArea {
                                     id: navArea
                                     anchors.fill: parent
+                                    enabled: !navItem.isHeader
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { app.openCategory(navItem.modelData); searchInput.text = ""; app.query = ""; app.railSearch = false }
+                                    onClicked: app.go(navItem.modelData.id)
                                 }
                             }
                             // Nome ao passar o mouse (lateral estreita)
                             Rectangle {
-                                visible: side.rail && navArea.containsMouse
+                                visible: side.rail && !navItem.isHeader && navArea.containsMouse
                                 x: parent.width + 8; anchors.verticalCenter: parent.verticalCenter
                                 width: tipT.implicitWidth + 18; height: 28; radius: 14
                                 color: ShellState.s4; z: 100
-                                Text { id: tipT; anchors.centerIn: parent; text: navItem.modelData.title; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
+                                Text { id: tipT; anchors.centerIn: parent; text: navItem.title; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
                             }
                         }
                     }
@@ -491,7 +530,7 @@ Scope {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: app.query ? I18n.t("Resultados para “") + app.query + "”"
-                                    : app.page === "account" ? I18n.t("Sua conta") : (app.category?.title ?? "")
+                                    : (app.tabTitles[app.page] ?? "")
                                 color: ShellState.fg
                                 font.family: app.font; font.pixelSize: 22; font.bold: true
                             }
@@ -511,26 +550,6 @@ Scope {
                                     onTextChanged: if (app.query !== text) app.query = text
                                     Keys.onEscapePressed: { app.query = ""; app.railSearch = false }
                                     Text { anchors.verticalCenter: parent.verticalCenter; visible: !railSearchInput.text; text: I18n.t("Buscar"); color: ShellState.textFaint; font: railSearchInput.font }
-                                }
-                            }
-                        }
-
-                        // Abas da categoria (quando ela tem mais de uma página)
-                        Flow {
-                            visible: !app.query && (app.category?.tabs.length ?? 0) > 1
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 4
-                            spacing: 6
-                            Repeater {
-                                model: app.category?.tabs ?? []
-                                Rectangle {
-                                    required property string modelData
-                                    readonly property bool sel: app.page === modelData
-                                    width: tabT.implicitWidth + 28; height: 34; radius: 17
-                                    color: sel ? ShellState.accent : tabA.containsMouse ? ShellState.s2 : ShellState.s1
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                    Text { id: tabT; anchors.centerIn: parent; text: app.tabTitles[parent.modelData] ?? parent.modelData; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 13; font.bold: parent.sel }
-                                    MouseArea { id: tabA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = parent.modelData }
                                 }
                             }
                         }
@@ -620,11 +639,11 @@ Scope {
                                         id: prRow
                                         anchors.centerIn: parent
                                         spacing: 8
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: (app.categories.find(c => c.tabs.includes(parent.parent.modelData))?.icon) ?? "󰀉"; color: ShellState.accent; font.family: app.iconFont; font.pixelSize: 15 }
+                                        Text { anchors.verticalCenter: parent.verticalCenter; text: app.pageIcon(parent.parent.modelData); color: ShellState.accent; font.family: app.iconFont; font.pixelSize: 15 }
                                         Text { anchors.verticalCenter: parent.verticalCenter; text: app.tabTitles[parent.parent.modelData]; color: ShellState.fg; font.family: app.font; font.pixelSize: 13; font.bold: true }
                                         Text { anchors.verticalCenter: parent.verticalCenter; text: "→"; color: ShellState.textFaint; font.family: app.font; font.pixelSize: 13 }
                                     }
-                                    MouseArea { id: prA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.page = parent.modelData; searchInput.text = ""; app.query = ""; app.railSearch = false } }
+                                    MouseArea { id: prA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.go(parent.modelData) }
                                 }
                             }
                         }
