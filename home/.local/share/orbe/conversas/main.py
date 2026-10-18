@@ -225,6 +225,8 @@ class Backend(QObject):
 
     @pyqtSlot(str, str)
     def downloaded(self, name, path):
+        # Abre o arquivo baixado no app padrão (foto, PDF, documento…), como o WhatsApp Desktop faz
+        self.openExternal(os.path.join(path, name))
         subprocess.Popen(["notify-send", "-a", "Orbe Conversas", "-i", "folder-download",
                           "Download concluído" if lang_pt() else "Download finished", name],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

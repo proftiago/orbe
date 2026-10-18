@@ -39,6 +39,9 @@ Window {
     function hostOf(u) { const m = String(u).match(/^[a-z]+:\/\/([^/:?#]+)/i); return m ? m[1].toLowerCase() : "" }
     function baseOf(h) { const p = h.split("."); return p.slice(-2).join(".") }
     function route(r, view, prof, serviceUrl) {
+        // Fotos e arquivos abertos pelo WhatsApp/Telegram vêm como blob:/data:, que só existem
+        // dentro desta sessão (o navegador de fora não abre): mostra numa janela do próprio app
+        if (/^(blob|data|filesystem):/i.test(r.requestedUrl.toString())) { openPopup(r, prof); return }
         const h = hostOf(r.requestedUrl)
         const dialog = r.destination === WebEngineNewWindowRequest.InNewDialog
         if (dialog || authHosts.includes(h)) { openPopup(r, prof); return }
@@ -261,7 +264,10 @@ Window {
                         function onDownloadRequested(d) {
                             d.downloadDirectory = backend.downloadDir
                             d.accept()
-                            d.isFinishedChanged.connect(() => { if (d.isFinished) backend.downloaded(d.downloadFileName, d.downloadDirectory) })
+                            d.isFinishedChanged.connect(() => {
+                                if (d.isFinished && d.state === WebEngineDownloadRequest.DownloadCompleted)
+                                    backend.downloaded(d.downloadFileName, d.downloadDirectory)
+                            })
                         }
                     }
                     Loader {
