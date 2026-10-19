@@ -20,14 +20,14 @@ hl.config({
         rounding_power = 2,
         active_opacity   = 1.0,
         inactive_opacity = 0.95,
-        -- Sombra larga, suave e deslocada para baixo: efeito de janela flutuando
+        -- Sombra larga e escura, igual em todos os lados (sem deslocamento)
         shadow = {
             enabled        = true,
             range          = 24,
             render_power   = 2,
-            offset         = "0 8",
-            color          = 0x80000000,
-            color_inactive = 0x40000000,
+            offset         = "0 0",
+            color          = 0xf0000000,
+            color_inactive = 0xa0000000,
         },
         -- Vidro no jeito do iOS: desfoque largo, cores do fundo realçadas
         -- (vibrancy) e um granulado quase invisível que tira o aspecto "plástico"

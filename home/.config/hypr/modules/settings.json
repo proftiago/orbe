@@ -2,13 +2,17 @@
   "options": {
     "general:border_size": 0,
     "decoration:rounding": 20,
-    "decoration:shadow:range": 21,
-    "decoration:shadow:color": 184,
-    "decoration:shadow:offset": 11,
+    "decoration:shadow:color": 231,
+    "decoration:shadow:offset": 0,
     "general:gaps_out": 16,
     "decoration:active_opacity": 1,
     "decoration:inactive_opacity": 0.95,
-    "general:gaps_in": 8
+    "general:gaps_in": 8,
+    "decoration:shadow:range": 26,
+    "decoration:shadow:render_power": 2,
+    "decoration:blur:size": 7,
+    "decoration:blur:passes": 2,
+    "decoration:blur:vibrancy": 0.44
   },
   "monitors": {
     "eDP-1": {

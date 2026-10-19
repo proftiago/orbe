@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Orbe",
   "description": "Cores do tema do Orbe (gerado por hypr/scripts/orbe-theme)",
-  "version": "1.27343.31524",
+  "version": "1.27349.3706",
   "theme": {
     "colors": {
       "frame": [

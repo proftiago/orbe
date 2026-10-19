@@ -138,6 +138,12 @@ Scope {
     }
 
     // Texto do valor
+    function optionByKey(key) {
+        for (const sec of sections)
+            for (const g of sec.groups ?? [])
+                for (const o of g.options ?? []) if (o.key === key) return o
+        return undefined
+    }
     function fmt(o, v) {
         if (v === undefined || v === null) return ""
         switch (o.type) {
@@ -609,6 +615,75 @@ Scope {
                                     sub: I18n.t("Troca sozinho no nascer e no pôr do sol, para o tema da mesma família (Catppuccin ↔ Latte, Rosé Pine ↔ Dawn, Gruvbox ↔ Light; os outros ↔ Papel)")
                                     on: ShellState.autoLight
                                     onToggled: ShellState.setAutoLight(!ShellState.autoLight)
+                                }
+                            }
+                            Text {
+                                visible: ShellState.autoLight
+                                Layout.leftMargin: 8
+                                text: ShellState.sunText()
+                                color: ShellState.textDim
+                                font.family: app.font; font.pixelSize: 12
+                            }
+
+                            // Vidro: estilo dos painéis e quanto o vidro é transparente ou fosco
+                            Text {
+                                Layout.topMargin: 12; Layout.leftMargin: 8
+                                text: I18n.t("Vidro")
+                                color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: glassCol.implicitHeight + 28
+                                radius: 24
+                                color: ShellState.s1
+                                ColumnLayout {
+                                    id: glassCol
+                                    y: 14; width: parent.width
+                                    spacing: 4
+                                    Text {
+                                        Layout.leftMargin: 20
+                                        text: I18n.t("Estilo da ilha e dos menus")
+                                        color: ShellState.fg; font.family: app.font; font.pixelSize: 14
+                                    }
+                                    SetChoice {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 0
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.bottomMargin: 4
+                                        model: Object.keys(ShellState.styles).map(k => [k, ShellState.styles[k].name])
+                                        value: ShellState.style
+                                        onPicked: v => ShellState.setStyle(v)
+                                    }
+                                    OptionRow {
+                                        Layout.fillWidth: true
+                                        visible: ShellState.style === "glass"
+                                        app: glassApi
+                                        opt: ({ key: "orbe:glass", label: I18n.t("Transparente ↔ fosco"), type: "float", min: 0.32, max: 0.9, step: 0.01,
+                                                value: ShellState.glassAlpha, custom: Math.abs(ShellState.glassAlpha - 0.40) > 0.001 })
+                                    }
+                                    OptionRow {
+                                        Layout.fillWidth: true
+                                        visible: ShellState.style === "glass" && opt.key !== undefined
+                                        app: app
+                                        opt: Object.assign({ type: "int", value: 0, custom: false }, app.optionByKey("decoration:blur:size"), { label: I18n.t("Desfoque") })
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20
+                                        visible: ShellState.style !== "glass"
+                                        text: I18n.t("Escolha Vidro para ajustar a transparência e o desfoque.")
+                                        color: ShellState.textDim; wrapMode: Text.WordWrap
+                                        font.family: app.font; font.pixelSize: 12
+                                    }
+                                }
+                                // O controle de transparência fala com o ShellState, não com o Hyprland
+                                QtObject {
+                                    id: glassApi
+                                    readonly property string font: app.font
+                                    readonly property string iconFont: app.iconFont
+                                    function fmt(o, v) { return Math.round(v * 100) + "%" }
+                                    function setOption(o, v) { ShellState.setGlassAlpha(v) }
+                                    function resetOption(k) { ShellState.setGlassAlpha(0.40) }
+                                    function choiceLabel(o) { return "" }
                                 }
                             }
                         }

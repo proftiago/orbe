@@ -23,7 +23,11 @@ Singleton {
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
     property bool autoLight: false     // tema claro de dia e escuro à noite (o "par" do tema em themes.json)
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight })) }
+    property string dayTheme: ""       // último tema claro/escuro escolhido, para o automático voltar a ele
+    property string nightTheme: ""
+    property real glassAlpha: 0.40     // estilo Vidro: 0.32 (transparente) a 0.90 (fosco); abaixo de 0.3 o Hyprland não desfoca
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
+                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -65,14 +69,24 @@ Singleton {
         if (!autoLight || !themes[theme]) return
         const now = new Date(), sun = Night.sunTimes(now)
         const day = now >= sun.rise && now < sun.set
-        const pair = themes[theme].pair
-        if (day !== light && pair && themes[pair]) setTheme(pair)
+        if (day === light) return
+        // Volta ao tema que a pessoa usava nesse período (Kanagawa → Papel → Kanagawa, não Noir)
+        const back = day ? dayTheme : nightTheme
+        const next = back && themes[back] && (themes[back].light ?? false) === day ? back : themes[theme].pair
+        if (next && themes[next]) setTheme(next)
+    }
+    // Horários de hoje, para mostrar na Aparência
+    function sunText() {
+        const s = Night.sunTimes(new Date())
+        return I18n.t("Hoje: claro às %1, escuro às %2").arg(Night.hm(s.rise)).arg(Night.hm(s.set))
     }
     Timer { interval: 60000; repeat: true; running: root.autoLight; triggeredOnStart: true; onTriggered: root.autoLightTick() }
 
     function setTheme(id) {
         if (!(id in themes)) return
         theme = id
+        if (themes[id].light ?? false) dayTheme = id
+        else nightTheme = id
         savePrefs()
         choose("theme", 0)                 // o destaque volta ao do tema (dá para trocar depois)
         themeSync.restart()
@@ -121,7 +135,7 @@ Singleton {
     readonly property var styleSpec: styles[style] ?? styles.black
     // fundo da ilha, bolinhas e menus: o fundo do tema (Vidro: translúcido; Suave: uma superfície)
     // Tema claro: o fundo fica mais claro que o do tema para os botões (s2/s3) se destacarem
-    readonly property color panel: style === "glass" ? Qt.alpha(t.bg, 0.40) : style === "soft" ? t.s2
+    readonly property color panel: style === "glass" ? Qt.alpha(t.bg, glassAlpha) : style === "soft" ? t.s2
                                  : light ? Qt.tint(t.bg, "#8cffffff") : t.bg
     readonly property int panelRadius: styleSpec.radius     // cantos dos menus
     // Contorno da ilha e dos menus: no claro separa o menu do fundo (sem ele fica tudo chapado)
@@ -136,6 +150,8 @@ Singleton {
             JSON.stringify({ "decoration:rounding": st.rounding, "general:gaps_in": st.gapsIn, "general:gaps_out": st.gapsOut,
                              "decoration:active_opacity": st.active, "decoration:inactive_opacity": st.inactive })])
     }
+    function setGlassAlpha(v) { glassAlpha = Math.max(0.32, Math.min(0.9, v)); glassSave.restart() }
+    Timer { id: glassSave; interval: 400; onTriggered: root.savePrefs() }   // arrastar o controle não grava a cada pixel
     function setSounds(on) { sounds = on; savePrefs() }
     function setClock24(on) { clock24 = on; savePrefs() }
     function setUiFont(f) { uiFont = f; savePrefs() }
@@ -243,6 +259,9 @@ Singleton {
             if (pr.widgets !== undefined) widgets = pr.widgets
             if (pr.theme) theme = pr.theme
             if (pr.autoLight !== undefined) autoLight = pr.autoLight
+            if (pr.dayTheme) dayTheme = pr.dayTheme
+            if (pr.nightTheme) nightTheme = pr.nightTheme
+            if (pr.glassAlpha !== undefined) glassAlpha = pr.glassAlpha
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()

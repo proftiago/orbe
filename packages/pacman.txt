@@ -228,6 +228,7 @@ slurp
 smartmontools
 snapshot
 sof-firmware
+steam
 sudo
 sysfsutils
 tailscale

@@ -1862,5 +1862,9 @@
  "instalações no mês": "installs this month",
  "mi": "M",
  "mil": "K",
- "Dispositivos": "Devices"
+ "Dispositivos": "Devices",
+ "Hoje: claro às %1, escuro às %2": "Today: light at %1, dark at %2",
+ "Estilo da ilha e dos menus": "Island and menu style",
+ "Transparente ↔ fosco": "Clear ↔ frosted",
+ "Escolha Vidro para ajustar a transparência e o desfoque.": "Choose Glass to adjust transparency and blur."
 }
