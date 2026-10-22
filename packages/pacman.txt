@@ -12,7 +12,9 @@ awww
 base
 base-devel
 bash-completion
+bc
 bind
+blueman
 bluez
 bluez-hid2hci
 bluez-libs
@@ -76,6 +78,7 @@ foomatic-db-nonfree-ppds
 foomatic-db-ppds
 fsarchiver
 fwupd
+gamemode
 ghostscript
 git
 github-cli
@@ -109,6 +112,7 @@ hwinfo
 hypridle
 hyprland
 hyprlock
+hyprpicker
 hyprpolkitagent
 hyprsunset
 inetutils
@@ -161,6 +165,7 @@ nano
 nano-syntax-highlighting
 neovim
 netctl
+network-manager-applet
 networkmanager
 networkmanager-openvpn
 nfs-utils
@@ -174,6 +179,7 @@ opencl-mesa
 openssh
 os-prober
 pacman-contrib
+papirus-icon-theme
 pavucontrol
 perl
 pipewire-alsa
@@ -182,6 +188,7 @@ pkgfile
 playerctl
 plocate
 plymouth
+polkit-gnome
 poppler-glib
 power-profiles-daemon
 pv
@@ -193,6 +200,7 @@ python-markdown
 python-numpy
 python-openpyxl
 python-packaging
+python-pam
 python-pymupdf
 python-pyqt5
 python-pyqt6
@@ -227,6 +235,7 @@ showtime
 slurp
 smartmontools
 snapshot
+socat
 sof-firmware
 steam
 sudo

@@ -137,7 +137,7 @@ def kitty_conf(t, acc, on_acc):
            f"background              {bg}",
            f"foreground              {t['fg']}",
            # Claro: fundo mais opaco (o blur por trás deixava o texto lavado)
-           f"background_opacity      {0.94 if light else 0.85}",
+           f"background_opacity      {0.85 if light else 0.70}",
            f"cursor                  {acc}",
            f"cursor_text_color       {on_acc}",
            f"selection_background    {mix(bg, acc, 0.30 if light else 0.40)}",

@@ -35,6 +35,7 @@ hl.bind(mod .. " + V",     hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + F",     hl.dsp.window.fullscreen())
 hl.bind(mod .. " + P",     hl.dsp.window.pseudo())
 hl.bind(mod .. " + J",     hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + O",     hl.dsp.exec_cmd(scripts .. "orbe-pip"))   -- picture-in-picture: janela no canto, por cima de tudo
 
 -- Sessão
 hl.bind(mod .. " + L",          hl.dsp.exec_cmd("loginctl lock-session"))
@@ -84,6 +85,10 @@ hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+ && qs ipc call osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%- && qs ipc call osd brightness"), { locked = true, repeating = true })
+-- Caps Lock / Num Lock: aviso na ilha (sem consumir a tecla). O estado é lido
+-- depois que a tecla é solta (Osd.qml); bind de soltura não dispara no Caps_Lock
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc call osd lockKey caps"), { locked = true, non_consuming = true })
+hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs ipc call osd lockKey num"),  { locked = true, non_consuming = true })
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })

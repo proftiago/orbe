@@ -180,9 +180,16 @@ ShellRoot {
     Timer {
         id: launchTimer
         interval: 600
-        onTriggered: Greetd.launch(["start-hyprland"],
+        onTriggered: Greetd.launch(root.spin
+                // o greetd junta o comando com espaços e roda pelo shell: nada de "sh -c"
+                ? ["start-hyprland", "--", "-c", "/home/" + root.user + "/.config/orbe-spin/hypr/hyprland.lua"]
+                : ["start-hyprland"],
             ["XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_DESKTOP=Hyprland"], true)
     }
+
+    // Sessão escolhida no botão ao lado do desligar: Orbe ou o spin Minflair
+    // (~/.config/orbe-spin, montado por ~/Orbe/spin/build.sh)
+    property bool spin: false
 
     // Desligar/reiniciar pedem um segundo clique
     property string armed: ""
@@ -685,6 +692,28 @@ ShellRoot {
                         anchors.bottom: parent.bottom
                         anchors.margins: 28
                         spacing: 12
+                        // ---- Sessão: Orbe / Minflair ----
+                        Rectangle {
+                            width: sessLabel.implicitWidth + 36; height: 44; radius: 22
+                            color: sa.containsMouse ? "#f2000000" : "#b3000000"
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Text {
+                                id: sessLabel
+                                anchors.centerIn: parent
+                                text: String.fromCodePoint(0xF0379) + "  " + (root.spin ? "Minflair" : "Orbe")
+                                font.family: root.font
+                                font.pixelSize: 15
+                                font.weight: Font.Medium
+                                color: "#ffffff"
+                            }
+                            MouseArea {
+                                id: sa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.spin = !root.spin
+                            }
+                        }
                         Repeater {
                             model: [
                                 { key: "reboot",   glyph: 0xF0709, cmd: ["systemctl", "reboot"] },

@@ -2,6 +2,7 @@ google-chrome
 howdy-next
 hunspell-pt-br
 mactahoe-icon-theme-git
+otf-geist
 pamtester
 python-pywalfox
 timeshift-autosnap

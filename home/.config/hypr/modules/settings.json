@@ -4,15 +4,15 @@
     "decoration:rounding": 20,
     "decoration:shadow:color": 231,
     "decoration:shadow:offset": 0,
-    "general:gaps_out": 16,
+    "general:gaps_out": 19,
     "decoration:active_opacity": 1,
     "decoration:inactive_opacity": 0.95,
     "general:gaps_in": 8,
     "decoration:shadow:range": 26,
     "decoration:shadow:render_power": 2,
     "decoration:blur:size": 7,
-    "decoration:blur:passes": 2,
-    "decoration:blur:vibrancy": 0.44
+    "decoration:blur:passes": 5,
+    "decoration:blur:vibrancy": 0.47
   },
   "monitors": {
     "eDP-1": {

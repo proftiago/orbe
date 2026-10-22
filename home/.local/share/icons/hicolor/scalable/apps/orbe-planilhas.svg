@@ -3,11 +3,11 @@
   <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
 
   <rect x="112" y="112" width="288" height="288" rx="30" fill="#ececef"/>
-  <rect x="112" y="112" width="288" height="62" rx="30" fill="#ffffff"/>
-  <rect x="112" y="150" width="288" height="24" fill="#ffffff"/>
+  <rect x="112" y="112" width="288" height="62" rx="30" fill="#7aa2f7"/>
+  <rect x="112" y="150" width="288" height="24" fill="#7aa2f7"/>
   <g stroke="#9a9aa2" stroke-width="6">
     <line x1="208" y1="174" x2="208" y2="400"/><line x1="304" y1="174" x2="304" y2="400"/>
     <line x1="112" y1="232" x2="400" y2="232"/><line x1="112" y1="290" x2="400" y2="290"/><line x1="112" y1="346" x2="400" y2="346"/>
   </g>
-  <rect x="211" y="235" width="90" height="52" fill="#ffffff" opacity="0.4"/>
+  <rect x="211" y="235" width="90" height="52" fill="#7aa2f7" opacity="0.4"/>
 </svg>

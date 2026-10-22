@@ -32,6 +32,7 @@ Item {
                        : root.kind === "sharing" ? sharingView
                        : root.kind === "ocr" ? ocrView
                        : root.kind === "display" ? displayView
+                       : root.kind === "lockKey" ? lockKeyView
                        : root.kind === "reminder" ? reminderView
                        : root.kind === "noteSaved" ? noteSavedView
                        : root.kind === "doctor" || root.kind === "recovered" ? doctorView
@@ -328,6 +329,30 @@ Item {
                 text: parent.connected ? I18n.t("toque para duplicar a tela")
                     : parent.mirror ? I18n.t("duplicando a tela") : I18n.t("estendendo a tela")
                 color: ShellState.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    // ---- Caps Lock / Num Lock ----
+    Component {
+        id: lockKeyView
+        Row {
+            spacing: 9
+            readonly property bool caps: root.act?.which !== "numLock"
+            readonly property bool on: root.act?.on ?? false
+            Glyph {
+                text: parent.caps ? "󰘲" : "󰎠"
+                color: parent.on ? ShellState.accent : ShellState.textFaint
+                font.pixelSize: 16
+            }
+            Label {
+                text: parent.caps ? "Caps Lock" : "Num Lock"
+                font.weight: Font.DemiBold
+            }
+            Label {
+                text: parent.on ? I18n.t("ligado") : I18n.t("desligado")
+                color: parent.on ? ShellState.accent : ShellState.textDim
                 font.pixelSize: 12
             }
         }

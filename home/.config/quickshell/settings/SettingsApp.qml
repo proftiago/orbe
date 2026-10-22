@@ -625,6 +625,41 @@ Scope {
                                 font.family: app.font; font.pixelSize: 12
                             }
 
+                            // Barra: ilha com bolinhas separadas ou tudo numa pill só
+                            Text {
+                                Layout.topMargin: 12; Layout.leftMargin: 8
+                                text: I18n.t("Barra")
+                                color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: barCol.implicitHeight + 28
+                                radius: 24
+                                color: ShellState.s1
+                                ColumnLayout {
+                                    id: barCol
+                                    y: 14; width: parent.width
+                                    spacing: 4
+                                    SetChoice {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 0
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20
+                                        model: [["island", I18n.t("Ilha")], ["pill", I18n.t("Pill única")]]
+                                        value: ShellState.barLayout
+                                        onPicked: v => ShellState.setBarLayout(v)
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20
+                                        text: ShellState.barLayout === "pill"
+                                            ? I18n.t("Áreas de trabalho, player, ilha e status juntos numa pill só, um pouco maior.")
+                                            : I18n.t("A ilha no meio, com o player e o status em bolinhas ao lado.")
+                                        color: ShellState.textDim; wrapMode: Text.WordWrap
+                                        font.family: app.font; font.pixelSize: 12
+                                    }
+                                }
+                            }
+
                             // Vidro: estilo dos painéis e quanto o vidro é transparente ou fosco
                             Text {
                                 Layout.topMargin: 12; Layout.leftMargin: 8

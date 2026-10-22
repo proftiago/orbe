@@ -21,13 +21,14 @@ Singleton {
     property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
+    property string barLayout: "island" // "island" (ilha + bolinhas) ou "pill" (tudo numa pill só), na Aparência
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
     property bool autoLight: false     // tema claro de dia e escuro à noite (o "par" do tema em themes.json)
     property string dayTheme: ""       // último tema claro/escuro escolhido, para o automático voltar a ele
     property string nightTheme: ""
     property real glassAlpha: 0.40     // estilo Vidro: 0.32 (transparente) a 0.90 (fosco); abaixo de 0.3 o Hyprland não desfoca
     function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
-                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha })) }
+                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -99,6 +100,7 @@ Singleton {
     readonly property color textFaint: contrast ? Qt.tint(t.fgFaint, Qt.alpha(t.fg, 0.5)) : t.fgFaint  // dicas, textos de fundo
     function setContrast(on) { contrast = on; savePrefs() }
     function setDock(on) { dock = on; savePrefs() }
+    function setBarLayout(l) { barLayout = l === "pill" ? "pill" : "island"; savePrefs() }
     function setWidgets(on) { widgets = on; savePrefs() }
 
     // Tamanho da interface (Aparência): o orbe-shell lê ~/.config/orbe/ui.json e
@@ -262,6 +264,7 @@ Singleton {
             if (pr.dayTheme) dayTheme = pr.dayTheme
             if (pr.nightTheme) nightTheme = pr.nightTheme
             if (pr.glassAlpha !== undefined) glassAlpha = pr.glassAlpha
+            if (pr.barLayout !== undefined) barLayout = pr.barLayout
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
@@ -279,6 +282,8 @@ Singleton {
         function scale(v: real): void { root.setUiScale(v) }
         // qs ipc call theme setStyle black | glass | soft
         function setStyle(name: string): void { root.setStyle(name) }
+        // qs ipc call theme barLayout island | pill
+        function barLayout(name: string): void { root.setBarLayout(name) }
         // qs ipc call theme set rose-pine | noir | catppuccin …
         function set(id: string): void { root.setTheme(id) }
         function current(): string { return root.theme }

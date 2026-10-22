@@ -1,0 +1,28 @@
+#!/bin/sh
+# Picture-in-picture para qualquer janela (SUPER + O): a janela em foco vira uma
+# janelinha flutuante no canto inferior direito, por cima de tudo e em todas as
+# áreas de trabalho. De novo: volta ao normal (lado a lado).
+# Vídeos do Chrome/Firefox/Meet já viram PiP sozinhos (modules/rules.lua).
+
+win=$(hyprctl activewindow -j)
+[ "$(echo "$win" | jq -r '.address // empty')" ] || exit 0
+
+if [ "$(echo "$win" | jq -r '.pinned')" = "true" ]; then
+    hyprctl dispatch 'hl.dsp.window.pin()' >/dev/null
+    hyprctl dispatch 'hl.dsp.window.float({ action = "off" })' >/dev/null
+    exit 0
+fi
+
+# Tamanho: 1/4 da largura do monitor, na proporção da janela (16:9 se ela for muito alta)
+mon=$(hyprctl monitors -j | jq '.[] | select(.focused)')
+mw=$(echo "$mon" | jq '(.width / .scale) | floor'); mh=$(echo "$mon" | jq '(.height / .scale) | floor')
+mx=$(echo "$mon" | jq '.x'); my=$(echo "$mon" | jq '.y')
+w=$((mw / 4))
+ww=$(echo "$win" | jq '.size[0]'); wh=$(echo "$win" | jq '.size[1]')
+h=$((w * wh / ww)); [ "$h" -gt $((w * 3 / 4)) ] && h=$((w * 9 / 16))
+x=$((mx + mw - w - 24)); y=$((my + mh - h - 24))
+
+hyprctl dispatch 'hl.dsp.window.float({ action = "on" })' >/dev/null
+hyprctl dispatch "hl.dsp.window.resize({ x = $w, y = $h, relative = false })" >/dev/null
+hyprctl dispatch "hl.dsp.window.move({ x = $x, y = $y, relative = false })" >/dev/null
+hyprctl dispatch 'hl.dsp.window.pin()' >/dev/null

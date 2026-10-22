@@ -28,3 +28,4 @@ SystemPanel 1.0 SystemPanel.qml
 ThemesPanel 1.0 ThemesPanel.qml
 FloatShadow 1.0 FloatShadow.qml
 GlassRim 1.0 GlassRim.qml
+BarButton 1.0 BarButton.qml

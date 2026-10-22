@@ -1866,5 +1866,14 @@
  "Hoje: claro às %1, escuro às %2": "Today: light at %1, dark at %2",
  "Estilo da ilha e dos menus": "Island and menu style",
  "Transparente ↔ fosco": "Clear ↔ frosted",
- "Escolha Vidro para ajustar a transparência e o desfoque.": "Choose Glass to adjust transparency and blur."
+ "Escolha Vidro para ajustar a transparência e o desfoque.": "Choose Glass to adjust transparency and blur.",
+ "ligado": "on",
+ "desligado": "off",
+ "Barra": "Bar",
+ "Ilha": "Island",
+ "Pill única": "Single pill",
+ "Áreas de trabalho, player, ilha e status juntos numa pill só, um pouco maior.": "Workspaces, player, island and status together in one slightly bigger pill.",
+ "A ilha no meio, com o player e o status em bolinhas ao lado.": "The island in the middle, with the player and status as bubbles beside it.",
+ "apps": "apps",
+ "resultados": "results"
 }

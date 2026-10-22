@@ -34,9 +34,13 @@ Item {
     readonly property string home: Quickshell.env("HOME")
     readonly property string scripts: Paths.lib + "/"
     readonly property int rowH: 44
-    readonly property int maxRows: query.trim() === "" ? 3 : 5
+    // "grande": no meio da tela (barra pill única), com a grade de apps
+    property bool grand: false
+    readonly property bool gridMode: grand && query.trim() === ""
+    readonly property int cols: 6
+    readonly property int maxRows: grand ? 8 : query.trim() === "" ? 3 : 5
 
-    width: 400
+    width: grand ? 660 : 400
     implicitWidth: width
     implicitHeight: col.implicitHeight
 
@@ -502,12 +506,33 @@ Item {
         width: parent.width
         spacing: 10
 
+        // Título do modo grande: saudação e quantos apps
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 6; Layout.rightMargin: 6
+            visible: root.grand
+            Text {
+                Layout.fillWidth: true
+                text: I18n.t("Apps")
+                color: ShellState.fg
+                font.family: root.font; font.pixelSize: 22; font.weight: Font.DemiBold
+            }
+            Text {
+                text: root.gridMode ? root.apps.length + " " + I18n.t("apps") : root.items.length + " " + I18n.t("resultados")
+                color: ShellState.textFaint
+                font.family: root.font; font.pixelSize: 12
+            }
+        }
+
         // Campo de busca
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 44
-            radius: 22
+            implicitHeight: root.grand ? 52 : 44
+            radius: implicitHeight / 2
             color: ShellState.s0
+            border.width: root.grand ? 1.5 : 0
+            border.color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, search.activeFocus ? 0.7 : 0.25)
+            Behavior on border.color { ColorAnimation { duration: 200 } }
 
             Text {
                 id: glass
@@ -527,8 +552,10 @@ Item {
                 clip: true
                 onTextChanged: root.query = text
 
-                Keys.onDownPressed: root.current = Math.min(root.items.length - 1, root.current + 1)
-                Keys.onUpPressed: root.current = Math.max(0, root.current - 1)
+                Keys.onDownPressed: root.current = Math.min(root.items.length - 1, root.current + (root.gridMode ? root.cols : 1))
+                Keys.onUpPressed: root.current = Math.max(0, root.current - (root.gridMode ? root.cols : 1))
+                Keys.onRightPressed: ev => { if (root.gridMode) root.current = Math.min(root.items.length - 1, root.current + 1); else ev.accepted = false }
+                Keys.onLeftPressed: ev => { if (root.gridMode) root.current = Math.max(0, root.current - 1); else ev.accepted = false }
                 Keys.onTabPressed: root.current = (root.current + 1) % Math.max(1, root.items.length)
                 Keys.onReturnPressed: root.enter()
                 Keys.onEnterPressed: root.enter()
@@ -566,12 +593,80 @@ Item {
             }
         }
 
+        // ---- Grade de apps (modo grande, sem busca): os mais usados primeiro ----
+        GridView {
+            id: grid
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(4, Math.ceil(root.items.length / root.cols)) * cellHeight
+            visible: root.gridMode && root.items.length > 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            cellWidth: Math.floor(width / root.cols)
+            cellHeight: 104
+            model: root.gridMode ? root.items : []
+            currentIndex: root.current
+            highlightMoveDuration: 140
+            highlightFollowsCurrentItem: true
+            highlight: Rectangle {
+                radius: 22
+                color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.14)
+                border.width: 1.5
+                border.color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.6)
+            }
+            delegate: Item {
+                id: cell
+                required property var modelData
+                required property int index
+                width: grid.cellWidth
+                height: grid.cellHeight
+                // Entra com um pequeno atraso por posição (efeito cascata)
+                opacity: 0
+                Component.onCompleted: appear.start()
+                SequentialAnimation {
+                    id: appear
+                    PauseAnimation { duration: Math.min(cell.index, 18) * 8 }
+                    NumberAnimation { target: cell; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+                }
+                Image {
+                    id: gicon
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 14
+                    width: 48; height: 48
+                    source: ShellState.icon(cell.modelData.icon, "application-x-executable")
+                    sourceSize: Qt.size(96, 96)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    scale: gArea.containsMouse ? 1.12 : 1
+                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.01 } }
+                }
+                Text {
+                    anchors.top: gicon.bottom; anchors.topMargin: 8
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width - 12
+                    horizontalAlignment: Text.AlignHCenter
+                    text: cell.modelData.title
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    color: cell.index === root.current ? ShellState.fg : ShellState.fgSoft
+                    font.family: root.font; font.pixelSize: 12
+                }
+                MouseArea {
+                    id: gArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: root.current = cell.index
+                    onClicked: root.activate(cell.modelData)
+                }
+            }
+        }
+
         ListView {
             id: list
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(root.items.length, root.maxRows) * root.rowH
             Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            visible: root.items.length > 0
+            visible: root.items.length > 0 && !root.gridMode
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: root.items
