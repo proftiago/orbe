@@ -221,6 +221,7 @@ quickshell
 rclone
 realtime-privileges
 rebuild-detector
+refind
 reflector
 retroarch
 retroarch-assets-ozone

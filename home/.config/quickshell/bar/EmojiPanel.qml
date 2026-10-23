@@ -192,7 +192,7 @@ Item {
             currentIndex: root.current
             highlightMoveDuration: 90
             highlightFollowsCurrentItem: true
-            highlight: Rectangle { radius: 12; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
+            highlight: Rectangle { radius: ShellState.rSm; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
             delegate: Item {
                 id: cellItem
                 required property var modelData

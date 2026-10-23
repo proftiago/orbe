@@ -52,19 +52,27 @@ function M.render()
         git = "%#OrbeDim# \u{e725} " .. head .. ch
     end
 
+    -- Servidores de linguagem ligados neste arquivo (lua/orbe/lsp.lua)
+    local lsp = {}
+    for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do table.insert(lsp, c.name) end
+    lsp = #lsp > 0 and ("%#OrbeLsp#\u{f0ad9} %#OrbeDim#" .. table.concat(lsp, " ") .. "  ") or ""
+
     local ft = vim.bo.filetype ~= "" and vim.bo.filetype or "texto"
     return table.concat({
         " ", pill(m[1], m[2], m[2] .. "Edge"),
         " ", "%#OrbePillEdge#" .. L .. "%#OrbePill# " .. name .. mod .. ro .. " %#OrbePillEdge#" .. R,
         git, " ", table.concat(diag, " "),
         "%#OrbeDim#%=",
-        ft, "  ",
+        lsp, ft, "  ",
         pill("%l:%c  %p%%", "OrbePill", "OrbePillEdge"), " ",
     })
 end
 
 function M.setup()
     vim.o.statusline = "%!v:lua.require'orbe.statusline'.render()"
+    vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
+        callback = function() vim.schedule(function() vim.cmd.redrawstatus() end) end,
+    })
 end
 
 return M

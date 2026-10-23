@@ -140,6 +140,15 @@ Singleton {
     readonly property color panel: style === "glass" ? Qt.alpha(t.bg, glassAlpha) : style === "soft" ? t.s2
                                  : light ? Qt.tint(t.bg, "#8cffffff") : t.bg
     readonly property int panelRadius: styleSpec.radius     // cantos dos menus
+    // Escala única de cantos do shell (botões, cartões, campos). Tudo usa estes
+    // cinco tamanhos; o estilo Suave arredonda um pouco mais. Pílulas e círculos
+    // continuam com radius = altura / 2.
+    readonly property int rBump: style === "soft" ? 4 : 0
+    readonly property int rXs: 6 + rBump / 2
+    readonly property int rSm: 10 + rBump
+    readonly property int rMd: 14 + rBump
+    readonly property int rLg: 18 + rBump
+    readonly property int rXl: 24 + rBump
     // Contorno da ilha e dos menus: no claro separa o menu do fundo (sem ele fica tudo chapado)
     readonly property int panelBorder: light && style !== "glass" ? 1 : 0
     readonly property color panelEdge: Qt.alpha(t.fg, 0.16)

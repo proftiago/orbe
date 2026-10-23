@@ -219,7 +219,7 @@ Scope {
                         Layout.bottomMargin: 12
                         spacing: 10
                         Rectangle {
-                            implicitWidth: 34; implicitHeight: 34; radius: 10
+                            implicitWidth: 34; implicitHeight: 34; radius: ShellState.rSm
                             color: ShellState.accent
                             Text { anchors.centerIn: parent; text: root.ic(0xF003B); color: ShellState.onAccent; font.family: root.iconFont; font.pixelSize: 18 }
                         }
@@ -228,7 +228,7 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 12
-                        implicitHeight: 38; radius: 12
+                        implicitHeight: 38; radius: ShellState.rSm
                         color: ShellState.s1
                         border.width: searchInput.activeFocus ? 1.5 : 0
                         border.color: ShellState.accent
@@ -422,7 +422,7 @@ Scope {
                     visible: root.page === "installed"
                     Layout.topMargin: 10
                     Layout.preferredWidth: 320
-                    implicitHeight: 36; radius: 12
+                    implicitHeight: 36; radius: ShellState.rSm
                     color: ShellState.s1
                     TextInput {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -472,7 +472,7 @@ Scope {
                     spacing: 14
                     Rectangle {
                         readonly property var c: root.cats.find(x => x.id === root.cat)
-                        implicitWidth: 46; implicitHeight: 46; radius: 14
+                        implicitWidth: 46; implicitHeight: 46; radius: ShellState.rMd
                         color: c ? c.color : ShellState.accent
                         Text { anchors.centerIn: parent; text: root.ic(parent.c ? parent.c.icon : 0xF003B); color: "#ffffff"; font.family: root.iconFont; font.pixelSize: 24 }
                     }
@@ -560,11 +560,11 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: head.implicitHeight + 52
-                        radius: 24
+                        radius: ShellState.rXl
                         color: ShellState.s0
                         Rectangle {
                             anchors.fill: parent
-                            radius: 24
+                            radius: ShellState.rXl
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: Qt.alpha(brand, 0.38) }
@@ -637,7 +637,7 @@ Scope {
                         delegate: ClippingRectangle {
                             required property string modelData
                             required property int index
-                            width: 534; height: 300; radius: 16
+                            width: 534; height: 300; radius: ShellState.rMd
                             color: ShellState.s1
                             Image {
                                 anchors.fill: parent
@@ -698,7 +698,7 @@ Scope {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: infoCol.implicitHeight + 24
-                                radius: 14
+                                radius: ShellState.rMd
                                 color: ShellState.s0
                                 ColumnLayout {
                                     id: infoCol
@@ -742,7 +742,7 @@ Scope {
         signal clicked()
         Layout.fillWidth: true
         implicitHeight: 38
-        radius: 11
+        radius: ShellState.rSm
         color: selected ? ShellState.accent : nvArea.containsMouse ? ShellState.s2 : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
         RowLayout {
@@ -845,7 +845,7 @@ Scope {
         id: t
         property var app
         implicitHeight: 112
-        radius: 18
+        radius: ShellState.rLg
         color: tArea.containsMouse ? ShellState.s1 : ShellState.s0
         Behavior on color { ColorAnimation { duration: 120 } }
         MouseArea { id: tArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(t.app) }
@@ -874,7 +874,7 @@ Scope {
         property int rank: 0          // 0 = sem número
         property bool mine: false      // meus apps: abrir e remover
         implicitHeight: 78
-        radius: 16
+        radius: ShellState.rMd
         color: rrArea.containsMouse ? ShellState.s1 : "transparent"
         MouseArea { id: rrArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(rr.app) }
         RowLayout {
@@ -985,7 +985,7 @@ Scope {
         id: ct
         property var cat
         implicitHeight: 88
-        radius: 18
+        radius: ShellState.rLg
         gradient: Gradient {
             GradientStop { position: 0; color: ct.cat.color }
             GradientStop { position: 1; color: Qt.darker(ct.cat.color, 1.35) }
@@ -1003,7 +1003,7 @@ Scope {
         property var banners: []
         property int cur: 0
         Layout.preferredHeight: 300
-        radius: 24
+        radius: ShellState.rXl
         color: ShellState.s1
         HoverHandler { id: bnHover }
         Timer {
@@ -1039,7 +1039,7 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(parent.width * 0.48, 470)
                     height: width * 9 / 16
-                    radius: 14
+                    radius: ShellState.rMd
                     color: Qt.alpha("#000000", 0.2)
                     Image {
                         anchors.fill: parent

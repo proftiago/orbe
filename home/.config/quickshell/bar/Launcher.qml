@@ -36,11 +36,14 @@ Item {
     readonly property int rowH: 44
     // "grande": no meio da tela (barra pill única), com a grade de apps
     property bool grand: false
-    readonly property bool gridMode: grand && query.trim() === ""
-    readonly property int cols: 6
-    readonly property int maxRows: grand ? 8 : query.trim() === "" ? 3 : 5
+    // Sem busca: grade com os apps mais usados (no modo grande, todos)
+    readonly property bool gridMode: query.trim() === ""
+    readonly property int cols: grand ? 6 : 5
+    readonly property int gridRows: grand ? 4 : 2
+    readonly property int maxRows: grand ? 8 : 6
+    readonly property color tint: ShellState.mono ? ShellState.fg : ShellState.accent
 
-    width: grand ? 660 : 400
+    width: grand ? 660 : 440
     implicitWidth: width
     implicitHeight: col.implicitHeight
 
@@ -524,22 +527,36 @@ Item {
             }
         }
 
-        // Campo de busca
-        Rectangle {
+        // Campo de busca: sem caixa, só um fio fino embaixo que acende
+        Item {
             Layout.fillWidth: true
-            implicitHeight: root.grand ? 52 : 44
-            radius: implicitHeight / 2
-            color: ShellState.s0
-            border.width: root.grand ? 1.5 : 0
-            border.color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, search.activeFocus ? 0.7 : 0.25)
-            Behavior on border.color { ColorAnimation { duration: 200 } }
+            implicitHeight: root.grand ? 50 : 42
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                x: 8; width: parent.width - 16; height: 1
+                color: Qt.alpha(ShellState.fg, 0.1)
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: search.activeFocus ? parent.width - 16 : 0; height: 1
+                Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Qt.alpha(root.tint, 0) }
+                    GradientStop { position: 0.5; color: Qt.alpha(root.tint, 0.8) }
+                    GradientStop { position: 1; color: Qt.alpha(root.tint, 0) }
+                }
+            }
 
             Text {
                 id: glass
-                x: 16; anchors.verticalCenter: parent.verticalCenter
+                x: 12; anchors.verticalCenter: parent.verticalCenter
                 text: "󰍉"
-                color: ShellState.textDim
-                font.family: root.iconFont; font.pixelSize: 18
+                color: search.text !== "" ? root.tint : ShellState.textDim
+                Behavior on color { ColorAnimation { duration: 160 } }
+                font.family: root.iconFont; font.pixelSize: 17
             }
             TextInput {
                 id: search
@@ -574,14 +591,14 @@ Item {
                 id: addBtn
                 anchors.right: parent.right; anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                width: 32; height: 32; radius: 16
-                color: addArea.containsMouse ? ShellState.s4 : "transparent"
+                width: 30; height: 30; radius: 15
+                color: addArea.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Text {
                     anchors.centerIn: parent
                     text: "󰐕"
-                    color: addArea.containsMouse ? ShellState.fg : ShellState.textDim
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                    color: addArea.containsMouse ? ShellState.fg : ShellState.textFaint
+                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
                 }
                 MouseArea {
                     id: addArea
@@ -593,25 +610,39 @@ Item {
             }
         }
 
-        // ---- Grade de apps (modo grande, sem busca): os mais usados primeiro ----
+        // ---- Grade de apps (sem busca): os mais usados primeiro ----
+        Text {
+            Layout.leftMargin: 10
+            visible: root.gridMode && !root.grand && root.items.length > 0
+            text: I18n.t("Mais usados")
+            color: ShellState.textFaint
+            font.family: root.font; font.pixelSize: 11; font.letterSpacing: 0.4
+        }
         GridView {
             id: grid
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(4, Math.ceil(root.items.length / root.cols)) * cellHeight
+            Layout.preferredHeight: Math.min(root.gridRows, Math.ceil(root.items.length / root.cols)) * cellHeight
             visible: root.gridMode && root.items.length > 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             cellWidth: Math.floor(width / root.cols)
-            cellHeight: 104
+            cellHeight: root.grand ? 104 : 80
             model: root.gridMode ? root.items : []
             currentIndex: root.current
             highlightMoveDuration: 140
             highlightFollowsCurrentItem: true
             highlight: Rectangle {
-                radius: 22
-                color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.14)
-                border.width: 1.5
-                border.color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.6)
+                radius: ShellState.rMd
+                color: Qt.alpha(ShellState.fg, 0.06)
+                border.width: 1
+                border.color: Qt.alpha(ShellState.fg, 0.08)
+                // pontinho aceso embaixo do escolhido
+                OrbDot {
+                    width: 6; height: 6
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                    color: root.tint
+                }
             }
             delegate: Item {
                 id: cell
@@ -630,8 +661,8 @@ Item {
                 Image {
                     id: gicon
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 14
-                    width: 48; height: 48
+                    y: root.grand ? 14 : 10
+                    width: root.grand ? 48 : 38; height: width
                     source: ShellState.icon(cell.modelData.icon, "application-x-executable")
                     sourceSize: Qt.size(96, 96)
                     fillMode: Image.PreserveAspectFit
@@ -648,7 +679,7 @@ Item {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     color: cell.index === root.current ? ShellState.fg : ShellState.fgSoft
-                    font.family: root.font; font.pixelSize: 12
+                    font.family: root.font; font.pixelSize: root.grand ? 12 : 11
                 }
                 MouseArea {
                     id: gArea
@@ -673,8 +704,18 @@ Item {
             currentIndex: root.current
             highlightMoveDuration: 120
             highlightFollowsCurrentItem: true
-            // Seleção: só um contorno na cor de destaque
-            highlight: Rectangle { radius: 14; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
+            // Seleção: vidro suave e um pequeno orbe aceso à esquerda
+            highlight: Rectangle {
+                radius: ShellState.rSm
+                color: Qt.alpha(ShellState.fg, 0.06)
+                border.width: 1
+                border.color: Qt.alpha(ShellState.fg, 0.07)
+                OrbDot {
+                    x: -3; anchors.verticalCenter: parent.verticalCenter
+                    width: 7; height: 7
+                    color: root.tint
+                }
+            }
 
             delegate: Item {
                 id: row
@@ -713,12 +754,12 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         visible: row.modelData.kind !== "app" && row.modelData.kind !== "appAction"
-                        radius: 14
-                        color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.accent : ShellState.s2
+                        radius: ShellState.rMd
+                        color: ["calc", "time", "date"].includes(row.modelData.kind) ? root.tint : Qt.alpha(ShellState.fg, 0.07)
                         Text {
                             anchors.centerIn: parent
                             text: row.modelData.glyph ?? ""
-                            color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.onAccent : ShellState.fgSoft
+                            color: ["calc", "time", "date"].includes(row.modelData.kind) ? ShellState.onAccent : ShellState.textDim
                             font.family: root.iconFont; font.pixelSize: 15
                         }
                     }
@@ -734,7 +775,7 @@ Item {
                         font.family: root.font
                         readonly property bool big: ["calc", "time", "date"].includes(row.modelData.kind)
                         font.pixelSize: big ? 16 : 13
-                        font.bold: row.sel || big
+                        font.weight: row.sel || big ? Font.DemiBold : Font.Normal
                     }
                     Text {
                         width: parent.width; elide: Text.ElideMiddle
@@ -744,29 +785,60 @@ Item {
                         font.family: root.font; font.pixelSize: 11
                     }
                 }
-                Text {
+                // Tipo numa etiqueta discreta; na linha escolhida, a tecla ↵
+                Rectangle {
                     id: tagText
-                    anchors.right: parent.right; anchors.rightMargin: 14
+                    anchors.right: parent.right; anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.tag(row.modelData)
-                    color: ShellState.textFaint
-                    font.family: root.font; font.pixelSize: 11
+                    readonly property string label: row.sel ? "↵" : root.tag(row.modelData)
+                    visible: label !== ""
+                    width: tagLabel.implicitWidth + 14; height: 20; radius: 10
+                    color: row.sel ? Qt.alpha(root.tint, 0.16) : Qt.alpha(ShellState.fg, 0.05)
+                    border.width: row.sel ? 1 : 0
+                    border.color: Qt.alpha(root.tint, 0.4)
+                    Text {
+                        id: tagLabel
+                        anchors.centerIn: parent
+                        text: tagText.label
+                        color: row.sel ? root.tint : ShellState.textFaint
+                        font.family: root.font; font.pixelSize: row.sel ? 12 : 10
+                    }
                 }
             }
         }
         // Rodapé: o que o Enter faz com a linha escolhida; dica do "?"
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 14; Layout.rightMargin: 14
-            visible: root.query.trim() !== "" && root.items.length > 0
-            Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: root.verb(root.items[root.current]) ? "Enter  " + root.verb(root.items[root.current]) : ""
-                color: ShellState.textFaint
-                font.family: root.font; font.pixelSize: 11
+        component KeyHint: Row {
+            property string key
+            property string label
+            spacing: 6
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(18, kt.implicitWidth + 10); height: 18; radius: ShellState.rXs
+                color: Qt.alpha(ShellState.fg, 0.06)
+                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.1)
+                Text { id: kt; anchors.centerIn: parent; text: parent.parent.key; color: ShellState.textDim; font.family: root.font; font.pixelSize: 10 }
             }
-            Text { text: I18n.t("? ajuda"); color: ShellState.textFaint; font.family: root.font; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.label; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 11 }
+        }
+        Item {
+            Layout.fillWidth: true
+            Layout.leftMargin: 10; Layout.rightMargin: 10
+            implicitHeight: 22
+            visible: root.items.length > 0
+            KeyHint {
+                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                key: "↵"
+                label: root.verb(root.items[root.current]) || I18n.t("abrir")
+                width: Math.min(implicitWidth, parent.width - hintsRight.width - 12)
+                clip: true
+            }
+            Row {
+                id: hintsRight
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                spacing: 14
+                KeyHint { key: root.gridMode ? "←↑↓→" : "↑↓"; label: I18n.t("escolher") }
+                KeyHint { key: "?"; label: I18n.t("ajuda") }
+            }
         }
     }
 }

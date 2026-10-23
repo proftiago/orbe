@@ -76,7 +76,7 @@ Item {
             id: th
             required property var modelData
             readonly property bool sel: gal.fm.isSel(modelData)
-            width: 84; height: 84; radius: 14
+            width: 84; height: 84; radius: ShellState.rMd
             color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.18) : m2.containsMouse ? ShellState.s1 : "transparent"
             border.width: sel ? 2 : 0; border.color: ShellState.accent
             FileIcon { anchors.centerIn: parent; size: 64; e: th.modelData }

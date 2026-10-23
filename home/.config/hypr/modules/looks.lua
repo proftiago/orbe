@@ -16,7 +16,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 16,
+        rounding       = 20,   -- igual ao estilo "Preto puro" (ShellState.styles)
         rounding_power = 2,
         active_opacity   = 1.0,
         inactive_opacity = 0.95,

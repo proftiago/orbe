@@ -1,7 +1,9 @@
 -- Neovim do Orbe: cores do tema atual do Orbe (colors/orbe.lua), barra de
 -- status no estilo da ilha (lua/orbe/statusline.lua) e tela inicial
--- (lua/orbe/start.lua). Plugins: só o mini.nvim (lua/orbe/plugins.lua).
+-- (lua/orbe/start.lua). Plugins: mini.nvim (lua/orbe/plugins.lua) e as gramáticas
+-- do Tree-sitter (lua/orbe/treesitter.lua); LSP e autocompletar em lua/orbe/lsp.lua.
 
+vim.g.orbe_t0 = vim.uv.hrtime()   -- tempo de abertura (tela inicial)
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
@@ -45,6 +47,8 @@ end)
 
 vim.cmd.colorscheme("orbe")
 require("orbe.plugins")
+require("orbe.treesitter").setup()
+require("orbe.lsp").setup()
 require("orbe.statusline").setup()
 require("orbe.tabline").setup()
 require("orbe.start").setup()

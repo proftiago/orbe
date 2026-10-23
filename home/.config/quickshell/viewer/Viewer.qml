@@ -380,7 +380,7 @@ Scope {
                     delegate: Rectangle {
                         required property var modelData
                         required property int index
-                        width: 80; height: 64; radius: 10
+                        width: 80; height: 64; radius: ShellState.rSm
                         color: ShellState.s2
                         border.width: index === root.index ? 2 : 0
                         border.color: ShellState.accent

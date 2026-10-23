@@ -158,7 +158,7 @@ Scope {
                             Rectangle {
                                 id: card
                                 width: board.cardW; height: board.cardH
-                                radius: 16
+                                radius: ShellState.rLg
                                 color: space.isNew ? ShellState.s0 : "#111111"
                                 border.width: drop.containsDrag ? 3 : space.current ? 2 : 0
                                 border.color: drop.containsDrag ? ShellState.accent : Qt.rgba(1, 1, 1, 0.5)
@@ -208,7 +208,7 @@ Scope {
                                         Drag.hotSpot.y: height / 2
                                         ClippingRectangle {
                                             anchors.fill: parent
-                                            radius: 8
+                                            radius: ShellState.rSm
                                             color: ShellState.s2
                                             border.width: (root.firstMatch && root.firstMatch.address === thumb.client.address) || dragArea.containsMouse ? 2 : 0
                                             border.color: ShellState.accent

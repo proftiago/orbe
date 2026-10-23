@@ -22,7 +22,8 @@ Singleton {
         event: true,
         battery: false,
         music: true,
-        login: true          // a tela de login copia tudo
+        login: true,         // a tela de login copia tudo
+        layout: "orb"        // orb (orbe de luz no centro) | classic (relógio grande e pílula de senha)
     })
     property var prefs: defaults
 
@@ -32,6 +33,7 @@ Singleton {
     readonly property string position: prefs.position
     readonly property bool stacked: prefs.stacked
     readonly property bool left: prefs.position === "left"
+    readonly property bool orb: (prefs.layout ?? "orb") === "orb"
 
     // Fontes boas para relógio grande (as que estiverem instaladas)
     readonly property var clockFonts: ["Bebas Neue", "Anton", "Oswald", "Archivo Black", "Bungee", "Orbitron",

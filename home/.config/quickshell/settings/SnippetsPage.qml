@@ -116,7 +116,7 @@ ColumnLayout {
         }
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Math.max(80, textInput.contentHeight + 24); radius: 18
+            implicitHeight: Math.max(80, textInput.contentHeight + 24); radius: ShellState.rLg
             color: ShellState.s2
             TextEdit {
                 id: textInput

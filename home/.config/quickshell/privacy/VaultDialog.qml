@@ -93,7 +93,7 @@ Scope {
                     anchors.fill: parent
                     visible: Privacy.vaultExists && Privacy.recovery === ""
                     mode: root.faceState
-                    tint: root.faceState === "failed" ? "#ff453a" : root.faceState === "success" ? "#30d158" : ShellState.fg
+                    tint: root.faceState === "failed" ? ShellState.red : root.faceState === "success" ? ShellState.green : ShellState.fg
                 }
             }
             Text {
@@ -123,7 +123,7 @@ Scope {
                 visible: Privacy.recovery !== ""
                 Layout.fillWidth: true
                 implicitHeight: keyText.implicitHeight + 24
-                radius: 16
+                radius: ShellState.rLg
                 color: ShellState.s1
                 Text {
                     id: keyText
@@ -208,7 +208,7 @@ Scope {
         implicitWidth: bText.implicitWidth + 32; implicitHeight: 40; radius: 20
         opacity: enabled ? 1 : 0.4
         color: primary ? (bArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-                       : (bArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
+                       : (bArea.containsMouse ? ShellState.s4 : ShellState.s2)
         Text {
             id: bText
             anchors.centerIn: parent

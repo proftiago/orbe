@@ -106,7 +106,7 @@ ColumnLayout {
                 ]
                 Rectangle {
                     required property var modelData
-                    width: appGrid.cell; height: 64; radius: 18
+                    width: appGrid.cell; height: 64; radius: ShellState.rLg
                     color: tileArea.containsMouse ? ShellState.s2 : ShellState.s0
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Image {

@@ -23,7 +23,7 @@ hl.config({ decoration = { shadow = { range = 26 } } })
 hl.config({ decoration = { shadow = { render_power = 2 } } })
 hl.config({ general = { border_size = 0 } })
 hl.config({ general = { gaps_in = 8 } })
-hl.config({ general = { gaps_out = 19 } })
+hl.config({ general = { gaps_out = 16 } })
 
 hl.env("XCURSOR_THEME", "WhiteSur-cursors")
 hl.env("XCURSOR_SIZE", "32")

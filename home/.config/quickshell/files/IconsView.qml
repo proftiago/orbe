@@ -39,7 +39,7 @@ GridView {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 4
-            radius: 16
+            radius: ShellState.rLg
             color: drop.over ? ShellState.s4 : cell.sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.14)
                  : mouse.containsMouse ? ShellState.s0 : "transparent"
         }
@@ -63,7 +63,7 @@ GridView {
             y: gv.fm.iconSize + 18
             width: Math.min(nameText.implicitWidth, parent.width - 16) + 12
             height: nameText.height + 4
-            radius: 8
+            radius: ShellState.rSm
             color: cell.sel ? ShellState.accent : "transparent"
             Text {
                 id: nameText

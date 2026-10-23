@@ -4,7 +4,7 @@
     "decoration:rounding": 20,
     "decoration:shadow:color": 231,
     "decoration:shadow:offset": 0,
-    "general:gaps_out": 19,
+    "general:gaps_out": 16,
     "decoration:active_opacity": 1,
     "decoration:inactive_opacity": 0.95,
     "general:gaps_in": 8,

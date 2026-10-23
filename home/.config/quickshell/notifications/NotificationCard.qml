@@ -53,7 +53,7 @@ Item {
             y: box.y + box.height - 12 + (index + 1) * 5
             width: box.width - (index + 1) * 16
             height: 16
-            radius: 10
+            radius: ShellState.rSm
             color: Qt.lighter(ShellState.panel, 1.6 + index * 0.4)
             opacity: 0.9 - index * 0.3
             z: -1 - index
@@ -64,7 +64,7 @@ Item {
         id: box
         width: parent.width
         height: content.implicitHeight + 28 + (extras.visible ? extras.implicitHeight + 10 : 0)
-        radius: 16
+        radius: ShellState.rLg
         color: ShellState.panel
         GlassRim { anchors.fill: parent; radius: parent.radius; strength: 0.8; z: 10 }
 
@@ -103,8 +103,15 @@ Item {
                 Row {
                     width: parent.width
                     spacing: 6
+                    // Urgente: um orbe vermelho antes do título
+                    OrbDot {
+                        visible: card.critical
+                        width: 8; height: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: ShellState.red
+                    }
                     Text {
-                        width: parent.width - (stackBadge.visible ? stackBadge.width + 6 : 0)
+                        width: parent.width - (stackBadge.visible ? stackBadge.width + 6 : 0) - (card.critical ? 14 : 0)
                         text: card.notif?.summary ?? ""
                         color: card.textColor
                         font.family: ShellState.uiFont

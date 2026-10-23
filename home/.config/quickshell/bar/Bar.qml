@@ -301,7 +301,7 @@ PanelWindow {
         y: bar.topGap
         width: bar.unifiedWidth
         height: bar.islandHeight
-        radius: 14
+        radius: ShellState.rMd
         // Borda: degradê vertical na cor de destaque (mais forte em cima)
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.85) }
@@ -567,14 +567,14 @@ PanelWindow {
                     visible: Recorder.recording
                     glyph: "󰑊"
                     label: Island.fmt(Recorder.elapsed)
-                    tint: "#ff453a"
+                    tint: ShellState.red
                 }
                 // Compromisso acontecendo: quanto falta (laranja nos últimos 5 min)
                 LiveChip {
                     visible: Info.current !== null && !Island.timerActive && Focus.mode !== "pomodoro"
                     glyph: "󰃭"
                     label: Info.currentLeft > 60 ? Math.floor(Info.currentLeft / 60) + " h " + (Info.currentLeft % 60) : Info.currentLeft + " min"
-                    tint: Info.currentLeft <= 5 ? "#ff9f0a" : (ShellState.mono ? "#ffffff" : ShellState.accent)
+                    tint: Info.currentLeft <= 5 ? ShellState.orange : (ShellState.mono ? "#ffffff" : ShellState.accent)
                 }
                 // Lupa ligada
                 LiveChip {
@@ -587,7 +587,7 @@ PanelWindow {
                     visible: ScreenShare.active
                     glyph: "󰍹"
                     label: ""
-                    tint: "#0a84ff"
+                    tint: ShellState.blue
                 }
                 LiveChip {
                     visible: Updates.updating
@@ -634,7 +634,7 @@ PanelWindow {
                     visible: Focus.mode === "pomodoro"
                     glyph: Focus.pomoPhase === "work" ? "󱎫" : "󰅶"
                     label: Island.fmt(Focus.pomoLeft + 999)
-                    tint: Focus.pomoPhase === "work" ? (ShellState.mono ? "#ffffff" : ShellState.accent) : "#34c759"
+                    tint: Focus.pomoPhase === "work" ? (ShellState.mono ? "#ffffff" : ShellState.accent) : ShellState.green
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -650,8 +650,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     visible: Island.camShown || Island.micOn
-                    Rectangle { visible: Island.camShown; width: 7; height: 7; radius: 3.5; color: ShellState.green }
-                    Rectangle { visible: Island.micOn; width: 7; height: 7; radius: 3.5; color: ShellState.orange }
+                    OrbDot { visible: Island.camShown; width: 7; height: 7; color: ShellState.green; anchors.verticalCenter: parent.verticalCenter }
+                    OrbDot { visible: Island.micOn; width: 7; height: 7; color: ShellState.orange; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
 

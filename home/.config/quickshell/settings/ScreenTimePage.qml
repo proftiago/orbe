@@ -229,7 +229,7 @@ ColumnLayout {
                             Rectangle {
                                 anchors.fill: parent
                                 visible: parent.modelData !== "time"
-                                radius: 15
+                                radius: ShellState.rLg
                                 color: stepArea.containsMouse ? ShellState.s4 : ShellState.s2
                             }
                             Text {

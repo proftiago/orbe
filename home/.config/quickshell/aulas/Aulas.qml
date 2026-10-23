@@ -231,7 +231,7 @@ Scope {
                     delegate: Rectangle {
                         required property var modelData
                         readonly property bool sel: root.selected === modelData.name
-                        width: ListView.view.width; height: 58; radius: 16
+                        width: ListView.view.width; height: 58; radius: ShellState.rMd
                         color: sel ? ShellState.s2 : sA.containsMouse ? ShellState.s0 : "transparent"
                         Rectangle {
                             x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -275,7 +275,7 @@ Scope {
                     visible: root.current !== null
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 22
+                    radius: ShellState.rXl
                     color: ShellState.s0
                     Flickable {
                         anchors.fill: parent; anchors.margins: 20
@@ -320,7 +320,7 @@ Scope {
                                     required property var modelData
                                     readonly property string st: root.statusOf(modelData)
                                     Layout.fillWidth: true
-                                    implicitHeight: 46; radius: 14
+                                    implicitHeight: 46; radius: ShellState.rMd
                                     color: ShellState.s1
                                     Text {
                                         x: 14; anchors.verticalCenter: parent.verticalCenter
@@ -334,7 +334,7 @@ Scope {
                                         anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                         spacing: 4
                                         Repeater {
-                                            model: [["ok", I18n.t("Aconteceu"), "#30d158"], ["falta", I18n.t("Falta"), "#ff9f0a"], ["cancelada", I18n.t("Cancelada"), "#8e8e93"]]
+                                            model: [["ok", I18n.t("Aconteceu"), ShellState.green], ["falta", I18n.t("Falta"), ShellState.orange], ["cancelada", I18n.t("Cancelada"), "#8e8e93"]]
                                             Rectangle {
                                                 required property var modelData
                                                 readonly property bool on: parent.parent.st === modelData[0] || (modelData[0] === "ok" && parent.parent.st === "agendada")
@@ -352,7 +352,7 @@ Scope {
                             Text { text: I18n.t("Cobrança"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: msgT.implicitHeight + 24; radius: 14
+                                implicitHeight: msgT.implicitHeight + 24; radius: ShellState.rMd
                                 color: ShellState.s1
                                 Text { id: msgT; x: 12; y: 12; width: parent.width - 24; wrapMode: Text.WordWrap; text: dCol.s && !ScreenShare.active ? root.message(dCol.s) : "—"; color: ShellState.fgSoft; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
@@ -402,7 +402,7 @@ Scope {
             Rectangle {
                 anchors.centerIn: parent
                 width: Math.min(520, parent.width - 40); height: sCol.implicitHeight + 44
-                radius: 24; color: ShellState.s1
+                radius: ShellState.rXl; color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 ColumnLayout {
                     id: sCol
@@ -413,14 +413,14 @@ Scope {
                     Field { Layout.preferredWidth: 180; label: I18n.t("Valor padrão por aula"); text: root.settings.price ? String(root.settings.price).replace(".", ",") : ""; hint: "R$ 0,00"; onCommit: t => root.setSetting("price", parseFloat(t.replace(/[^\d,.]/g, "").replace(",", ".")) || 0) }
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 40; radius: 14; color: chA.containsMouse ? ShellState.s2 : "transparent"
+                        implicitHeight: 40; radius: ShellState.rMd; color: chA.containsMouse ? ShellState.s2 : "transparent"
                         Text { x: 6; anchors.verticalCenter: parent.verticalCenter; text: (root.settings.chargeMissed ? "󰄲  " : "󰄱  ") + I18n.t("Cobrar as faltas (aula não desmarcada)"); color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                         MouseArea { id: chA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setSetting("chargeMissed", !root.settings.chargeMissed) }
                     }
                     Text { text: I18n.t("Mensagem ({nome} {mes} {n} {datas} {valor} {total} {pix})"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: Math.max(90, tmpl.contentHeight + 24); radius: 14; color: ShellState.s2
+                        implicitHeight: Math.max(90, tmpl.contentHeight + 24); radius: ShellState.rMd; color: ShellState.s2
                         TextEdit {
                             id: tmpl
                             anchors.fill: parent; anchors.margins: 12
@@ -449,7 +449,7 @@ Scope {
         property string label
         property var value
         property bool accent: false
-        implicitWidth: Math.max(110, stCol.implicitWidth + 28); implicitHeight: 60; radius: 18
+        implicitWidth: Math.max(110, stCol.implicitWidth + 28); implicitHeight: 60; radius: ShellState.rLg
         color: ShellState.s0
         Column {
             id: stCol
@@ -468,7 +468,7 @@ Scope {
         Text { text: fd.label; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 38; radius: 14; color: ShellState.s2
+            implicitHeight: 38; radius: ShellState.rMd; color: ShellState.s2
             TextInput {
                 id: fIn
                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12

@@ -139,7 +139,7 @@ Scope {
                     Layout.alignment: Qt.AlignHCenter
                     readonly property real side: Math.min(parent.width, win.height - 330)
                     implicitWidth: side; implicitHeight: side
-                    radius: 24
+                    radius: ShellState.rXl
                     color: ShellState.s2
                     Image {
                         anchors.fill: parent

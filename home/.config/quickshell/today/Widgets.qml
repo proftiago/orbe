@@ -204,7 +204,7 @@ Scope {
         signal clicked()
         Layout.fillWidth: true
         implicitHeight: inner.implicitHeight + 28
-        radius: 22
+        radius: ShellState.rXl
         color: Qt.rgba(0, 0, 0, 0.42)
         ColumnLayout {
             id: inner

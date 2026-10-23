@@ -387,7 +387,7 @@ Scope {
     component History: Rectangle {
         id: h
         property bool panel: false
-        radius: 18
+        radius: ShellState.rLg
         color: panel ? ShellState.s1 : "transparent"
         border.color: panel ? ShellState.s3 : "transparent"
         MouseArea { anchors.fill: parent }        // não fecha ao clicar dentro
@@ -426,7 +426,7 @@ Scope {
                     required property var modelData
                     width: ListView.view.width
                     height: col.implicitHeight + 16
-                    radius: 12
+                    radius: ShellState.rMd
                     color: hm.containsMouse ? ShellState.s2 : "transparent"
                     Column {
                         id: col

@@ -19,8 +19,8 @@ Item {
     Component.onCompleted: { shown = true; input.forceActiveFocus() }
 
     readonly property color accent: ShellState.accent
-    readonly property color green: "#34c759"
-    readonly property color red: "#ff453a"
+    readonly property color green: ShellState.green
+    readonly property color red: ShellState.red
     readonly property string glyphs: "JetBrainsMono Nerd Font"
 
     // ---------- StandBy (como o iPhone de lado carregando) ----------
@@ -37,7 +37,7 @@ Item {
     // Se o wallpaper tem um assunto bem definido, o relógio fica atrás dele
     // (como no iOS) e o wallpaper aparece nítido. Senão, o fundo desfocado de sempre.
     property var depth: null
-    readonly property bool depthOn: WallDay.depth && depth !== null && depth.good === true
+    readonly property bool depthOn: !LockLook.orb && WallDay.depth && depth !== null && depth.good === true
     Process {
         running: true
         command: [Paths.lib + "/orbe-depth", ShellState.wallpaperFor(content.screenRef?.name ?? "")]
@@ -62,7 +62,7 @@ Item {
         blurEnabled: true
         blur: content.depthOn ? 0 : 1.0
         blurMax: 64
-        brightness: content.depthOn ? -0.08 : -0.18
+        brightness: content.depthOn ? -0.08 : LockLook.orb ? -0.3 : -0.18
         saturation: content.depthOn ? 0 : 0.15
         Behavior on blur { NumberAnimation { duration: 400 } }
         opacity: content.shown ? 1 : 0
@@ -96,6 +96,26 @@ Item {
         transform: Translate { y: stage.shift }
         Behavior on opacity { NumberAnimation { duration: content.leaving ? 380 : 550; easing.type: Easing.OutCubic } }
         Behavior on shift { NumberAnimation { duration: content.leaving ? 420 : 700; easing.type: Easing.OutCubic } }
+
+        // Campo de senha invisível (as bolinhas aparecem na pílula ou no anel do orbe)
+        TextInput {
+            id: input
+            width: 1; height: 1
+            opacity: 0
+            focus: true
+            echoMode: TextInput.Password
+            onTextChanged: {
+                if (text !== content.lock.password) content.lock.password = text
+                if (text.length) content.lock.passFailed = false
+                content.lock.poke()
+            }
+            onAccepted: content.lock.submit()
+            Keys.onPressed: { content.lock.poke(); content.wake() }
+            Keys.onEscapePressed: {
+                if (content.preview && !text.length) content.closeRequested()
+                text = ""
+            }
+        }
 
         // ---------- Ilha / Face ID ----------
         Rectangle {
@@ -213,6 +233,7 @@ Item {
         // Fonte, tamanho, posição e estilo vêm de Configurações › Tela de bloqueio (LockLook)
         LockClock {
             id: clockBox
+            visible: !LockLook.orb
             now: clock.date
             screenHeight: content.height
             // O que sobra entre o topo e a senha (com os widgets embaixo)
@@ -246,15 +267,33 @@ Item {
             id: widgets
             z: 2
             now: clock.date
-            x: LockLook.left ? clockBox.x : (parent.width - width) / 2
-            anchors.top: clockBox.bottom
-            anchors.topMargin: 10
+            plain: LockLook.orb
+            x: LockLook.left && !LockLook.orb ? clockBox.x : (parent.width - width) / 2
+            y: LockLook.orb ? orbView.y + orbView.height + 28 : clockBox.y + clockBox.height + 10
+        }
+
+        // ---------- Visual Orbe: um orbe de luz respirando no centro ----------
+        LockOrb {
+            id: orbView
+            z: 2
+            visible: LockLook.orb
+            lock: content.lock
+            now: clock.date
+            screenHeight: content.height
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(parent.height * 0.47 - height / 2)
+            onActivated: {
+                if (content.lock.password.length) content.lock.submit()
+                else if (!content.preview) content.lock.startFace()
+                input.forceActiveFocus()
+            }
         }
 
         // ---------- Senha ----------
         Rectangle {
             id: field
             z: 2
+            visible: !LockLook.orb
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.62
             width: 300; height: 52
@@ -285,24 +324,6 @@ Item {
                 NumberAnimation { target: field; property: "shake"; to: 0; duration: 80; easing.type: Easing.OutCubic }
             }
 
-            TextInput {
-                id: input
-                width: 1; height: 1
-                opacity: 0
-                focus: true
-                echoMode: TextInput.Password
-                onTextChanged: {
-                    if (text !== content.lock.password) content.lock.password = text
-                    if (text.length) content.lock.passFailed = false
-                    content.lock.poke()
-                }
-                onAccepted: content.lock.submit()
-                Keys.onPressed: { content.lock.poke(); content.wake() }
-                Keys.onEscapePressed: {
-                    if (content.preview && !text.length) content.closeRequested()
-                    text = ""
-                }
-            }
             Connections {
                 target: content.lock
                 function onPasswordChanged() { if (input.text !== content.lock.password) input.text = content.lock.password }
@@ -367,6 +388,7 @@ Item {
         Row {
             id: faceHint
             z: 2
+            visible: !LockLook.orb
             readonly property string mode: content.lock.faceState
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: field.bottom
@@ -380,7 +402,7 @@ Item {
                 width: 15; height: 15
                 lineWidth: 1.4
                 mode: faceHint.mode
-                tint: faceHint.mode === "success" ? "#34c759" : faceHint.mode === "failed" ? "#99ffffff" : content.accent
+                tint: faceHint.mode === "success" ? ShellState.green : faceHint.mode === "failed" ? "#99ffffff" : content.accent
                 SequentialAnimation on opacity {
                     running: faceHint.mode === "scanning"
                     loops: Animation.Infinite

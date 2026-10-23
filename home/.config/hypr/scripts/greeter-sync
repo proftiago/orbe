@@ -29,7 +29,7 @@ def run(*cmd):
 
 # Preferências do Quickshell (fonte, relógio 24 h)
 prefs = {}
-for p in glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/prefs.json")):
+for p in sorted(glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/prefs.json")), key=os.path.getmtime, reverse=True):   # o mais recente (há pastas antigas)
     try:
         prefs = json.load(open(p))
         break
@@ -54,7 +54,7 @@ if os.path.isfile(wall):
 # Aparência da tela de bloqueio (Configurações › Tela de bloqueio), que a tela de
 # login copia quando "login" está ligado
 look = {}
-for p in glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/lock-look.json")):
+for p in sorted(glob.glob(os.path.join(HOME, ".local/state/quickshell/by-shell/*/lock-look.json")), key=os.path.getmtime, reverse=True):   # o mais recente (há pastas antigas)
     try:
         look = json.load(open(p))
         break

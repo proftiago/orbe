@@ -99,7 +99,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 170
-        radius: 24
+        radius: ShellState.rXl
         color: ShellState.s1
 
         Item {
@@ -129,7 +129,7 @@ ColumnLayout {
                     Component.onCompleted: home()
                     width: modelData.w * map.k - 4
                     height: modelData.h * map.k - 4
-                    radius: 12
+                    radius: ShellState.rMd
                     color: isSel ? ShellState.accent : ShellState.s4
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Column {
@@ -196,7 +196,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         visible: page.countdown > 0
-        implicitHeight: 64; radius: 20
+        implicitHeight: 64; radius: ShellState.rLg
         color: ShellState.s2
         border.width: 1; border.color: ShellState.accent
         RowLayout {
@@ -226,7 +226,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: page.sel !== null
         implicitHeight: selCol.implicitHeight + 28
-        radius: 24
+        radius: ShellState.rXl
         color: ShellState.s1
         ColumnLayout {
             id: selCol
@@ -334,7 +334,7 @@ ColumnLayout {
         implicitWidth: pbText.implicitWidth + 32; implicitHeight: 40; radius: 20
         opacity: enabled ? 1 : 0.4
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-                       : (pbArea.containsMouse ? "#2c2c2e" : "#1c1c1e")
+                       : (pbArea.containsMouse ? ShellState.s4 : ShellState.s2)
         Text {
             id: pbText
             anchors.centerIn: parent

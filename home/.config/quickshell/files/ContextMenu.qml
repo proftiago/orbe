@@ -75,7 +75,7 @@ Item {
         y: Math.min(cm.at.y, cm.height - height - 8)
         width: 260
         height: col.implicitHeight + 12
-        radius: 18
+        radius: ShellState.rLg
         color: ShellState.s1
         border.width: 1; border.color: ShellState.s3
         opacity: cm.shown ? 1 : 0
@@ -137,7 +137,7 @@ Item {
                     Rectangle {
                         visible: parent.modelData !== null
                         anchors.fill: parent
-                        radius: 12
+                        radius: ShellState.rMd
                         color: mArea.containsMouse ? (parent.modelData?.[4] ? Qt.alpha(ShellState.red, 0.22) : ShellState.s3) : "transparent"
                         Text {
                             x: 12; anchors.verticalCenter: parent.verticalCenter

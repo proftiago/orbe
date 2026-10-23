@@ -196,7 +196,7 @@ Item {
             currentIndex: root.current
             highlightMoveDuration: 120
             highlightFollowsCurrentItem: true
-            highlight: Rectangle { radius: 14; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
+            highlight: Rectangle { radius: ShellState.rMd; color: "transparent"; border.width: 1.5; border.color: ShellState.accent }
 
             delegate: Item {
                 id: row
@@ -256,7 +256,7 @@ Item {
                     // Apagar (aparece na linha escolhida)
                     Rectangle {
                         Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                        radius: 14
+                        radius: ShellState.rMd
                         opacity: root.current === row.index ? 1 : 0
                         color: delArea.containsMouse ? ShellState.s4 : "transparent"
                         Text {

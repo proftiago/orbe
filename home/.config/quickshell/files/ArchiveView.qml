@@ -76,7 +76,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, 760)
         height: Math.min(parent.height - 40, 620)
-        radius: 26
+        radius: ShellState.rXl
         color: ShellState.s1
         border.width: 1; border.color: ShellState.s3
         MouseArea { anchors.fill: parent }        // não fecha ao clicar dentro
@@ -170,7 +170,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 16
+                radius: ShellState.rLg
                 color: ShellState.s0
                 ListView {
                     id: list
@@ -183,7 +183,7 @@ Item {
                         required property var modelData
                         readonly property bool on: !!av.sel[modelData.path]
                         width: ListView.view.width
-                        height: 38; radius: 10
+                        height: 38; radius: ShellState.rSm
                         color: on ? Qt.alpha(ShellState.accent, 0.22) : rA.containsMouse ? ShellState.s2 : "transparent"
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 12

@@ -298,7 +298,7 @@ Scope {
                                 id: cover
                                 x: 4; y: 4
                                 width: parent.width - 8; height: width
-                                radius: 18; color: ShellState.s1; clip: true
+                                radius: ShellState.rLg; color: ShellState.s1; clip: true
                                 Image {
                                     anchors.fill: parent
                                     source: "file://" + parent.parent.modelData.cover + "?" + root.thumbsVersion
@@ -447,7 +447,7 @@ Scope {
                     Layout.preferredWidth: 260
                     Layout.fillHeight: true
                     Layout.rightMargin: 12
-                    radius: 20; color: ShellState.s0
+                    radius: ShellState.rXl; color: ShellState.s0
                     Column {
                         x: 18; y: 18; width: parent.width - 36
                         spacing: 10
@@ -553,7 +553,7 @@ Scope {
         property int idx
         property real size
         width: size; height: size
-        radius: 6; color: ShellState.s1; clip: true
+        radius: ShellState.rXs; color: ShellState.s1; clip: true
         Image {
             anchors.fill: parent
             source: "file://" + th.p.thumb + "?" + root.thumbsVersion

@@ -209,7 +209,7 @@ Item {
                 readonly property int nOpts: (au.options[au.examKey(modelData)] ?? []).length
                 width: ListView.view.width
                 height: rowL.implicitHeight + 24
-                radius: 16
+                radius: ShellState.rLg
                 color: ShellState.s0
                 RowLayout {
                     id: rowL
@@ -234,14 +234,14 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: slT.implicitWidth + 28
                         implicitHeight: 34; radius: 17
-                        color: row.done ? Qt.alpha("#30d158", 0.18) : slA.containsMouse && row.nOpts > 1 ? ShellState.s3 : ShellState.s1
-                        border.width: row.done ? 1 : 0; border.color: "#30d158"
+                        color: row.done ? Qt.alpha(ShellState.green, 0.18) : slA.containsMouse && row.nOpts > 1 ? ShellState.s3 : ShellState.s1
+                        border.width: row.done ? 1 : 0; border.color: ShellState.green
                         Text {
                             id: slT
                             anchors.centerIn: parent
                             text: !row.opt ? (au.suggesting ? I18n.t("procurando…") : I18n.t("sem horário livre"))
                                 : (row.done ? "󰄬  " : row.nOpts > 1 ? "󰑐  " : "") + au.slotText(row.opt) + (row.opt.feriado ? "  · " + I18n.t("feriado") : "")
-                            color: row.done ? "#30d158" : row.opt ? ShellState.fg : ShellState.textFaint
+                            color: row.done ? ShellState.green : row.opt ? ShellState.fg : ShellState.textFaint
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                         }
                         MouseArea { id: slA; anchors.fill: parent; hoverEnabled: true; enabled: !row.done; cursorShape: row.nOpts > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: au.cycle(row.modelData) }

@@ -26,7 +26,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.maximumWidth: 360
             implicitHeight: width * 9 / 16
-            radius: 18
+            radius: ShellState.rLg
             color: ShellState.bg
             clip: true
             // A cena é desenhada em 1600×900 e reduzida para caber
@@ -101,7 +101,7 @@ ColumnLayout {
                 Rectangle {
                     required property string modelData
                     readonly property bool sel: page.p.font === modelData
-                    width: 92; height: 52; radius: 14
+                    width: 92; height: 52; radius: ShellState.rMd
                     color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.22) : fA.containsMouse ? ShellState.s3 : ShellState.s2
                     border.width: sel ? 2 : 0
                     border.color: ShellState.accent
@@ -165,6 +165,11 @@ ColumnLayout {
         }
 
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
+        Choice {
+            label: I18n.t("Visual")
+            key: "layout"
+            options: [["orb", I18n.t("Orbe")], ["classic", I18n.t("Clássico")]]
+        }
         Choice {
             label: I18n.t("Espessura")
             key: "weight"

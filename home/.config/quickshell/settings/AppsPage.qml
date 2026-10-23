@@ -77,7 +77,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: col.implicitHeight
-        radius: 24
+        radius: ShellState.rXl
         color: ShellState.s1
         clip: true
         Column {
@@ -159,7 +159,7 @@ ColumnLayout {
                             visible: row.open && page.preview !== null
                             Layout.fillWidth: true
                             implicitHeight: pv.implicitHeight + 24
-                            radius: 16
+                            radius: ShellState.rMd
                             color: ShellState.s2
                             border.width: 1; border.color: ShellState.red
                             ColumnLayout {

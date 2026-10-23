@@ -24,7 +24,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.leftMargin: row.pad - 6
-        radius: 6
+        radius: ShellState.rXs
         visible: row.selected
         color: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.18)
     }
@@ -121,7 +121,7 @@ Item {
                 visible: row.r.kind === "check"
                 x: (row.r.indent ?? 0) * 22
                 y: 4
-                width: 18; height: 18; radius: 6
+                width: 18; height: 18; radius: ShellState.rXs
                 color: row.r.checked ? ShellState.accent : "transparent"
                 border.width: row.r.checked ? 0 : 1.5
                 border.color: ShellState.textDim

@@ -142,7 +142,7 @@ Scope {
                 Rectangle {
                     visible: !!Today.month && Today.month.classes > 0
                     Layout.fillWidth: true
-                    implicitHeight: 58; radius: 18
+                    implicitHeight: 58; radius: ShellState.rLg
                     color: "#0dffffff"
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16

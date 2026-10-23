@@ -14,7 +14,7 @@ Column {
 
     readonly property var locale: I18n.locale
     // Hoje: cor de destaque do sistema (no monocromático, azul)
-    readonly property color accent: ShellState.mono ? "#0a84ff" : ShellState.accent
+    readonly property color accent: ShellState.mono ? ShellState.blue : ShellState.accent
     readonly property color onAccentToday: ShellState.mono ? "#ffffff" : ShellState.onAccent
     readonly property int cellW: 44
     readonly property int visibleCells: 7
@@ -97,7 +97,7 @@ Column {
             Behavior on color { ColorAnimation { duration: 120 } }
             Rectangle {
                 anchors.fill: parent
-                radius: 15
+                radius: ShellState.rLg
                 color: "#ffffff"
                 opacity: area.containsMouse ? 0.1 : 0
                 Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -172,7 +172,7 @@ Column {
                     width: 34; height: 34
                     Rectangle {
                         anchors.fill: parent
-                        radius: 17
+                        radius: ShellState.rLg
                         color: root.accent
                         visible: day.isToday
                     }

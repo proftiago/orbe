@@ -256,7 +256,7 @@ Scope {
                             Rectangle {
                                 required property var modelData
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 26; height: 26; radius: 8
+                                width: 26; height: 26; radius: ShellState.rXs
                                 color: modelData[1]
                                 border.width: root.bg === modelData[0] ? 2 : 1
                                 border.color: root.bg === modelData[0] ? ShellState.accent : ShellState.s5
@@ -357,7 +357,7 @@ Scope {
                     delegate: Rectangle {
                         required property int index
                         readonly property bool add: index === root.pages.length
-                        width: 128; height: 72; radius: 10
+                        width: 128; height: 72; radius: ShellState.rSm
                         color: add ? ShellState.s1 : root.bgColor
                         border.width: index === root.page ? 3 : 1
                         border.color: index === root.page ? ShellState.accent : ShellState.s4
@@ -391,7 +391,7 @@ Scope {
             visible: root.listOpen
             x: 12; y: 64
             width: 300; height: Math.min(parent.height - 90, bCol.implicitHeight + 20)
-            radius: 18; color: ShellState.s1; z: 20
+            radius: ShellState.rLg; color: ShellState.s1; z: 20
             Flickable {
                 anchors.fill: parent; anchors.margins: 10
                 contentHeight: bCol.implicitHeight
@@ -401,7 +401,7 @@ Scope {
                     width: parent.width
                     spacing: 2
                     Rectangle {
-                        width: parent.width; height: 38; radius: 12
+                        width: parent.width; height: 38; radius: ShellState.rSm
                         color: nA.containsMouse ? ShellState.s2 : "transparent"
                         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "󰐕  " + I18n.t("Novo quadro"); color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                         MouseArea { id: nA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.newBoard(); root.listOpen = false } }
@@ -410,7 +410,7 @@ Scope {
                         model: root.boards
                         Rectangle {
                             required property string modelData
-                            width: bCol.width; height: 38; radius: 12
+                            width: bCol.width; height: 38; radius: ShellState.rSm
                             color: bA.containsMouse ? ShellState.s2 : modelData === root.name ? ShellState.s1 : "transparent"
                             Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openBoard(parent.modelData) }

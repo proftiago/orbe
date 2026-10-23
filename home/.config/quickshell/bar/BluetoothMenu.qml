@@ -101,7 +101,7 @@ Rectangle {
         implicitHeight: 32
         radius: 16
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-                       : (pbArea.containsMouse ? "#3a3a3c" : "#2c2c2e")
+                       : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
             id: pbText
@@ -124,7 +124,7 @@ Rectangle {
         signal activated()
         Layout.fillWidth: true
         implicitHeight: 48 + (open ? actions.implicitHeight + 8 : 0)
-        radius: 16
+        radius: ShellState.rLg
         color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
         clip: true
         Behavior on implicitHeight { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }

@@ -35,7 +35,7 @@ Rectangle {
             text: btn.glyph
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 15
-            color: btn.hot ? ShellState.bg : btn.warn ? "#ff453a" : btn.lit ? btn.tint : btn.dim ? ShellState.textFaint : ShellState.fg
+            color: btn.hot ? ShellState.bg : btn.warn ? ShellState.red : btn.lit ? btn.tint : btn.dim ? ShellState.textFaint : ShellState.fg
             Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutQuint } }
         }
         Text {
@@ -45,7 +45,7 @@ Rectangle {
             font.family: ShellState.uiFont
             font.pixelSize: 11
             font.weight: Font.DemiBold
-            color: btn.hot ? ShellState.bg : btn.warn ? "#ff453a" : ShellState.fg
+            color: btn.hot ? ShellState.bg : btn.warn ? ShellState.red : ShellState.fg
         }
     }
 

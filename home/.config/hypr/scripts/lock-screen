@@ -6,7 +6,8 @@ pid=$(qs list 2>/dev/null | awk -v d="wayland/$WAYLAND_DISPLAY" \
 # Se o hypridle tinha escurecido a tela, volta o brilho: a tela de bloqueio fica acesa
 [ "$(brightnessctl -q get)" = 10 ] && brightnessctl -q -r
 
-if [ -n "$pid" ] && qs ipc --pid "$pid" show 2>/dev/null | grep -q 'target lock'; then
-    exec qs ipc --pid "$pid" call lock lock
+# QS_CONFIG_PATH no ambiente (vem do Hyprland) não pode ir junto com --pid
+if [ -n "$pid" ] && env -u QS_CONFIG_PATH qs ipc --pid "$pid" show 2>/dev/null | grep -q 'target lock'; then
+    exec env -u QS_CONFIG_PATH qs ipc --pid "$pid" call lock lock
 fi
 pidof hyprlock >/dev/null || exec hyprlock

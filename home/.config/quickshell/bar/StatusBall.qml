@@ -43,7 +43,7 @@ Rectangle {
     readonly property real level: bat?.percentage ?? 0     // 0..1
     readonly property bool plugged: !UPower.onBattery
     readonly property color ringColor: plugged ? ShellState.blue
-                                     : level <= 0.20 ? "#ff453a" : "#30d158"
+                                     : level <= 0.20 ? ShellState.red : ShellState.green
 
     // Anel: trilho apagado + arco do nível, começando no topo
     Shape {

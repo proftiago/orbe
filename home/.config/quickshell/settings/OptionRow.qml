@@ -216,7 +216,7 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool sel: String(row.opt.value) === String(modelData[0])
-                    width: ListView.view.width; height: 36; radius: 12
+                    width: ListView.view.width; height: 36; radius: ShellState.rSm
                     color: itArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter

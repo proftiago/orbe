@@ -110,7 +110,7 @@ Item {
                         // Anel na cor de destaque no estilo atual
                         Rectangle {
                             anchors.fill: parent
-                            radius: 16
+                            radius: ShellState.rMd
                             color: "transparent"
                             border.width: 2
                             border.color: ShellState.accent
@@ -182,7 +182,7 @@ Item {
         ClippingRectangle {
             Layout.fillWidth: true
             implicitHeight: Math.round(width * 9 / 16)
-            radius: 20
+            radius: ShellState.rXl
             color: ShellState.s2
             Image {
                 anchors.fill: parent
@@ -291,7 +291,7 @@ Item {
                     // Anel na cor de destaque no wallpaper atual
                     Rectangle {
                         anchors.fill: parent
-                        radius: 16
+                        radius: ShellState.rMd
                         color: "transparent"
                         border.width: 2
                         border.color: ShellState.accent
@@ -375,7 +375,7 @@ Item {
                     Layout.preferredHeight: Layout.preferredWidth
                     Rectangle {
                         anchors.fill: parent
-                        radius: 16
+                        radius: ShellState.rMd
                         color: "transparent"
                         border.width: 2
                         border.color: ShellState.accent

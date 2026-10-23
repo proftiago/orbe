@@ -139,7 +139,7 @@ Scope {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: recCol.implicitHeight + 36
-                radius: 24; color: ShellState.s0
+                radius: ShellState.rXl; color: ShellState.s0
                 ColumnLayout {
                     id: recCol
                     x: 18; y: 18; width: parent.width - 36
@@ -212,7 +212,7 @@ Scope {
                     ClippingRectangle {
                         id: shot
                         x: 6; y: 6; width: parent.width - 12; height: width * 9 / 16
-                        radius: 14; color: ShellState.s1
+                        radius: ShellState.rMd; color: ShellState.s1
                         Image { anchors.fill: parent; source: parent.parent.m?.thumb ? "file://" + parent.parent.m.thumb : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                         Rectangle {
                             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 8
@@ -247,7 +247,7 @@ Scope {
             Rectangle {
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 40); height: tCol.implicitHeight + 40
-                radius: 22; color: ShellState.s1
+                radius: ShellState.rXl; color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 ColumnLayout {
                     id: tCol
@@ -257,9 +257,9 @@ Scope {
                     Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: I18n.t("Guarda só o trecho entre o início e o fim (minutos:segundos). A original continua."); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     RowLayout {
                         spacing: 10
-                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: ShellState.s2; TextInput { id: trimA; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
+                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: ShellState.rMd; color: ShellState.s2; TextInput { id: trimA; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
                         Text { text: "→"; color: ShellState.textDim; font.pixelSize: 16 }
-                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: 14; color: ShellState.s2; TextInput { id: trimB; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
+                        Rectangle { implicitWidth: 110; implicitHeight: 38; radius: ShellState.rMd; color: ShellState.s2; TextInput { id: trimB; anchors.fill: parent; anchors.margins: 10; verticalAlignment: TextInput.AlignVCenter; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 } }
                     }
                     RowLayout {
                         Layout.fillWidth: true

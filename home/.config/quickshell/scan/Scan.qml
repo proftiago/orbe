@@ -139,7 +139,7 @@ Scope {
                 // Scanner
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 56; radius: 18; color: ShellState.s1
+                    implicitHeight: 56; radius: ShellState.rLg; color: ShellState.s1
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 8
                         spacing: 10
@@ -178,7 +178,7 @@ Scope {
                         required property var modelData
                         readonly property bool sel: root.mode === modelData[0]
                         Layout.fillWidth: true
-                        implicitHeight: 50; radius: 16
+                        implicitHeight: 50; radius: ShellState.rMd
                         color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.2) : tA.containsMouse ? ShellState.s1 : ShellState.s0
                         border.width: sel ? 1 : 0; border.color: ShellState.accent
                         Row {
@@ -226,7 +226,7 @@ Scope {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 22; color: ShellState.s0
+                    radius: ShellState.rXl; color: ShellState.s0
                     GridView {
                         id: grid
                         anchors.fill: parent; anchors.margins: 14
@@ -242,7 +242,7 @@ Scope {
                             Rectangle {
                                 id: sheet
                                 x: 6; y: 6; width: parent.width - 12; height: width * 1.414
-                                radius: 6; color: "#ffffff"
+                                radius: ShellState.rXs; color: "#ffffff"
                                 Image {
                                     anchors.fill: parent; anchors.margins: 2
                                     source: "file://" + parent.parent.modelData + "?v=" + root.version

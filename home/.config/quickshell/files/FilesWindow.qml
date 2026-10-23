@@ -371,7 +371,7 @@ Item {
         z: 50
         anchors.right: parent.right; anchors.rightMargin: 60
         y: (w.fm.tabs.length > 1 ? 44 : 0) + 62
-        width: 240; height: sortCol.implicitHeight + 16; radius: 18
+        width: 240; height: sortCol.implicitHeight + 16; radius: ShellState.rLg
         color: ShellState.s2
         border.width: 1; border.color: ShellState.s4
         Column {
@@ -382,7 +382,7 @@ Item {
                 model: [["name", I18n.t("Nome")], ["mtime", I18n.t("Data de modificação")], ["size", I18n.t("Tamanho")], ["type", I18n.t("Tipo")]]
                 Rectangle {
                     required property var modelData
-                    width: sortCol.width; height: 36; radius: 12
+                    width: sortCol.width; height: 36; radius: ShellState.rSm
                     color: sArea.containsMouse ? ShellState.s4 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -408,7 +408,7 @@ Item {
             }
             Rectangle { width: sortCol.width; height: 1; color: ShellState.s4 }
             Rectangle {
-                width: sortCol.width; height: 36; radius: 12
+                width: sortCol.width; height: 36; radius: ShellState.rSm
                 color: hArea.containsMouse ? ShellState.s4 : "transparent"
                 Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Mostrar arquivos ocultos"); color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; visible: w.fm.showHidden; text: "󰄬"; color: ShellState.accent; font.family: w.fm.iconFont; font.pixelSize: 14 }
@@ -448,7 +448,7 @@ Item {
             model: Object.values(w.fm.jobs)
             Rectangle {
                 required property var modelData
-                width: 280; height: 58; radius: 18; color: ShellState.s2
+                width: 280; height: 58; radius: ShellState.rLg; color: ShellState.s2
                 border.width: 1; border.color: ShellState.s4
                 Column {
                     x: 16; y: 11; width: parent.width - 32; spacing: 9

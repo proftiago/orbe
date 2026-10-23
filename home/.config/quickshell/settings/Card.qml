@@ -21,7 +21,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: inner.implicitHeight + card.padding * 2 - 6
-        radius: 24
+        radius: ShellState.rXl
         color: ShellState.s1
         ColumnLayout {
             id: inner

@@ -20,7 +20,7 @@ Item {
         id: preview
         width: parent.width
         height: Math.round(width * 0.62)
-        radius: 16
+        radius: ShellState.rLg
         color: card.t.bg ?? "#000000"
         border.width: card.selected || card.focused ? 2 : 1
         border.color: card.selected ? (card.t.accent ?? "#ffffff") : card.focused ? Qt.alpha(card.t.fg ?? "#ffffff", 0.7) : Qt.alpha(card.t.fg ?? "#ffffff", 0.08)
@@ -32,7 +32,7 @@ Item {
         Rectangle {
             x: 6; y: 6
             width: parent.width * 0.28; height: parent.height - 12
-            radius: 10
+            radius: ShellState.rSm
             color: card.t.s1 ?? "#121212"
             Column {
                 x: 8; y: 10
@@ -53,7 +53,7 @@ Item {
             Rectangle { width: parent.width * 0.85; height: 4; radius: 2; color: card.t.fgDim ?? "#8a8a8a" }
             Rectangle {
                 width: parent.width; height: preview.height * 0.32
-                radius: 8
+                radius: ShellState.rSm
                 color: card.t.s2 ?? "#1c1c1e"
                 Row {
                     anchors.left: parent.left; anchors.leftMargin: 8

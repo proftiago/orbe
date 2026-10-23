@@ -14,8 +14,8 @@ Item {
     implicitHeight: 34
 
     readonly property string iconFont: "JetBrainsMono Nerd Font"
-    readonly property color green: "#34c759"
-    readonly property color red: "#ff453a"
+    readonly property color green: ShellState.green
+    readonly property color red: ShellState.red
 
     Loader {
         id: loader
@@ -174,7 +174,7 @@ Item {
             Label { text: I18n.t("Captura salva") }
             ClippingRectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 34; height: 22; radius: 5
+                width: 34; height: 22; radius: ShellState.rXs
                 color: ShellState.s4
                 Image {
                     anchors.fill: parent
@@ -501,7 +501,7 @@ Item {
             spacing: 9
             ClippingRectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 22; height: 22; radius: 6
+                width: 22; height: 22; radius: ShellState.rXs
                 color: ShellState.s4
                 Image {
                     anchors.fill: parent

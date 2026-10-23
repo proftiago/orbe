@@ -1060,13 +1060,13 @@ Scope {
                     Rectangle {
                         id: newFolder
                         property bool typing: false
-                        width: parent.width; height: 30; radius: 10
+                        width: parent.width; height: 30; radius: ShellState.rSm
                         color: nfArea.containsMouse && !typing ? ShellState.s0 : "transparent"
                         Text { visible: !newFolder.typing; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰉗  " + I18n.t("Nova pasta"); color: ShellState.textFaint; font.family: root.mono; font.pixelSize: 12 }
                         MouseArea { id: nfArea; visible: !newFolder.typing; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { newFolder.typing = true; folderInput.forceActiveFocus() } }
                         Rectangle {
                             visible: newFolder.typing
-                            anchors.fill: parent; radius: 10; color: ShellState.s2
+                            anchors.fill: parent; radius: ShellState.rSm; color: ShellState.s2
                             TextInput {
                                 id: folderInput
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
@@ -1106,7 +1106,7 @@ Scope {
                 Rectangle {
                     visible: root.lesson !== null
                     Layout.fillWidth: true
-                    implicitHeight: 42; radius: 16
+                    implicitHeight: 42; radius: ShellState.rMd
                     color: lessonArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -1137,7 +1137,7 @@ Scope {
                     }
                     Text {
                         text: emptyArm.running ? I18n.t("Clique de novo para apagar tudo") : "󰆴 " + I18n.t("Esvaziar")
-                        color: "#ff453a"
+                        color: ShellState.red
                         font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: emptyArm.running
                         Timer { id: emptyArm; interval: 3000 }
                         MouseArea {
@@ -1185,7 +1185,7 @@ Scope {
                         readonly property bool trash: root.folder === "__trash"
                         readonly property bool sel: !trash && modelData.path === root.current
                         width: ListView.view.width
-                        height: cardCol.implicitHeight + 18; radius: 14
+                        height: cardCol.implicitHeight + 18; radius: ShellState.rMd
                         color: sel ? ShellState.s2 : nArea.containsMouse ? ShellState.s0 : "transparent"
                         MouseArea {
                             id: nArea
@@ -1246,7 +1246,7 @@ Scope {
                                         id: cText
                                         anchors.centerIn: parent
                                         text: "󰄬 " + card.modelData.done + "/" + card.modelData.total
-                                        color: card.modelData.done === card.modelData.total ? "#30d158" : ShellState.textDim
+                                        color: card.modelData.done === card.modelData.total ? ShellState.green : ShellState.textDim
                                         font.family: ShellState.uiFont; font.pixelSize: 10
                                     }
                                 }
@@ -1317,7 +1317,7 @@ Scope {
                     Rectangle {
                         implicitWidth: root.dictating || root.transcribing ? dictText.implicitWidth + 24 : 34
                         implicitHeight: 34; radius: 17
-                        color: root.dictating ? "#ff453a" : dArea.containsMouse ? ShellState.s4 : "transparent"
+                        color: root.dictating ? ShellState.red : dArea.containsMouse ? ShellState.s4 : "transparent"
                         Behavior on implicitWidth { NumberAnimation { duration: 150 } }
                         Text {
                             id: dictText
@@ -1458,7 +1458,7 @@ Scope {
                         Layout.fillHeight: true
                         Layout.rightMargin: 12
                         Layout.bottomMargin: 12
-                        radius: 18
+                        radius: ShellState.rLg
                         color: ShellState.s0
                         Column {
                             x: 14; y: 14
@@ -1519,7 +1519,7 @@ Scope {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: topBar.y + topBar.height + 4
                     width: 8 * 38 + 16; height: iconGrid.implicitHeight + 16
-                    radius: 18; color: ShellState.s1; z: 20
+                    radius: ShellState.rLg; color: ShellState.s1; z: 20
                     Grid {
                         id: iconGrid
                         x: 8; y: 8
@@ -1528,7 +1528,7 @@ Scope {
                             model: ["", "📚", "✏️", "📝", "📌", "⭐", "💡", "✅", "📅", "🎓", "🧑‍🏫", "💰", "🏠", "🛒", "❤️", "🎵", "🎮", "✈️", "🍳", "💪", "🧠", "📷", "🔒", "🌱"]
                             Rectangle {
                                 required property string modelData
-                                width: 38; height: 38; radius: 12
+                                width: 38; height: 38; radius: ShellState.rSm
                                 color: eArea.containsMouse ? ShellState.s4 : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -1549,7 +1549,7 @@ Scope {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: topBar.y + topBar.height + 4
                     width: 380; height: Math.min(parent.height - y - 20, hCol.implicitHeight + 24)
-                    radius: 18; color: ShellState.s1; z: 20
+                    radius: ShellState.rLg; color: ShellState.s1; z: 20
                     Flickable {
                         anchors.fill: parent; anchors.margins: 12
                         contentHeight: hCol.implicitHeight
@@ -1575,7 +1575,7 @@ Scope {
                                 model: root.versions
                                 Rectangle {
                                     required property var modelData
-                                    width: hCol.width; height: 52; radius: 14
+                                    width: hCol.width; height: 52; radius: ShellState.rMd
                                     color: vArea.containsMouse ? ShellState.s2 : "transparent"
                                     Column {
                                         x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -1643,7 +1643,7 @@ Scope {
             x: Math.max(8, Math.min(at.x, win.width - width - 8))
             y: at.y + height + 6 > win.height ? at.y - height - 34 : at.y + 4
             width: 260; height: Math.min(340, spCol.implicitHeight + 16)
-            radius: 16; color: ShellState.s1; z: 45
+            radius: ShellState.rMd; color: ShellState.s1; z: 45
             border.width: 1; border.color: ShellState.s2
             Flickable {
                 id: spFlick
@@ -1660,7 +1660,7 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property bool hi: index === root.slashSel
-                            width: spCol.width; height: 34; radius: 10
+                            width: spCol.width; height: 34; radius: ShellState.rSm
                             color: hi ? ShellState.s4 : spArea.containsMouse ? ShellState.s2 : "transparent"
                             onHiChanged: if (hi) { const yy = y; if (yy < spFlick.contentY) spFlick.contentY = yy; else if (yy + height > spFlick.contentY + spFlick.height) spFlick.contentY = yy + height - spFlick.height }
                             Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.g; color: ShellState.accent; font.family: root.mono; font.pixelSize: 15 }
@@ -1695,7 +1695,7 @@ Scope {
             property var suggestions: []
             visible: false
             width: 220; height: sCol.implicitHeight + 16
-            radius: 16; color: ShellState.s1; z: 30
+            radius: ShellState.rMd; color: ShellState.s1; z: 30
             Column {
                 id: sCol
                 x: 8; y: 8
@@ -1776,7 +1776,7 @@ Scope {
         signal clicked()
         width: parent ? parent.width : 200
         height: visible ? 32 : 0
-        radius: 10
+        radius: ShellState.rSm
         color: selected ? ShellState.s2 : frArea.containsMouse ? ShellState.s0 : "transparent"
         Text { id: frG; x: 10; anchors.verticalCenter: parent.verticalCenter; text: fr.glyph; color: fr.selected ? ShellState.accent : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
         Text {
@@ -1827,7 +1827,7 @@ Scope {
         signal clicked()
         width: 28; height: 28; radius: 14
         color: mbArea.containsMouse ? (danger ? Qt.alpha(ShellState.red, 0.22) : ShellState.s4) : ShellState.s1
-        Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? "#ff453a" : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+        Text { anchors.centerIn: parent; text: mb.glyph; color: mb.danger && mbArea.containsMouse ? ShellState.red : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
         MouseArea { id: mbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mb.clicked() }
     }
     component Chip: Rectangle {
@@ -1845,7 +1845,7 @@ Scope {
         property string glyph: ""
         property string text
         signal clicked()
-        width: parent ? parent.width : 200; height: 34; radius: 12
+        width: parent ? parent.width : 200; height: 34; radius: ShellState.rSm
         color: miArea.containsMouse ? ShellState.s2 : "transparent"
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -1860,7 +1860,7 @@ Scope {
         property var items: []
         visible: false
         width: 230; height: mCol.implicitHeight + 16
-        radius: 16; color: ShellState.s1; z: 20
+        radius: ShellState.rMd; color: ShellState.s1; z: 20
         Column {
             id: mCol
             x: 8; y: 8

@@ -66,7 +66,7 @@ Item {
             readonly property bool sel: lv.fm.isSel(e)
             width: list.width
             height: 36
-            radius: 10
+            radius: ShellState.rSm
             color: drop.over ? ShellState.s4 : sel ? ShellState.accent : mouse.containsMouse ? ShellState.s1 : index % 2 ? ShellState.s0 : "transparent"
             readonly property color fg: sel ? ShellState.onAccent : ShellState.fg
             readonly property color fg2: sel ? Qt.rgba(ShellState.onAccent.r, ShellState.onAccent.g, ShellState.onAccent.b, 0.7) : ShellState.textDim

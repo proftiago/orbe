@@ -115,7 +115,7 @@ Item {
                 model: dl.fm.dialog === "openwith" ? dl.d.apps : []
                 delegate: Rectangle {
                     required property var modelData
-                    width: ListView.view.width; height: 44; radius: 14
+                    width: ListView.view.width; height: 44; radius: ShellState.rMd
                     color: aArea.containsMouse ? ShellState.s2 : "transparent"
                     Image {
                         id: aIcon
@@ -148,7 +148,7 @@ Item {
             RowLayout {
                 visible: dl.fm.dialog === "openwith"
                 Rectangle {
-                    implicitWidth: 22; implicitHeight: 22; radius: 7
+                    implicitWidth: 22; implicitHeight: 22; radius: ShellState.rXs
                     color: dl.always ? ShellState.accent : "transparent"
                     border.width: 2; border.color: dl.always ? ShellState.accent : ShellState.textFaint
                     Text { anchors.centerIn: parent; visible: dl.always; text: "󰄬"; color: ShellState.onAccent; font.family: dl.fm.iconFont; font.pixelSize: 13 }

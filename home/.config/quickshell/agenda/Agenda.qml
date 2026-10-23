@@ -413,11 +413,11 @@ Scope {
                         required property var modelData
                         readonly property bool on: !root.hidden[modelData.k]
                         Layout.fillWidth: true
-                        implicitHeight: 34; radius: 12
+                        implicitHeight: 34; radius: ShellState.rSm
                         color: calA.containsMouse ? ShellState.s0 : "transparent"
                         Rectangle {
                             x: 8; anchors.verticalCenter: parent.verticalCenter
-                            width: 16; height: 16; radius: 5
+                            width: 16; height: 16; radius: ShellState.rXs
                             color: parent.on ? parent.modelData.color : "transparent"
                             border.width: parent.on ? 0 : 1.5; border.color: parent.modelData.color
                             Text { anchors.centerIn: parent; visible: parent.parent.on; text: "󰄬"; color: "#000000"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
@@ -429,7 +429,7 @@ Scope {
                 Item { Layout.fillHeight: true }
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 34; radius: 12
+                    implicitHeight: 34; radius: ShellState.rSm
                     color: wkA.containsMouse ? ShellState.s0 : "transparent"
                     Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: (root.weekends ? "󰄲  " : "󰄱  ") + I18n.t("Mostrar fim de semana"); color: ShellState.fgSoft; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                     MouseArea { id: wkA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.weekends = !root.weekends; root.savePrefs() } }
@@ -437,7 +437,7 @@ Scope {
                 Rectangle {
                     visible: root.local.length > 0
                     Layout.fillWidth: true
-                    implicitHeight: 34; radius: 12
+                    implicitHeight: 34; radius: ShellState.rSm
                     color: exA.containsMouse ? ShellState.s0 : "transparent"
                     Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "󰈝  " + I18n.t("Exportar o Orbe (.ics)"); color: ShellState.fgSoft; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                     MouseArea { id: exA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.exportIcs() }
@@ -616,7 +616,7 @@ Scope {
                                         root.create(dayCol.dayStart + h0 * 36e5, dayCol.dayStart + h1 * 36e5)
                                     }
                                 }
-                                Rectangle { id: sel; visible: false; x: 3; width: parent.width - 6; radius: 8; color: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.35); border.width: 1; border.color: ShellState.accent }
+                                Rectangle { id: sel; visible: false; x: 3; width: parent.width - 6; radius: ShellState.rXs; color: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.35); border.width: 1; border.color: ShellState.accent }
                                 readonly property var laid: {
                                     const evs = root.eventsOn(d).filter(e => !e.allDay)
                                     const lanes = [], out = []
@@ -638,7 +638,7 @@ Scope {
                                         y: topH * grid.hourH + 1
                                         width: (dayCol.width - 6) / modelData.lanes - 2
                                         height: Math.max(20, (bottomH - topH) * grid.hourH - 2)
-                                        radius: 8
+                                        radius: ShellState.rXs
                                         color: Qt.rgba(Qt.color(e.color).r, Qt.color(e.color).g, Qt.color(e.color).b, evA.containsMouse ? 0.45 : 0.3)
                                         Rectangle { width: 3; height: parent.height - 8; y: 4; x: 3; radius: 1.5; color: parent.e.color }
                                         Column {
@@ -766,7 +766,7 @@ Scope {
                             model: modelData.evs
                             Rectangle {
                                 required property var modelData
-                                width: parent.width; height: 52; radius: 14
+                                width: parent.width; height: 52; radius: ShellState.rMd
                                 color: lA.containsMouse ? ShellState.s1 : ShellState.s0
                                 Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 4; height: 30; radius: 2; color: parent.modelData.color }
                                 Column {
@@ -806,7 +806,7 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(480, parent.width - 40)
                 height: dCol.implicitHeight + 44
-                radius: 24
+                radius: ShellState.rXl
                 color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 ColumnLayout {
@@ -915,7 +915,7 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(520, parent.width - 40)
                 height: Math.min(parent.height - 40, eCol.implicitHeight + 40)
-                radius: 24; color: ShellState.s1
+                radius: ShellState.rXl; color: ShellState.s1
                 MouseArea { anchors.fill: parent }
                 Flickable {
                     anchors.fill: parent; anchors.margins: 20
@@ -976,7 +976,7 @@ Scope {
                         Field { id: linkIn; Layout.fillWidth: true; hint: I18n.t("Link da reunião (Meet, Zoom…)") }
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: Math.max(70, descIn.contentHeight + 22); radius: 14; color: ShellState.s2
+                            implicitHeight: Math.max(70, descIn.contentHeight + 22); radius: ShellState.rMd; color: ShellState.s2
                             TextEdit {
                                 id: descIn
                                 anchors.fill: parent; anchors.margins: 11
@@ -1011,7 +1011,7 @@ Scope {
         id: chip
         property var ev
         property bool compact: false
-        height: compact ? 18 : 22; radius: 6
+        height: compact ? 18 : 22; radius: ShellState.rXs
         color: Qt.rgba(Qt.color(ev.color).r, Qt.color(ev.color).g, Qt.color(ev.color).b, chipA.containsMouse ? 0.5 : 0.3)
         Text {
             x: 6; anchors.verticalCenter: parent.verticalCenter
@@ -1059,7 +1059,7 @@ Scope {
         property bool big: false
         signal accepted()
         function forceActiveFocus() { fIn.forceActiveFocus() }
-        implicitHeight: big ? 46 : 38; radius: 14
+        implicitHeight: big ? 46 : 38; radius: ShellState.rMd
         color: ShellState.s2
         TextInput {
             id: fIn

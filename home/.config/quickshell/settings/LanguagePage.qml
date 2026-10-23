@@ -66,7 +66,7 @@ ColumnLayout {
                 model: page.info.locales.filter(l => !page.filter || (l.name + " " + l.id).toLowerCase().includes(page.filter))
                 delegate: Rectangle {
                     required property var modelData
-                    width: ListView.view.width; height: 38; radius: 12
+                    width: ListView.view.width; height: 38; radius: ShellState.rSm
                     color: lArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter

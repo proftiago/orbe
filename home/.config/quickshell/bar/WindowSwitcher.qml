@@ -106,7 +106,7 @@ Item {
                 id: frame
                 width: parent.width
                 height: root.shotH
-                radius: 14
+                radius: ShellState.rMd
                 color: ShellState.s1
                 border.width: card.sel ? 2 : 0
                 border.color: ShellState.accent

@@ -94,7 +94,7 @@ ColumnLayout {
             visible: page.preview
             Layout.fillWidth: true
             implicitHeight: width * 9 / 16
-            radius: 18
+            radius: ShellState.rLg
             color: ShellState.s0
             clip: true
             // Só existe com a prévia ligada (senão a câmera acende à toa)

@@ -474,7 +474,7 @@ Scope {
                                         Rectangle {
                                             visible: parent.modelData.kind === "note"
                                             anchors.fill: parent
-                                            radius: 6
+                                            radius: ShellState.rXs
                                             color: parent.modelData.color
                                             Text { anchors.centerIn: parent; text: "󰆉"; color: "#000000"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                                             // Balão com o comentário ao passar o mouse
@@ -482,7 +482,7 @@ Scope {
                                                 visible: noteHover.hovered && (parent.parent.modelData.text ?? "") !== ""
                                                 x: 28; y: -4
                                                 width: Math.min(260, tipText.implicitWidth + 20); height: tipText.implicitHeight + 14
-                                                radius: 10; color: ShellState.s2; z: 5
+                                                radius: ShellState.rSm; color: ShellState.s2; z: 5
                                                 Text { id: tipText; x: 10; y: 7; width: Math.min(240, implicitWidth); wrapMode: Text.WordWrap; text: parent.parent.parent.modelData.text ?? ""; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                             }
                                             HoverHandler { id: noteHover }
@@ -591,7 +591,7 @@ Scope {
                             Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                implicitHeight: 44; radius: 14
+                                implicitHeight: 44; radius: ShellState.rMd
                                 color: rArea.containsMouse ? ShellState.s2 : ShellState.s0
                                 Text { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28; elide: Text.ElideMiddle; text: "󰈦  " + parent.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                                 MouseArea { id: rArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openFile(parent.modelData.path) }
@@ -616,7 +616,7 @@ Scope {
             y: Math.max(8, Math.min(root.popY - 8, win.height - height - 8))
             width: 210
             height: zoomCol.implicitHeight + 16
-            radius: 16
+            radius: ShellState.rMd
             color: ShellState.s1
             border.color: ShellState.s3
             ColumnLayout {
@@ -690,7 +690,7 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 40)
                 height: prCol.implicitHeight + 40
-                radius: 22
+                radius: ShellState.rXl
                 color: ShellState.s1
                 border.color: ShellState.s4
                 MouseArea { anchors.fill: parent }
@@ -794,14 +794,14 @@ Scope {
             visible: false
             anchors.centerIn: parent
             width: Math.min(440, parent.width - 40); height: 200
-            radius: 22; color: ShellState.s1; z: 20
+            radius: ShellState.rXl; color: ShellState.s1; z: 20
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 18
                 spacing: 10
                 Text { text: noteEditor.target?.kind === "note" ? I18n.t("Comentário") : I18n.t("Texto na página"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                 Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    radius: 14; color: ShellState.s2
+                    radius: ShellState.rMd; color: ShellState.s2
                     TextEdit {
                         id: noteInput
                         anchors.fill: parent; anchors.margins: 12
@@ -852,7 +852,7 @@ Scope {
         property bool tipRight: true           // rótulo à direita (barra lateral) ou à esquerda
         property bool tipOn: false
         signal clicked()
-        implicitWidth: 38; implicitHeight: 38; radius: 12
+        implicitWidth: 38; implicitHeight: 38; radius: ShellState.rSm
         color: selected ? ShellState.accent : ibArea.containsMouse ? ShellState.s3 : "transparent"
         Behavior on color { ColorAnimation { duration: 100 } }
         Text { anchors.centerIn: parent; opacity: ib.enabled ? 1 : 0.35; text: ib.glyph; color: ib.selected ? ShellState.onAccent : ib.active ? ShellState.accent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
@@ -875,7 +875,7 @@ Scope {
             anchors.verticalCenter: parent.verticalCenter
             width: tipRow.implicitWidth + 18
             height: 26
-            radius: 8
+            radius: ShellState.rXs
             color: ShellState.s2
             border.color: ShellState.s3
             Row {
@@ -922,7 +922,7 @@ Scope {
         signal clicked()
         Layout.fillWidth: true
         implicitHeight: 32
-        radius: 9
+        radius: ShellState.rSm
         color: mrArea.containsMouse ? ShellState.s3 : "transparent"
         Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: mr.text; color: mr.checked ? ShellState.accent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         Text {

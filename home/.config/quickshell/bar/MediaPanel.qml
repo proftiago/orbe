@@ -130,7 +130,7 @@ Rectangle {
 
             ClippingRectangle {
                 implicitWidth: 76; implicitHeight: 76
-                radius: 18
+                radius: ShellState.rLg
                 color: ShellState.s2
                 Glyph {
                     anchors.centerIn: parent

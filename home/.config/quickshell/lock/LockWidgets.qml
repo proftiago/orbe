@@ -8,7 +8,7 @@ import "../services"
 Row {
     id: widgets
     required property date now
-    spacing: 10
+    spacing: plain ? 22 : 10
     readonly property color accent: ShellState.accent
     readonly property string glyphs: "JetBrainsMono Nerd Font"
     readonly property var next: {
@@ -17,16 +17,17 @@ Row {
     }
     readonly property var bat: UPower.displayDevice
     readonly property bool hasBattery: bat && bat.isLaptopBattery
+    property bool plain: false             // visual Orbe: só texto, sem as pílulas
 
     component Chip: Rectangle {
         id: chip
         property string glyph
         property color glyphColor: "#ffffff"
         property string text
-        height: 34
-        width: chipRow.implicitWidth + 28
-        radius: 17
-        color: "#66000000"
+        height: widgets.plain ? 24 : 34
+        width: chipRow.implicitWidth + (widgets.plain ? 8 : 28)
+        radius: ShellState.rLg
+        color: widgets.plain ? "transparent" : "#66000000"
         Row {
             id: chipRow
             anchors.centerIn: parent
@@ -42,8 +43,8 @@ Row {
                 width: Math.min(implicitWidth, 300)
                 elide: Text.ElideRight
                 text: chip.text
-                color: ShellState.fg
-                font.family: ShellState.uiFont; font.pixelSize: 14
+                color: widgets.plain ? "#ccffffff" : ShellState.fg
+                font.family: ShellState.uiFont; font.pixelSize: widgets.plain ? 13 : 14
             }
         }
     }

@@ -60,7 +60,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.topMargin: 6
                 implicitHeight: info.implicitHeight + 24
-                radius: 18
+                radius: ShellState.rLg
                 color: ShellState.s1
                 GridLayout {
                     id: info
@@ -86,7 +86,7 @@ Rectangle {
                 visible: pane.peek !== ""
                 Layout.fillWidth: true
                 implicitHeight: Math.min(peekText.implicitHeight + 24, 320)
-                radius: 18
+                radius: ShellState.rLg
                 color: ShellState.s1
                 clip: true
                 Text {

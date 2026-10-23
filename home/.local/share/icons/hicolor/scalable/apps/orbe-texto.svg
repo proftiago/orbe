@@ -4,7 +4,7 @@
 
   <path d="M150 104 h150 l62 62 v226 a16 16 0 0 1 -16 16 H150 a16 16 0 0 1 -16 -16 V120 a16 16 0 0 1 16 -16z" fill="#ececef"/>
   <path d="M300 104 v46 a16 16 0 0 0 16 16 h46z" fill="#b9b9c0"/>
-  <rect x="174" y="196" width="118" height="20" rx="10" fill="#7aa2f7"/>
+  <rect x="174" y="196" width="118" height="20" rx="10" fill="#ffffff"/>
   <rect x="174" y="240" width="164" height="12" rx="6" fill="#55555c"/>
   <rect x="174" y="270" width="164" height="12" rx="6" fill="#55555c"/>
   <rect x="174" y="300" width="164" height="12" rx="6" fill="#55555c"/>

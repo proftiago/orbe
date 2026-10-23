@@ -437,7 +437,7 @@ Scope {
                             Rectangle {
                                 visible: !navItem.isHeader
                                 anchors.fill: parent
-                                radius: 17
+                                radius: ShellState.rLg
                                 color: navItem.sel ? ShellState.accent : navArea.containsMouse ? ShellState.s1 : "transparent"
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
@@ -574,7 +574,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: themeFlow.implicitHeight + 32
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 Flow {
                                     id: themeFlow
@@ -606,7 +606,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: autoRow.implicitHeight + 28
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 SetSwitch {
                                     id: autoRow
@@ -634,7 +634,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: barCol.implicitHeight + 28
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 ColumnLayout {
                                     id: barCol
@@ -669,7 +669,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: glassCol.implicitHeight + 28
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 ColumnLayout {
                                     id: glassCol
@@ -778,7 +778,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: readCol.implicitHeight + 28
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 ColumnLayout {
                                     id: readCol
@@ -939,7 +939,7 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: curCol.implicitHeight + 28
-                                radius: 24
+                                radius: ShellState.rXl
                                 color: ShellState.s1
                                 ColumnLayout {
                                     id: curCol
@@ -1196,7 +1196,7 @@ Scope {
             Layout.fillWidth: true
             visible: grp.options.length > 0
             implicitHeight: optCol.implicitHeight
-            radius: 24
+            radius: ShellState.rXl
             color: ShellState.s1
             Column {
                 id: optCol

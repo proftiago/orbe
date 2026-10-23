@@ -77,7 +77,7 @@ ListView {
                 readonly property bool sel: col.isLast && cv.fm.isSel(e)
                 width: items.width
                 height: 32
-                radius: 10
+                radius: ShellState.rSm
                 color: drop.over ? ShellState.s4 : sel ? ShellState.accent : opened ? ShellState.s4 : im.containsMouse ? ShellState.s1 : "transparent"
                 readonly property color fg: sel ? ShellState.onAccent : ShellState.fg
                 opacity: e.hidden ? 0.5 : 1

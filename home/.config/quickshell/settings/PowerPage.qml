@@ -55,7 +55,7 @@ ColumnLayout {
             implicitHeight: 10; radius: 5
             color: ShellState.s3
             Rectangle {
-                width: parent.width * (page.bat?.percentage ?? 0); height: parent.height; radius: 5
+                width: parent.width * (page.bat?.percentage ?? 0); height: parent.height; radius: ShellState.rXs
                 color: !UPower.onBattery ? ShellState.blue : (page.bat?.percentage ?? 0) <= 0.2 ? ShellState.red : ShellState.green
             }
         }

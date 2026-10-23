@@ -286,7 +286,7 @@ Scope {
                         required property var modelData
                         readonly property var t: modelData
                         width: ListView.view.width
-                        height: 52; radius: 14
+                        height: 52; radius: ShellState.rMd
                         color: root.selected?.id === t.id ? ShellState.s1 : rArea.containsMouse ? ShellState.s0 : "transparent"
                         MouseArea { id: rArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.selected = row.t }
                         // Caixinha (na cor da prioridade)
@@ -367,7 +367,7 @@ Scope {
             Rectangle {
                 anchors.centerIn: parent
                 width: Math.min(360, parent.width - 40); height: Math.min(520, parent.height - 40)
-                radius: 22; color: ShellState.s0
+                radius: ShellState.rXl; color: ShellState.s0
                 MouseArea { anchors.fill: parent }
                 Loader { anchors.fill: parent; active: parent.parent.visible; sourceComponent: detail }
             }
@@ -388,7 +388,7 @@ Scope {
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
-                implicitHeight: titleEd.contentHeight + 20; radius: 14; color: ShellState.s1
+                implicitHeight: titleEd.contentHeight + 20; radius: ShellState.rMd; color: ShellState.s1
                 TextEdit {
                     id: titleEd
                     anchors.fill: parent; anchors.margins: 10
@@ -421,7 +421,7 @@ Scope {
             RowLayout {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
                 Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 36; radius: 12; color: ShellState.s1
+                    Layout.fillWidth: true; implicitHeight: 36; radius: ShellState.rSm; color: ShellState.s1
                     TextInput {
                         id: whenEd
                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
@@ -458,7 +458,7 @@ Scope {
             Text { Layout.leftMargin: 18; text: I18n.t("Lista"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
             Rectangle {
                 Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
-                implicitHeight: 36; radius: 12; color: ShellState.s1
+                implicitHeight: 36; radius: ShellState.rSm; color: ShellState.s1
                 TextInput {
                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
@@ -472,7 +472,7 @@ Scope {
             Text { Layout.leftMargin: 18; text: I18n.t("Anotações"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
             Rectangle {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.bottomMargin: 14
-                radius: 14; color: ShellState.s1
+                radius: ShellState.rMd; color: ShellState.s1
                 TextEdit {
                     anchors.fill: parent; anchors.margins: 12
                     wrapMode: TextEdit.Wrap

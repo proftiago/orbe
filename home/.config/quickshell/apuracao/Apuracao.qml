@@ -241,7 +241,7 @@ Scope {
                 visible: !root.compare
                 Layout.fillWidth: true
                 Layout.preferredHeight: 230
-                radius: 22
+                radius: ShellState.rXl
                 color: ShellState.s1
                 Item {
                     id: spec
@@ -296,7 +296,7 @@ Scope {
                                 z: 5
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.top; anchors.bottomMargin: 6
-                                width: tipT.implicitWidth + 16; height: 26; radius: 8
+                                width: tipT.implicitWidth + 16; height: 26; radius: ShellState.rXs
                                 color: ShellState.s3
                                 Text { id: tipT; anchors.centerIn: parent; text: dot.modelData.nome + " · " + dot.modelData.partido + " · " + root.pt(dot.modelData.pct, 2) + "%"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             }
@@ -392,7 +392,7 @@ Scope {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         implicitHeight: rcCol.implicitHeight + 32
-                        radius: 20
+                        radius: ShellState.rXl
                         color: rcA.containsMouse ? ShellState.s2 : ShellState.s1
                         MouseArea { id: rcA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.uf = rc.modelData.id }
                         ColumnLayout {
@@ -455,7 +455,7 @@ Scope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 200
-                radius: 22
+                radius: ShellState.rXl
                 color: ShellState.s1
                 ColumnLayout {
                     anchors.fill: parent
@@ -483,11 +483,11 @@ Scope {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 26
                                 readonly property real half: width / 2
-                                Rectangle { anchors.fill: parent; radius: 13; color: ShellState.s2 }
+                                Rectangle { anchors.fill: parent; radius: ShellState.rMd; color: ShellState.s2 }
                                 Rectangle { x: track.half - 1; width: 2; height: parent.height; color: ShellState.s5 }
                                 // Esquerda (cresce para a esquerda a partir do centro)
                                 Rectangle {
-                                    height: parent.height; radius: 13
+                                    height: parent.height; radius: ShellState.rMd
                                     width: track.half * dv.esq / 100
                                     x: track.half - width
                                     color: root.faixaCor(0)
@@ -496,7 +496,7 @@ Scope {
                                 }
                                 // Direita (cresce para a direita)
                                 Rectangle {
-                                    height: parent.height; radius: 13
+                                    height: parent.height; radius: ShellState.rMd
                                     x: track.half
                                     width: track.half * dv.dir / 100
                                     color: root.faixaCor(4)
@@ -528,7 +528,7 @@ Scope {
                     required property int index
                     width: ListView.view.width
                     height: 58
-                    radius: 14
+                    radius: ShellState.rMd
                     color: index === 0 ? ShellState.s2 : ShellState.s1
                     RowLayout {
                         anchors.fill: parent
@@ -590,7 +590,7 @@ Scope {
             y: ufBtn.mapToItem(win.contentItem, 0, 0).y + ufBtn.height + 8
             width: 330
             height: ufGrid.implicitHeight + 24
-            radius: 18
+            radius: ShellState.rLg
             color: ShellState.s2; border.color: ShellState.s4
             Flow {
                 id: ufGrid

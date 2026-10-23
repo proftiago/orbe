@@ -279,7 +279,7 @@ Scope {
                                     Rectangle {
                                         width: parent.width
                                         height: rows.implicitHeight + 12
-                                        radius: 20
+                                        radius: ShellState.rXl
                                         color: ShellState.s1
                                         Column {
                                             id: rows
@@ -312,7 +312,7 @@ Scope {
                                                                 required property string modelData
                                                                 width: Math.max(26, keyText.implicitWidth + 14)
                                                                 height: 26
-                                                                radius: 8
+                                                                radius: ShellState.rXs
                                                                 color: ShellState.s2
                                                                 border.width: 1
                                                                 border.color: ShellState.s4

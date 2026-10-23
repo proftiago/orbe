@@ -29,3 +29,6 @@ ThemesPanel 1.0 ThemesPanel.qml
 FloatShadow 1.0 FloatShadow.qml
 GlassRim 1.0 GlassRim.qml
 BarButton 1.0 BarButton.qml
+OrbBody 1.0 OrbBody.qml
+GlassBand 1.0 GlassBand.qml
+OrbDot 1.0 OrbDot.qml

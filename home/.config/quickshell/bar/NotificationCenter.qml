@@ -117,7 +117,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             visible: Notifs.count > 0 && root.masked
-            implicitHeight: 48; radius: 20
+            implicitHeight: 48; radius: ShellState.rLg
             color: ShellState.s2
             Text {
                 x: 16; anchors.verticalCenter: parent.verticalCenter
@@ -239,7 +239,7 @@ Rectangle {
                 y: card.height - 12 + (index + 1) * 5
                 width: card.width - (index + 1) * 18
                 height: 16
-                radius: 10
+                radius: ShellState.rSm
                 color: index === 0 ? "#2a2a2c" : "#222224"
                 z: -1 - index
             }
@@ -249,7 +249,7 @@ Rectangle {
             id: card
             width: parent.width
             height: body.implicitHeight + 18 + (extras.visible ? extras.implicitHeight + 8 : 0)
-            radius: 14
+            radius: ShellState.rMd
             color: area.containsMouse ? ShellState.s3 : ShellState.s2
             Behavior on color { ColorAnimation { duration: 120 } }
 

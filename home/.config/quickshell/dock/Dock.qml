@@ -135,7 +135,7 @@ Scope {
                     y: perScreen.show ? parent.height - height - 10 : parent.height + 4
                     Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     width: row.implicitWidth + 20; height: 66
-                    radius: 24
+                    radius: ShellState.rXl
                     color: ShellState.panel
                     border.width: 1; border.color: "#14ffffff"
                     GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
@@ -222,7 +222,7 @@ Scope {
                 HyprlandFocusGrab { windows: [menu, dockWin]; active: menu.visible; onCleared: menu.visible = false }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 16; color: ShellState.s1
+                    radius: ShellState.rLg; color: ShellState.s1
                     Column {
                         id: mCol
                         x: 8; y: 8
@@ -243,7 +243,7 @@ Scope {
         property string text
         signal clicked()
         width: parent ? parent.width : 180
-        height: visible ? 34 : 0; radius: 12
+        height: visible ? 34 : 0; radius: ShellState.rMd
         color: miA.containsMouse ? ShellState.s2 : "transparent"
         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.glyph + "  " + mi.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         MouseArea { id: miA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mi.clicked() }

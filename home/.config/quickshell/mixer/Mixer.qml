@@ -191,7 +191,7 @@ Scope {
                     Rectangle {
                         visible: root.tab === "in"
                         Layout.fillWidth: true
-                        implicitHeight: nrRow.implicitHeight + 28; radius: 18
+                        implicitHeight: nrRow.implicitHeight + 28; radius: ShellState.rLg
                         color: ShellState.s1
                         RowLayout {
                             id: nrRow
@@ -212,7 +212,7 @@ Scope {
                             id: cc
                             required property var modelData
                             Layout.fillWidth: true
-                            implicitHeight: ccCol.implicitHeight + 28; radius: 18
+                            implicitHeight: ccCol.implicitHeight + 28; radius: ShellState.rLg
                             color: ShellState.s1
                             ColumnLayout {
                                 id: ccCol
@@ -381,7 +381,7 @@ Scope {
         readonly property var target: root.targetOf(node)
         property bool pickOpen: false
         Layout.fillWidth: true
-        implicitHeight: scCol.implicitHeight + 28; radius: 18
+        implicitHeight: scCol.implicitHeight + 28; radius: ShellState.rLg
         color: ShellState.s1
         ColumnLayout {
             id: scCol
@@ -449,7 +449,7 @@ Scope {
         property bool input: false
         readonly property bool isDefault: input ? Pipewire.defaultAudioSource === node : Pipewire.defaultAudioSink === node
         Layout.fillWidth: true
-        implicitHeight: dcCol.implicitHeight + 28; radius: 18
+        implicitHeight: dcCol.implicitHeight + 28; radius: ShellState.rLg
         color: ShellState.s1
         border.width: isDefault ? 1.5 : 0
         border.color: Qt.alpha(ShellState.accent, 0.7)

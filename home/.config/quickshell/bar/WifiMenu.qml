@@ -140,7 +140,7 @@ Rectangle {
         implicitHeight: 32
         radius: 16
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-                       : (pbArea.containsMouse ? "#3a3a3c" : "#2c2c2e")
+                       : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
             id: pbText
@@ -240,7 +240,7 @@ Rectangle {
 
                 width: list.width
                 height: 48 + (open ? extra.implicitHeight + 10 : 0)
-                radius: 16
+                radius: ShellState.rLg
                 color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
                 clip: true
                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -318,7 +318,7 @@ Rectangle {
                     Rectangle {
                         visible: row.needsPassword
                         width: parent.width; height: 38
-                        radius: 12
+                        radius: ShellState.rSm
                         color: ShellState.bg
                         border.width: pw.activeFocus ? 1 : 0
                         border.color: ShellState.s5

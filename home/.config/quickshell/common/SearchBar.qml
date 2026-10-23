@@ -19,7 +19,7 @@ Rectangle {
     visible: active || searching
     Layout.fillWidth: true
     implicitHeight: visible ? 40 : 0
-    radius: 20
+    radius: ShellState.rXl
     color: ShellState.s1
     border.width: input.activeFocus ? 1 : 0
     border.color: Qt.alpha(ShellState.accent, 0.6)

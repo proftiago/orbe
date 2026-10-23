@@ -78,7 +78,7 @@ ColumnLayout {
     }
     function stateColor(p) {
         const t = stateText(p)
-        return t === I18n.t("Pronta") ? "#30d158" : t === I18n.t("Imprimindo") ? ShellState.accent : "#ff9f0a"
+        return t === I18n.t("Pronta") ? ShellState.green : t === I18n.t("Imprimindo") ? ShellState.accent : ShellState.orange
     }
 
     // ---------- Instaladas ----------
@@ -250,7 +250,7 @@ ColumnLayout {
                 Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: 36; radius: 12
+                    implicitHeight: 36; radius: ShellState.rSm
                     color: dA.containsMouse ? ShellState.s3 : "#1a1a1a"
                     Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: parent.modelData.desc; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     MouseArea { id: dA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.install(page.driverFor, parent.modelData.ppd) }

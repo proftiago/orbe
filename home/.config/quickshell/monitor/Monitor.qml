@@ -208,7 +208,7 @@ Scope {
                         required property var modelData
                         readonly property bool isArmed: root.armed === modelData.name
                         width: ListView.view.width
-                        height: 44; radius: 14
+                        height: 44; radius: ShellState.rMd
                         color: isArmed ? Qt.alpha(ShellState.red, 0.22) : rowArea.containsMouse ? ShellState.s1 : "transparent"
                         MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true }
                         RowLayout {
@@ -284,7 +284,7 @@ Scope {
         Layout.fillWidth: true
         // Os cartões dividem a altura da janela (mínimo 170)
         implicitHeight: Math.max(170, (flick.height - 28) / (win.wide ? 3 : 2))
-        radius: 22
+        radius: ShellState.rXl
         color: ShellState.s0
 
         ColumnLayout {
@@ -339,7 +339,7 @@ Scope {
                         if (s.length < 2) return
                         const x = i => width - (s.length - 1 - i) * width / n
                         const y = v => height - 2 - (height - 4) * v / max
-                        const col = card.warn ? "#ff453a" : ShellState.accent
+                        const col = card.warn ? ShellState.red : ShellState.accent
                         ctx.beginPath()
                         ctx.moveTo(x(0), y(s[0]))
                         for (let i = 1; i < s.length; i++) ctx.lineTo(x(i), y(s[i]))

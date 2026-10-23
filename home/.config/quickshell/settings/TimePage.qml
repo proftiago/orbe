@@ -125,7 +125,7 @@ ColumnLayout {
                 model: page.zones.filter(z => !page.filter || z.toLowerCase().includes(page.filter))
                 delegate: Rectangle {
                     required property string modelData
-                    width: ListView.view.width; height: 36; radius: 12
+                    width: ListView.view.width; height: 36; radius: ShellState.rSm
                     color: zArea.containsMouse ? ShellState.s2 : "transparent"
                     Text {
                         x: 12; anchors.verticalCenter: parent.verticalCenter

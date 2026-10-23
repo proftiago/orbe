@@ -193,7 +193,7 @@ Item {
         radius: 18
         opacity: enabled ? 1 : 0.4
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-                       : (pbArea.containsMouse ? "#3a3a3c" : "#2c2c2e")
+                       : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
         Behavior on color { ColorAnimation { duration: 120 } }
         Row {
             id: pbRow
@@ -263,7 +263,7 @@ Item {
                 required property var modelData
                 Layout.fillWidth: true
                 implicitHeight: 50
-                radius: 14
+                radius: ShellState.rMd
                 color: resArea.containsMouse ? ShellState.s2 : "transparent"
                 border.width: resArea.containsMouse ? 1 : 0
                 border.color: ShellState.accent
@@ -311,7 +311,7 @@ Item {
 
             ClippingRectangle {
                 implicitWidth: 88; implicitHeight: 88
-                radius: 22
+                radius: ShellState.rXl
                 color: ShellState.s2
                 Text {
                     anchors.centerIn: parent
@@ -427,7 +427,7 @@ Item {
                 readonly property bool isArmed: root.armed === modelData.id
                 width: list.width
                 height: 48
-                radius: 14
+                radius: ShellState.rMd
                 color: appArea.containsMouse ? ShellState.s1 : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
 

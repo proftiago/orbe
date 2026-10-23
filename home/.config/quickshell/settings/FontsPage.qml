@@ -63,7 +63,7 @@ ColumnLayout {
             model: fl.fonts.filter(f => !page.filter || f.toLowerCase().includes(page.filter))
             delegate: Rectangle {
                 required property string modelData
-                width: ListView.view.width; height: 40; radius: 12
+                width: ListView.view.width; height: 40; radius: ShellState.rSm
                 color: fArea.containsMouse ? ShellState.s2 : "transparent"
                 Text {
                     x: 14; anchors.verticalCenter: parent.verticalCenter

@@ -143,7 +143,7 @@ ColumnLayout {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: rows.implicitHeight
-                radius: 24
+                radius: ShellState.rXl
                 color: ShellState.s1
                 clip: true
                 Column {
@@ -192,7 +192,7 @@ ColumnLayout {
                                                          : bindRow.modelData.combo.split(" + ")
                                     Rectangle {
                                         required property string modelData
-                                        width: kText.implicitWidth + 16; height: 28; radius: 8
+                                        width: kText.implicitWidth + 16; height: 28; radius: ShellState.rXs
                                         color: bindRow.isCap ? ShellState.accent : ShellState.s2
                                         border.width: bindRow.isCap ? 0 : 1
                                         border.color: ShellState.s4

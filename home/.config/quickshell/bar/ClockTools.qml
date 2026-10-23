@@ -20,7 +20,7 @@ Row {
         anchors.verticalCenter: parent?.verticalCenter
         width: 28; height: 28; radius: 14
         color: filled ? (area.containsMouse ? Qt.darker(root.accent, 1.12) : root.accent)
-                      : (area.containsMouse ? "#3a3a3c" : "transparent")
+                      : (area.containsMouse ? ShellState.s5 : "transparent")
         scale: area.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: 100 } }
         Text {

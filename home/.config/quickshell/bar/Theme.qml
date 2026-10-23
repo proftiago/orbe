@@ -18,6 +18,6 @@ Singleton {
     readonly property string font:    ShellState.uiFont
     readonly property int fontSize:   13
     readonly property int height:     34
-    readonly property int radius:     10
+    readonly property int radius:     ShellState.rSm
     readonly property int margin:     8
 }

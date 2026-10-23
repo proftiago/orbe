@@ -85,7 +85,7 @@ MouseArea {
         y: Math.min(rb.start.y, rb.cur.y)
         width: Math.abs(rb.cur.x - rb.start.x)
         height: Math.abs(rb.cur.y - rb.start.y)
-        radius: 6
+        radius: ShellState.rXs
         color: Qt.alpha(ShellState.accent, 0.14)
         border.color: Qt.alpha(ShellState.accent, 0.7)
         border.width: 1

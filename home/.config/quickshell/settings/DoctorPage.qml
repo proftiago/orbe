@@ -13,7 +13,7 @@ ColumnLayout {
     readonly property int problems: Health.doctor?.problems ?? 0
     Component.onCompleted: Health.runDoctor()
 
-    function colorOf(level) { return level === "error" ? "#ff453a" : level === "warn" ? "#ff9f0a" : "#30d158" }
+    function colorOf(level) { return level === "error" ? ShellState.red : level === "warn" ? ShellState.orange : ShellState.green }
     function when(t) {
         if (!t) return ""
         return new Date(t * 1000).toLocaleTimeString(I18n.locale, ShellState.clock24 ? "HH:mm" : "h:mm AP")

@@ -98,7 +98,7 @@ ColumnLayout {
         property bool isDefault
         signal pick()
         Layout.fillWidth: true
-        implicitHeight: 46; radius: 14
+        implicitHeight: 46; radius: ShellState.rMd
         color: isDefault ? Qt.alpha(ShellState.accent, 0.16) : drA.containsMouse ? ShellState.s2 : "transparent"
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
