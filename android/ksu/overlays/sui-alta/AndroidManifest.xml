@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orbe Vidro (alta): ajuste da cortina, ligado e desligado na hora pelo vidro.sh -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.orbe.vidro.alta">
+    <overlay android:targetPackage="com.android.systemui" android:isStatic="false" android:priority="910" />
+    <application android:hasCode="false" android:label="Orbe Vidro (alta)" />
+</manifest>

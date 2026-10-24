@@ -70,7 +70,7 @@ final class Weather {
                 lat = best.getLatitude();
                 lon = best.getLongitude();
                 try {
-                    List<Address> a = new Geocoder(c, new Locale("pt", "BR")).getFromLocation(lat, lon, 1);
+                    List<Address> a = new Geocoder(c, Tr.loc()).getFromLocation(lat, lon, 1);
                     if (a != null && !a.isEmpty()) {
                         String n = a.get(0).getSubAdminArea() != null ? a.get(0).getSubAdminArea() : a.get(0).getLocality();
                         if (n != null) city = n;
@@ -100,7 +100,7 @@ final class Weather {
         lo = (int) Math.round(d.getJSONArray("temperature_2m_min").getDouble(0));
         days.clear();
         JSONArray dt = d.getJSONArray("time");
-        SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEE", new Locale("pt", "BR"));
+        SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEE", Tr.loc());
         for (int i = 1; i < dt.length(); i++) {
             Day x = new Day();
             Date dd = in.parse(dt.getString(i));
@@ -119,7 +119,7 @@ final class Weather {
             String t = ht.getString(i);
             if (t.compareTo(nowH) < 0) continue;
             Hour x = new Hour();
-            x.time = hours.isEmpty() ? "Agora" : t.substring(11, 13) + "h";
+            x.time = hours.isEmpty() ? Tr.t("Agora") : t.substring(11, 13) + "h";
             x.code = hr.getJSONArray("weather_code").getInt(i);
             x.temp = (int) Math.round(hr.getJSONArray("temperature_2m").getDouble(i));
             x.day = hr.getJSONArray("is_day").getInt(i) == 1;
@@ -144,16 +144,16 @@ final class Weather {
     }
 
     static String text(int c) {
-        if (c == 0) return "Céu limpo";
-        if (c == 1) return "Poucas nuvens";
-        if (c == 2) return "Parcialmente nublado";
-        if (c == 3) return "Nublado";
-        if (c == 45 || c == 48) return "Neblina";
-        if (c >= 51 && c <= 57) return "Garoa";
-        if (c >= 61 && c <= 67) return "Chuva";
-        if (c >= 71 && c <= 77) return "Neve";
-        if (c >= 80 && c <= 82) return "Pancadas de chuva";
-        if (c >= 95) return "Tempestade";
-        return "Nublado";
+        if (c == 0) return Tr.t("Céu limpo");
+        if (c == 1) return Tr.t("Poucas nuvens");
+        if (c == 2) return Tr.t("Parcialmente nublado");
+        if (c == 3) return Tr.t("Nublado");
+        if (c == 45 || c == 48) return Tr.t("Neblina");
+        if (c >= 51 && c <= 57) return Tr.t("Garoa");
+        if (c >= 61 && c <= 67) return Tr.t("Chuva");
+        if (c >= 71 && c <= 77) return Tr.t("Neve");
+        if (c >= 80 && c <= 82) return Tr.t("Pancadas de chuva");
+        if (c >= 95) return Tr.t("Tempestade");
+        return Tr.t("Nublado");
     }
 }

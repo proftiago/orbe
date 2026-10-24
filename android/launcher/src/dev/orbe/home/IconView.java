@@ -114,7 +114,9 @@ final class IconView extends FrameLayout {
 
     /** Pasta grande: vidro com até 8 apps que abrem direto e, no último canto, o resto em miniatura. */
     private void bindBigFolder() {
-        img.setImageDrawable(Ui.rounded(Prefs.style() != 0 ? 0x8C1C1C1E : 0x52FFFFFF, px * 0.22f / Ui.d));
+        // Pasta grande: vidro escuro no modo escuro, vidro claro no claro (com um toque da cor do papel de parede)
+        int base = Ui.light ? Icons.mix(Icons.wall, 0xFFFFFFFF, 0.7f) : Icons.mix(Icons.wall, 0xFF000000, 0.85f);
+        img.setImageDrawable(Ui.rounded(Ui.glassy((base & 0x00FFFFFF) | (Ui.light ? 0x99000000 : 0x8C000000)), px * 0.22f / Ui.d));
         grid.removeAllViews();
         java.util.ArrayList<AppInfo> apps = new java.util.ArrayList<>();
         for (String k : item.apps) { AppInfo a = home.model.app(k); if (a != null) apps.add(a); }

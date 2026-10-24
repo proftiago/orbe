@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orbe Vidro (cantos): blocos das configurações rápidas e cartões de notificação mais redondos -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.orbe.vidro.cantos">
+    <overlay android:targetPackage="com.android.systemui" android:isStatic="false" android:priority="901" />
+    <application android:hasCode="false" android:label="Orbe Vidro (cantos)" />
+</manifest>

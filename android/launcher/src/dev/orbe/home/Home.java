@@ -62,6 +62,7 @@ public class Home extends Activity {
     Root root;
     FrameLayout work, dock, overlays;
     ImageView wallView, dockBg;
+    Spatial spatial;
     Pager pager;
     LinearLayout dots, editBar;
     DockView dockView;
@@ -83,6 +84,13 @@ public class Home extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // O idioma do sistema mudou com o processo aberto: as listas fixas (categorias, ajustes) já foram
+        // montadas no idioma antigo. Fecha o processo; o Android abre a tela de início de novo, já no idioma novo.
+        if (!Tr.LANG.equals(java.util.Locale.getDefault().getLanguage())) {
+            finishAffinity();
+            System.exit(0);
+            return;
+        }
         Ui.init(this);
         Rect bounds = getSystemService(WindowManager.class).getCurrentWindowMetrics().getBounds();
         screenW = bounds.width();
@@ -94,12 +102,17 @@ public class Home extends Activity {
         Model.free = Prefs.free();
         iconPx = Ui.dp(Prefs.SIZE_DP[Ui.clamp(Prefs.size(), 0, 2)] - (Model.COLS > 4 ? 6 : 0));
         Icons.style = Prefs.style();
+        Ui.glassF = 0.25f + 1.5f * Prefs.glass() / 100f;
+        Ui.theme(isLight());
         try {
             android.app.WallpaperColors wc = android.app.WallpaperManager.getInstance(this)
                 .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM);
-            if (wc != null) Icons.tint = wc.getPrimaryColor().toArgb();
+            if (wc != null) Icons.wall = wc.getPrimaryColor().toArgb();
         } catch (Exception ignored) {
         }
+        Icons.tint = Prefs.tint() != 0 ? Prefs.tint() : Icons.wall;
+        Icons.intensity = Prefs.intensity() / 100f;
+        OrbeWidgets.clear = Prefs.style() == 3;
         getWindow().setDecorFitsSystemWindows(false);
         model = new Model(this, iconPx);
         la = getSystemService(LauncherApps.class);
@@ -118,9 +131,28 @@ public class Home extends Activity {
                 else { model.purge(); dropDeadWidgets(); model.normalize(); model.save(); }
                 loaded = true;
                 bindAll();
+                // Voltando de "aplicar" um ajuste: reabre a página de Ajustes onde a pessoa estava
+                String back = Prefs.reopen();
+                if (back != null) { Prefs.reopen(null); setEditing(true); sheets.settingsPage(back); }
             });
         });
         la.registerCallback(appsChanged, ui);
+        Strokes.load(this);
+        TreeStore.init(this);
+        TreeStore.listener = () -> { OrbeWidgets.refreshAll(); sheets.treeChanged(); };
+        standby = new StandBy(this);
+        Rotinas.init(this);
+        Rotinas.listener = () -> {
+            if (!loaded) return;
+            refreshAll();
+            routineWallpaperCheck();
+            // Só volta para a primeira página se a rotina trocou as páginas à mostra
+            String pk = String.valueOf(Rotinas.pagesNow());
+            if (!pk.equals(routinePages)) {
+                routinePages = pk;
+                if (!editing && pager.page > 0) pager.snapTo(Math.min(1, pager.last()), false);
+            }
+        };
         Badges.listener = () -> {
             refreshBadges();
             if (OrbeWidgets.media == null) OrbeWidgets.initMedia(this);
@@ -148,6 +180,38 @@ public class Home extends Activity {
     }
 
     private long shownAt, hiddenAt;
+    StandBy standby;
+    private String routinePages = "null";
+    TextView searchPill;
+    LinearLayout livePill;                          // Atividade ao Vivo no topo (como a Dynamic Island)
+    private android.hardware.SensorManager sensors;
+    private final android.hardware.SensorEventListener tilt = new android.hardware.SensorEventListener() {
+        private float sx, sy;
+        @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+            // Gravidade: x para os lados, y para frente/trás; suaviza e só redesenha se mudou
+            float x = Math.max(-1f, Math.min(1f, -e.values[0] / 6f)), y = Math.max(-1f, Math.min(1f, (e.values[1] - 7f) / 6f));
+            sx += (x - sx) * 0.15f;
+            sy += (y - sy) * 0.15f;
+            if (Prefs.motion() && (Math.abs(sx - Glass.tiltX) > 0.02f || Math.abs(sy - Glass.tiltY) > 0.02f)) Glass.moved(sx, sy);
+            Spatial.target(sx, sy);
+            if (standby != null) standby.sensor(e.values[0], e.values[1]);
+        }
+        @Override public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+
+    /** Modo claro/escuro: Automático segue o sistema. */
+    boolean isLight() {
+        int m = Prefs.mode();
+        if (m == 1) return true;
+        if (m == 2) return false;
+        int night = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return night != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (Prefs.mode() == 0 && isLight() != Ui.light) recreate();
+    }
     private int lastBattery = -2;
     private boolean launchedApp;
 
@@ -159,7 +223,13 @@ public class Home extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (loaded) bg.execute(() -> Backup.daily(this));
         shownAt = android.os.SystemClock.uptimeMillis();
+        if (Prefs.motion() || Prefs.spatial() || Prefs.standby()) {
+            sensors = getSystemService(android.hardware.SensorManager.class);
+            android.hardware.Sensor g = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY);
+            if (g != null) sensors.registerListener(tilt, g, android.hardware.SensorManager.SENSOR_DELAY_UI);
+        }
         // Voltando de um app: os ícones "chegam" de mais perto, como no iPhone
         if (launchedApp && Prefs.anim()) {
             work.setScaleX(1.12f);
@@ -179,11 +249,15 @@ public class Home extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
+        if (sensors != null) sensors.unregisterListener(tilt);
+        if (standby != null) standby.hide();
         if (dragging) drop();
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        // Teste pelo adb: am start -n dev.orbe.home/.Home --ei standby 90
+        if (i.hasExtra("standby")) { standby.show(i.getIntExtra("standby", 90)); return; }
         if (!Intent.ACTION_MAIN.equals(i.getAction())) return;
         // Já estava na tela inicial (não voltando de um app): Início leva à página 1
         boolean wasHere = shownAt > hiddenAt;
@@ -195,6 +269,7 @@ public class Home extends Activity {
     }
 
     private void onBack() {
+        if (standby != null && standby.showing()) { standby.hide(); return; }
         if (dragging) { drop(); return; }
         if (sheets.closeTop()) return;
         if (library.exitSearch()) return;
@@ -209,8 +284,15 @@ public class Home extends Activity {
             if (Intent.ACTION_WALLPAPER_CHANGED.equals(a)) loadWallpaper(true);
             else if (Intent.ACTION_BATTERY_CHANGED.equals(a)) {
                 int lv = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                if (standby != null) standby.power(i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0, lv);
                 if (lv != lastBattery) { lastBattery = lv; OrbeWidgets.refreshAll(); }
             } else {
+                if (standby != null) {
+                    if (Intent.ACTION_POWER_DISCONNECTED.equals(a)) standby.power(false, -1);
+                    else if (Intent.ACTION_POWER_CONNECTED.equals(a)) standby.power(true, -1);
+                    standby.tick();
+                }
+                Rotinas.check();
                 today.tick();
                 OrbeWidgets.refreshAll();
             }
@@ -277,6 +359,18 @@ public class Home extends Activity {
         root = new Root(this);
         work = new FrameLayout(this);
         root.addView(work, new FrameLayout.LayoutParams(-1, -1));
+        // Cena espacial: o próprio launcher desenha o papel de parede em duas camadas (cobre o do sistema)
+        routineWallView = new ImageView(this);
+        routineWallView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        routineWallView.setVisibility(View.GONE);
+        work.addView(routineWallView, new FrameLayout.LayoutParams(-1, -1));
+        spatial = new Spatial(this);
+        work.addView(spatial, new FrameLayout.LayoutParams(-1, -1));
+        // Modo escuro: o papel de parede fica um pouco mais escuro (os ícones aparecem melhor)
+        View dim = new View(this);
+        dim.setBackgroundColor(0x4D000000);
+        dim.setVisibility(!Ui.light && Prefs.dim() ? View.VISIBLE : View.GONE);
+        work.addView(dim, new FrameLayout.LayoutParams(-1, -1));
         wallView = new ImageView(this);
         wallView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         wallView.setAlpha(0f);
@@ -291,6 +385,21 @@ public class Home extends Activity {
         dots.setGravity(Gravity.CENTER);
         dots.setOnClickListener(v -> { if (editing && !selecting) sheets.pages(); });
         work.addView(dots, new FrameLayout.LayoutParams(-1, Ui.dp(22), Gravity.BOTTOM));
+        // iOS 26: o botão "Pesquisar" fica no lugar dos pontinhos (eles só aparecem ao trocar de página)
+        searchPill = Ui.text(this, Tr.t("⌕  Pesquisar"), 14, Ui.ON_GLASS, 600);
+        searchPill.setGravity(Gravity.CENTER);
+        searchPill.setPadding(Ui.dp(18), 0, Ui.dp(18), 0);
+        searchPill.setBackground(Ui.glass(17));
+        searchPill.setOnClickListener(v -> sheets.spotlight());
+        searchPill.setVisibility(Prefs.searchPill() ? View.VISIBLE : View.GONE);
+        livePill = new LinearLayout(this);
+        livePill.setGravity(Gravity.CENTER_VERTICAL);
+        livePill.setPadding(Ui.dp(6), 0, Ui.dp(14), 0);
+        livePill.setBackground(Ui.glass(16));
+        livePill.setVisibility(View.GONE);
+        work.addView(livePill, new FrameLayout.LayoutParams(-2, Ui.dp(32), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        Live.listener = () -> { fillLivePill(); today.fillLive(); };
+        work.addView(searchPill, new FrameLayout.LayoutParams(-2, Ui.dp(32), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
         // Dock de vidro: o papel de parede desfocado por trás, recortado no formato do dock
         dock = new FrameLayout(this);
@@ -322,7 +431,7 @@ public class Home extends Activity {
         gear.setTextSize(18);
         gear.setOnClickListener(v -> sheets.settings());
         View space = new View(this);
-        selectBtn = pill("Selecionar");
+        selectBtn = pill(Tr.t("Selecionar"));
         selectBtn.setOnClickListener(v -> setSelecting(!selecting));
         TextView done = pill("OK");
         done.setOnClickListener(v -> setEditing(false));
@@ -344,16 +453,16 @@ public class Home extends Activity {
         selectBar.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
         selectBar.setBackground(Ui.rounded(Ui.SHEET, 26));
         selectBar.setElevation(Ui.dp(10));
-        selAll = Ui.text(this, "Todos", 15, Ui.WHITE, 600);
+        selAll = Ui.text(this, Tr.t("Todos"), 15, Ui.TEXT, 600);
         selAll.setGravity(Gravity.CENTER);
-        selAll.setBackground(Ui.rounded(0x33FFFFFF, 18));
+        selAll.setBackground(Ui.rounded(Ui.FILL, 18));
         selAll.setOnClickListener(v -> selectPage());
-        selRemove = Ui.text(this, "Remover", 15, Ui.WHITE, 700);
+        selRemove = Ui.text(this, Tr.t("Remover"), 15, Ui.WHITE, 700);
         selRemove.setGravity(Gravity.CENTER);
         selRemove.setBackground(Ui.rounded(Ui.RED, 18));
         selRemove.setOnClickListener(v -> removeSelected());
         selectBar.addView(selAll, new LinearLayout.LayoutParams(0, Ui.dp(40), 1));
-        TextView selMove = Ui.text(this, "Mover", 15, Ui.WHITE, 600);
+        TextView selMove = Ui.text(this, Tr.t("Mover"), 15, Ui.WHITE, 600);
         selMove.setGravity(Gravity.CENTER);
         selMove.setBackground(Ui.rounded(Ui.BLUE, 18));
         selMove.setOnClickListener(v -> { if (!selected.isEmpty()) sheets.move(); });
@@ -398,7 +507,13 @@ public class Home extends Activity {
         dock.setLayoutParams(dl);
         FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) dots.getLayoutParams();
         tl.bottomMargin = dockBottom + dockH + Ui.dp(6);
+        FrameLayout.LayoutParams spl = (FrameLayout.LayoutParams) searchPill.getLayoutParams();
+        spl.bottomMargin = dockBottom + dockH + Ui.dp(14);
+        searchPill.setLayoutParams(spl);
         dots.setLayoutParams(tl);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) livePill.getLayoutParams();
+        lp.topMargin = topInset + Ui.dp(4);
+        livePill.setLayoutParams(lp);
         FrameLayout.LayoutParams el = (FrameLayout.LayoutParams) editBar.getLayoutParams();
         el.topMargin = topInset + Ui.dp(4);
         el.leftMargin = el.rightMargin = Ui.dp(18);
@@ -413,16 +528,22 @@ public class Home extends Activity {
 
     private void padPage(PageView p) {
         int dockH = iconPx + Ui.dp(30);
-        p.setPadding(Ui.dp(14), topInset + Ui.dp(40), Ui.dp(14), bottomInset + Ui.dp(8) + dockH + Ui.dp(34));
+        p.setPadding(Ui.dp(14), topInset + Ui.dp(40), Ui.dp(14), bottomInset + Ui.dp(8) + dockH + Ui.dp(Prefs.searchPill() ? 64 : 34));
     }
 
     // ---------- Papel de parede (para o vidro desfocado) ----------
 
     void loadWallpaper(boolean fresh) {
         File cache = new File(getFilesDir(), "wall.jpg");
+        String rw = Rotinas.wallNow(this);
+        routineWall = rw;
         bg.execute(() -> {
             Bitmap b = null;
-            if (!fresh && cache.exists()) b = BitmapFactory.decodeFile(cache.getPath());
+            if (!fresh && rw == null && cache.exists()) b = BitmapFactory.decodeFile(cache.getPath());
+            if (b == null && rw != null) {
+                b = BitmapFactory.decodeFile(rw);
+                if (b != null) b = cropToScreen(b);
+            }
             if (b == null) {
                 try {
                     Drawable d = android.app.WallpaperManager.getInstance(this).getDrawable();
@@ -444,11 +565,50 @@ public class Home extends Activity {
             Bitmap fb = b;
             ui.post(() -> {
                 wallpaper = fb;
+                bg.execute(() -> {
+                    Bitmap fg = Depth.compute(fb);
+                    // Cena espacial: as camadas em tamanho de tela, a partir do papel de parede original
+                    Bitmap rfull = rw != null ? BitmapFactory.decodeFile(rw) : null;
+                    if (Prefs.spatial() && fg != null) {
+                        Bitmap full = rw != null && rfull != null ? rfull.copy(Bitmap.Config.ARGB_8888, false) : fullWallpaper();
+                        try { Spatial.build(full, fg); } catch (Throwable t) { Spatial.back = Spatial.front = null; }
+                        if (full != null) full.recycle();
+                    } else Spatial.back = Spatial.front = null;
+                    ui.post(() -> {
+                        Depth.foreground = fg;
+                        // Papel de parede da rotina: por cima do do sistema (a cena espacial, se der, fica por cima dele)
+                        routineWallView.setImageBitmap(rfull);
+                        routineWallView.setVisibility(rfull != null ? View.VISIBLE : View.GONE);
+                        spatial.invalidate();
+                        today.time.requestLayout();
+                        today.time.invalidate();
+                        today.tick();
+                    });
+                });
                 wallView.setImageBitmap(fb);
                 dockBg.setImageBitmap(fb);
                 if (fb == null) dockBg.setBackgroundColor(0x33000000);
             });
         });
+    }
+
+    /** O papel de parede do sistema recortado no formato da tela, em tamanho de tela (para a cena espacial). */
+    private Bitmap fullWallpaper() {
+        try {
+            Drawable d = android.app.WallpaperManager.getInstance(this).getDrawable();
+            if (!(d instanceof BitmapDrawable)) return null;
+            Bitmap src = ((BitmapDrawable) d).getBitmap();
+            float target = screenW / (float) screenH, ratio = src.getWidth() / (float) src.getHeight();
+            int w = src.getWidth(), h = src.getHeight(), x = 0, y = 0;
+            if (ratio > target) { w = Math.round(h * target); x = (src.getWidth() - w) / 2; }
+            else { h = Math.round(w / target); y = (src.getHeight() - h) / 2; }
+            Bitmap c = Bitmap.createBitmap(src, x, y, w, h);
+            Bitmap out = Bitmap.createScaledBitmap(c, screenW, screenH, true);
+            if (c != out && c != src) c.recycle();
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** Recorta no formato da tela (centro) e reduz para 1/3: vai ser desfocado mesmo. */
@@ -489,7 +649,7 @@ public class Home extends Activity {
     void bindAll() {
         syncPages();
         pager.snapTo(1, false);
-        dockView.setItems(model.dock);
+        dockView.setItems(dockItems());
         today.rebuild();
         library.rebuild();
         setEditing(editing);
@@ -498,11 +658,13 @@ public class Home extends Activity {
     void refreshAll() {
         if (!loaded) return;
         syncPages();
-        dockView.setItems(model.dock);
+        List<Item> dk = dockItems();
+        dockView.setItems(dk);
         for (PageView p : pageViews) for (Item i : p.items) p.rebind(i);
-        for (Item i : model.dock) dockView.rebind(i);
+        for (Item i : dk) dockView.rebind(i);
         today.rebuild();
         library.rebuild();
+        fillLivePill();
         setEditing(editing);
         if (selecting) refreshSelect();
     }
@@ -584,12 +746,24 @@ public class Home extends Activity {
     }
 
     void onPagerScroll(float pos) {
+        if (pos < 1.01f) today.time.invalidate();
         int n = pageViews.size();
         float a = pos < 1 ? pos : pos > n ? Math.max(0f, 1f - (pos - n)) : 1f;
         a = Math.max(0f, Math.min(1f, a));
         dock.setAlpha(a);
         dock.setTranslationY((1f - a) * Ui.dp(40));
         dots.setAlpha(a);
+        if (Prefs.searchPill() && !editing) {
+            // Parado numa página: "Pesquisar"; trocando de página: os pontinhos
+            float frac = Math.abs(pos - Math.round(pos));
+            boolean moving = frac > 0.02f;
+            searchPill.animate().cancel();
+            searchPill.setAlpha(moving ? 0f : a);
+            dots.setAlpha(moving ? a : 0f);
+            searchPill.setVisibility(a < 0.05f ? View.INVISIBLE : View.VISIBLE);
+        } else if (Prefs.searchPill()) searchPill.setVisibility(View.INVISIBLE);
+        livePill.setAlpha(a);
+        livePillVisibility(a);
         // Escondidos (em Hoje e na Biblioteca) não podem receber toques
         int vis = a < 0.05f ? View.INVISIBLE : View.VISIBLE;
         if (dock.getVisibility() != vis) dock.setVisibility(vis);
@@ -618,6 +792,16 @@ public class Home extends Activity {
 
     void onSwipeUp() { pager.snapTo(pager.last(), true); }
 
+    /** Dois dedos para baixo: as configurações rápidas já abertas. */
+    void expandQuickSettings() {
+        try {
+            Object sb = getSystemService("statusbar");
+            sb.getClass().getMethod("expandSettingsPanel").invoke(sb);
+        } catch (Throwable t) {
+            expandNotifications();
+        }
+    }
+
     void expandNotifications() {
         try {
             Object sb = getSystemService("statusbar");
@@ -629,7 +813,9 @@ public class Home extends Activity {
 
     void setEditing(boolean e) {
         if (!e && selecting) setSelecting(false);
+        boolean was = editing;
         editing = e;
+        if (was != e && loaded) dockView.setItems(dockItems());   // no modo de edição, o dock de sempre
         // No modo de edição os pontinhos viram um botão para "Editar Páginas" (como no iPhone)
         dots.setBackground(e ? Ui.rounded(0x40FFFFFF, 11) : null);
         dots.setPadding(e ? Ui.dp(10) : 0, 0, e ? Ui.dp(10) : 0, 0);
@@ -640,6 +826,11 @@ public class Home extends Activity {
         for (PageView p : pageViews) p.setEditing(e);
         dockView.setEditing(e);
         today.setEditing(e);
+        if (livePill != null) livePillVisibility(livePill.getAlpha());
+        if (Prefs.searchPill()) {
+            searchPill.setVisibility(e ? View.INVISIBLE : View.VISIBLE);
+            dots.setAlpha(e ? 1f : 0f);
+        }
         if (e && editBar.getVisibility() != View.VISIBLE) {
             editBar.setVisibility(View.VISIBLE);
             editBar.setAlpha(0f);
@@ -650,6 +841,87 @@ public class Home extends Activity {
     }
 
     // ---------- Bolinhas de notificação ----------
+
+    // ---------- Atividades ao Vivo ----------
+
+    // ---------- Rotina ligada: dock e papel de parede próprios ----------
+
+    private List<Item> routineDock;
+    private String routineDockKey = "", routineWall;
+    ImageView routineWallView;
+
+    /** O dock que aparece agora: o da rotina (fora do modo de edição) ou o de sempre. */
+    List<Item> dockItems() {
+        Rotinas.Rotina r = Rotinas.active;
+        if (editing || r == null || r.dock.isEmpty()) return model.dock;
+        String key = String.join("|", r.dock);
+        if (!key.equals(routineDockKey) || routineDock == null) {
+            routineDockKey = key;
+            routineDock = new ArrayList<>();
+            for (String k : r.dock) if (model.app(k) != null) routineDock.add(Item.app(k));
+        }
+        return routineDock.isEmpty() ? model.dock : routineDock;
+    }
+
+    /** O papel de parede da rotina ligada mudou de arquivo: recarrega mesmo sendo o mesmo caminho. */
+    void routineWallpaperRefresh() {
+        routineWall = "?";
+        routineWallpaperCheck();
+    }
+
+    /** A rotina trocou o papel de parede? Então recalcula vidro, profundidade e cena espacial. */
+    void routineWallpaperCheck() {
+        String w = Rotinas.wallNow(this);
+        if (java.util.Objects.equals(w, routineWall)) return;
+        routineWall = w;
+        loadWallpaper(true);
+    }
+
+    private void livePillVisibility(float a) {
+        boolean show = !Live.items.isEmpty() && !editing && a > 0.05f;
+        livePill.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /** A atividade mais recente, compacta: ícone do app, texto e o tempo (se tiver). */
+    void fillLivePill() {
+        livePill.removeAllViews();
+        if (Live.items.isEmpty()) { livePill.setVisibility(View.GONE); return; }
+        Live.Act act = Live.items.get(0);
+        AppInfo ap = model.byPackage(act.pkg);
+        ImageView ic = new ImageView(this);
+        if (ap != null) ic.setImageBitmap(ap.icon);
+        livePill.addView(ic, new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
+        String txt = act.text.isEmpty() ? act.title : act.title.isEmpty() ? act.text : act.title + " · " + act.text;
+        Live.digest(this, act);
+        if (txt.isEmpty()) txt = act.digest != null && !act.digest.isEmpty() ? act.digest : (ap != null ? ap.label : "") + " · " + Tr.t("Em andamento");
+        TextView t = Ui.text(this, txt, 13, Ui.ON_GLASS, 600);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setMaxWidth(Math.round(screenW * 0.6f));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.leftMargin = Ui.dp(8);
+        livePill.addView(t, tl);
+        if (act.chrono || act.chronoBase != 0) {
+            android.widget.Chronometer ch = Live.chrono(this, act, 13, Ui.ON_GLASS);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.leftMargin = Ui.dp(8);
+            livePill.addView(ch, cl);
+        } else if (act.max > 0) {
+            TextView pc = Ui.text(this, Math.round(100f * act.progress / act.max) + "%", 13, Ui.ON_GLASS2, 700);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.leftMargin = Ui.dp(8);
+            livePill.addView(pc, cl);
+        }
+        if (Live.items.size() > 1) {
+            TextView more = Ui.text(this, "+" + (Live.items.size() - 1), 12, Ui.ON_GLASS2, 700);
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, -2);
+            ml.leftMargin = Ui.dp(8);
+            livePill.addView(more, ml);
+        }
+        livePill.setOnClickListener(v -> Live.open(this, act));
+        livePill.setOnLongClickListener(v -> { Ui.haptic(v); pager.snapTo(0, true); return true; });
+        livePillVisibility(dock.getAlpha());
+    }
 
     void refreshBadges() {
         ArrayList<ItemGroup> groups = new ArrayList<>(pageViews);
@@ -682,22 +954,22 @@ public class Home extends Activity {
         model.removeEverywhere(a.key);
         model.save();
         refreshAll();
-        Toast.makeText(this, a.label + " ocultado. Fica em Apps Ocultos, no fim da Biblioteca.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, a.label + Tr.t(" ocultado. Fica em Apps Ocultos, no fim da Biblioteca."), Toast.LENGTH_LONG).show();
     }
 
     void unhideApp(AppInfo a) {
         model.hidden.remove(a.key);
         model.save();
         refreshAll();
-        Toast.makeText(this, a.label + " voltou para a Biblioteca", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, a.label + Tr.t(" voltou para a Biblioteca"), Toast.LENGTH_SHORT).show();
     }
 
     /** Pede a digital (ou o PIN) antes de mostrar os apps ocultos. */
     void openHidden() {
         try {
             android.hardware.biometrics.BiometricPrompt p = new android.hardware.biometrics.BiometricPrompt.Builder(this)
-                .setTitle("Apps Ocultos")
-                .setSubtitle("Use a digital ou o PIN para ver")
+                .setTitle(Tr.t("Apps Ocultos"))
+                .setSubtitle(Tr.t("Use a digital ou o PIN para ver"))
                 .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
                     | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                 .build();
@@ -708,7 +980,7 @@ public class Home extends Activity {
                     }
                 });
         } catch (Exception e) {
-            Toast.makeText(this, "Configure uma digital ou PIN para usar Apps Ocultos", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Tr.t("Configure uma digital ou PIN para usar Apps Ocultos"), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -747,8 +1019,8 @@ public class Home extends Activity {
         model.save();
         refreshAll();
         pager.snapTo(1, true);
-        sheets.alert("Tela organizada", moved + " apps foram para pastas por categoria" + (made > 0 ? " (" + made + " pastas novas)." : "."),
-            new String[]{"OK", "Desfazer"}, new int[]{Ui.BLUE, Ui.RED},
+        sheets.alert(Tr.t("Tela organizada"), moved + Tr.t(" apps foram para pastas por categoria") + (made > 0 ? " (" + made + Tr.t(" pastas novas).") : "."),
+            new String[]{"OK", Tr.t("Desfazer")}, new int[]{Ui.BLUE, Ui.RED},
             new Runnable[]{null, () -> { model.restore(before); refreshAll(); }});
     }
 
@@ -767,7 +1039,7 @@ public class Home extends Activity {
             }
             if (folder != null) folder.apps.addAll(keys);
             else if (!keys.isEmpty()) currentPage().add(keys.size() == 1 ? Item.app(keys.get(0)) : Item.folder(newFolderName, keys));
-            if (skipped > 0) Toast.makeText(this, "Pastas e widgets não entram em pastas", Toast.LENGTH_SHORT).show();
+            if (skipped > 0) Toast.makeText(this, Tr.t("Pastas e widgets não entram em pastas"), Toast.LENGTH_SHORT).show();
         } else if (page != null) {
             for (Item i : items) {
                 List<Item> l = model.listOf(i);
@@ -787,7 +1059,7 @@ public class Home extends Activity {
         selecting = on;
         selected.clear();
         if (on && !editing) setEditing(true);
-        selectBtn.setText(on ? "Cancelar" : "Selecionar");
+        selectBtn.setText(on ? Tr.t("Cancelar") : Tr.t("Selecionar"));
         if (on) {
             selectBar.setVisibility(View.VISIBLE);
             selectBar.setTranslationY(Ui.dp(30));
@@ -819,11 +1091,11 @@ public class Home extends Activity {
         for (PageView p : pageViews) p.setSelect(selecting, selected);
         dockView.setSelect(selecting, selected);
         int n = selected.size();
-        selRemove.setText(n == 0 ? "Remover" : "Remover (" + n + ")");
+        selRemove.setText(n == 0 ? Tr.t("Remover") : Tr.t("Remover (") + n + ")");
         selRemove.setAlpha(n == 0 ? 0.45f : 1f);
         boolean all = pager.isHomePage(pager.page) && !currentPage().isEmpty()
             && selected.containsAll(currentPage());
-        selAll.setText(all ? "Nenhum" : "Todos");
+        selAll.setText(all ? Tr.t("Nenhum") : Tr.t("Todos"));
     }
 
     void removeSelected() {
@@ -831,9 +1103,9 @@ public class Home extends Activity {
         if (n == 0) return;
         int apps = 0;
         for (Item i : selected) if (i.type == Item.APP || i.type == Item.FOLDER) apps++;
-        String msg = apps > 0 ? "Os apps continuam instalados e ficam na Biblioteca de Apps." : null;
-        sheets.alert(n == 1 ? "Tirar 1 item da Tela de Início?" : "Tirar " + n + " itens da Tela de Início?", msg,
-            new String[]{"Remover", "Cancelar"}, new int[]{Ui.RED, Ui.BLUE},
+        String msg = apps > 0 ? Tr.t("Os apps continuam instalados e ficam na Biblioteca de Apps.") : null;
+        sheets.alert(n == 1 ? Tr.t("Tirar 1 item da Tela de Início?") : Tr.t("Tirar ") + n + Tr.t(" itens da Tela de Início?"), msg,
+            new String[]{Tr.t("Remover"), Tr.t("Cancelar")}, new int[]{Ui.RED, Ui.BLUE},
             new Runnable[]{() -> {
                 for (Item i : new ArrayList<>(selected)) {
                     List<Item> l = model.listOf(i);
@@ -865,7 +1137,7 @@ public class Home extends Activity {
             la.startMainActivity(a.cn, a.user, from != null ? r : null, opts);
             launchedApp = true;
         } catch (Exception e) {
-            Toast.makeText(this, "Não deu para abrir " + a.label, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("Não deu para abrir ") + a.label, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -899,7 +1171,7 @@ public class Home extends Activity {
 
     void startShortcut(ShortcutInfo s) {
         try { la.startShortcut(s, null, null); } catch (Exception e) {
-            Toast.makeText(this, "Atalho indisponível", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("Atalho indisponível"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -959,18 +1231,18 @@ public class Home extends Activity {
         if (it.type == Item.APP) {
             AppInfo a = model.app(it.key);
             if (a == null) { removeItem(it); return; }
-            sheets.alert("Remover “" + a.label + "”?",
-                "Excluir o app apaga também os dados dele. Tirar da Tela de Início deixa o app na Biblioteca de Apps.",
-                new String[]{"Excluir App", "Remover da Tela de Início", "Cancelar"},
+            sheets.alert(Tr.t("Remover “") + a.label + "”?",
+                Tr.t("Excluir o app apaga também os dados dele. Tirar da Tela de Início deixa o app na Biblioteca de Apps."),
+                new String[]{Tr.t("Excluir App"), Tr.t("Remover da Tela de Início"), Tr.t("Cancelar")},
                 new int[]{Ui.RED, Ui.BLUE, Ui.BLUE},
                 new Runnable[]{() -> uninstall(a), () -> removeItem(it), null});
         } else if (it.type == Item.FOLDER) {
-            sheets.alert("Remover a pasta “" + it.name + "”?", "Os apps continuam na Biblioteca de Apps.",
-                new String[]{"Remover Pasta", "Cancelar"}, new int[]{Ui.RED, Ui.BLUE},
+            sheets.alert(Tr.t("Remover a pasta “") + it.name + "”?", Tr.t("Os apps continuam na Biblioteca de Apps."),
+                new String[]{Tr.t("Remover Pasta"), Tr.t("Cancelar")}, new int[]{Ui.RED, Ui.BLUE},
                 new Runnable[]{() -> removeItem(it), null});
         } else if (it.widgetLike()) {
-            sheets.alert(it.type == Item.STACK ? "Remover a pilha?" : "Remover o widget?",
-                it.type == Item.STACK ? "Todos os widgets da pilha saem da tela." : null, new String[]{"Remover", "Cancelar"}, new int[]{Ui.RED, Ui.BLUE},
+            sheets.alert(it.type == Item.STACK ? Tr.t("Remover a pilha?") : Tr.t("Remover o widget?"),
+                it.type == Item.STACK ? Tr.t("Todos os widgets da pilha saem da tela.") : null, new String[]{Tr.t("Remover"), Tr.t("Cancelar")}, new int[]{Ui.RED, Ui.BLUE},
                 new Runnable[]{() -> removeItem(it), null});
         }
     }
@@ -987,13 +1259,13 @@ public class Home extends Activity {
 
     void addAppToHome(AppInfo a) {
         if (model.onHome(a.key)) {
-            Toast.makeText(this, a.label + " já está na Tela de Início", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, a.label + Tr.t(" já está na Tela de Início"), Toast.LENGTH_SHORT).show();
             return;
         }
         model.addToHome(a.key);
         model.save();
         refreshAll();
-        Toast.makeText(this, a.label + " adicionado", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, a.label + Tr.t(" adicionado"), Toast.LENGTH_SHORT).show();
     }
 
     static List<Integer> idsOf(Item it) {
@@ -1418,7 +1690,7 @@ public class Home extends Activity {
                 landed = st;
             } else if (folderCand.type == Item.APP && hostList != null) {
                 AppInfo a = model.app(folderCand.key);
-                Item f = Item.folder(a != null ? a.category : "Pasta", Arrays.asList(folderCand.key, dragItem.key));
+                Item f = Item.folder(a != null ? a.category : Tr.t("Pasta"), Arrays.asList(folderCand.key, dragItem.key));
                 f.x = folderCand.x;
                 f.y = folderCand.y;
                 hostList.set(hostList.indexOf(folderCand), f);
@@ -1560,8 +1832,55 @@ public class Home extends Activity {
         refreshAll();
     }
 
+    static final int REQ_WALL = 21;
+
+    /** Depois de restaurar uma cópia: lê tudo de novo dos arquivos e remonta a tela (sem sair da tela de início). */
+    void restartProcess() {
+        sheets.closeAll();
+        Rotinas.reload(this);
+        ui.postDelayed(this::recreate, 400);
+    }
+
+    /** Galeria de fotos do Android (o seletor novo, sem pedir permissão). */
+    /** Quem recebe a foto enquadrada (null = aplicar no sistema). */
+    java.util.function.Consumer<Bitmap> wallTarget;
+
+    void pickWallpaper() { pickWallpaper(null); }
+
+    void pickWallpaper(java.util.function.Consumer<Bitmap> target) {
+        wallTarget = target;
+        try {
+            startActivityForResult(new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*"), REQ_WALL);
+        } catch (Exception e) {
+            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_WALL);
+        }
+    }
+
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_WALL) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            android.net.Uri uri = data.getData();
+            bg.execute(() -> {
+                Bitmap b = null;
+                try {
+                    // Foto grande demais vira no máximo 4000 px no lado maior
+                    b = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(getContentResolver(), uri),
+                        (dec, info, src) -> {
+                            int w = info.getSize().getWidth(), hh = info.getSize().getHeight(), mx = Math.max(w, hh);
+                            if (mx > 4000) dec.setTargetSize(w * 4000 / mx, hh * 4000 / mx);
+                            dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                        });
+                } catch (Exception ignored) {
+                }
+                Bitmap fb = b;
+                ui.post(() -> {
+                    if (fb == null) Toast.makeText(this, Tr.t("Não deu para abrir a foto"), Toast.LENGTH_SHORT).show();
+                    else sheets.wallEditor(fb, wallTarget);
+                });
+            });
+            return;
+        }
         if (pendingWidgetId < 0) return;
         if (req == REQ_BIND) {
             if (res == RESULT_OK) configureOrPlace();

@@ -35,9 +35,9 @@ final class LibraryPage extends ScrollView {
         col.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
         addView(col);
         search = new EditText(h);
-        search.setHint("Biblioteca de Apps");
-        search.setHintTextColor(0xB3FFFFFF);
-        search.setTextColor(Ui.WHITE);
+        search.setHint(Tr.t("Biblioteca de Apps"));
+        search.setHintTextColor(Ui.ON_GLASS2);
+        search.setTextColor(Ui.ON_GLASS);
         search.setTextSize(17);
         search.setSingleLine();
         search.setGravity(Gravity.CENTER);
@@ -131,8 +131,8 @@ final class LibraryPage extends ScrollView {
         ArrayList<List<AppInfo>> lists = new ArrayList<>();
         ArrayList<Boolean> allBig = new ArrayList<>();
         List<AppInfo> sug = home.model.mostUsed(4);
-        if (!sug.isEmpty()) { names.add("Sugestões"); lists.add(sug); allBig.add(true); }
-        names.add("Adicionados Recentemente");
+        if (!sug.isEmpty()) { names.add(Tr.t("Sugestões")); lists.add(sug); allBig.add(true); }
+        names.add(Tr.t("Adicionados Recentemente"));
         lists.add(home.model.recent(4));
         allBig.add(true);
         for (Map.Entry<String, List<AppInfo>> e : home.model.categories()) {
@@ -165,7 +165,7 @@ final class LibraryPage extends ScrollView {
         // Apps ocultos: no fim, abre com a digital
         int nh = home.model.hiddenApps().size();
         if (nh > 0) {
-            TextView hid = Ui.text(home, "🔒  Apps Ocultos (" + nh + ")", 15, Ui.WHITE, 600);
+            TextView hid = Ui.text(home, Tr.t("🔒  Apps Ocultos (") + nh + ")", 15, Ui.ON_GLASS, 600);
             hid.setGravity(Gravity.CENTER);
             hid.setBackground(Ui.glass(14));
             hid.setOnClickListener(v -> home.openHidden());

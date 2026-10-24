@@ -67,16 +67,7 @@ Item {
         radius: ShellState.rLg
         color: ShellState.panel
         GlassRim { anchors.fill: parent; radius: parent.radius; strength: 0.8; z: 10 }
-
-        // Mesma sombra de flutuação das janelas e do OSD
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 1.0
-            blurMax: 24
-            shadowVerticalOffset: 8
-        }
+        // Sem sombra (pedido do usuário, 2026-10-24)
 
         Row {
             id: content

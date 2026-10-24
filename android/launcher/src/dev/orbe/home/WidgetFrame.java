@@ -57,7 +57,7 @@ final class WidgetFrame extends FrameLayout {
                 name = info.loadLabel(h.getPackageManager());
             }
         } else {
-            TextView t = Ui.text(h, "Widget indisponível", 13, 0xB3FFFFFF, 500);
+            TextView t = Ui.text(h, Tr.t("Widget indisponível"), 13, 0xB3FFFFFF, 500);
             t.setGravity(Gravity.CENTER);
             t.setBackground(Ui.glass(24));
             content = t;

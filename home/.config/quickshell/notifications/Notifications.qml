@@ -1,4 +1,4 @@
-// Balões de notificação: cartões pretos com sombra no canto superior direito
+// Balões de notificação: cartões pretos (sem sombra) no canto superior direito
 // do monitor em foco, o mais novo em cima. O servidor e o histórico ficam em
 // services/Notifs.qml; aqui só aparecem os que ainda não foram escondidos.
 import QtQuick
@@ -10,7 +10,7 @@ import "../services"
 Scope {
     id: root
 
-    readonly property int shadowPad: 24   // espaço para a sombra não ser cortada
+    readonly property int shadowPad: 24   // margem do canto da tela
 
     readonly property var focusedScreen:
         Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]

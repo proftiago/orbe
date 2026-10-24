@@ -569,13 +569,6 @@ PanelWindow {
                     label: Island.fmt(Recorder.elapsed)
                     tint: ShellState.red
                 }
-                // Compromisso acontecendo: quanto falta (laranja nos últimos 5 min)
-                LiveChip {
-                    visible: Info.current !== null && !Island.timerActive && Focus.mode !== "pomodoro"
-                    glyph: "󰃭"
-                    label: Info.currentLeft > 60 ? Math.floor(Info.currentLeft / 60) + " h " + (Info.currentLeft % 60) : Info.currentLeft + " min"
-                    tint: Info.currentLeft <= 5 ? ShellState.orange : (ShellState.mono ? "#ffffff" : ShellState.accent)
-                }
                 // Lupa ligada
                 LiveChip {
                     visible: Zoom.active

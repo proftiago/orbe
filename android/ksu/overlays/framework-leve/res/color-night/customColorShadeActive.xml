@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bloco ligado: continua na cor de destaque, levemente transparente -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@*android:color/system_shade_active_dark" android:alpha="0.9" />
+</selector>

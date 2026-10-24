@@ -14,10 +14,11 @@ import java.util.Locale;
 /** Hoje (à esquerda da página 1): busca, data e uma pilha de widgets. */
 final class TodayPage extends ScrollView {
     final Home home;
-    private final LinearLayout col, list, next, suggest;
+    private final LinearLayout col, list, next, suggest, rot, live;
     private List<AppInfo> sugg = new java.util.ArrayList<>();
     private long suggAt;
-    private final TextView day, time, empty;
+    private final TextView day, empty;
+    final Depth.Clock time;
 
     TodayPage(Home h) {
         super(h);
@@ -30,7 +31,7 @@ final class TodayPage extends ScrollView {
         col.setPadding(Ui.dp(16), 0, Ui.dp(16), 0);
         addView(col);
 
-        TextView search = Ui.text(h, "⌕  Pesquisar", 17, 0xB3FFFFFF, 400);
+        TextView search = Ui.text(h, Tr.t("⌕  Pesquisar"), 17, Ui.ON_GLASS2, 400);
         search.setGravity(Gravity.CENTER_VERTICAL);
         search.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
         search.setBackground(Ui.glass(12));
@@ -40,12 +41,22 @@ final class TodayPage extends ScrollView {
         day = Ui.text(h, "", 15, 0xE6FFFFFF, 600);
         day.setPadding(Ui.dp(4), Ui.dp(26), 0, 0);
         Ui.shadow(day);
-        col.addView(day);
-        time = Ui.text(h, "", 64, Ui.WHITE, 300);
-        time.setPadding(Ui.dp(2), Ui.dp(2), 0, Ui.dp(18));
-        Ui.shadow(time);
-        col.addView(time);
+        col.addView(day, new LinearLayout.LayoutParams(-1, -2));
+        time = new Depth.Clock(h);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+        tl.bottomMargin = Ui.dp(14);
+        col.addView(time, tl);
 
+        // Rotina ligada agora (como o Foco do iPhone): toque para desligar ou ajustar
+        rot = new LinearLayout(h);
+        rot.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rtl = new LinearLayout.LayoutParams(-1, -2);
+        rtl.bottomMargin = Ui.dp(14);
+        col.addView(rot, rtl);
+        // Atividades ao Vivo (Uber, timer, entrega…)
+        live = new LinearLayout(h);
+        live.setOrientation(LinearLayout.VERTICAL);
+        col.addView(live, new LinearLayout.LayoutParams(-1, -2));
         // Próximo compromisso em destaque
         next = new LinearLayout(h);
         next.setOrientation(LinearLayout.VERTICAL);
@@ -61,12 +72,12 @@ final class TodayPage extends ScrollView {
         list = new LinearLayout(h);
         list.setOrientation(LinearLayout.VERTICAL);
         col.addView(list);
-        empty = Ui.text(h, "Toque em Editar e depois em + para colocar widgets aqui.", 14, 0xB3FFFFFF, 400);
+        empty = Ui.text(h, Tr.t("Toque em Editar e depois em + para colocar widgets aqui."), 14, 0xB3FFFFFF, 400);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(Ui.dp(20), Ui.dp(30), Ui.dp(20), Ui.dp(10));
         col.addView(empty);
 
-        TextView edit = home.pill("Editar");
+        TextView edit = home.pill(Tr.t("Editar"));
         edit.setTextSize(14);
         edit.setOnClickListener(v -> {
             if (home.editing) home.sheets.add(); else home.setEditing(true);
@@ -79,18 +90,61 @@ final class TodayPage extends ScrollView {
         tick();
     }
 
+    @Override protected void onScrollChanged(int l, int t, int ol, int ot) {
+        super.onScrollChanged(l, t, ol, ot);
+        time.invalidate();          // o primeiro plano acompanha a posição na tela
+    }
+
     void setInsets(int top, int bottom) { setPadding(0, top + Ui.dp(12), 0, bottom + Ui.dp(10)); }
 
     void tick() {
         Date now = new Date();
-        Locale br = new Locale("pt", "BR");
-        String d = new SimpleDateFormat("EEEE, d 'de' MMMM", br).format(now);
+        Locale br = Tr.loc();
+        String d = new SimpleDateFormat(Tr.date("EEEE, d 'de' MMMM"), br).format(now);
         day.setText(d.substring(0, 1).toUpperCase() + d.substring(1));
         time.setText(new SimpleDateFormat("HH:mm", br).format(now));
+        // Com profundidade, data e hora ficam centralizadas (como na tela de bloqueio do iPhone)
+        day.setGravity(time.deep() ? android.view.Gravity.CENTER_HORIZONTAL : android.view.Gravity.START);
         if (home.loaded) {
+            fillRoutine();
             fillNext();
             if (System.currentTimeMillis() - suggAt > 30 * 60_000L) loadSuggestions();
         }
+    }
+
+    void fillLive() {
+        live.removeAllViews();
+        int n = 0;
+        for (Live.Act a : Live.items) {
+            if (n++ >= 3) break;
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+            l.bottomMargin = Ui.dp(14);
+            live.addView(Live.card(home, a), l);
+        }
+    }
+
+    void fillRoutine() {
+        rot.removeAllViews();
+        Rotinas.Rotina r = Rotinas.active;
+        rot.setVisibility(r == null ? GONE : VISIBLE);
+        if (r == null) return;
+        rot.setBackground(Ui.glass(18));
+        rot.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(10), Ui.dp(12));
+        TextView e = Ui.text(home, r.emoji, 24, Ui.ON_GLASS, 400);
+        rot.addView(e);
+        LinearLayout tx = new LinearLayout(home);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPadding(Ui.dp(12), 0, 0, 0);
+        tx.addView(Ui.text(home, r.name, 17, Ui.ON_GLASS, 700));
+        tx.addView(Ui.text(home, Rotinas.activeUntil > 0
+            ? Tr.t("Até ") + new SimpleDateFormat("HH:mm", Tr.loc()).format(new Date(Rotinas.activeUntil))
+            : Tr.t("Ligada até você desligar"), 13, Ui.ON_GLASS2, 500));
+        rot.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView off = home.pill(Tr.t("Desligar"));
+        off.setTextSize(13);
+        off.setOnClickListener(v -> Rotinas.turnOff());
+        rot.addView(off, new LinearLayout.LayoutParams(Ui.dp(92), Ui.dp(32)));
+        rot.setOnClickListener(v -> { home.setEditing(true); home.sheets.settingsPage("rotinas"); });
     }
 
     private void fillNext() {
@@ -104,16 +158,16 @@ final class TodayPage extends ScrollView {
         next.setBackground(Ui.glass(18));
         next.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
         long mins = (e.begin - now) / 60_000L;
-        String when = e.begin <= now ? "Agora" : mins < 60 ? "Em " + mins + " min"
-            : "Às " + new SimpleDateFormat("HH:mm", new Locale("pt", "BR")).format(new Date(e.begin));
-        TextView w = Ui.text(home, "PRÓXIMO · " + when.toUpperCase(), 12, e.color != 0 ? e.color | 0xFF000000 : Ui.BLUE, 700);
+        String when = e.begin <= now ? Tr.t("Agora") : mins < 60 ? Tr.t("Em ") + mins + Tr.t(" min")
+            : Tr.t("Às ") + new SimpleDateFormat("HH:mm", Tr.loc()).format(new Date(e.begin));
+        TextView w = Ui.text(home, Tr.t("PRÓXIMO · ") + when.toUpperCase(), 12, e.color != 0 ? e.color | 0xFF000000 : Ui.BLUE, 700);
         w.setLetterSpacing(0.06f);
         next.addView(w);
-        TextView t = Ui.text(home, e.title == null ? "(sem título)" : e.title, 20, Ui.WHITE, 700);
+        TextView t = Ui.text(home, e.title == null ? Tr.t("(sem título)") : e.title, 20, Ui.ON_GLASS, 700);
         t.setPadding(0, Ui.dp(6), 0, 0);
         next.addView(t);
-        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", new Locale("pt", "BR"));
-        next.addView(Ui.text(home, hm.format(new Date(e.begin)) + " – " + hm.format(new Date(e.end)), 13, 0xB3FFFFFF, 500));
+        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Tr.loc());
+        next.addView(Ui.text(home, hm.format(new Date(e.begin)) + " – " + hm.format(new Date(e.end)), 13, Ui.ON_GLASS2, 500));
         long id = e.id;
         next.setOnClickListener(v -> {
             try {
@@ -168,7 +222,7 @@ final class TodayPage extends ScrollView {
         if (sugg.isEmpty()) return;
         suggest.setBackground(Ui.glass(18));
         suggest.setPadding(0, Ui.dp(12), 0, Ui.dp(6));
-        TextView hd = Ui.text(home, "SUGESTÕES PARA AGORA", 12, 0xB3FFFFFF, 700);
+        TextView hd = Ui.text(home, Tr.t("SUGESTÕES PARA AGORA"), 12, Ui.ON_GLASS2, 700);
         hd.setLetterSpacing(0.06f);
         hd.setPadding(Ui.dp(16), 0, 0, Ui.dp(8));
         suggest.addView(hd);
@@ -184,7 +238,7 @@ final class TodayPage extends ScrollView {
     }
 
     void rebuild() {
-        if (home.loaded) { fillNext(); if (sugg.isEmpty()) loadSuggestions(); else fillSuggestions(); }
+        if (home.loaded) { fillRoutine(); fillLive(); fillNext(); if (sugg.isEmpty()) loadSuggestions(); else fillSuggestions(); }
         list.removeAllViews();
         for (Item it : home.model.today) {
             View w = home.makeView(it, null);
@@ -197,6 +251,10 @@ final class TodayPage extends ScrollView {
     }
 
     void setEditing(boolean e) {
+        // No modo de edição a barra (+ ⚙ Selecionar OK) fica no topo: desce o conteúdo para não cobrir a busca
+        col.animate().translationY(e ? Ui.dp(46) : 0).setDuration(200)
+            .setUpdateListener(an -> time.invalidate())       // o primeiro plano do relógio acompanha
+            .withEndAction(time::invalidate).start();
         for (int i = 0; i < list.getChildCount(); i++) {
             View v = list.getChildAt(i);
             if (v instanceof WidgetFrame) ((WidgetFrame) v).setEditing(e);

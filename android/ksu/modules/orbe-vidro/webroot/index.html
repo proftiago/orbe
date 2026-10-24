@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbe Vidro</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#000;--dim:#6e6e73;--acc:#0a84ff;--seg:#e5e5ea}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#fff;--dim:#98989d;--seg:#2c2c2e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:24px 16px}
+h1{font-size:30px;margin:8px 4px 4px}p.sub{color:var(--dim);margin:0 4px 20px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 4px}.card p{color:var(--dim);font-size:13px;margin:0 0 12px}
+.seg{display:flex;background:var(--seg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;color:var(--fg);font:600 14px system-ui;padding:10px 4px;border-radius:9px}
+.seg button.on{background:var(--acc);color:#fff}
+#msg{color:var(--dim);font-size:13px;text-align:center;min-height:18px}
+</style></head><body>
+<h1>Orbe Vidro</h1><p class="sub">A cortina muda na hora, sem reiniciar.</p>
+<div class="card"><h2>Transparência dos blocos</h2><p>Quanto o papel de parede aparece através dos blocos desligados.</p>
+<div class="seg" id="nivel"><button data-v="leve">Pouca</button><button data-v="medio">Média</button><button data-v="forte">Muita</button><button data-v="nenhum">Sem vidro</button></div></div>
+<div class="card"><h2>Cantos</h2><p>Blocos e cartões de notificação mais redondos.</p>
+<div class="seg" id="cantos"><button data-v="off">Normais</button><button data-v="on">Redondos</button></div></div>
+<div class="card"><h2>Colunas</h2><p>Quantos blocos por linha quando a cortina está toda aberta.</p>
+<div class="seg" id="colunas"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+<div class="card"><h2>Altura dos blocos</h2><p>Blocos mais baixos cabem mais na tela.</p>
+<div class="seg" id="altura"><button data-v="baixa">Baixa</button><button data-v="normal">Normal</button><button data-v="alta">Alta</button></div></div>
+<div class="card"><h2>Ícones</h2><p>Tamanho do ícone dentro de cada bloco.</p>
+<div class="seg" id="icones"><button data-v="normal">Normais</button><button data-v="grandes">Grandes</button></div></div>
+<div class="card"><h2>Cortina meio aberta</h2><p>Quantos blocos aparecem na primeira puxada.</p>
+<div class="seg" id="qqs"><button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button></div></div>
+<p id="msg"></p>
+<script>
+const SH="/data/adb/modules/orbe-vidro/vidro.sh";let n=0;
+function run(cmd){return new Promise(r=>{const cb="cb"+(n++);window[cb]=(code,out,err)=>{delete window[cb];r(out||"")};ksu.exec(cmd,"{}",cb)})}
+function mark(id,v){document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+async function load(){const s=(await run("sh "+SH+" estado")).trim().split(" ");mark("nivel",s[0]||"medio");mark("cantos",s[1]||"off");
+ mark("colunas",s[2]||"2");mark("altura",s[3]||"normal");mark("icones",s[4]||"normal");mark("qqs",s[5]||"4")}
+for(const id of ["nivel","cantos","colunas","altura","icones","qqs"])document.getElementById(id).onclick=async e=>{const v=e.target.dataset.v;if(!v)return;mark(id,v);
+ document.getElementById("msg").textContent="Aplicando…";await run("sh "+SH+" "+id+" "+v);document.getElementById("msg").textContent="Pronto: puxe a cortina para ver."}
+load();
+</script></body></html>

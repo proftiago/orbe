@@ -1,0 +1,6 @@
+id=orbe-boot
+name=Orbe Boot
+version=1.0
+versionCode=1
+author=Orbe
+description=Animação de inicialização do Orbe: a esfera de vidro que respira enquanto o sistema carrega. Desative para voltar à animação da ROM.

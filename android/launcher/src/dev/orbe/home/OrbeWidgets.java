@@ -50,33 +50,37 @@ import java.util.WeakHashMap;
 
 /** Widgets próprios do Orbe: Clima, Agenda, Baterias, Tocando Agora, Fotos e Pilha Inteligente. */
 final class OrbeWidgets {
-    static final String[] KINDS = {"inteligente", "clima", "agenda", "musica", "bateria", "fotos"};
-    static final Locale BR = new Locale("pt", "BR");
+    static final String[] KINDS = {"inteligente", "conversas", "clima", "agenda", "musica", "bateria", "fotos"};
+    static final Locale BR = Tr.loc();
+    static boolean clear;           // ícones Transparentes: os widgets também ficam de vidro (iOS 26)
 
     static String title(String k) {
         switch (k) {
-            case "clima": return "Clima";
-            case "agenda": return "Agenda";
-            case "bateria": return "Baterias";
-            case "musica": return "Tocando Agora";
-            case "fotos": return "Fotos";
-            default: return "Pilha Inteligente";
+            case "conversas": return Tr.t("Conversas");
+            case "clima": return Tr.t("Clima");
+            case "agenda": return Tr.t("Agenda");
+            case "bateria": return Tr.t("Baterias");
+            case "musica": return Tr.t("Tocando Agora");
+            case "fotos": return Tr.t("Fotos");
+            default: return Tr.t("Pilha Inteligente");
         }
     }
 
     static String about(String k) {
         switch (k) {
-            case "clima": return "Temperatura agora, próximas horas e os próximos dias.";
-            case "agenda": return "Seus próximos compromissos e aulas do dia.";
-            case "bateria": return "Celular, fones e relógio conectados.";
-            case "musica": return "A música tocando agora, com os controles.";
-            case "fotos": return "Uma lembrança deste dia em anos anteriores.";
-            default: return "Mostra sozinha o widget certo: agenda de manhã, música quando toca, clima e fotos.";
+            case "conversas": return Tr.t("As mensagens de todos os apps juntas (WhatsApp, Telegram…), com resposta direta.");
+            case "clima": return Tr.t("Temperatura agora, próximas horas e os próximos dias.");
+            case "agenda": return Tr.t("Seus próximos compromissos e aulas do dia.");
+            case "bateria": return Tr.t("Celular, fones e relógio conectados.");
+            case "musica": return Tr.t("A música tocando agora, com os controles.");
+            case "fotos": return Tr.t("Uma lembrança deste dia em anos anteriores.");
+            default: return Tr.t("Mostra sozinha o widget certo: agenda de manhã, música quando toca, clima e fotos.");
         }
     }
 
     static String glyph(String k) {
         switch (k) {
+            case "conversas": return "💬";
             case "clima": return "⛅";
             case "agenda": return "📅";
             case "bateria": return "🔋";
@@ -120,6 +124,7 @@ final class OrbeWidgets {
             case "bateria": return new BatteryCard(h, small);
             case "musica": return new MusicCard(h, small);
             case "fotos": return new PhotoCard(h, small);
+            case "conversas": return new ChatCard(h, small, large);
             default: return new SmartCard(h, it, small, large);
         }
     }
@@ -166,6 +171,11 @@ final class OrbeWidgets {
             return l;
         }
 
+        /** Fundo do cartão: vidro no modo Transparente, senão o fundo próprio do widget. */
+        void bg(android.graphics.drawable.Drawable normal) {
+            setBackground(clear ? new Glass(Ui.glassy(Ui.light ? 0x59FFFFFF : 0x33000000), Ui.dp(22)) : normal);
+        }
+
         static GradientDrawable grad(int top, int bottom) {
             return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
         }
@@ -188,15 +198,15 @@ final class OrbeWidgets {
             boolean d = Weather.day;
             int c = Weather.code;
             boolean rain = c >= 51;
-            setBackground(d ? (rain ? grad(0xFF5B7290, 0xFF34465E) : c >= 2 ? grad(0xFF5E8AC0, 0xFF3D6699) : grad(0xFF3D8FE0, 0xFF2563C4))
+            bg(d ? (rain ? grad(0xFF5B7290, 0xFF34465E) : c >= 2 ? grad(0xFF5E8AC0, 0xFF3D6699) : grad(0xFF3D8FE0, 0xFF2563C4))
                 : grad(0xFF16213E, 0xFF0B1022));
             LinearLayout root = col();
             int p = Ui.dp(14);
             root.setPadding(p, p, p, p);
             addView(root, new LayoutParams(-1, -1));
             if (!Weather.ok) {
-                root.addView(t(Weather.needPermission ? "Clima" : "Carregando…", 15, Ui.WHITE, 700));
-                TextView m = Ui.text(h, Weather.needPermission ? "Toque para permitir a localização aproximada." : "Buscando a previsão…",
+                root.addView(t(Weather.needPermission ? Tr.t("Clima") : Tr.t("Carregando…"), 15, Ui.WHITE, 700));
+                TextView m = Ui.text(h, Weather.needPermission ? Tr.t("Toque para permitir a localização aproximada.") : Tr.t("Buscando a previsão…"),
                     13, 0xCCFFFFFF, 400);
                 m.setPadding(0, Ui.dp(8), 0, 0);
                 root.addView(m);
@@ -205,7 +215,7 @@ final class OrbeWidgets {
             LinearLayout top = row();
             top.setGravity(Gravity.TOP);
             LinearLayout left = col();
-            left.addView(t(Weather.city.isEmpty() ? "Agora" : Weather.city + " ➤", 14, Ui.WHITE, 700));
+            left.addView(t(Weather.city.isEmpty() ? Tr.t("Agora") : Weather.city + " ➤", 14, Ui.WHITE, 700));
             left.addView(t(Weather.temp + "°", small ? 42 : 46, Ui.WHITE, 300));
             top.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
             if (!small) {
@@ -213,7 +223,7 @@ final class OrbeWidgets {
                 right.setGravity(Gravity.END);
                 right.addView(t(Weather.icon(c, d), 20, Ui.WHITE, 400));
                 right.addView(t(Weather.text(c), 13, Ui.WHITE, 600));
-                right.addView(t("Máx " + Weather.hi + "°  Mín " + Weather.lo + "°", 13, 0xE6FFFFFF, 500));
+                right.addView(t(Tr.t("Máx ") + Weather.hi + Tr.t("°  Mín ") + Weather.lo + "°", 13, 0xE6FFFFFF, 500));
                 top.addView(right);
             }
             root.addView(top);
@@ -222,7 +232,7 @@ final class OrbeWidgets {
                 root.addView(sp, new LinearLayout.LayoutParams(1, 0, 1));
                 root.addView(t(Weather.icon(c, d), 18, Ui.WHITE, 400));
                 root.addView(t(Weather.text(c), 13, Ui.WHITE, 600));
-                root.addView(t("Máx " + Weather.hi + "°  Mín " + Weather.lo + "°", 12, 0xE6FFFFFF, 500));
+                root.addView(t(Tr.t("Máx ") + Weather.hi + Tr.t("°  Mín ") + Weather.lo + "°", 12, 0xE6FFFFFF, 500));
                 return;
             }
             View sp = new View(h);
@@ -316,7 +326,8 @@ final class OrbeWidgets {
 
         @Override public void refresh() {
             removeAllViews();
-            setBackground(new android.graphics.drawable.ColorDrawable(Color.WHITE));
+            bg(new android.graphics.drawable.ColorDrawable(Color.WHITE));
+            int ink = clear ? Ui.WHITE : 0xFF1C1C1E, ink2 = clear ? 0xB3FFFFFF : 0xFF8E8E93;
             Date now = new Date();
             String wd = new SimpleDateFormat("EEEE", BR).format(now).toUpperCase(BR);
             LinearLayout root = small ? col() : row();
@@ -326,17 +337,17 @@ final class OrbeWidgets {
             addView(root, new LayoutParams(-1, -1));
             LinearLayout date = col();
             date.addView(t(wd.length() > 9 ? wd.substring(0, 3) : wd, 12, 0xFFFF3B30, 700));
-            date.addView(t(new SimpleDateFormat("d", BR).format(now), small ? 32 : 40, 0xFF1C1C1E, 400));
+            date.addView(t(new SimpleDateFormat("d", BR).format(now), small ? 32 : 40, ink, 400));
             root.addView(date, small ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(Ui.dp(98), -2));
             LinearLayout list = col();
             root.addView(list, small ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1));
             List<Event> ev = events(h, large ? 8 : small ? 2 : 3);
             if (ev == null) {
-                list.addView(t("Toque para ver sua agenda", 13, 0xFF8E8E93, 500));
+                list.addView(t(Tr.t("Toque para ver sua agenda"), 13, ink2, 500));
                 return;
             }
             if (ev.isEmpty()) {
-                TextView n = Ui.text(h, "Nada marcado para hoje e amanhã", 13, 0xFF8E8E93, 500);
+                TextView n = Ui.text(h, Tr.t("Nada marcado para hoje e amanhã"), 13, ink2, 500);
                 n.setPadding(0, Ui.dp(small ? 4 : 18), 0, 0);
                 list.addView(n);
                 return;
@@ -346,7 +357,7 @@ final class OrbeWidgets {
             for (Event e : ev) {
                 if (!sameDay(e.begin, now.getTime()) && !tomorrowShown) {
                     tomorrowShown = true;
-                    TextView tm = t("AMANHÃ", 11, 0xFF8E8E93, 700);
+                    TextView tm = t(Tr.t("AMANHÃ"), 11, ink2, 700);
                     tm.setPadding(0, Ui.dp(6), 0, Ui.dp(2));
                     list.addView(tm);
                 }
@@ -358,9 +369,9 @@ final class OrbeWidgets {
                 bl.rightMargin = Ui.dp(8);
                 r.addView(bar, bl);
                 LinearLayout tx = col();
-                tx.addView(t(e.title == null ? "(sem título)" : e.title, 13, 0xFF1C1C1E, 700));
-                String when = e.allDay ? "Dia inteiro" : hm.format(new Date(e.begin)) + " – " + hm.format(new Date(e.end));
-                tx.addView(t(when, 12, 0xFF8E8E93, 500));
+                tx.addView(t(e.title == null ? Tr.t("(sem título)") : e.title, 13, ink, 700));
+                String when = e.allDay ? Tr.t("Dia inteiro") : hm.format(new Date(e.begin)) + " – " + hm.format(new Date(e.end));
+                tx.addView(t(when, 12, ink2, 500));
                 r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
                 long id = e.id;
                 r.setOnClickListener(v -> {
@@ -382,7 +393,7 @@ final class OrbeWidgets {
         ArrayList<Batt> out = new ArrayList<>();
         Intent bi = h.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         Batt me = new Batt();
-        me.name = "Este celular";
+        me.name = Tr.t("Este celular");
         me.glyph = "📱";
         if (bi != null) {
             int lv = bi.getIntExtra(BatteryManager.EXTRA_LEVEL, 0), sc = bi.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
@@ -455,7 +466,7 @@ final class OrbeWidgets {
 
         @Override public void refresh() {
             removeAllViews();
-            setBackground(new android.graphics.drawable.ColorDrawable(0xFF1C1C1E));
+            bg(new android.graphics.drawable.ColorDrawable(0xFF1C1C1E));
             List<Batt> l = batteries(h);
             int p = Ui.dp(14);
             if (small) {
@@ -504,7 +515,7 @@ final class OrbeWidgets {
             }
             if (l.size() == 1) {
                 TextView m = t(h.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-                    ? "Toque para ver fones e relógio" : "Nenhum fone ou relógio conectado", 13, 0x99FFFFFF, 500);
+                    ? Tr.t("Toque para ver fones e relógio") : Tr.t("Nenhum fone ou relógio conectado"), 13, 0x99FFFFFF, 500);
                 list.addView(m, new LinearLayout.LayoutParams(-1, 0, 1));
             }
         }
@@ -562,7 +573,7 @@ final class OrbeWidgets {
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
             }
-            setBackground(new android.graphics.drawable.ColorDrawable(0xFF2C2C2E));
+            bg(new android.graphics.drawable.ColorDrawable(0xFF2C2C2E));
             if (art != null) {
                 ImageView bgv = new ImageView(h);
                 bgv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -581,8 +592,8 @@ final class OrbeWidgets {
                 root.addView(t("🎵", 28, Ui.WHITE, 400));
                 View sp = new View(h);
                 root.addView(sp, new LinearLayout.LayoutParams(1, 0, 1));
-                root.addView(t("Nada tocando", 15, Ui.WHITE, 700));
-                root.addView(t("Abra um app de música", 12, 0x99FFFFFF, 500));
+                root.addView(t(Tr.t("Nada tocando"), 15, Ui.WHITE, 700));
+                root.addView(t(Tr.t("Abra um app de música"), 12, 0x99FFFFFF, 500));
                 return;
             }
             String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
@@ -677,11 +688,11 @@ final class OrbeWidgets {
                 a.set(Calendar.MINUTE, 0);
                 long from = a.getTimeInMillis();
                 found = pickOne(from, from + 86_400_000L);
-                if (found != null) lab = y == 1 ? "Há 1 ano" : "Há " + y + " anos";
+                if (found != null) lab = y == 1 ? Tr.t("Há 1 ano") : Tr.t("Há ") + y + Tr.t(" anos");
             }
             if (found == null) {
                 found = pickOne(System.currentTimeMillis() - 30 * 86_400_000L, System.currentTimeMillis());
-                lab = "Recentes";
+                lab = Tr.t("Recentes");
             }
             Bitmap b = null;
             if (found != null) try { b = h.getContentResolver().loadThumbnail(found, new Size(720, 720), null); } catch (Exception ignored) { }
@@ -723,19 +734,92 @@ final class OrbeWidgets {
             root.setPadding(p, p, p, p);
             addView(root, new LayoutParams(-1, -1));
             if (h.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                root.addView(t("🖼️  Fotos", 15, Ui.WHITE, 700));
-                root.addView(t("Toque para permitir", 12, 0xCCFFFFFF, 500));
+                root.addView(t(Tr.t("🖼️  Fotos"), 15, Ui.WHITE, 700));
+                root.addView(t(Tr.t("Toque para permitir"), 12, 0xCCFFFFFF, 500));
                 return;
             }
             if (bmp == null) {
-                root.addView(t("🖼️  Fotos", 15, Ui.WHITE, 700));
-                TextView m = Ui.text(h, "As fotos tiradas com a câmera deste celular aparecem aqui.", 12, 0xCCFFFFFF, 500);
+                root.addView(t(Tr.t("🖼️  Fotos"), 15, Ui.WHITE, 700));
+                TextView m = Ui.text(h, Tr.t("As fotos tiradas com a câmera deste celular aparecem aqui."), 12, 0xCCFFFFFF, 500);
                 m.setPadding(0, Ui.dp(4), 0, 0);
                 root.addView(m);
                 return;
             }
             root.addView(t(label, 15, Ui.WHITE, 700));
-            root.addView(t(new SimpleDateFormat("d 'de' MMMM", BR).format(new Date()), 12, 0xE6FFFFFF, 500));
+            root.addView(t(new SimpleDateFormat(Tr.date("d 'de' MMMM"), BR).format(new Date()), 12, 0xE6FFFFFF, 500));
+        }
+    }
+
+    // ---------- Conversas (Tree) ----------
+
+    static final class ChatCard extends Card {
+        ChatCard(Home h, boolean small, boolean large) {
+            super(h, small, large);
+            setOnClickListener(v -> h.sheets.conversations());
+        }
+
+        @Override public void refresh() {
+            removeAllViews();
+            bg(Ui.rounded(Ui.light ? 0xFFFFFFFF : 0xFF1C1C1E, 22));
+            int ink = clear || !Ui.light ? Ui.WHITE : 0xFF1C1C1E, ink2 = clear || !Ui.light ? 0x99FFFFFF : 0xFF8E8E93;
+            LinearLayout root = col();
+            int p = Ui.dp(14);
+            root.setPadding(p, Ui.dp(12), p, Ui.dp(10));
+            addView(root, new LayoutParams(-1, -1));
+            List<TreeStore.Conv> l = TreeStore.list(null, false);
+            int unread = 0;
+            for (TreeStore.Conv c : l) unread += c.unread;
+            LinearLayout head = row();
+            head.addView(t(Tr.t("💬  Conversas"), 14, ink, 700), new LinearLayout.LayoutParams(0, -2, 1));
+            if (unread > 0) {
+                TextView u = t(String.valueOf(Math.min(99, unread)), 12, Ui.WHITE, 800);
+                u.setGravity(Gravity.CENTER);
+                u.setMinWidth(Ui.dp(22));
+                u.setPadding(Ui.dp(6), 0, Ui.dp(6), 0);
+                u.setBackground(Ui.rounded(0xFFFF3B30, 11));
+                head.addView(u, new LinearLayout.LayoutParams(-2, Ui.dp(22)));
+            }
+            root.addView(head);
+            if (!Badges.connected && l.isEmpty()) {
+                TextView m = Ui.text(h, Tr.t("Permita o acesso às notificações (Ajustes › Notificações)."), 13, ink2, 500);
+                m.setPadding(0, Ui.dp(8), 0, 0);
+                root.addView(m);
+                return;
+            }
+            if (l.isEmpty()) {
+                TextView m = Ui.text(h, Tr.t("As mensagens novas aparecem aqui."), 13, ink2, 500);
+                m.setPadding(0, Ui.dp(8), 0, 0);
+                root.addView(m);
+                return;
+            }
+            int max = large ? 7 : small ? 2 : 3;
+            for (int i = 0; i < Math.min(max, l.size()); i++) {
+                TreeStore.Conv c = l.get(i);
+                LinearLayout r = row();
+                r.setPadding(0, Ui.dp(small ? 6 : 8), 0, 0);
+                AppInfo a = h.model.byPackage(c.pkg);
+                if (!small && a != null) {
+                    ImageView ic = new ImageView(h);
+                    ic.setImageBitmap(a.icon);
+                    LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30));
+                    il.rightMargin = Ui.dp(10);
+                    r.addView(ic, il);
+                }
+                LinearLayout tx = col();
+                LinearLayout top = row();
+                top.addView(t(c.title, small ? 13 : 14, ink, c.unread > 0 ? 800 : 600), new LinearLayout.LayoutParams(0, -2, 1));
+                if (c.unread > 0) {
+                    View d = new View(h);
+                    d.setBackground(Ui.rounded(Ui.BLUE, 4));
+                    top.addView(d, new LinearLayout.LayoutParams(Ui.dp(8), Ui.dp(8)));
+                }
+                tx.addView(top);
+                TreeStore.Msg m = c.msgs.isEmpty() ? null : c.msgs.get(c.msgs.size() - 1);
+                tx.addView(t(m == null ? "" : (m.mine ? Tr.t("Você: ") : c.group && m.sender != null ? m.sender + ": " : "") + m.text, 12, ink2, 500));
+                r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+                r.setOnClickListener(v -> h.sheets.conversation(c));
+                root.addView(r);
+            }
         }
     }
 
@@ -743,7 +827,7 @@ final class OrbeWidgets {
 
     /** Escolhe sozinha o que mostrar; deslizar para cima/baixo troca (e segura a escolha por 10 min). */
     static final class SmartCard extends Card {
-        private static final String[] ORDER = {"clima", "agenda", "musica", "bateria", "fotos"};
+        private static final String[] ORDER = {"clima", "agenda", "musica", "bateria", "fotos", "conversas"};
         private final Item item;
         private final View[] views = new View[ORDER.length];
         private final FrameLayout box;
@@ -780,6 +864,9 @@ final class OrbeWidgets {
 
         private int auto() {
             if (playing()) return 2;
+            int unread = 0;
+            for (TreeStore.Conv c : TreeStore.list(null, true)) unread += c.unread;
+            if (unread > 0) return 5;
             List<Event> ev = events(h, 1);
             long now = System.currentTimeMillis();
             int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);

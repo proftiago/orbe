@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orbe Vidro (cores da cortina): os blocos das configurações rápidas ficam transparentes -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.orbe.vidro.android.leve">
+    <overlay android:targetPackage="android" android:isStatic="false" android:priority="900" />
+    <application android:hasCode="false" android:label="Orbe Vidro leve" />
+</manifest>

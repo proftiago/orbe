@@ -52,8 +52,10 @@ final class Model {
     boolean addNewToHome = true;
     final java.util.Set<String> hidden = new java.util.HashSet<>();                       // apps ocultos
     final java.util.Set<List<Item>> hiddenPages = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Nome fixo de cada página (as Rotinas guardam quais páginas mostrar). */
+    private final java.util.IdentityHashMap<List<Item>, String> pageIds = new java.util.IdentityHashMap<>();
     private final File file;
-    private final Collator collator = Collator.getInstance(new java.util.Locale("pt", "BR"));
+    private final Collator collator = Collator.getInstance(Tr.loc());
 
     Model(Context c, int iconPx) {
         ctx = c;
@@ -141,9 +143,23 @@ final class Model {
         return l;
     }
 
-    /** Páginas à mostra (as escondidas em "Editar Páginas" ficam de fora). */
+    String pageId(List<Item> p) {
+        String id = pageIds.get(p);
+        if (id == null) {
+            id = Long.toString(System.nanoTime() ^ System.identityHashCode(p), 36);
+            pageIds.put(p, id);
+        }
+        return id;
+    }
+
+    /** Páginas à mostra (as escondidas em "Editar Páginas" ficam de fora). Com uma Rotina ligada, só as dela. */
     List<ArrayList<Item>> visiblePages() {
         ArrayList<ArrayList<Item>> l = new ArrayList<>();
+        java.util.Set<String> only = Rotinas.pagesNow();
+        if (only != null) {
+            for (ArrayList<Item> p : pages) if (only.contains(pageId(p))) l.add(p);
+            if (!l.isEmpty()) return l;
+        }
         for (ArrayList<Item> p : pages) if (!hiddenPages.contains(p)) l.add(p);
         if (l.isEmpty() && !pages.isEmpty()) { hiddenPages.clear(); l.addAll(pages); }
         return l;
@@ -194,8 +210,8 @@ final class Model {
         for (Map.Entry<String, List<AppInfo>> e : out)
             e.getValue().sort((a, b) -> a.usage != b.usage ? Long.compare(b.usage, a.usage) : collator.compare(a.label, b.label));
         out.sort((a, b) -> {
-            if (a.getKey().equals("Outros")) return 1;
-            if (b.getKey().equals("Outros")) return -1;
+            if (a.getKey().equals(Tr.t("Outros"))) return 1;
+            if (b.getKey().equals(Tr.t("Outros"))) return -1;
             return Long.compare(total(b.getValue()), total(a.getValue()));
         });
         return out;
@@ -237,6 +253,10 @@ final class Model {
                 int i = hp.optInt(k, -1);
                 if (i >= 0 && i < pages.size()) hiddenPages.add(pages.get(i));
             }
+            pageIds.clear();
+            JSONArray pi = o.optJSONArray("pageIds");
+            if (pi != null) for (int k = 0; k < pi.length() && k < pages.size(); k++)
+                if (!pi.optString(k).isEmpty()) pageIds.put(pages.get(k), pi.optString(k));
             if (pages.isEmpty()) pages.add(new ArrayList<>());
             return true;
         } catch (Exception e) {
@@ -265,6 +285,9 @@ final class Model {
             JSONArray hp = new JSONArray();
             for (int i = 0; i < pages.size(); i++) if (hiddenPages.contains(pages.get(i))) hp.put(i);
             o.put("hiddenPages", hp);
+            JSONArray pi = new JSONArray();
+            for (List<Item> p : pages) pi.put(pageId(p));
+            o.put("pageIds", pi);
             File tmp = new File(file.getPath() + ".tmp");
             try (FileOutputStream f = new FileOutputStream(tmp)) {
                 f.write(o.toString(1).getBytes(StandardCharsets.UTF_8));

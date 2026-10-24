@@ -57,7 +57,6 @@ dmraid
 dnsmasq
 docker
 docker-compose
-dolphin-emu
 dosfstools
 duf
 e2fsprogs
@@ -135,7 +134,6 @@ libnma
 libopenraw
 libretro-beetle-psx-hw
 libretro-core-info
-libretro-genesis-plus-gx
 libretro-snes9x
 limine
 limine-mkinitcpio-hook

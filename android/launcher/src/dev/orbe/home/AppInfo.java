@@ -15,7 +15,7 @@ final class AppInfo {
     Bitmap bigIcon;
     long installed;
     long usage;              // tempo de uso nos últimos 14 dias (ms)
-    String category = "Outros";
+    String category = Tr.t("Outros");
 
     AppInfo(String key, ComponentName cn, UserHandle user) {
         this.key = key;

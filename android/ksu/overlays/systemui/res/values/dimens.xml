@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Desfoque da cortina mais forte, como o vidro do iOS (o original é 26dp) -->
+    <dimen name="max_shade_window_blur_radius">40dp</dimen>
+</resources>

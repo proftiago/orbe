@@ -17,7 +17,26 @@ final class Pager extends ViewGroup {
     private VelocityTracker vt;
     private final int slop, minFling;
     private float downX, downY, lastX;
-    private int mode;             // 0 nada, 1 arrastando páginas, 2 gesto vertical
+    private int mode;             // 0 nada, 1 arrastando páginas, 2 gesto vertical, 4 dois dedos
+    private float twoY0;
+
+    private float avgY(MotionEvent e) {
+        float y = 0;
+        int n = Math.min(2, e.getPointerCount());
+        for (int i = 0; i < n; i++) y += e.getY(i);
+        return y / n;
+    }
+
+    /** Dois dedos: começa o gesto (em qualquer lugar de uma página da tela de início). */
+    private boolean twoFingers(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2
+                && isHomePage(current()) && !home.editing && mode != 1) {
+            mode = 4;
+            twoY0 = avgY(e);
+            return true;
+        }
+        return false;
+    }
     int page = 1;
     private final GestureDetector gd;
     private boolean first = true;
@@ -100,6 +119,7 @@ final class Pager extends ViewGroup {
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (twoFingers(e)) return true;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = lastX = e.getX();
@@ -120,6 +140,27 @@ final class Pager extends ViewGroup {
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (vt == null) vt = VelocityTracker.obtain();
         vt.addMovement(e);
+        if (twoFingers(e)) {
+            MotionEvent c = MotionEvent.obtain(e);
+            c.setAction(MotionEvent.ACTION_CANCEL);
+            gd.onTouchEvent(c);
+            c.recycle();
+        }
+        if (mode == 4) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_POINTER_UP || a == MotionEvent.ACTION_UP) {
+                float dy = avgY(e) - twoY0;
+                mode = a == MotionEvent.ACTION_UP ? 0 : 5;      // 5: espera o outro dedo sair
+                if (dy > Ui.dp(70)) home.expandQuickSettings();
+                else if (dy < -Ui.dp(70)) home.sheets.drawPad();
+                recycle();
+            } else if (a == MotionEvent.ACTION_CANCEL) { mode = 0; recycle(); }
+            return true;
+        }
+        if (mode == 5) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) mode = 0;
+            return true;
+        }
         if (mode == 0) gd.onTouchEvent(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

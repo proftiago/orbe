@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bloco desligado: a cor de sempre (do papel de parede), transparente -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@*android:color/system_shade_inactive_dark" android:alpha="0.5" />
+</selector>
