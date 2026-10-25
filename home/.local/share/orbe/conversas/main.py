@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(HOME, ".config/orbe/conversas.json")
+PREFS = os.path.join(HOME, ".config/orbe/conversas-prefs.json")   # som ligado/desligado
 THEMES = os.path.join(HOME, ".config/quickshell/services/themes.json")
 STATE = os.path.join(HOME, ".local/state/orbe")
 SOCKET = "orbe-conversas"
@@ -92,6 +93,7 @@ def load_theme():
 
 class Backend(QObject):
     servicesChanged = pyqtSignal()
+    soundChanged = pyqtSignal()
     showRequested = pyqtSignal(str)        # id do serviço ("" = só mostrar)
     themeChanged = pyqtSignal()
 
@@ -100,6 +102,7 @@ class Backend(QObject):
         self._services = self._load()
         self._theme = load_theme()
         self._unread = {}
+        self._prefs = self._loadPrefs()
         self.tray = None
         # Tema muda (Super + T): relê as cores
         self._themeTimer = QTimer(self, interval=4000, timeout=self._checkTheme)
@@ -121,6 +124,29 @@ class Backend(QObject):
         json.dump(self._services, open(tmp, "w"), ensure_ascii=False, indent=1)
         os.replace(tmp, CONFIG)
         self.servicesChanged.emit()
+
+    # ---------- Som das notificações (todos os serviços) ----------
+    def _loadPrefs(self):
+        try:
+            p = json.load(open(PREFS))
+            if isinstance(p, dict):
+                return p
+        except Exception:
+            pass
+        return {}
+
+    @pyqtProperty(bool, notify=soundChanged)
+    def soundOn(self):
+        return self._prefs.get("sound", True)
+
+    @pyqtSlot(bool)
+    def setSoundOn(self, on):
+        self._prefs["sound"] = on
+        os.makedirs(os.path.dirname(PREFS), exist_ok=True)
+        tmp = PREFS + ".tmp"
+        json.dump(self._prefs, open(tmp, "w"), indent=1)
+        os.replace(tmp, PREFS)
+        self.soundChanged.emit()
 
     @pyqtProperty("QVariantList", notify=servicesChanged)
     def services(self):
@@ -170,6 +196,14 @@ class Backend(QObject):
                 s["muted"] = muted
         self._save()
 
+    @pyqtSlot(str, bool)
+    def setSilent(self, sid, silent):
+        """Só o som: as notificações continuam aparecendo, sem tocar nada."""
+        for s in self._services:
+            if s["id"] == sid:
+                s["silent"] = silent
+        self._save()
+
     @pyqtSlot(int, int)
     def move(self, frm, to):
         if 0 <= frm < len(self._services) and 0 <= to < len(self._services):
@@ -197,11 +231,13 @@ class Backend(QObject):
                                  + (f" · {total} " + ("não lidas" if pt else "unread") if total else ""))
 
     # ---------- Notificações (aparecem na ilha) ----------
-    @pyqtSlot(str, str, str, str)
-    def notify(self, sid, service, title, body):
+    @pyqtSlot(str, str, str, str, bool)
+    def notify(self, sid, service, title, body, sound):
         def run():
             cmd = ["notify-send", "-a", service, "-i", APP_ICON, "-A", "default=" + ("Abrir" if lang_pt() else "Open"),
                    title or service, body or ""]
+            if not sound:   # sem o "plim" do Orbe (Notifs.qml respeita suppress-sound)
+                cmd[1:1] = ["-h", "boolean:suppress-sound:true"]
             try:
                 r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
                 if r.stdout.strip() == "default":
@@ -323,9 +359,15 @@ def main():
         pt = lang_pt()
         a_open = QAction("Abrir" if pt else "Open", menu)
         a_open.triggered.connect(lambda: show())
+        a_sound = QAction("Som das notificações" if pt else "Notification sounds", menu)
+        a_sound.setCheckable(True)
+        a_sound.setChecked(backend.soundOn)
+        a_sound.toggled.connect(backend.setSoundOn)
+        backend.soundChanged.connect(lambda: a_sound.setChecked(backend.soundOn))
         a_quit = QAction("Sair" if pt else "Quit", menu)
         a_quit.triggered.connect(app.quit)
         menu.addAction(a_open)
+        menu.addAction(a_sound)
         menu.addAction(a_quit)
         tray.setContextMenu(menu)
         tray.activated.connect(lambda reason: show() if reason == QSystemTrayIcon.ActivationReason.Trigger else None)

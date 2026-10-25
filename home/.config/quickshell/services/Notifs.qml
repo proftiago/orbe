@@ -110,7 +110,8 @@ Singleton {
             else if (rule === "quiet" && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
             // A ilha "respira" e mostra o app
             else {
-                if (n.urgency !== NotificationUrgency.Low) Island.play("message")
+                // Sem o "plim" quando o app pede (suppress-sound; ex.: Conversas com o som desligado)
+                if (n.urgency !== NotificationUrgency.Low && !n.hints?.["suppress-sound"]) Island.play("message")
                 Island.show("notif", { app: n.appName || I18n.t("Notificação"), icon: n.appIcon || n.image, summary: n.summary }, 3000)
             }
 

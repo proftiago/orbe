@@ -2,7 +2,8 @@
 // não lidas, nome ao passar o mouse) e o serviço escolhido ao lado. Todos ficam
 // abertos por baixo (notificações e contadores continuam chegando), cada um com
 // a sua sessão. Clique direito num serviço: recarregar, silenciar, renomear,
-// mover, remover. "+": adicionar do catálogo ou qualquer site.
+// mover, remover, ligar/desligar o som. "♪" embaixo: som de todos os serviços.
+// "+": adicionar do catálogo ou qualquer site.
 // Atalhos: Ctrl+1…9 escolhe · Ctrl+Tab próximo · Ctrl+R recarrega · Ctrl+N adiciona
 import QtQuick
 import QtQuick.Layouts
@@ -91,6 +92,8 @@ Window {
     }
     onServicesChanged: syncPages()
     Component.onCompleted: syncPages()
+    // Toca som? (o geral e o do serviço; "silent" só tira o som, a notificação continua)
+    function soundFor(svc) { return backend.soundOn && !(svc?.silent ?? false) }
     function svcById(id) { return services.find(s => s.id === id) ?? null }
     function viewAt(i) { return services[i] ? views[services[i].id] ?? null : null }
 
@@ -197,12 +200,42 @@ Window {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Text { text: svc.modelData.name; color: win.t.fg; font.pixelSize: 12 }
+                                Text { visible: !win.soundFor(svc.modelData) && !svc.modelData.muted; text: win.tr("sem som", "no sound"); color: win.t.fgFaint; font.pixelSize: 11 }
                                 Text { visible: svc.index < 9; text: "Ctrl+" + (svc.index + 1); color: win.t.fgFaint; font.pixelSize: 11 }
                             }
                         }
                     }
                 }
                 Item { Layout.fillHeight: true }
+                // Som das notificações (todos os serviços)
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: 38; implicitHeight: 38; radius: 11
+                    color: soundArea.containsMouse ? win.t.s2 : "transparent"
+                    Text { anchors.centerIn: parent; text: "♪"; color: backend.soundOn ? win.t.fgDim : win.t.fgFaint; font.pixelSize: 18 }
+                    Rectangle {   // risco: som desligado
+                        visible: !backend.soundOn
+                        anchors.centerIn: parent
+                        width: 22; height: 2; radius: 1; rotation: -45
+                        color: win.t.red
+                    }
+                    MouseArea { id: soundArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: backend.setSoundOn(!backend.soundOn) }
+                    Rectangle {
+                        visible: opacity > 0
+                        opacity: soundArea.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        x: parent.width + 12; anchors.verticalCenter: parent.verticalCenter
+                        width: soundTip.implicitWidth + 18; height: 26; radius: 8
+                        color: win.t.s2; border.color: win.t.s4
+                        Text {
+                            id: soundTip
+                            anchors.centerIn: parent
+                            text: backend.soundOn ? win.tr("Som das notificações: ligado", "Notification sounds: on")
+                                                  : win.tr("Som das notificações: desligado", "Notification sounds: off")
+                            color: win.t.fg; font.pixelSize: 12
+                        }
+                    }
+                }
                 // Adicionar
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
@@ -258,7 +291,7 @@ Window {
                         target: page.prof
                         function onPresentNotification(n) {
                             if (!page.modelData.muted)
-                                backend.notify(page.modelData.id, page.modelData.name, n.title, n.message)
+                                backend.notify(page.modelData.id, page.modelData.name, n.title, n.message, win.soundFor(page.modelData))
                             n.show()
                         }
                         function onDownloadRequested(d) {
@@ -282,6 +315,9 @@ Window {
                         backgroundColor: win.t.bg
                         settings.focusOnNavigationEnabled: false
                         settings.playbackRequiresUserGesture: false
+                        // Sem som: cala o "plim" do próprio site enquanto ele está em segundo
+                        // plano; aberto na tela, áudios e chamadas tocam normalmente
+                        audioMuted: !win.soundFor(page.modelData) && !(win.visible && win.active && page.visible)
                         // Não lidas pelo título ("(3) WhatsApp", "Telegram (3)", "Caixa de entrada (12)")
                         onTitleChanged: {
                             const m = title.match(/\((\d+)\)/) || title.match(/^(\d+)\s/)
@@ -365,6 +401,7 @@ Window {
             width: parent.width - 12
             MenuItem { label: win.tr("Recarregar", "Reload"); onPicked: win.viewAt(menu.idx)?.reload() }
             MenuItem { label: menu.svc?.muted ? win.tr("Ativar notificações", "Unmute notifications") : win.tr("Silenciar notificações", "Mute notifications"); onPicked: backend.setMuted(menu.svc.id, !menu.svc.muted) }
+            MenuItem { label: menu.svc?.silent ? win.tr("Ativar som", "Turn sound on") : win.tr("Desativar som", "Turn sound off"); enabled: !(menu.svc?.muted ?? false); onPicked: backend.setSilent(menu.svc.id, !menu.svc.silent) }
             MenuItem { label: win.tr("Renomear", "Rename"); onPicked: { win.renaming = menu.svc.id; renameInput.text = menu.svc.name; renameInput.forceActiveFocus(); renameInput.selectAll() } }
             MenuItem { label: win.tr("Mover para cima", "Move up"); enabled: menu.idx > 0; onPicked: { backend.move(menu.idx, menu.idx - 1); win.current = menu.idx - 1 } }
             MenuItem { label: win.tr("Mover para baixo", "Move down"); enabled: menu.idx < win.services.length - 1; onPicked: { backend.move(menu.idx, menu.idx + 1); win.current = menu.idx + 1 } }

@@ -1,0 +1,6 @@
+[Unit]
+Description=Mantém só o snapshot mais novo do Timeshift
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orbe-snap-ultimo

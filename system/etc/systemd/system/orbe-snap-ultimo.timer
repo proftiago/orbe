@@ -1,0 +1,9 @@
+[Unit]
+Description=Limpa snapshots antigos do Timeshift de hora em hora
+
+[Timer]
+OnCalendar=*:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

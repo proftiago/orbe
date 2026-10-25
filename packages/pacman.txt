@@ -161,6 +161,7 @@ mpvpaper
 mtools
 nano
 nano-syntax-highlighting
+nautilus
 neovim
 netctl
 network-manager-applet
@@ -226,6 +227,7 @@ retroarch-assets-ozone
 retroarch-assets-xmb
 ripgrep
 rsync
+ryujinx
 s-nail
 sane-airscan
 scrcpy

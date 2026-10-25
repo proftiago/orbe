@@ -1,0 +1,10 @@
+#!/bin/bash
+# Mantém só o snapshot mais novo do Timeshift e apaga os outros
+# (pedido do usuário, 2026-10-24). Roda depois do pacman e de hora em hora.
+pgrep -x timeshift >/dev/null && exit 0   # snapshot em andamento: tenta depois
+mapfile -t snaps < <(timeshift --list --scripted 2>/dev/null | awk '$2==">" {print $3}' | sort)
+n=${#snaps[@]}
+(( n <= 1 )) && exit 0
+for s in "${snaps[@]:0:n-1}"; do
+    timeshift --delete --snapshot "$s" --scripted >/dev/null 2>&1 || echo "falhou: $s" >&2
+done
