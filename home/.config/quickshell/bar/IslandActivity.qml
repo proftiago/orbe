@@ -40,6 +40,7 @@ Item {
                        : root.kind === "cleaned" ? cleanedView
                        : root.kind === "pomodoro" ? pomodoroView
                        : root.kind === "device" ? deviceView
+                       : root.kind === "usb" ? usbView
                        : root.kind === "sent" || root.kind === "dropHint" ? sendView
                        : root.kind === "greeting" ? greetingView
                        : root.kind === "nowplaying" ? playingView
@@ -84,7 +85,7 @@ Item {
                     width: parent.width * lv.v
                     height: parent.height; radius: 2.5
                     color: lv.muted ? ShellState.textFaint : ShellState.accent
-                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                    Behavior on width { SpringAnimation { spring: ShellState.springClose; damping: ShellState.dampClose; epsilon: 0.25 } }
                 }
             }
             Label {
@@ -568,6 +569,33 @@ Item {
                         color: parent.parent.parent.bat > 20 ? root.green : root.red
                     }
                 }
+            }
+        }
+    }
+
+    // ---- Pendrive: plugou (toque abre), removido, pode tirar ----
+    Component {
+        id: usbView
+        Row {
+            spacing: 9
+            readonly property bool removed: root.act?.removed ?? false
+            readonly property bool safe: root.act?.safe ?? false
+            Glyph {
+                text: parent.safe ? "󰄬" : root.act?.encrypted ? "󰯄" : "󰕓"
+                color: parent.safe ? root.green : ShellState.fg
+                font.pixelSize: 16
+            }
+            Label {
+                width: Math.min(implicitWidth, 180)
+                elide: Text.ElideRight
+                text: root.act?.name ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                text: parent.safe ? I18n.t("pode tirar")
+                    : parent.removed ? I18n.t("removido")
+                    : (root.act?.size ? root.act.size + " · " : "") + (root.act?.encrypted ? I18n.t("toque para destrancar") : I18n.t("toque para abrir"))
+                color: "#b3ffffff"
             }
         }
     }

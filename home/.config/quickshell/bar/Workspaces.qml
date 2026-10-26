@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import "../services"
 
 Pill {
     id: root
@@ -27,7 +28,7 @@ Pill {
             radius: 5
             anchors.verticalCenter: parent?.verticalCenter
             color: focused ? Theme.accent : occupied ? Theme.accent2 : Theme.overlay
-            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+            Behavior on width { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
             Behavior on color { ColorAnimation { duration: 150 } }
 
             MouseArea {

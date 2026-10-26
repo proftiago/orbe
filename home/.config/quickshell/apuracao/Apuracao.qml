@@ -13,7 +13,8 @@ Scope {
     id: root
 
     property bool shown: false
-    property string cargo: "1"             // 1 Presidente · 3 Governador · 5 Senador
+    property string turno: "2"             // 1º turno (4/10) · 2º turno (25/10)
+    property string cargo: "1"             // 1 Presidente · 3 Governador · 5 Senador (só no 1º)
     property string uf: "br"
     property string stateUf: "rj"          // estado para Governador/Senador
     property var data: null                // { pct, hora, cands: [...] }
@@ -23,7 +24,16 @@ Scope {
 
     readonly property var ufs: ["ac", "al", "am", "ap", "ba", "ce", "df", "es", "go", "ma", "mg", "ms", "mt", "pa", "pb", "pe", "pi",
                                 "pr", "rj", "rn", "ro", "rr", "rs", "sc", "se", "sp", "to"]
+    // Estados com 2º turno para governador em 2026
+    readonly property var gov2: ["ac", "am", "df", "es", "rn", "to"]
+    readonly property var stateList: turno === "2" ? gov2 : ufs
     readonly property string place: cargo === "1" ? uf : stateUf
+    // Códigos do TSE: 1º turno 6257 (presidente) e 6259 (governador/senador); 2º turno 6258 e 6260
+    function eleCode(c) { return turno === "1" ? (c === "1" ? "6257" : "6259") : (c === "1" ? "6258" : "6260") }
+    onTurnoChanged: {
+        if (turno === "2" && cargo === "5") cargo = "1"
+        if (turno === "2" && !gov2.includes(stateUf)) stateUf = gov2[0]
+    }
     // Regiões (só Presidente): somam os estados; "regioes" compara as cinco
     readonly property var regioes: [
         { id: "r-n",  nome: "Norte",        ufs: ["ac", "am", "ap", "pa", "ro", "rr", "to"] },
@@ -41,15 +51,16 @@ Scope {
         if (p === "regioes") return "Regiões"
         return regioes.find(r => r.id === p)?.nome ?? p.toUpperCase()
     }
-    readonly property string url: "https://resultados.tse.jus.br/oficial/ele2026/" + (cargo === "1" ? "6257" : "6259")
-                                  + "/dados/" + place + "/" + place + "-c000" + cargo + "-e00" + (cargo === "1" ? "6257" : "6259") + "-u.json"
+    readonly property string url: "https://resultados.tse.jus.br/oficial/ele2026/" + eleCode(cargo)
+                                  + "/dados/" + place + "/" + place + "-c000" + cargo + "-e00" + eleCode(cargo) + "-u.json"
 
     property alias ipc: ipcApi
     QtObject {
         id: ipcApi
         function toggle(): void { root.shown = !root.shown; if (root.shown) root.refresh() }
+        function setTurno(t: string): void { root.turno = t; root.shown = true; root.refresh() }
         function open(cargo: string, uf: string): void { root.cargo = cargo; if (cargo === "1") root.uf = uf; else root.stateUf = uf; root.shown = true; root.refresh() }
-        function state(): string { return JSON.stringify({ cargo: root.cargo, place: root.place, pct: root.data?.pct, n: root.data?.cands.length, err: root.error }) }
+        function state(): string { return JSON.stringify({ turno: root.turno, cargo: root.cargo, place: root.place, pct: root.data?.pct, n: root.data?.cands.length, err: root.error }) }
     }
 
     FileView {
@@ -65,12 +76,13 @@ Scope {
     function refresh() {
         if (fetcher.running) { pending = true; return }
         loading = true
-        fetcher.forPlace = cargo + ":" + place
+        fetcher.forPlace = turno + ":" + cargo + ":" + place
         if (multi) {
             // Vários estados de uma vez (8 em paralelo), uma linha "uf<TAB>json" cada
             const list = compare ? ufs : regiao.ufs
             fetcher.multiMode = true
-            fetcher.command = ["sh", "-c", 'd=$(mktemp -d); printf "%s\\n" "$@" | xargs -P 8 -I{} sh -c \'curl -s -f -m 20 "https://resultados.tse.jus.br/oficial/ele2026/6257/dados/$1/$1-c0001-e006257-u.json" | jq -c . > "$2/$1.json"\' sh {} "$d"; for u in "$@"; do printf "%s\\t" "$u"; cat "$d/$u.json" 2>/dev/null; echo; done; rm -rf "$d"', "sh"].concat(list)
+            fetcher.command = ["sh", "-c", 'd=$(mktemp -d); printf "%s\\n" "$@" | xargs -P 8 -I{} sh -c \'curl -s -f -m 20 "https://resultados.tse.jus.br/oficial/ele2026/$3/dados/$1/$1-c0001-e00$3-u.json" | jq -c . > "$2/$1.json"\' sh {} "$d" "$E"; for u in "$@"; do printf "%s\\t" "$u"; cat "$d/$u.json" 2>/dev/null; echo; done; rm -rf "$d"', "sh"].concat(list)
+            fetcher.environment = { E: eleCode("1") }
         } else {
             fetcher.multiMode = false
             fetcher.command = ["curl", "-s", "-f", "-m", "20", url]
@@ -89,7 +101,7 @@ Scope {
             onStreamFinished: {
                 root.loading = false
                 // Resposta de um lugar que já não é o escolhido: ignora (a busca nova vem em seguida)
-                if (fetcher.forPlace !== root.cargo + ":" + root.place) { root.pending = true; return }
+                if (fetcher.forPlace !== root.turno + ":" + root.cargo + ":" + root.place) { root.pending = true; return }
                 if (fetcher.multiMode) { root.takeMulti(text); return }
                 try { root.data = root.parse(JSON.parse(text)); root.error = "" }
                 catch (e) { root.error = text ? "Resposta inesperada do TSE" : "Sem conexão com o TSE (ou resultado ainda não divulgado)" }
@@ -160,8 +172,8 @@ Scope {
     }
     // Cores do espectro (neutras, do tema): esquerda -> direita
     function faixaCor(i) {
-        return [ShellState.magenta, Qt.tint(ShellState.magenta, Qt.alpha(ShellState.textDim, 0.55)), ShellState.textDim,
-                Qt.tint(ShellState.cyan, Qt.alpha(ShellState.textDim, 0.55)), ShellState.cyan][i] ?? ShellState.textDim
+        return [ShellState.red, Qt.tint(ShellState.red, Qt.alpha(ShellState.textDim, 0.55)), ShellState.textDim,
+                Qt.tint(ShellState.blue, Qt.alpha(ShellState.textDim, 0.55)), ShellState.blue][i] ?? ShellState.textDim
     }
     // Soma dos votos válidos por faixa
     readonly property var blocos: {
@@ -196,13 +208,18 @@ Scope {
                     width: Math.max(implicitWidth, win.width >= 900 ? parent.width - tabsRow.width - 10 : parent.width)
                     spacing: 2
                     Text { text: I18n.t("Apuração · Eleições 2026"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true }
-                    Text { text: "1º turno · dados do TSE, ao vivo"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    Text { text: root.turno + "º turno · " + (root.turno === "1" ? "4 de outubro" : "25 de outubro") + " · dados do TSE, ao vivo"; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
                 Row {
                     id: tabsRow
                     spacing: 8
                     Repeater {
-                        model: [{ c: "1", t: "Presidente" }, { c: "3", t: "Governador" }, { c: "5", t: "Senador" }]
+                        model: [{ t: "1", l: "1º turno" }, { t: "2", l: "2º turno" }]
+                        Pill { required property var modelData; label: modelData.l; on: root.turno === modelData.t; onPicked: root.turno = modelData.t }
+                    }
+                    Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: ShellState.s4 }
+                    Repeater {
+                        model: [{ c: "1", t: "Presidente" }, { c: "3", t: "Governador" }].concat(root.turno === "1" ? [{ c: "5", t: "Senador" }] : [])
                         Pill { required property var modelData; label: modelData.t; on: root.cargo === modelData.c; onPicked: root.cargo = modelData.c }
                     }
                     Pill {
@@ -258,9 +275,9 @@ Scope {
                         width: spec.w; height: 4; radius: 2
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: ShellState.magenta }
+                            GradientStop { position: 0.0; color: ShellState.red }
                             GradientStop { position: 0.5; color: ShellState.s5 }
-                            GradientStop { position: 1.0; color: ShellState.cyan }
+                            GradientStop { position: 1.0; color: ShellState.blue }
                         }
                     }
                     Repeater {
@@ -607,9 +624,9 @@ Scope {
                         onPicked: { root.uf = modelData; ufPop.visible = false }
                     }
                 }
-                Text { width: parent.width; text: I18n.t("Estados"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
+                Text { width: parent.width; text: root.cargo !== "1" && root.turno === "2" ? "Estados com 2º turno" : I18n.t("Estados"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 6 }
                 Repeater {
-                    model: root.ufs
+                    model: root.cargo === "1" ? root.ufs : root.stateList
                     Pill {
                         required property string modelData
                         small: true

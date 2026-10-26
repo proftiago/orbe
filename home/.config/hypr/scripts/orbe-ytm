@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""YouTube Music para o Orbe Música (services/YtMusic.qml), como o plugin
+yt-music do Noctalia: busca, álbuns/playlists, rádio e downloads offline.
+Sem login (só o que é público). Quem toca é o mpv (com o yt-dlp por baixo).
+
+    orbe-ytm search TEXTO       → {"songs": [...], "albums": [...], "playlists": [...]}
+    orbe-ytm album ID           → {"title", "tracks": [...]}   (browseId do álbum)
+    orbe-ytm playlist ID        → {"title", "tracks": [...]}   (playlistId ou link)
+    orbe-ytm radio VIDEOID      → {"tracks": [...]}            (o "rádio" a partir da música)
+    orbe-ytm download VIDEOID   baixa para ~/Música/YouTube Music (progresso: "pct N")
+    orbe-ytm local              → {"tracks": [...]}            (as baixadas)
+
+Faixa: {"id", "title", "artist", "album", "dur" (s), "thumb", "file"?}
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+MUSIC = subprocess.run(["xdg-user-dir", "MUSIC"], capture_output=True, text=True).stdout.strip() or os.path.expanduser("~/Music")
+DL = os.path.join(MUSIC, "YouTube Music")
+INDEX = os.path.join(DL, ".orbe-index.json")
+
+
+def out(o):
+    print(json.dumps(o, ensure_ascii=False), flush=True)
+
+
+def yt():
+    from ytmusicapi import YTMusic
+    # Em inglês o ytmusicapi lê melhor as colunas; a região deixa os resultados brasileiros
+    return YTMusic(language="en", location="BR")
+
+
+def secs(s):
+    if isinstance(s, (int, float)):
+        return int(s)
+    if not s:
+        return 0
+    n = 0
+    for p in str(s).split(":"):
+        n = n * 60 + (int(p) if p.isdigit() else 0)
+    return n
+
+
+def thumb(t):
+    th = t.get("thumbnails") or t.get("thumbnail") or []
+    if isinstance(th, dict):
+        th = th.get("thumbnails", [])
+    url = th[-1]["url"] if th else ""
+    # Capa maior (as do YouTube Music vêm em 60–120 px)
+    return re.sub(r"=w\d+-h\d+", "=w544-h544", url)
+
+
+def track(t, album=None):
+    vid = t.get("videoId")
+    if not vid:
+        return None
+    arts = ", ".join(a["name"] for a in (t.get("artists") or []) if a.get("name"))
+    return {
+        "id": vid,
+        "title": t.get("title") or "",
+        "artist": arts,
+        "album": (t.get("album") or {}).get("name") if isinstance(t.get("album"), dict) else (album or ""),
+        "dur": secs(t.get("duration_seconds") or t.get("duration") or t.get("length")),
+        "thumb": thumb(t) or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+    }
+
+
+def search(q):
+    api = yt()
+    res = api.search(q, limit=30)
+    songs = [x for x in (track(r) for r in res if r.get("resultType") in ("song", "video")) if x][:20]
+    # A busca sem login às vezes vem sem o artista: completa pela página da música
+    missing = [s for s in songs if not s["artist"] or not s["dur"]]
+
+    def fill(s):
+        try:
+            d = api.get_song(s["id"])["videoDetails"]
+            s["artist"] = s["artist"] or d.get("author", "")
+            s["dur"] = s["dur"] or int(d.get("lengthSeconds") or 0)
+        except Exception:
+            pass
+    if missing:
+        with ThreadPoolExecutor(8) as ex:
+            list(ex.map(fill, missing))
+    albums = [{"id": r.get("browseId"), "title": r.get("title", ""), "artist": ", ".join(a["name"] for a in r.get("artists") or []) or r.get("type", ""),
+               "year": r.get("year") or "", "thumb": thumb(r)} for r in res if r.get("resultType") == "album" and r.get("browseId")][:8]
+    playlists = [{"id": (r.get("browseId") or "").removeprefix("VL"), "title": r.get("title", ""), "artist": r.get("author") or "",
+                  "thumb": thumb(r)} for r in res if r.get("resultType") == "playlist" and r.get("browseId")][:8]
+    return {"songs": songs, "albums": albums, "playlists": playlists}
+
+
+def album(bid):
+    a = yt().get_album(bid)
+    art = thumb(a)
+    tracks = [x for x in (track(t, a.get("title")) for t in a.get("tracks", [])) if x]
+    for t in tracks:          # faixa de álbum vem sem capa própria: usa a do álbum
+        if art and "i.ytimg.com" in t["thumb"]:
+            t["thumb"] = art
+    return {"title": a.get("title", ""), "tracks": tracks}
+
+
+def playlist(pid):
+    # Aceita o link inteiro (music.youtube.com/playlist?list=… ou youtube.com/…&list=…)
+    m = re.search(r"[?&]list=([\w-]+)", pid)
+    pid = m.group(1) if m else pid
+    p = yt().get_playlist(pid, limit=300)
+    return {"title": p.get("title", ""), "tracks": [x for x in (track(t) for t in p.get("tracks", [])) if x]}
+
+
+def radio(vid):
+    w = yt().get_watch_playlist(videoId=vid, limit=40)
+    return {"tracks": [x for x in (track(t) for t in w.get("tracks", [])) if x]}
+
+
+def load_index():
+    try:
+        return json.load(open(INDEX))
+    except (OSError, ValueError):
+        return {}
+
+
+def local():
+    idx = load_index()
+    tracks = []
+    for vid, t in idx.items():
+        if os.path.exists(t.get("file", "")):
+            tracks.append(t)
+    tracks.sort(key=lambda t: t.get("added", 0), reverse=True)
+    return {"tracks": tracks}
+
+
+def download(vid):
+    if not re.fullmatch(r"[\w-]{6,20}", vid):
+        out({"ok": False, "error": "id"})
+        return
+    os.makedirs(DL, exist_ok=True)
+    info = {}
+    try:
+        info = track(yt().get_watch_playlist(videoId=vid, limit=1)["tracks"][0]) or {}
+    except Exception:
+        pass
+    cmd = ["yt-dlp", "-f", "bestaudio/best", "-x", "--audio-format", "opus", "--embed-metadata", "--embed-thumbnail",
+           "--newline", "--no-playlist",
+           "--progress-template", "pct %(progress._percent_str)s",
+           "-o", os.path.join(DL, "%(artist,uploader)s - %(title)s.%(ext)s"),
+           "--print", "after_move:filepath", f"https://music.youtube.com/watch?v={vid}"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    path = ""
+    for line in p.stdout:
+        line = line.strip()
+        if line.startswith("pct"):
+            try:
+                print(f"pct {float(line.split()[1].rstrip('%')):.0f}", flush=True)
+            except (ValueError, IndexError):
+                pass
+        elif line.startswith("/"):
+            path = line
+    p.wait()
+    if p.returncode != 0 or not path:
+        out({"ok": False, "error": "download"})
+        return
+    import time
+    idx = load_index()
+    idx[vid] = dict(info or {"id": vid, "title": os.path.basename(path)}, file=path, added=int(time.time()))
+    tmp = INDEX + ".tmp"
+    json.dump(idx, open(tmp, "w"), ensure_ascii=False)
+    os.replace(tmp, INDEX)
+    out({"ok": True, "file": path})
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    try:
+        if a[:1] == ["search"] and len(a) == 2:
+            out(search(a[1]))
+        elif a[:1] == ["album"] and len(a) == 2:
+            out(album(a[1]))
+        elif a[:1] == ["playlist"] and len(a) == 2:
+            out(playlist(a[1]))
+        elif a[:1] == ["radio"] and len(a) == 2:
+            out(radio(a[1]))
+        elif a[:1] == ["download"] and len(a) == 2:
+            download(a[1])
+        elif a[:1] == ["local"]:
+            out(local())
+        else:
+            print(__doc__)
+            sys.exit(2)
+    except Exception as e:   # sem internet, YouTube mudou algo…
+        out({"error": str(e)[:200]})
+        sys.exit(1)

@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal, pyqtSlot, pyqtProperty, QTimer, Qt
 from PyQt6.QtGui import QIcon, QAction
@@ -32,6 +33,8 @@ THEMES = os.path.join(HOME, ".config/quickshell/services/themes.json")
 STATE = os.path.join(HOME, ".local/state/orbe")
 SOCKET = "orbe-conversas"
 APP_ICON = "orbe-conversas"
+MEM_LIMIT_MB = 1200    # acima disso (e escondido há HIDDEN_FOR s), reinicia em silêncio
+HIDDEN_FOR = 10 * 60
 
 # Começo: o que você tinha no Ferdium (2 WhatsApp + Telegram)
 DEFAULT = [
@@ -375,7 +378,38 @@ def main():
         backend.tray = tray
         backend._updateTray()
 
-    return app.exec()
+    # Reciclagem: o processo principal do motor (Chromium) vai acumulando memória
+    # com as horas (de ~300 MB para mais de 2 GB). Se passou do limite e a janela
+    # está escondida há um tempo, reinicia escondido; as sessões ficam salvas e
+    # as notificações voltam em segundos.
+    hiddenSince = [None if win.property("visible") else time.monotonic()]
+    win.visibleChanged.connect(lambda v: hiddenSince.__setitem__(0, None if v else time.monotonic()))
+    restart = [False]
+
+    def rss_mb():
+        try:
+            for line in open("/proc/self/status"):
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) // 1024
+        except OSError:
+            pass
+        return 0
+
+    def check_memory():
+        h = hiddenSince[0]
+        if h is not None and time.monotonic() - h >= HIDDEN_FOR and rss_mb() >= MEM_LIMIT_MB:
+            restart[0] = True
+            app.quit()
+    memTimer = QTimer(app, interval=5 * 60 * 1000, timeout=check_memory)
+    memTimer.start()
+
+    code = app.exec()
+    if restart[0]:
+        server.close()
+        # Instância nova e independente (um exec aqui deixaria zumbis do motor)
+        subprocess.Popen(["sh", "-c", 'sleep 2; exec "$0" "$1" --hidden', sys.executable, os.path.abspath(__file__)],
+                         start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return code
 
 
 if __name__ == "__main__":

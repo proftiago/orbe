@@ -110,7 +110,13 @@ Item {
                 content.lock.poke()
             }
             onAccepted: content.lock.submit()
-            Keys.onPressed: { content.lock.poke(); content.wake() }
+            Keys.onPressed: e => {
+                content.lock.poke(); content.wake()
+                // Ctrl+Shift+H: mostrar/esconder a senha (o mesmo do olhinho)
+                if (e.key === Qt.Key_H && (e.modifiers & Qt.ControlModifier) && (e.modifiers & Qt.ShiftModifier)) {
+                    content.lock.reveal = !content.lock.reveal; e.accepted = true
+                }
+            }
             Keys.onEscapePressed: {
                 if (content.preview && !text.length) content.closeRequested()
                 text = ""
@@ -338,7 +344,7 @@ Item {
                 opacity: content.lock.checking ? 0.45 : 1
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 Repeater {
-                    model: Math.min(content.lock.password.length, 18)
+                    model: content.lock.reveal ? 0 : Math.min(content.lock.password.length, 18)
                     Rectangle {
                         width: 9; height: 9; radius: 4.5
                         color: ShellState.mono ? "#ffffff" : content.accent
@@ -346,6 +352,44 @@ Item {
                         Component.onCompleted: scale = 1
                         Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
                     }
+                }
+            }
+            // Senha à mostra (olhinho)
+            Text {
+                visible: content.lock.reveal && content.lock.password.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                x: 50; width: parent.width - 100
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideLeft   // senha longa: mostra o fim (o que acabou de digitar)
+                text: content.lock.password
+                font.family: ShellState.uiFont
+                font.pixelSize: 16
+                color: "#ffffff"
+                opacity: content.lock.checking ? 0.45 : 1
+            }
+            // Olhinho: mostrar/esconder a senha
+            Rectangle {
+                anchors.left: parent.left
+                anchors.leftMargin: 7
+                anchors.verticalCenter: parent.verticalCenter
+                width: 38; height: 38; radius: 19
+                color: eyeArea.containsMouse ? "#26ffffff" : "transparent"
+                opacity: content.lock.password.length ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Text {
+                    anchors.centerIn: parent
+                    text: String.fromCodePoint(content.lock.reveal ? 0xF0209 : 0xF0208)   // olho riscado / olho
+                    font.family: content.glyphs
+                    font.pixelSize: 17
+                    color: "#b3ffffff"
+                }
+                MouseArea {
+                    id: eyeArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { content.lock.reveal = !content.lock.reveal; input.forceActiveFocus() }
                 }
             }
             Text {
@@ -457,7 +501,7 @@ Item {
                     clip: true
                     Image {
                         anchors.fill: parent
-                        source: media.player?.trackArtUrl ?? ""
+                        source: Media.artOf(media.player)
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 68
                         layer.enabled: true

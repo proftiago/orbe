@@ -3,7 +3,9 @@
 // controles (aleatório, anterior, tocar, próxima, repetir), volume, escolha do
 // player (YouTube Music, Spotify, navegador…), letra sincronizada rolando e o
 // visualizador. Funciona com qualquer player que fale MPRIS (services/Media).
+// Gaveta do YouTube Music (music/YtPanel): busca e toca sem navegador.
 //   qs ipc call music toggle
+//   qs ipc call music youtube "legião urbana"   (abre a gaveta já buscando)
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -17,6 +19,7 @@ Scope {
     id: root
 
     property bool shown: false
+    property bool ytOpen: false            // gaveta do YouTube Music
     property var chosen: null              // player escolhido à mão (senão o do Media)
     readonly property var p: chosen && Media.players.includes(chosen) ? chosen : Media.player
     // Player parado e sem música (ex.: uma aba do Chrome que já tocou): conta como nada tocando
@@ -29,6 +32,11 @@ Scope {
     QtObject {
         id: ipcApi
         function toggle(): void { root.shown = !root.shown }
+        function youtube(query: string): void {
+            root.shown = true; root.ytOpen = true
+            ytPanel.focusSearch()
+            if (query) YtMusic.search(query)
+        }
     }
     Binding { target: Lyrics; property: "appActive"; value: root.shown }
 
@@ -48,7 +56,7 @@ Scope {
         running: root.shown && root.p !== null
         onTriggered: { root.p?.positionChanged(); root.pos = root.p?.position ?? 0 }
     }
-    readonly property string art: p?.trackArtUrl ?? ""
+    readonly property string art: Media.artOf(p)
 
     FloatingWindow {
         id: win
@@ -58,7 +66,8 @@ Scope {
         implicitHeight: 640
         color: ShellState.bg
         onVisibleChanged: if (!visible) root.shown = false
-        Shortcut { sequence: "Escape"; onActivated: root.shown = false }
+        Shortcut { sequence: "Escape"; onActivated: if (root.ytOpen) root.ytOpen = false; else root.shown = false }
+        Shortcut { sequence: "Ctrl+F"; onActivated: { root.ytOpen = true; ytPanel.focusSearch() } }
         Shortcut { sequence: "Space"; onActivated: root.p?.togglePlaying() }
         Shortcut { sequence: "Right"; onActivated: root.p?.next() }
         Shortcut { sequence: "Left"; onActivated: root.p?.previous() }
@@ -96,8 +105,15 @@ Scope {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: ytText.implicitWidth + 32; implicitHeight: 40; radius: 20
                 color: ytArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
-                Text { id: ytText; anchors.centerIn: parent; text: I18n.t("Abrir o YouTube Music"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
-                MouseArea { id: ytArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Media.openYoutubeMusic() }
+                Text { id: ytText; anchors.centerIn: parent; text: I18n.t("Buscar no YouTube Music"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                MouseArea { id: ytArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.ytOpen = true; ytPanel.focusSearch() } }
+            }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: I18n.t("ou abrir no navegador")
+                color: webA.containsMouse ? ShellState.fg : ShellState.textDim
+                font.family: ShellState.uiFont; font.pixelSize: 12; font.underline: webA.containsMouse
+                MouseArea { id: webA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Media.openYoutubeMusic() }
             }
         }
 
@@ -286,11 +302,20 @@ Scope {
                         width: ListView.view.width
                         wrapMode: Text.WordWrap
                         text: modelData[1] || "♪"
-                        color: index === Lyrics.index ? ShellState.fg : Qt.rgba(1, 1, 1, index < Lyrics.index ? 0.3 : 0.45)
+                        color: index === Lyrics.index || verseArea.containsMouse ? ShellState.fg : Qt.rgba(1, 1, 1, index < Lyrics.index ? 0.3 : 0.45)
                         font.family: ShellState.uiFont
                         font.pixelSize: index === Lyrics.index ? 26 : 22
                         font.bold: true
                         Behavior on color { ColorAnimation { duration: 300 } }
+                        // Clique: a música pula para este verso
+                        MouseArea {
+                            id: verseArea
+                            anchors.fill: parent
+                            enabled: root.p?.canSeek ?? false
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Lyrics.seekTo(parent.index)
+                        }
                     }
                     Text {
                         anchors.centerIn: parent
@@ -321,6 +346,27 @@ Scope {
                 }
             }
         }
+
+        // Botão do YouTube Music (canto de cima) e a gaveta
+        Rectangle {
+            visible: !root.ytOpen
+            anchors.top: parent.top; anchors.right: parent.right
+            anchors.margins: 16
+            z: 20
+            width: ytBtnT.implicitWidth + 26; height: 32; radius: 16
+            color: ytBtnA.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
+            Text { id: ytBtnT; anchors.centerIn: parent; text: "󰗃  YouTube Music"; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
+            MouseArea { id: ytBtnA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.ytOpen = true; ytPanel.focusSearch() } }
+        }
+        YtPanel {
+            id: ytPanel
+            visible: root.ytOpen
+            z: 20
+            anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
+            anchors.margins: 16
+            width: win.wide ? Math.min(460, win.width * 0.46) : win.width - 32
+            onCloseRequested: root.ytOpen = false
+        }
     }
 
     component Ctl: Text {
@@ -333,5 +379,6 @@ Scope {
         color: !enabled ? Qt.rgba(1, 1, 1, 0.25) : active ? ShellState.accent : ShellState.fg
         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: size
         MouseArea { anchors.fill: parent; anchors.margins: -8; enabled: ctl.enabled; cursorShape: Qt.PointingHandCursor; onClicked: ctl.clicked() }
+
     }
 }

@@ -28,3 +28,7 @@ singleton Bars 1.0 Bars.qml
 singleton Today 1.0 Today.qml
 singleton LockLook 1.0 LockLook.qml
 singleton Paths 1.0 Paths.qml
+singleton WifiWatch 1.0 WifiWatch.qml
+singleton Hooks 1.0 Hooks.qml
+singleton Usb 1.0 Usb.qml
+singleton YtMusic 1.0 YtMusic.qml

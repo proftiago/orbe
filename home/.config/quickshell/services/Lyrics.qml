@@ -63,6 +63,13 @@ Singleton {
         }
         return i
     }
+    // Clique num verso: a música pula para ele (já move o destaque, sem esperar o MPRIS)
+    function seekTo(i) {
+        if (!player?.canSeek || i < 0 || i >= lines.length) return
+        const t = Math.max(0, lines[i][0] - 0.05)
+        player.position = t
+        basePos = t; baseAt = Date.now(); pos = t
+    }
     readonly property string current: index >= 0 ? lines[index][1] : ""
     readonly property string next: lines[index + 1]?.[1] ?? ""
 }

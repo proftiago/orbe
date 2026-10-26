@@ -19,6 +19,7 @@ Singleton {
     property bool clock24: true        // relógio de 24 h (ilha e calendário)
     property string uiFont: "Rubik"    // fonte de toda a interface (Configurações › Fontes)
     property bool sounds: false        // sons sutis do sistema (botão "Sons do sistema" no menu rápido)
+    property var soundsOff: ({})       // eventos com o som desligado, um a um (Configurações › Som): { message: true… }
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property string barLayout: "island" // "island" (ilha + bolinhas) ou "pill" (tudo numa pill só), na Aparência
@@ -27,7 +28,7 @@ Singleton {
     property string dayTheme: ""       // último tema claro/escuro escolhido, para o automático voltar a ele
     property string nightTheme: ""
     property real glassAlpha: 0.40     // estilo Vidro: 0.32 (transparente) a 0.90 (fosco); abaixo de 0.3 o Hyprland não desfoca
-    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
+    function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, soundsOff: soundsOff, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
                                                               dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout })) }
 
     // ---------- Tema (services/themes.json) ----------
@@ -149,6 +150,14 @@ Singleton {
     readonly property int rMd: 14 + rBump
     readonly property int rLg: 18 + rBump
     readonly property int rXl: 24 + rBump
+    // Mola única do shell (ilha, barra, dock, notificações, workspaces): tudo se
+    // move do mesmo jeito. Abrir: com um balanço; fechar: firme; Pop: toques e hover.
+    readonly property real springOpen: 4
+    readonly property real dampOpen: 0.3
+    readonly property real springClose: 6
+    readonly property real dampClose: 0.62
+    readonly property real springPop: 5
+    readonly property real dampPop: 0.25
     // Contorno da ilha e dos menus: no claro separa o menu do fundo (sem ele fica tudo chapado)
     readonly property int panelBorder: light && style !== "glass" ? 1 : 0
     readonly property color panelEdge: Qt.alpha(t.fg, 0.16)
@@ -164,6 +173,7 @@ Singleton {
     function setGlassAlpha(v) { glassAlpha = Math.max(0.32, Math.min(0.9, v)); glassSave.restart() }
     Timer { id: glassSave; interval: 400; onTriggered: root.savePrefs() }   // arrastar o controle não grava a cada pixel
     function setSounds(on) { sounds = on; savePrefs() }
+    function setSoundOff(kind, off) { const o = Object.assign({}, soundsOff); if (off) o[kind] = true; else delete o[kind]; soundsOff = o; savePrefs() }
     function setClock24(on) { clock24 = on; savePrefs() }
     function setUiFont(f) { uiFont = f; savePrefs() }
     FileView {
@@ -274,6 +284,7 @@ Singleton {
             if (pr.nightTheme) nightTheme = pr.nightTheme
             if (pr.glassAlpha !== undefined) glassAlpha = pr.glassAlpha
             if (pr.barLayout !== undefined) barLayout = pr.barLayout
+            if (pr.soundsOff) soundsOff = pr.soundsOff
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()

@@ -39,7 +39,7 @@ Rectangle {
             id: bgArt
             anchors.fill: parent
             anchors.margins: -24   // sobra para o desfoque não escurecer as bordas
-            source: root.p?.trackArtUrl ?? ""
+            source: Media.artOf(root.p)
             sourceSize: Qt.size(480, 480)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -142,7 +142,7 @@ Rectangle {
                 Image {
                     id: art
                     anchors.fill: parent
-                    source: root.p?.trackArtUrl ?? ""
+                    source: Media.artOf(root.p)
                     sourceSize: Qt.size(152, 152)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -315,6 +315,8 @@ Rectangle {
                     elide: Text.ElideRight
                     text: Lyrics.current || "♪"
                     color: ShellState.fg
+                    // Clique: volta ao começo deste verso
+                    MouseArea { anchors.fill: parent; enabled: root.p?.canSeek ?? false; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.seekTo(Lyrics.index) }
                     font.family: root.font; font.pixelSize: 15; font.bold: true
                 }
                 Text {
@@ -323,7 +325,9 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: Lyrics.next
-                    color: "#8cffffff"
+                    color: nextVerseArea.containsMouse ? ShellState.fg : "#8cffffff"
+                    // Clique: pula para o próximo verso
+                    MouseArea { id: nextVerseArea; anchors.fill: parent; enabled: root.p?.canSeek ?? false; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.seekTo(Lyrics.index + 1) }
                     font.family: root.font; font.pixelSize: 12
                 }
             }

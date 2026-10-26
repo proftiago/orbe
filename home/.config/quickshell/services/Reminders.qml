@@ -75,7 +75,7 @@ Singleton {
         id: showLater
         property string text: ""
         interval: 700
-        onTriggered: { Island.show("reminder", { text: text }, 0); Island.play("complete", true) }
+        onTriggered: { Island.show("reminder", { text: text }, 0); Island.play("complete", true, "alarm") }
     }
 
     IpcHandler {

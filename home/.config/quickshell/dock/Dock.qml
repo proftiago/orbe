@@ -133,7 +133,8 @@ Scope {
                     id: bar
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: perScreen.show ? parent.height - height - 10 : parent.height + 4
-                    Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    // Mola do shell: sobe com balanço, desce firme
+                    Behavior on y { SpringAnimation { spring: perScreen.show ? ShellState.springOpen : ShellState.springClose; damping: perScreen.show ? ShellState.dampOpen : ShellState.dampClose; epsilon: 0.25 } }
                     width: row.implicitWidth + 20; height: 66
                     radius: ShellState.rXl
                     color: ShellState.panel
@@ -161,12 +162,12 @@ Scope {
                                         id: ic
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         y: 4 - (iArea.containsMouse ? 4 : 0)
-                                        Behavior on y { NumberAnimation { duration: 120 } }
+                                        Behavior on y { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
                                         width: 42; height: 42
                                         source: cell.modelData.icon && cell.modelData.icon.startsWith("/") ? "file://" + cell.modelData.icon : Quickshell.iconPath(cell.modelData.icon || "application-x-executable", "application-x-executable")
                                         sourceSize: Qt.size(84, 84)
                                         scale: iArea.pressed ? 0.9 : 1
-                                        Behavior on scale { NumberAnimation { duration: 90 } }
+                                        Behavior on scale { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.005 } }
                                     }
                                     // Pontinho: aberto (2+ janelas: dois pontinhos)
                                     Row {

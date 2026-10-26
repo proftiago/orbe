@@ -64,6 +64,7 @@ Scope {
         { id: "defaults", icon: "󰁔" },
         { id: "notifications", icon: "󰂚" },
         { id: "snippets", icon: "󰅌" },
+        { id: "automations", icon: "󰁪" },
         { header: I18n.t("Privacidade e segurança") },
         { id: "privacy", icon: "󰒃" },
         { id: "security", icon: "󰌆" },
@@ -82,7 +83,7 @@ Scope {
         connections: I18n.t("Conexões"), sound: I18n.t("Som"), monitors: I18n.t("Monitores"),
         look: I18n.t("Aparência"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
         power: I18n.t("Energia"), input: I18n.t("Teclado e mouse"), binds: I18n.t("Atalhos"), printers: I18n.t("Impressoras"), camera: I18n.t("Câmera"),
-        apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"),
+        apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"), automations: I18n.t("Automações"),
         privacy: I18n.t("Privacidade"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
         updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), language: I18n.t("Idioma e região"),
         time: I18n.t("Data e hora"), doctor: I18n.t("Diagnóstico"), about: I18n.t("Sobre"), account: I18n.t("Sua conta")
@@ -94,7 +95,7 @@ Scope {
         lockscreen: "bloqueio relógio widgets", fonts: "fonte letra tamanho", power: "bateria energia carga suspender escurecer bloquear desempenho cafeína inatividade",
         input: "teclado mouse touchpad layout abnt velocidade", binds: "atalhos teclas", printers: "impressora imprimir scanner", camera: "câmera webcam brilho foco",
         apps: "apps programas desinstalar esconder", defaults: "abrir com padrão navegador pdf imagens vídeo música e-mail", notifications: "notificações não perturbe balão silenciar",
-        snippets: "textos rápidos expansão", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
+        snippets: "textos rápidos expansão", automations: "automações automático quando regra hook gatilho evento ação comando bloquear carregador wi-fi fone", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
         screentime: "tempo de uso apps horas", updates: "atualizações atualizar pacotes sistema versão", backup: "backup cópia drive github restaurar restauração lixeira",
         storage: "armazenamento disco espaço limpar", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
         doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha root administrador trocar foto rosto google agenda drive"
@@ -898,11 +899,19 @@ Scope {
                                             Text { text: I18n.t("Widgets na área de trabalho"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: I18n.t("Relógio, próximos compromissos e tarefas, quando a área de trabalho está vazia")
+                                                text: I18n.t("Relógio, música, próximos compromissos e tarefas, quando a área de trabalho está vazia. Clique direito num widget para mover")
                                                 color: ShellState.textDim
                                                 wrapMode: Text.WordWrap
                                                 font.family: app.font; font.pixelSize: 12
                                             }
+                                        }
+                                        // Modo edição: mover, redimensionar e esconder (today/Widgets.qml)
+                                        Rectangle {
+                                            visible: ShellState.widgets
+                                            implicitWidth: editT.implicitWidth + 24; implicitHeight: 30; radius: 15
+                                            color: editA.containsMouse ? ShellState.s3 : ShellState.s2
+                                            Text { id: editT; anchors.centerIn: parent; text: I18n.t("Editar"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13 }
+                                            MouseArea { id: editA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["qs", "ipc", "call", "widgets", "edit"]) }
                                         }
                                         Rectangle {
                                             implicitWidth: 48; implicitHeight: 28; radius: 14
@@ -1010,6 +1019,12 @@ Scope {
                             active: app.open && !app.query && app.page === "sound"
                             visible: active
                             sourceComponent: SoundPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "automations"
+                            visible: active
+                            sourceComponent: HooksPage { app: appRef }
                         }
                         Loader {
                             Layout.fillWidth: true

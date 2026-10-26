@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Pendrives e HDs externos para a ilha e o menu rápido (services/Usb.qml).
+
+    orbe-usb watch              uma linha JSON a cada mudança:
+                                {"volumes": [...], "added": [id…], "removed": [nome…]}
+    orbe-usb mount ID [-]       monta → {"ok", "path"}; com "-", lê a senha do
+                                pendrive criptografado na entrada (não vai na linha de comando)
+    orbe-usb eject ID           desmonta e ejeta (pode remover com segurança) → {"ok"}
+
+Só aparelhos removíveis (o Windows e as partições do SSD ficam de fora).
+Usa o mesmo monitor de discos do GLib que o app Arquivos (files.py).
+Morre junto com o shell que o chamou.
+"""
+import json
+import os
+import subprocess
+import sys
+import threading
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+vm = Gio.VolumeMonitor.get()
+
+
+def out(obj):
+    print(json.dumps(obj, ensure_ascii=False), flush=True)
+
+
+def lsblk(dev):
+    """Tamanho e sistema de arquivos pelo lsblk (funciona sem montar)."""
+    try:
+        r = subprocess.run(["lsblk", "-bndo", "SIZE,FSTYPE", dev], capture_output=True, text=True, timeout=3)
+        parts = r.stdout.split()
+        return int(parts[0]) if parts else 0, (parts[1] if len(parts) > 1 else "")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 0, ""
+
+
+def info(v):
+    m = v.get_mount()
+    d = v.get_drive()
+    dev = v.get_identifier("unix-device") or ""
+    size, fstype = lsblk(dev) if dev else (0, "")
+    free = 0
+    path = m.get_root().get_path() if m else None
+    if path:
+        try:
+            fi = m.get_root().query_filesystem_info("filesystem::size,filesystem::free", None)
+            size = fi.get_attribute_uint64("filesystem::size") or size
+            free = fi.get_attribute_uint64("filesystem::free")
+        except GLib.Error:
+            pass
+    return {
+        "id": dev or v.get_uuid() or v.get_name(),
+        "name": v.get_name(),
+        "drive": d.get_name() if d else "",
+        "mounted": m is not None,
+        "path": path,
+        "size": size,
+        "free": free,
+        "encrypted": fstype == "crypto_LUKS",
+        "canEject": v.can_eject() or bool(m and m.can_unmount()),
+    }
+
+
+def removable(v):
+    d = v.get_drive()
+    return bool(d and (d.is_removable() or d.is_media_removable()))
+
+
+def volumes():
+    return [info(v) for v in vm.get_volumes() if removable(v)]
+
+
+def find(vid):
+    for v in vm.get_volumes():
+        if vid in (v.get_identifier("unix-device"), v.get_uuid(), v.get_name()):
+            return v
+    return None
+
+
+def wait(done, err, timeout=60):
+    ctx = GLib.MainContext.default()
+    t = GLib.get_monotonic_time() + timeout * 1_000_000
+    while not done.is_set() and GLib.get_monotonic_time() < t:
+        ctx.iteration(True)
+    return err[0] if err else None
+
+
+def cmd_mount(vid, password=None):
+    v = find(vid)
+    if not v:
+        return {"ok": False, "error": "notfound"}
+    if v.get_mount():
+        return {"ok": True, "path": v.get_mount().get_root().get_path()}
+    op = Gio.MountOperation()
+    asked = []
+
+    def ask(o, msg, user, domain, flags):
+        if password is None:
+            asked.append(True)
+            o.reply(Gio.MountOperationResult.ABORTED)
+            return
+        o.set_password(password)
+        o.set_password_save(Gio.PasswordSave.NEVER)
+        o.reply(Gio.MountOperationResult.HANDLED)
+    op.connect("ask-password", ask)
+    done, err = threading.Event(), []
+
+    def cb(vol, res):
+        try:
+            vol.mount_finish(res)
+        except GLib.Error as e:
+            err.append(e.message)
+        done.set()
+    v.mount(Gio.MountMountFlags.NONE, op, None, cb)
+    e = wait(done, err)
+    if asked:
+        return {"ok": False, "error": "password"}
+    if e:
+        return {"ok": False, "error": "wrongpassword" if password else e}
+    # Criptografado: depois de destrancar, o volume de dentro é outro
+    v = find(vid) or v
+    m = v.get_mount()
+    if not m:
+        for w in vm.get_volumes():
+            if removable(w) and w.get_mount() and w.get_identifier("unix-device") != vid:
+                m = w.get_mount()
+    return {"ok": True, "path": m.get_root().get_path() if m else None}
+
+
+def cmd_eject(vid):
+    v = find(vid)
+    if not v:
+        return {"ok": False, "error": "notfound"}
+    m = v.get_mount()
+    done, err = threading.Event(), []
+
+    def cb(obj, res):
+        try:
+            if v.can_eject():
+                obj.eject_with_operation_finish(res)
+            else:
+                obj.unmount_with_operation_finish(res)
+        except GLib.Error as e:
+            err.append(e.message)
+        done.set()
+    if v.can_eject():
+        v.eject_with_operation(Gio.MountUnmountFlags.NONE, Gio.MountOperation(), None, cb)
+    elif m:
+        m.unmount_with_operation(Gio.MountUnmountFlags.NONE, Gio.MountOperation(), None, cb)
+    else:
+        return {"ok": True}
+    e = wait(done, err)
+    # "Em uso": algum app está com um arquivo aberto lá
+    return {"ok": False, "error": "busy" if e and "busy" in e.lower() else e} if e else {"ok": True}
+
+
+def watch():
+    loop = GLib.MainLoop()
+    last = {"ids": {x["id"]: x["name"] for x in volumes()}}
+    out({"volumes": volumes(), "added": [], "removed": []})
+
+    def changed(*_):
+        # Os sinais chegam em rajada (volume + montagem): espera assentar
+        if last.get("pending"):
+            return
+        last["pending"] = True
+
+        def emit():
+            last["pending"] = False
+            vols = volumes()
+            ids = {x["id"]: x["name"] for x in vols}
+            added = [i for i in ids if i not in last["ids"]]
+            removed = [n for i, n in last["ids"].items() if i not in ids]
+            last["ids"] = ids
+            out({"volumes": vols, "added": added, "removed": removed})
+            return False
+        GLib.timeout_add(400, emit)
+    for sig in ("volume-added", "volume-removed", "volume-changed", "mount-added", "mount-removed", "mount-changed"):
+        vm.connect(sig, changed)
+
+    # Shell fechou (stdout fechado ou o pai sumiu): sai junto
+    parent = os.getppid()
+
+    def alive():
+        if os.getppid() != parent:
+            loop.quit()
+            return False
+        return True
+    GLib.timeout_add_seconds(20, alive)
+    try:
+        loop.run()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    try:
+        if a[:1] == ["watch"]:
+            watch()
+        elif a[:1] == ["mount"] and len(a) >= 2:
+            out(cmd_mount(a[1], sys.stdin.readline().rstrip("\n") if a[2:3] == ["-"] else None))
+        elif a[:1] == ["eject"] and len(a) == 2:
+            out(cmd_eject(a[1]))
+        else:
+            print(__doc__)
+            sys.exit(2)
+    except BrokenPipeError:
+        pass

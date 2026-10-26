@@ -32,3 +32,5 @@ BarButton 1.0 BarButton.qml
 OrbBody 1.0 OrbBody.qml
 GlassBand 1.0 GlassBand.qml
 OrbDot 1.0 OrbDot.qml
+UsbBtn 1.0 UsbBtn.qml
+PhoneMenu 1.0 PhoneMenu.qml

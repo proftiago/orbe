@@ -46,7 +46,7 @@ PanelWindow {
     // Metade da ilha fechada, animada: as bolinhas acompanham quando uma
     // atividade estica a ilha (mesma curva da ilha)
     property real restHalf: restPillWidth / 2
-    Behavior on restHalf { SpringAnimation { spring: 4; damping: 0.32; epsilon: 0.25 } }
+    Behavior on restHalf { SpringAnimation { spring: ShellState.springOpen; damping: ShellState.dampOpen; epsilon: 0.25 } }
 
     // Atividade ao vivo (services/Island): só no monitor em foco e com tudo fechado
     readonly property bool isFocused: screen?.name === Hyprland.focusedMonitor?.name
@@ -74,9 +74,10 @@ PanelWindow {
     property bool qsOpen: false       // menu rápido
     property bool wifiOpen: false     // menu de Wi-Fi
     property bool btOpen: false       // menu de Bluetooth
+    property bool phoneOpen: false    // painel do celular (bar/PhoneMenu)
     property bool mediaOpen: false    // player
     readonly property bool pillOpen: open || launcherOpen || styleOpen || webappOpen || powerOpen || clipOpen || switcherOpen || emojiOpen || sysOpen || themesOpen
-    readonly property bool ballOpen: qsOpen || wifiOpen || btOpen
+    readonly property bool ballOpen: qsOpen || wifiOpen || btOpen || phoneOpen
     readonly property bool anyOpen: pillOpen || ballOpen || mediaOpen
 
     // Só um painel aberto por vez: abrir um fecha os outros
@@ -95,6 +96,7 @@ PanelWindow {
         if (name !== "qsOpen") qsOpen = false
         if (name !== "wifiOpen") wifiOpen = false
         if (name !== "btOpen") btOpen = false
+        if (name !== "phoneOpen") phoneOpen = false
         if (name !== "mediaOpen") mediaOpen = false
     }
     onLauncherOpenChanged: {
@@ -126,6 +128,7 @@ PanelWindow {
     }
     onWifiOpenChanged: if (wifiOpen) only("wifiOpen")
     onBtOpenChanged: if (btOpen) only("btOpen")
+    onPhoneOpenChanged: if (phoneOpen) only("phoneOpen")
 
     // Bolinha do player ↔ player completo
     property bool mediaClosing: false
@@ -202,6 +205,7 @@ PanelWindow {
         function quickSettings(): void { bar.qsOpen = !bar.qsOpen }
         function wifi(): void { bar.wifiOpen = !bar.wifiOpen }
         function bluetooth(): void { bar.btOpen = !bar.btOpen }
+        function phone(): void { bar.phoneOpen = !bar.phoneOpen }
         function media(): void { bar.mediaOpen = !bar.mediaOpen }
         function power(): void { bar.powerOpen = !bar.powerOpen }
         function clipboard(): void { bar.clipOpen = !bar.clipOpen }
@@ -461,7 +465,7 @@ PanelWindow {
          : bar.dropY
         Behavior on y {
             enabled: bar.unified && !bar.calmLauncher
-            SpringAnimation { spring: bar.closing ? 6 : 3.5; damping: bar.closing ? 0.62 : 0.32; epsilon: 0.25 }
+            SpringAnimation { spring: bar.closing ? ShellState.springClose : ShellState.springOpen; damping: bar.closing ? ShellState.dampClose : ShellState.dampOpen; epsilon: 0.25 }
         }
         z: 2   // por cima das bolinhas quando aberta
         width:  bar.themesOpen ? themesPanel.implicitWidth + 40
@@ -495,15 +499,15 @@ PanelWindow {
 
         Behavior on width {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.calmLauncher ? 9 : bar.closing ? 6 : 4
-                damping: bar.calmLauncher ? 1 : bar.closing ? 0.62 : 0.3
+                spring: bar.calmLauncher ? 9 : bar.closing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.calmLauncher ? 1 : bar.closing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
         Behavior on height {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.calmLauncher ? 9 : bar.closing ? 6 : 4
-                damping: bar.calmLauncher ? 1 : bar.closing ? 0.62 : 0.3
+                spring: bar.calmLauncher ? 9 : bar.closing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.calmLauncher ? 1 : bar.closing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
@@ -810,9 +814,9 @@ PanelWindow {
                 epsilon: 0.25
             }
         }
-        width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : ball.width
+        width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : bar.phoneOpen ? phoneMenu.width : ball.width
         height: bar.qsOpen ? qs.implicitHeight * bar.qsScale : bar.wifiOpen ? wifi.implicitHeight
-              : bar.btOpen ? bt.implicitHeight : ball.height
+              : bar.btOpen ? bt.implicitHeight : bar.phoneOpen ? phoneMenu.implicitHeight : ball.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         readonly property bool bare: bar.unified && !bar.ballOpen
         color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
@@ -824,15 +828,15 @@ PanelWindow {
 
         Behavior on width {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.qsClosing ? 6 : 4
-                damping: bar.qsClosing ? 0.62 : 0.3
+                spring: bar.qsClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.qsClosing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
         Behavior on height {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.qsClosing ? 6 : 4
-                damping: bar.qsClosing ? 0.62 : 0.3
+                spring: bar.qsClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.qsClosing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
@@ -878,6 +882,7 @@ PanelWindow {
                     onCloseRequested: bar.qsOpen = false
                     onOpenWifi: bar.wifiOpen = true
                     onOpenBluetooth: bar.btOpen = true
+                    onOpenPhone: bar.phoneOpen = true
                 }
             }
             Reveal {
@@ -898,6 +903,15 @@ PanelWindow {
                     onCloseRequested: bar.btOpen = false
                 }
             }
+            Reveal {
+                shown: bar.phoneOpen
+                PhoneMenu {
+                    id: phoneMenu
+                    active: bar.phoneOpen
+                    height: implicitHeight
+                    onCloseRequested: bar.phoneOpen = false
+                }
+            }
         }
     }
 
@@ -912,7 +926,7 @@ PanelWindow {
         y: bar.unified ? (bar.mediaOpen ? bar.dropY : bar.topGap + 5) : bar.topGap
         Behavior on y {
             enabled: bar.unified
-            SpringAnimation { spring: bar.mediaClosing ? 6 : 3.5; damping: bar.mediaClosing ? 0.62 : 0.32; epsilon: 0.25 }
+            SpringAnimation { spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen; damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen; epsilon: 0.25 }
         }
         opacity: bar.unified ? (bar.mediaOpen || bar.mediaClosing ? 1 : 0) : bar.pillOpen && !bar.mediaOpen ? 0 : 1
         visible: opacity > 0
@@ -930,15 +944,15 @@ PanelWindow {
 
         Behavior on width {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.mediaClosing ? 6 : 4
-                damping: bar.mediaClosing ? 0.62 : 0.3
+                spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
         Behavior on height {
             SpringAnimation {   // mola: abre com balanço, fecha firme
-                spring: bar.mediaClosing ? 6 : 4
-                damping: bar.mediaClosing ? 0.62 : 0.3
+                spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen
                 epsilon: 0.25
             }
         }
@@ -1025,6 +1039,11 @@ PanelWindow {
         case "doctor":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "doctor"]); break
         case "rain":      open = true; break
         case "updated":   break
+        case "usb":       // plugou: abre no Arquivos (criptografado: senha no menu rápido)
+            if (a.removed || a.safe) break
+            Usb.open(a.id)
+            if (a.encrypted) qsOpen = true
+            break
         default:          open = true
         }
     }

@@ -40,7 +40,7 @@ import "common"
 
 ShellRoot {
     // Serviços que precisam rodar desde o início (luz noturna, atualizações, gravação)
-    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders, LockLook, Futebol]
+    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders, LockLook, Futebol, WifiWatch, Hooks, Usb]
 
     Variants {
         model: Quickshell.screens
@@ -57,6 +57,7 @@ ShellRoot {
         function quickSettings(): void { Bars.focused()?.api.quickSettings() }
         function wifi(): void { Bars.focused()?.api.wifi() }
         function bluetooth(): void { Bars.focused()?.api.bluetooth() }
+        function phone(): void { Bars.focused()?.api.phone() }
         function media(): void { Bars.focused()?.api.media() }
         function power(): void { Bars.focused()?.api.power() }
         function clipboard(): void { Bars.focused()?.api.clipboard() }
@@ -110,7 +111,12 @@ ShellRoot {
         function toggle(): void { monitorApp.get().ipc.toggle() }
         function tab(name: string): void { monitorApp.get().ipc.tab(name) }
     }
-    IpcHandler { target: "music"; function toggle(): void { musicApp.get().ipc.toggle() } }
+    IpcHandler {
+        target: "music"
+        function toggle(): void { musicApp.get().ipc.toggle() }
+        function youtube(query: string): void { musicApp.get().ipc.youtube(query) }
+        function play(query: string): void { YtMusic.playQuery(query) }
+    }
     IpcHandler {
         target: "store"
         function toggle(): void { storeApp.get().ipc.toggle() }

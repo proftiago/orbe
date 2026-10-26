@@ -155,13 +155,34 @@ Item {
             text: orb.ok ? I18n.t("Reconhecido")
                 : orb.lock.passFailed ? I18n.t("Senha incorreta")
                 : orb.lock.checking ? I18n.t("Conferindo…")
+                : orb.lock.password.length && orb.lock.reveal ? orb.lock.password
                 : orb.lock.password.length ? I18n.t("Enter para entrar")
                 : orb.face === "scanning" ? I18n.t("Olhe para a câmera")
                 : orb.face === "failed" ? I18n.t("Rosto não reconhecido")
                 : I18n.t("Digite a senha")
             font.family: ShellState.uiFont
             font.pixelSize: Math.max(12, Math.round(orb.d * 0.036))
-            color: orb.lock.passFailed ? "#ff8a80" : "#a6ffffff"
+            color: orb.lock.passFailed ? "#ff8a80" : orb.lock.reveal && orb.lock.password.length ? "#ffffff" : "#a6ffffff"
+        }
+        // Olhinho embaixo da dica: mostrar/esconder a senha
+        Text {
+            id: orbEye
+            z: 5   // por cima do clique do orbe
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: time.bottom
+            anchors.topMargin: orb.d * 0.015 + Math.max(12, Math.round(orb.d * 0.036)) + 10
+            visible: orb.lock.password.length > 0 && !orb.lock.checking
+            text: String.fromCodePoint(orb.lock.reveal ? 0xF0209 : 0xF0208)   // olho riscado / olho
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: Math.max(15, Math.round(orb.d * 0.045))
+            color: orbEyeArea.containsMouse ? "#ffffff" : "#80ffffff"
+            MouseArea {
+                id: orbEyeArea
+                anchors.fill: parent; anchors.margins: -8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: orb.lock.reveal = !orb.lock.reveal
+            }
         }
 
         // Anel fino em volta: trilho + pontinhos da senha

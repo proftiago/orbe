@@ -12,7 +12,9 @@
     "decoration:shadow:render_power": 2,
     "decoration:blur:size": 7,
     "decoration:blur:passes": 5,
-    "decoration:blur:vibrancy": 0.47
+    "decoration:blur:vibrancy": 0.47,
+    "cursor:hide_on_key_press": true,
+    "cursor:inactive_timeout": 5.0
   },
   "monitors": {
     "eDP-1": {

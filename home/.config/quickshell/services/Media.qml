@@ -22,7 +22,14 @@ Singleton {
         ?? players[0] ?? null
 
     readonly property bool playing: player?.isPlaying ?? false
-    readonly property bool hasArt: (player?.trackArtUrl ?? "") !== ""
+    readonly property bool hasArt: artOf(player) !== ""
+    // Capa da música: a do player; o mpv do YouTube Music (services/YtMusic) não
+    // manda capa pelo MPRIS, então vem da faixa que ele está tocando
+    function artOf(p) {
+        if (!p) return ""
+        if (p.trackArtUrl) return p.trackArtUrl
+        return YtMusic.artFor(p.metadata?.["xesam:url"] ?? "")
+    }
 
     // O MPRIS não avisa o avanço da posição: pede a cada segundo enquanto toca
     Timer {

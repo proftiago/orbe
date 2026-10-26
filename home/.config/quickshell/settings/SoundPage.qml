@@ -79,9 +79,47 @@ ColumnLayout {
         title: I18n.t("Sons do sistema")
         SetSwitch {
             label: I18n.t("Sons sutis do Orbe")
-            sub: I18n.t("Notificações, capturas de tela e outros avisos da ilha")
+            sub: I18n.t("Liga e desliga todos; embaixo, um a um")
             on: ShellState.sounds
             onToggled: ShellState.setSounds(!ShellState.sounds)
+        }
+        // Cada evento com o seu interruptor (▶ ouve o som). Alarmes e Pomodoro
+        // tocam mesmo com os sons sutis desligados, por isso ficam sempre ativos.
+        Repeater {
+            model: [
+                { kind: "message",    sound: "message",             label: I18n.t("Notificações"),               always: false },
+                { kind: "charger",    sound: "power-plug",          label: I18n.t("Carregador conectado e desconectado"), always: false },
+                { kind: "battery",    sound: "dialog-warning",      label: I18n.t("Bateria fraca"),              always: false },
+                { kind: "lock",       sound: "service-logout",      label: I18n.t("Bloquear e desbloquear"),     always: false },
+                { kind: "screenshot", sound: "screen-capture",      label: I18n.t("Captura de tela"),            always: false },
+                { kind: "alarm",      sound: "alarm-clock-elapsed", label: I18n.t("Timer e lembretes"),          always: true },
+                { kind: "pomodoro",   sound: "complete",            label: I18n.t("Troca do Pomodoro"),          always: true }
+            ]
+            RowLayout {
+                id: ev
+                required property var modelData
+                readonly property bool active: modelData.always || ShellState.sounds
+                Layout.fillWidth: true
+                Layout.leftMargin: 14
+                spacing: 8
+                opacity: active ? 1 : 0.45
+                Text {
+                    text: "󰐊"   // ouvir
+                    color: playA.containsMouse ? ShellState.accent : ShellState.textDim
+                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
+                    MouseArea {
+                        id: playA; anchors.fill: parent; anchors.margins: -6
+                        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["sh", "-c", 'f="$HOME/.local/share/orbe/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/orbe/data/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/sounds/freedesktop/stereo/$1.oga"; exec pw-play --volume 0.45 "$f"', "sh", ev.modelData.sound])
+                    }
+                }
+                SetSwitch {
+                    label: ev.modelData.label
+                    sub: ev.modelData.always ? I18n.t("Toca mesmo com os sons sutis desligados") : ""
+                    on: ev.active && !ShellState.soundsOff[ev.modelData.kind]
+                    onToggled: if (ev.active) ShellState.setSoundOff(ev.modelData.kind, !ShellState.soundsOff[ev.modelData.kind])
+                }
+            }
         }
         SetSep {}
         SetRow {

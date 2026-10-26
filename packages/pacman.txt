@@ -157,6 +157,7 @@ micro
 minizip
 mkinitcpio
 modemmanager
+mpv-mpris
 mpvpaper
 mtools
 nano
@@ -196,6 +197,7 @@ python-dateutil
 python-defusedxml
 python-docx
 python-markdown
+python-mutagen
 python-numpy
 python-openpyxl
 python-packaging
@@ -207,6 +209,7 @@ python-pyqt6-sip
 python-pyqt6-webengine
 python-reportlab
 python-requests
+python-ytmusicapi
 qbittorrent
 qt5-wayland
 qt6-5compat
@@ -238,6 +241,7 @@ smartmontools
 snapshot
 socat
 sof-firmware
+sshfs
 steam
 sudo
 sysfsutils
@@ -282,4 +286,5 @@ xdg-utils
 xfsprogs
 xl2tpd
 yay
+yt-dlp
 zenity

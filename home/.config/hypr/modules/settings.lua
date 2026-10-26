@@ -11,6 +11,8 @@ HYPR_SETTINGS = {
 
 hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "0x0", scale = 1.0 })
 hl.monitor({ output = "eDP-1", mode = "1366x768@60.00", position = "277x1080", scale = 1.0 })
+hl.config({ cursor = { hide_on_key_press = true } })
+hl.config({ cursor = { inactive_timeout = 5.0 } })
 hl.config({ decoration = { active_opacity = 1 } })
 hl.config({ decoration = { blur = { passes = 5 } } })
 hl.config({ decoration = { blur = { size = 7 } } })

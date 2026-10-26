@@ -12,7 +12,7 @@ Singleton {
     property int count: -1          // -1 = ainda não conferiu
     property int notified: 0        // quantas já foram avisadas na ilha
     property bool checking: false
-    readonly property bool updating: runner.running
+    readonly property bool updating: runner.running || oneRunner.running
 
     function check() {
         if (checker.running || runner.running) return
@@ -45,6 +45,18 @@ Singleton {
         if (runner.running) return
         runner.running = true
         Island.dismiss()
+    }
+    // Um pacote do AUR só (os do sistema não: atualização parcial quebra o Arch)
+    function runOne(name) {
+        if (updating || !/^[A-Za-z0-9@._+-]+$/.test(name)) return
+        oneRunner.command = ["kitty", "--title", "Orbe · " + I18n.t("Atualização"), "sh", "-c",
+                             "yay -S --needed -- \"$2\"; s=$?; echo; printf '%s' \"$1\"; read -r _; exit $s", "sh",
+                             I18n.t("Pronto. Enter fecha esta janela."), name]
+        oneRunner.running = true
+    }
+    Process {
+        id: oneRunner
+        onExited: { root.count = -1; root.notified = 0; root.check() }
     }
     Process {
         id: runner

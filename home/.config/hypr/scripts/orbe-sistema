@@ -191,6 +191,19 @@ def updates():
             p = line.split()
             if len(p) >= 4:
                 pend.append({"name": p[0], "old": p[1], "new": p[3], "aur": True})
+    # Descrição de cada um (do pacote instalado), numa chamada só
+    if pend:
+        code, txt, _e = run("env", "LC_ALL=C", "pacman", "-Qi", *[p["name"] for p in pend], timeout=30)   # campos em inglês
+        desc, name = {}, None
+        for line in txt.splitlines():
+            k, _s, v = line.partition(":")
+            k = k.strip()
+            if k == "Name":
+                name = v.strip()
+            elif k == "Description" and name:
+                desc[name] = v.strip()
+        for p in pend:
+            p["desc"] = desc.get(p["name"], "")
     # Histórico: as últimas atualizações do pacman.log (agrupadas por dia)
     hist = {}
     try:

@@ -65,8 +65,14 @@ Singleton {
 
     // ---------- Sons ----------
     // Sutis (volume baixo) e só com "Sons do sistema" ligado; `always` é para
-    // o alarme do timer, que toca mesmo com os sons desligados
-    function play(name, always) {
+    // o alarme do timer, que toca mesmo com os sons desligados. Cada evento
+    // (`kind`) ainda pode ser desligado sozinho em Configurações › Som.
+    readonly property var soundKinds: ({
+        "message": "message", "power-plug": "charger", "power-unplug": "charger", "dialog-warning": "battery",
+        "service-login": "lock", "service-logout": "lock", "screen-capture": "screenshot", "alarm-clock-elapsed": "alarm"
+    })
+    function play(name, always, kind) {
+        if (ShellState.soundsOff[kind || soundKinds[name] || name]) return
         if (!always && !ShellState.sounds) return
         // Sons do Orbe (hypr/scripts/orbe-sounds); sem o arquivo, usa o padrão do Linux
         Quickshell.execDetached(["sh", "-c", 'f="$HOME/.local/share/orbe/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/orbe/data/sounds/$1.oga"; [ -f "$f" ] || f="/usr/share/sounds/freedesktop/stereo/$1.oga"; exec pw-play --volume 0.45 "$f"', "sh", name])

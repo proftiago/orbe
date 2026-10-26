@@ -43,7 +43,7 @@ Singleton {
             Island.show("nowplaying", {
                 title: Media.player.trackTitle,
                 artist: Media.player.trackArtist ?? "",
-                art: Media.player.trackArtUrl ?? ""
+                art: Media.artOf(Media.player)
             }, 3500)
         }
     }

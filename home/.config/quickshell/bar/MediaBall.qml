@@ -36,7 +36,7 @@ Rectangle {
         Image {
             id: cover
             anchors.fill: parent
-            source: Media.player?.trackArtUrl ?? ""
+            source: Media.artOf(Media.player)
             sourceSize: Qt.size(64, 64)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

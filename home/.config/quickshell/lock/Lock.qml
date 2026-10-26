@@ -19,13 +19,15 @@ Scope {
     property string password: ""
     property bool checking: false         // senha sendo verificada
     property bool passFailed: false
+    property bool reveal: false           // olhinho: mostra a senha digitada (volta a esconder ao apagar)
+    onPasswordChanged: if (!password.length) reveal = false
     property string faceState: "idle"     // idle | scanning | failed | success
     property real lastFaceEnd: 0
     property bool standbyDemo: false      // prévia do StandBy (qs ipc call lock previewStandby)
 
     function lockNow() {
         if (locked) return
-        password = ""; passFailed = false; checking = false; unlocking = false
+        password = ""; passFailed = false; checking = false; unlocking = false; reveal = false
         faceState = "idle"
         locked = true
         ShellState.locked = true

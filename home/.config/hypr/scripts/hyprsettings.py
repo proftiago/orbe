@@ -104,6 +104,8 @@ SCHEMA = [
             {"key": "input:scroll_factor", "label": "Velocidade da rolagem", "type": "float", "min": 0.2, "max": 3, "step": 0.1, "unit": "×"},
             {"key": "input:left_handed", "label": "Modo canhoto", "type": "bool"},
             {"key": "input:follow_mouse", "label": "Foco segue o mouse", "type": "choice", "choices": FOLLOW},
+            {"key": "cursor:hide_on_key_press", "label": "Esconder o cursor ao digitar", "type": "bool"},
+            {"key": "cursor:inactive_timeout", "label": "Esconder o cursor parado (0 = nunca)", "type": "float", "min": 0, "max": 30, "step": 1, "unit": " s"},
         ]},
         {"title": "Touchpad", "options": [
             {"key": "input:touchpad:natural_scroll", "label": "Rolagem natural", "type": "bool"},

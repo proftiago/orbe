@@ -31,3 +31,5 @@ BackupPage 1.0 BackupPage.qml
 DefaultsPage 1.0 DefaultsPage.qml
 NotificationsPage 1.0 NotificationsPage.qml
 SecurityPage 1.0 SecurityPage.qml
+HooksPage 1.0 HooksPage.qml
+Field 1.0 Field.qml

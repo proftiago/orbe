@@ -66,6 +66,65 @@ Singleton {
     }
     function openPairing() { ShellState.launch(["kdeconnect-app"]) }
 
+    // ---------- Painel do celular (bar/PhoneMenu) ----------
+    property string phoneStatus: ""   // retorno da última ação ("Enviado", erro…)
+    function say(t) { phoneStatus = t; statusClear.restart() }
+    Timer { id: statusClear; interval: 4000; onTriggered: root.phoneStatus = "" }
+    function sendClipboard() {
+        if (!connected) return
+        Quickshell.execDetached(["kdeconnect-cli", "--send-clipboard", "-d", phone.id])
+        say(I18n.t("Área de transferência enviada"))
+    }
+    // Link vai como link (abre no navegador do celular); o resto, como texto
+    function shareText(t) {
+        t = t.trim()
+        if (!connected || !t) return
+        const url = /^(https?:\/\/|www\.)\S+$/i.test(t)
+        Quickshell.execDetached(["kdeconnect-cli", url ? "--share" : "--share-text", url && !/^https?:/i.test(t) ? "https://" + t : t, "-d", phone.id])
+        say(url ? I18n.t("Link enviado") : I18n.t("Texto enviado"))
+    }
+    function sendSms(number, text) {
+        number = number.replace(/[^0-9+]/g, "")
+        if (!connected || !number || !text.trim()) return false
+        Quickshell.execDetached(["kdeconnect-cli", "--send-sms", text, "--destination", number, "-d", phone.id])
+        say(I18n.t("SMS enviado para %1").arg(number))
+        return true
+    }
+    // Arquivos do celular: monta por sftp e abre no Arquivos
+    property bool browsing: false
+    property bool needSshfs: false
+    function browse() {
+        if (!connected || browseJob.running) return
+        browsing = true
+        browseJob.command = [scripts + "orbe-phone", "browse", phone.id]
+        browseJob.running = true
+    }
+    Process {
+        id: browseJob
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.browsing = false
+                let r = {}
+                try { r = JSON.parse(text) } catch (e) {}
+                if (r.ok && r.path) Quickshell.execDetached([root.scripts + "files-open", r.path])
+                else if (r.error === "sshfs") root.needSshfs = true
+                else root.say(I18n.t("O celular não liberou os arquivos (abra o KDE Connect nele e permita)"))
+            }
+        }
+    }
+    // O sshfs vem do pacman (pede a senha numa janela)
+    function installSshfs() {
+        sshfsJob.running = true
+    }
+    Process {
+        id: sshfsJob
+        command: ["pkexec", "pacman", "-S", "--needed", "--noconfirm", "sshfs"]
+        onExited: code => {
+            if (code === 0) { root.needSshfs = false; root.say(I18n.t("Pronto, pode abrir os arquivos")) }
+            else root.say(I18n.t("Não foi possível instalar o sshfs"))
+        }
+    }
+
     // ---------- Bloqueio por proximidade ----------
     property bool proximityLock: false
     property real lostAt: 0

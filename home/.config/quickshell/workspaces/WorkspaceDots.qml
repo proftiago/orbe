@@ -65,7 +65,7 @@ PanelWindow {
                     height: 5
                     radius: 2.5
                     color: focused ? "#ffffff" : occupied ? ShellState.textDim : ShellState.s5
-                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    Behavior on width { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
                     Behavior on color { ColorAnimation { duration: 200 } }
 
                     MouseArea {

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Vigia o Wi-Fi pelo D-Bus do NetworkManager (services/WifiWatch.qml lê a saída).
+
+Uma linha por mudança de estado: "state <novo> <antigo> <motivo> <conexão>".
+Estados: 40–100 conectando/conectado, 120 falhou. Motivos: NMDeviceStateReason.
+Um processo só, sem filhos: quando o shell o encerra, não sobra nada rodando.
+"""
+import os
+import sys
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+NM = "org.freedesktop.NetworkManager"
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+
+
+def call(path, iface, method, args=None, rtype=None):
+    return bus.call_sync(NM, path, iface, method, args, rtype, Gio.DBusCallFlags.NONE, 3000, None).unpack()
+
+
+def prop(path, iface, name):
+    return call(path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (iface, name)))[0]
+
+
+def wifi_device():
+    for p in prop("/org/freedesktop/NetworkManager", NM, "Devices"):
+        if prop(p, NM + ".Device", "DeviceType") == 2:      # 2 = Wi-Fi
+            return p
+    return None
+
+
+def connection_name(dev):
+    """Nome da conexão sendo ativada/ativa (depois de falhar ela some)."""
+    try:
+        ac = prop(dev, NM + ".Device", "ActiveConnection")
+        return prop(ac, NM + ".Connection.Active", "Id") if ac and ac != "/" else ""
+    except GLib.Error:
+        return ""
+
+
+def main():
+    try:
+        dev = wifi_device()
+    except GLib.Error:
+        dev = None
+    if not dev:
+        return
+    state = {"conn": ""}
+
+    def on_signal(conn, sender, path, iface, signal, params):
+        new, old, reason = params.unpack()
+        if 40 <= new <= 100:
+            c = connection_name(dev)
+            if c:
+                state["conn"] = c
+        try:
+            print(f"state {new} {old} {reason} {state['conn']}", flush=True)
+        except BrokenPipeError:
+            loop.quit()
+
+    bus.signal_subscribe(NM, NM + ".Device", "StateChanged", dev, None, Gio.DBusSignalFlags.NONE, on_signal)
+
+    # O shell sumiu (pai mudou) ou a saída fechou: sai
+    parent = os.getppid()
+
+    def alive():
+        if os.getppid() != parent:
+            loop.quit()
+            return False
+        return True
+    GLib.timeout_add_seconds(20, alive)
+    loop = GLib.MainLoop()
+    try:
+        loop.run()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
+    sys.exit(0)

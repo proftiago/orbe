@@ -53,11 +53,13 @@ Scope {
                 hidden: Notifs.hidden[modelData.id] === true || Notifs.behindNewer(modelData)
             }
 
+            // Mola do shell: o balão chega deslizando de lado com um balanço
             add: Transition {
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180 }
+                SpringAnimation { property: "x"; from: 48; to: 0; spring: ShellState.springOpen; damping: ShellState.dampOpen; epsilon: 0.25 }
             }
             displaced: Transition {
-                NumberAnimation { property: "y"; duration: 180; easing.type: Easing.OutQuad }
+                SpringAnimation { property: "y"; spring: ShellState.springOpen; damping: ShellState.dampOpen; epsilon: 0.25 }
             }
         }
     }

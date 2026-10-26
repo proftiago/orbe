@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Celulares do KDE Connect para a ilha (JSON numa linha).
 
-    orbe-phone        → [{id, name, type, paired, reachable, battery, charging}]
+    orbe-phone              → [{id, name, type, paired, reachable, battery, charging, network, signal}]
+    orbe-phone browse ID    monta os arquivos do celular (sftp) → {"ok", "path"} ou {"ok": false, "error"}
 
 Lê pelo D-Bus do kdeconnectd (a bateria vem do plugin "battery" do celular).
 """
 import json
+import shutil
 import subprocess
+import sys
 
 BUS = "org.kde.kdeconnect"
 BASE = "/modules/kdeconnect"
@@ -31,6 +34,24 @@ def prop(path, iface, name):
         return None
 
 
+def browse(dev):
+    """Arquivos do celular: o KDE Connect monta por sftp (precisa do sshfs)."""
+    if not shutil.which("sshfs"):
+        return {"ok": False, "error": "sshfs"}
+    path = f"{BASE}/devices/{dev}/sftp"
+    iface = "org.kde.kdeconnect.device.sftp"
+    ok = call("--timeout=30", "call", BUS, path, iface, "mountAndWait")
+    if not ok or not ok[0]:
+        err = call("call", BUS, path, iface, "getMountError")
+        return {"ok": False, "error": (err or [""])[0] or "mount"}
+    mp = call("call", BUS, path, iface, "mountPoint")
+    return {"ok": True, "path": (mp or [""])[0]}
+
+
+if sys.argv[1:2] == ["browse"] and len(sys.argv) == 3:
+    print(json.dumps(browse(sys.argv[2]), ensure_ascii=False))
+    sys.exit(0)
+
 ids = call("call", BUS, BASE, "org.kde.kdeconnect.daemon", "devices", "bb", "false", "false")
 out = []
 for dev in (ids[0] if ids else []):
@@ -45,5 +66,8 @@ for dev in (ids[0] if ids else []):
         "reachable": bool(prop(path, iface, "isReachable")),
         "battery": battery if isinstance(battery, int) and battery >= 0 else -1,
         "charging": bool(prop(f"{path}/battery", "org.kde.kdeconnect.device.battery", "isCharging")),
+        # Rede do celular (plugin "connectivity_report"): "5G", "LTE"… e sinal 0–4
+        "network": prop(f"{path}/connectivity_report", "org.kde.kdeconnect.device.connectivity_report", "cellularNetworkType") or "",
+        "signal": prop(f"{path}/connectivity_report", "org.kde.kdeconnect.device.connectivity_report", "cellularNetworkStrength"),
     })
 print(json.dumps(out, ensure_ascii=False))

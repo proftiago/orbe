@@ -21,6 +21,7 @@ Rectangle {
     signal closeRequested()
     signal openWifi()
     signal openBluetooth()
+    signal openPhone()
     property bool active: false        // menu aberto: atualiza os estados
 
     readonly property string font: ShellState.uiFont
@@ -197,7 +198,7 @@ Rectangle {
         case "phone":      return !Devices.phone ? I18n.t("Toque para parear")
                                 : !Devices.connected ? I18n.t("Longe ou desconectado")
                                 : (Devices.phone.battery >= 0 ? Devices.phone.battery + "%" + (Devices.phone.charging ? " · " + I18n.t("carregando") : "") + " · " : "")
-                                  + I18n.t("toque para tocar")
+                                  + I18n.t("tocar, enviar, SMS…")
         case "battery":    return !Laptop.supported ? I18n.t("Indisponível") : !Laptop.writable ? I18n.t("Falta liberar (instalador)") : Laptop.label(Laptop.mode)
         case "updates":    return Updates.updating ? I18n.t("Atualizando…") : Updates.checking ? I18n.t("Conferindo…")
                                 : Updates.count < 0 ? I18n.t("Toque para conferir") : Updates.count === 0 ? I18n.t("Sistema em dia")
@@ -272,10 +273,9 @@ Rectangle {
         case "battery":   Laptop.cycle(); break
         case "focus":     Focus.cycle(); break
         case "phone":
-            // Sem celular: abre o pareamento; perto: toca para achar
+            // Sem celular: abre o pareamento; com celular: o painel (tocar, copiar, SMS…)
             if (!Devices.phone) runAfterCloseFn(() => Devices.openPairing())
-            else if (Devices.connected) Devices.ring()
-            else Devices.refresh()
+            else openPhone()
             break
         case "updates":
             if (Updates.count > 0) runAfterCloseFn(() => Updates.run())
@@ -703,6 +703,76 @@ Rectangle {
             icon: "󰃠"
             value: root.brightness
             onMoved: v => { root.brightness = Math.max(0.05, v); brightApply.restart() }
+        }
+
+        // Pendrives e HDs externos (services/Usb): abrir, ejetar, destrancar
+        ColumnLayout {
+            visible: !root.editing && Usb.volumes.length > 0
+            Layout.fillWidth: true
+            spacing: 4
+            Repeater {
+                model: Usb.volumes
+                ColumnLayout {
+                    id: usbRow
+                    required property var modelData
+                    readonly property bool asking: Usb.needPassword === modelData.id
+                    readonly property bool working: Usb.busy === modelData.id
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 46
+                        radius: ShellState.rMd
+                        color: ShellState.s2
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 6
+                            spacing: 10
+                            Text { text: usbRow.modelData.encrypted && !usbRow.modelData.mounted ? "󰯄" : "󰕓"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: Usb.label(usbRow.modelData); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                                Text {
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                    text: usbRow.working ? I18n.t("Aguarde…")
+                                        : usbRow.modelData.mounted && usbRow.modelData.free > 0 ? I18n.t("%1 livres de %2").arg(Usb.fmt(usbRow.modelData.free)).arg(Usb.fmt(usbRow.modelData.size))
+                                        : usbRow.modelData.encrypted ? I18n.t("Criptografado") + (usbRow.modelData.size ? " · " + Usb.fmt(usbRow.modelData.size) : "")
+                                        : Usb.fmt(usbRow.modelData.size)
+                                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11
+                                }
+                            }
+                            UsbBtn { glyph: "󰉋"; tip: I18n.t("Abrir"); onActivated: { Usb.open(usbRow.modelData.id); if (!usbRow.modelData.encrypted || usbRow.modelData.mounted) root.closeRequested() } }
+                            UsbBtn { visible: usbRow.modelData.canEject; glyph: "󰕔"; tip: I18n.t("Ejetar"); onActivated: Usb.eject(usbRow.modelData.id) }
+                        }
+                    }
+                    // Senha do pendrive criptografado
+                    Rectangle {
+                        visible: usbRow.asking
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        radius: ShellState.rMd
+                        color: ShellState.s2
+                        border.width: 1; border.color: ShellState.accent
+                        TextInput {
+                            id: usbPass
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                            verticalAlignment: TextInput.AlignVCenter
+                            echoMode: TextInput.Password
+                            color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13
+                            onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
+                            onAccepted: { Usb.mount(usbRow.modelData.id, text); text = "" }
+                            Keys.onEscapePressed: Usb.needPassword = ""
+                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !usbPass.text; text: I18n.t("Senha do pendrive · Enter"); color: ShellState.textFaint; font: usbPass.font }
+                        }
+                    }
+                }
+            }
+            Text {
+                visible: Usb.error !== ""
+                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                text: Usb.error
+                color: ShellState.red; font.family: ShellState.uiFont; font.pixelSize: 12
+            }
         }
 
         // Botões (4 colunas: grande ocupa 2, pequeno 1)
