@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Fast Fluent Portal
+Comment=Web app — tasks.fastfluent.com.br (exercícios, alunos e professor)
+Exec=/home/tiago/.config/hypr/scripts/launch-webapp --browser=google-chrome-stable "https://tasks.fastfluent.com.br/"
+Terminal=false
+Type=Application
+Icon=fastfluent-portal
+StartupNotify=true
+StartupWMClass=chrome-tasks.fastfluent.com.br__-Default
+Categories=Education;
+Keywords=fast;fluent;portal;exercicios;alunos;professor;
+X-WebApp-URL=https://tasks.fastfluent.com.br/
