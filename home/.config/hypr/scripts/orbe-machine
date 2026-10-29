@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""Página Máquina do Orbe: leitura ao vivo, saúde do SSD, teste de rede
+e o que sobe com a sessão.
+
+    orbe-machine live
+    orbe-machine smart
+    orbe-machine smart-ask     # pede a senha (pkexec) para horas e desgaste
+    orbe-machine net
+    orbe-machine startup
+    orbe-machine startup-set <id> 0|1
+"""
+import glob
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import _  # noqa: E402
+
+HOME = os.path.expanduser("~")
+LIB = os.path.dirname(os.path.abspath(__file__))
+OFF_DIR = os.path.join(HOME, ".config/orbe/startup-off")
+SMART_CACHE = os.path.join(HOME, ".cache/orbe/smart.json")
+SAMPLE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "orbe-machine-sample.json")
+NVME_DEV = "/dev/nvme0"
+NVME_SYS = "/sys/class/nvme/nvme0"
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def num(path, scale=1):
+    raw = read(path)
+    if not raw:
+        return None
+    try:
+        return float(raw) / scale
+    except ValueError:
+        return None
+
+
+def human(n):
+    n = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{int(n)} {unit}" if unit == "B" or n >= 100 else f"{n:.1f} {unit}"
+        n /= 1024
+    return f"{n:.0f} TB"
+
+
+def hwmon(name):
+    for hw in glob.glob("/sys/class/hwmon/hwmon*"):
+        if read(os.path.join(hw, "name")) == name:
+            return hw
+    return ""
+
+
+def temp_of(hw, label_part):
+    if not hw:
+        return None
+    for label in glob.glob(os.path.join(hw, "temp*_label")):
+        if label_part in read(label):
+            return num(label.replace("_label", "_input"), 1000)
+    return num(os.path.join(hw, "temp1_input"), 1000)
+
+
+def gpu_card():
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]")):
+        if "-" in os.path.basename(card):
+            continue
+        if os.path.isdir(os.path.join(card, "gt/gt0")):
+            return card
+    return ""
+
+
+def load_sample():
+    try:
+        with open(SAMPLE) as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_sample(data):
+    try:
+        with open(SAMPLE, "w") as f:
+            json.dump(data, f)
+    except OSError:
+        pass
+
+
+def cpu_times():
+    parts = open("/proc/stat").readline().split()[1:]
+    vals = [int(x) for x in parts]
+    idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+    return sum(vals), idle
+
+
+def cpu_block(prev):
+    total, idle = cpu_times()
+    busy = None
+    if prev.get("cpu_total") is not None:
+        dt = total - prev["cpu_total"]
+        di = idle - prev["cpu_idle"]
+        if dt > 0:
+            busy = round(max(0, min(100, (1 - di / dt) * 100)), 1)
+    freqs = []
+    for path in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq"):
+        v = num(path)
+        if v:
+            freqs.append(v)
+    name = ""
+    try:
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                name = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    for token in ("(R)", "(TM)", "CPU @", "12th Gen "):
+        name = name.replace(token, "")
+    name = " ".join(name.split())
+    return {
+        "name": name or "CPU",
+        "busy": busy,
+        "mhz": round(sum(freqs) / len(freqs) / 1000) if freqs else None,
+        "max_mhz": round((num("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq") or 0) / 1000) or None,
+        "temp": temp_of(hwmon("coretemp"), "Package"),
+        "threads": os.cpu_count() or 0,
+        "load": round(float(open("/proc/loadavg").read().split()[0]), 2),
+    }, {"cpu_total": total, "cpu_idle": idle}
+
+
+def gpu_block(prev):
+    card = gpu_card()
+    if not card:
+        return {"name": "", "busy": None, "mhz": None, "max_mhz": None}, {}
+    gt = os.path.join(card, "gt/gt0")
+    rc6 = num(os.path.join(gt, "rc6_residency_ms"))
+    now = time.monotonic()
+    busy = None
+    if rc6 is not None and prev.get("rc6") is not None and prev.get("rc6_t"):
+        dt = (now - prev["rc6_t"]) * 1000
+        if dt > 200:
+            idle = max(0, min(1, (rc6 - prev["rc6"]) / dt))
+            busy = round((1 - idle) * 100, 1)
+    ue = read(os.path.join(card, "device/uevent")).upper()
+    name = "Iris Xe" if "8086:46A8" in ue else "Intel"
+    mhz = num(os.path.join(gt, "rps_act_freq_mhz"))
+    if not mhz:
+        mhz = num(os.path.join(card, "gt_cur_freq_mhz"))
+    max_mhz = num(os.path.join(gt, "rps_boost_freq_mhz")) or num(os.path.join(card, "gt_max_freq_mhz"))
+    return {
+        "name": name,
+        "busy": busy,
+        "mhz": round(mhz) if mhz else None,
+        "max_mhz": round(max_mhz) if max_mhz else None,
+    }, {"rc6": rc6, "rc6_t": now}
+
+
+def mem_block():
+    info = {}
+    for line in open("/proc/meminfo"):
+        key, val = line.split(":", 1)
+        info[key] = int(val.split()[0]) * 1024
+    total = info.get("MemTotal", 0)
+    avail = info.get("MemAvailable", 0)
+    used = max(0, total - avail)
+    swap_t = info.get("SwapTotal", 0)
+    swap_f = info.get("SwapFree", 0)
+    return {
+        "total": total,
+        "used": used,
+        "pct": round(100 * used / total, 1) if total else 0,
+        "used_h": human(used),
+        "total_h": human(total),
+        "swap_pct": round(100 * (swap_t - swap_f) / swap_t, 1) if swap_t else 0,
+        "swap_h": human(swap_t - swap_f) if swap_t else "",
+        "swap_total_h": human(swap_t) if swap_t else "",
+    }
+
+
+def disk_block():
+    st = os.statvfs("/")
+    total = st.f_blocks * st.f_frsize
+    free = st.f_bfree * st.f_frsize
+    avail = st.f_bavail * st.f_frsize
+    used = max(0, total - free)
+    denom = used + avail
+    model = " ".join(read(os.path.join(NVME_SYS, "model")).split())
+    return {
+        "model": model,
+        "firmware": read(os.path.join(NVME_SYS, "firmware_rev")),
+        "temp": temp_of(hwmon("nvme"), "Composite"),
+        "pct": round(100 * used / denom, 1) if denom else 0,
+        "used_h": human(used),
+        "size_h": human(total),
+        "avail_h": human(avail),
+    }
+
+
+def battery_block():
+    base = "/sys/class/power_supply/BAT0"
+    if not os.path.isdir(base):
+        return None
+    full = num(os.path.join(base, "energy_full"))
+    design = num(os.path.join(base, "energy_full_design"))
+    power = num(os.path.join(base, "power_now"))
+    volts = num(os.path.join(base, "voltage_now"))
+    health = round(min(100, 100 * full / design)) if full and design else None
+    return {
+        "pct": num(os.path.join(base, "capacity")),
+        "status": read(os.path.join(base, "status")) or "Unknown",
+        "power_w": round(power / 1e6, 1) if power is not None else None,
+        "volts": round(volts / 1e6, 2) if volts else None,
+        "health": health,
+        "cycles": int(num(os.path.join(base, "cycle_count")) or 0),
+        "ac": read("/sys/class/power_supply/ADP0/online") == "1",
+    }
+
+
+def live():
+    prev = load_sample()
+    cpu, cpu_state = cpu_block(prev)
+    gpu, gpu_state = gpu_block(prev)
+    save_sample({**prev, **cpu_state, **gpu_state})
+    return {"cpu": cpu, "gpu": gpu, "ram": mem_block(), "disk": disk_block(), "battery": battery_block()}
+
+
+def parse_smart(text):
+    data = json.loads(text)
+    nv = data.get("nvme_smart_health_information_log") or {}
+    if "power_on_hours" not in nv and "percentage_used" not in nv:
+        raise ValueError("sem dados do disco")
+    temp = nv.get("temperature")
+    if isinstance(temp, dict):
+        temp = temp.get("current")
+    passed = (data.get("smart_status") or {}).get("passed")
+    return {
+        "ok": True,
+        "passed": bool(passed) if passed is not None else nv.get("critical_warning", 0) == 0,
+        "temp": temp,
+        "hours": nv.get("power_on_hours"),
+        "wear": nv.get("percentage_used"),
+        "spare": nv.get("available_spare"),
+        "media_errors": nv.get("media_errors"),
+        "warning": nv.get("critical_warning"),
+        "time": int(time.time()),
+    }
+
+
+def smart_from_sysfs():
+    disk = disk_block()
+    cached = None
+    try:
+        with open(SMART_CACHE) as f:
+            cached = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        cached = None
+    out = {
+        "ok": bool(cached and cached.get("ok")),
+        "need_root": cached is None,
+        "model": disk["model"],
+        "firmware": disk["firmware"],
+        "temp": disk["temp"],
+    }
+    if cached and cached.get("ok"):
+        out.update({k: cached.get(k) for k in ("passed", "hours", "wear", "spare", "media_errors", "warning", "time")})
+        if cached.get("temp") is not None:
+            out["temp"] = disk["temp"] if disk["temp"] is not None else cached.get("temp")
+        out["need_root"] = False
+    return out
+
+
+def smart():
+    try:
+        r = subprocess.run(["smartctl", "-A", "-j", NVME_DEV], capture_output=True, text=True, timeout=8)
+        if r.stdout.strip().startswith("{"):
+            parsed = parse_smart(r.stdout)
+            disk = disk_block()
+            parsed["model"] = disk["model"]
+            parsed["firmware"] = disk["firmware"]
+            if parsed.get("temp") is None:
+                parsed["temp"] = disk["temp"]
+            return parsed
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, ValueError):
+        pass
+    return smart_from_sysfs()
+
+
+def smart_ask():
+    try:
+        r = subprocess.run(["pkexec", "smartctl", "-A", "-j", NVME_DEV], capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(str(e), file=sys.stderr)
+        sys.exit(1)
+    if not r.stdout.strip().startswith("{"):
+        err = (r.stderr or "").lower()
+        if r.returncode in (126, 127) or "dismissed" in err or "not authorized" in err or "authorization" in err:
+            print(json.dumps({"ok": False, "cancelled": True}))
+            return
+        print((r.stderr or _("Não foi possível ler o disco")).strip().splitlines()[-1], file=sys.stderr)
+        sys.exit(1)
+    try:
+        parsed = parse_smart(r.stdout)
+    except (json.JSONDecodeError, ValueError):
+        print(_("Não foi possível ler o disco"), file=sys.stderr)
+        sys.exit(1)
+    disk = disk_block()
+    parsed["model"] = disk["model"]
+    parsed["firmware"] = disk["firmware"]
+    if parsed.get("temp") is None:
+        parsed["temp"] = disk["temp"]
+    os.makedirs(os.path.dirname(SMART_CACHE), exist_ok=True)
+    with open(SMART_CACHE, "w") as f:
+        json.dump(parsed, f)
+    print(json.dumps(parsed))
+
+
+def default_route():
+    r = subprocess.run(["ip", "-4", "route", "show", "default"], capture_output=True, text=True, timeout=5)
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[0] == "default" and parts[1] == "via":
+            iface = parts[4] if "dev" in parts else ""
+            if "dev" in parts:
+                iface = parts[parts.index("dev") + 1]
+            return parts[2], iface
+    return "", ""
+
+
+def net():
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    gw, iface = default_route()
+    if not gw:
+        return {"ok": False, "error": "Sem rede"}
+    ping = subprocess.run(["ping", "-c", "5", "-W", "1", "-q", gw], capture_output=True, text=True, timeout=12, env=env)
+    loss = None
+    avg = None
+    jitter = None
+    for line in ping.stdout.splitlines():
+        if "packet loss" in line:
+            for tok in line.split(","):
+                if "packet loss" in tok:
+                    loss = float(tok.strip().split("%")[0])
+        if line.startswith("rtt ") or line.startswith("round-trip "):
+            stats = line.split("=")[-1].strip().split()[0].split("/")
+            if len(stats) >= 4:
+                avg = round(float(stats[1]), 1)
+                jitter = round(float(stats[3]), 1)
+    t0 = time.perf_counter()
+    dns_ok = True
+    try:
+        socket.getaddrinfo("example.com", 443)
+    except OSError:
+        dns_ok = False
+    dns_ms = round((time.perf_counter() - t0) * 1000, 1)
+    down = None
+    down_err = ""
+    try:
+        t1 = time.perf_counter()
+        req = urllib.request.Request("https://speed.cloudflare.com/__down?bytes=8000000", headers={"User-Agent": "orbe-machine"})
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            n = 0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                n += len(chunk)
+        elapsed = max(0.001, time.perf_counter() - t1)
+        down = round((n * 8) / elapsed / 1e6, 1)
+    except OSError as e:
+        down_err = str(e)
+    return {
+        "ok": avg is not None or down is not None,
+        "gateway": gw,
+        "iface": iface,
+        "ping_ms": avg,
+        "jitter_ms": jitter,
+        "loss_pct": loss,
+        "dns_ms": dns_ms if dns_ok else None,
+        "dns_ok": dns_ok,
+        "down_mbps": down,
+        "error": "" if not down_err or down is not None else "O teste de velocidade não respondeu",
+    }
+
+
+# O que o Hyprland abre em modules/autostart.lua. O arquivo em startup-off/
+# pula o comando na próxima entrada; ligar/desligar também mexe no processo agora.
+HYPR = [
+    {"id": "polkit", "label": "Pedidos de senha", "detail": "Janelas para autorizar uma ação",
+     "start": ["systemctl", "--user", "start", "hyprpolkitagent"],
+     "stop": ["systemctl", "--user", "stop", "hyprpolkitagent"]},
+    {"id": "wallpaper", "label": "Papel de parede", "detail": "Troca o fundo com transição",
+     "start": ["awww-daemon"], "stop": ["pkill", "-x", "awww-daemon"]},
+    {"id": "livewall", "label": "Papel de parede animado", "detail": "Vídeo de fundo, se você tinha um",
+     "start": [os.path.join(LIB, "live-wallpaper"), "restore"], "stop": ["pkill", "-x", "mpvpaper"]},
+    {"id": "firstwall", "label": "Primeiro papel de parede", "detail": "Só numa conta nova, na próxima entrada",
+     "start": None, "stop": None},
+    {"id": "kdeconnect", "label": "Celular", "detail": "KDE Connect: notificações, bateria e arquivos",
+     "start": ["kdeconnectd"], "stop": ["pkill", "-x", "kdeconnectd"]},
+    {"id": "idle", "label": "Bloqueio por inatividade", "detail": "Apaga a tela e suspende quando você sai",
+     "start": ["hypridle"], "stop": ["pkill", "-x", "hypridle"]},
+    {"id": "cliphist", "label": "Área de transferência", "detail": "Guarda o que você copia",
+     "start": "cliphist", "stop": ["pkill", "-f", "wl-paste --type"]},
+    {"id": "conversas", "label": "Conversas", "detail": "WhatsApp e Telegram em segundo plano",
+     "start": [os.path.join(LIB, "orbe-conversas"), "--hidden"], "stop": ["pkill", "-f", "orbe-conversas"]},
+]
+
+UNITS = [
+    ("orbe-celular.service", "Celular em casa", "Bateria e papel de parede do celular, só na rede de casa"),
+    ("orbe-gdrive.service", "Google Drive", "Pasta Google Drive neste PC"),
+    ("orbe-print-watch.service", "Aviso de impressão", "Avisa quando a impressão termina"),
+    ("orbe-backup.timer", "Backup da configuração", "Todo dia, no GitHub"),
+    ("orbe-clean.timer", "Limpeza semanal", "Limpa a pasta pessoal"),
+    ("orbe-daily.timer", "Tarefas do dia", "Downloads e backup dos arquivos"),
+    ("orbe-notes-sync.timer", "Sincronizar notas", "A cada 5 minutos"),
+    ("orbe-nuvem.timer", "Nuvem", "Procura mudanças ao ligar e a cada hora"),
+    ("arch-update.timer", "Procurar atualizações", "Uma vez por dia"),
+]
+
+
+def hypr_off(item_id):
+    return os.path.exists(os.path.join(OFF_DIR, item_id))
+
+
+def spawn(cmd):
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def apply_hypr(item, on):
+    os.makedirs(OFF_DIR, exist_ok=True)
+    flag = os.path.join(OFF_DIR, item["id"])
+    if on:
+        try:
+            os.remove(flag)
+        except OSError:
+            pass
+        if item["start"] == "cliphist":
+            spawn(["wl-paste", "--type", "text", "--watch", "cliphist", "store"])
+            spawn(["wl-paste", "--type", "image", "--watch", "cliphist", "store"])
+        elif item["start"]:
+            spawn(item["start"])
+    else:
+        with open(flag, "w") as f:
+            f.write("")
+        if item["stop"]:
+            subprocess.run(item["stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def xdg_hello():
+    path = os.path.join(HOME, ".config/autostart/cachyos-hello.desktop")
+    if not os.path.isfile(path):
+        return None
+    hidden = False
+    for line in open(path):
+        if line.strip().lower() == "hidden=true":
+            hidden = True
+    return path, not hidden
+
+
+def set_hidden(path, hidden):
+    lines = open(path).read().splitlines()
+    out = []
+    found = False
+    for line in lines:
+        if line.lower().startswith("hidden="):
+            out.append("Hidden=" + ("true" if hidden else "false"))
+            found = True
+        else:
+            out.append(line)
+    if not found:
+        out.append("Hidden=" + ("true" if hidden else "false"))
+    with open(path, "w") as f:
+        f.write("\n".join(out) + "\n")
+
+
+def startup_list():
+    items = [{
+        "id": "hypr:shell",
+        "group": "Com a sessão",
+        "label": "Barra do Orbe",
+        "detail": "Ilha, menus e notificações",
+        "on": True,
+        "essential": True,
+    }]
+    for item in HYPR:
+        items.append({
+            "id": "hypr:" + item["id"],
+            "group": "Com a sessão",
+            "label": item["label"],
+            "detail": item["detail"],
+            "on": not hypr_off(item["id"]),
+            "essential": False,
+        })
+    hello = xdg_hello()
+    if hello:
+        items.append({
+            "id": "xdg:cachyos-hello",
+            "group": "Com a sessão",
+            "label": "CachyOS Hello",
+            "detail": "Janela de boas-vindas, na próxima entrada",
+            "on": hello[1],
+            "essential": False,
+        })
+    for unit, label, detail in UNITS:
+        r = subprocess.run(["systemctl", "--user", "is-enabled", unit], capture_output=True, text=True)
+        state = r.stdout.strip()
+        if state not in ("enabled", "disabled"):
+            continue
+        items.append({
+            "id": "unit:" + unit,
+            "group": "Serviços",
+            "label": label,
+            "detail": detail,
+            "on": state == "enabled",
+            "essential": False,
+        })
+    return items
+
+
+def startup_set(item_id, on):
+    if item_id == "hypr:shell":
+        print(_("A barra fica sempre ligada"), file=sys.stderr)
+        sys.exit(1)
+    if item_id.startswith("hypr:"):
+        short = item_id.split(":", 1)[1]
+        item = next((i for i in HYPR if i["id"] == short), None)
+        if not item:
+            print(_("Não encontrado"), file=sys.stderr)
+            sys.exit(1)
+        apply_hypr(item, on)
+        return
+    if item_id == "xdg:cachyos-hello":
+        hello = xdg_hello()
+        if not hello:
+            print(_("Não encontrado"), file=sys.stderr)
+            sys.exit(1)
+        set_hidden(hello[0], not on)
+        if not on:
+            subprocess.run(["pkill", "-x", "cachyos-hello"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    if item_id.startswith("unit:"):
+        unit = item_id.split(":", 1)[1]
+        if unit not in {u[0] for u in UNITS}:
+            print(_("Não encontrado"), file=sys.stderr)
+            sys.exit(1)
+        cmd = ["systemctl", "--user", "enable" if on else "disable", "--now", unit]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            line = (r.stderr or r.stdout or _("Falhou")).strip().splitlines()[-1]
+            print(line, file=sys.stderr)
+            sys.exit(1)
+        return
+    print(_("Não encontrado"), file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "live"
+    if cmd == "live":
+        print(json.dumps(live()))
+    elif cmd == "smart":
+        print(json.dumps(smart()))
+    elif cmd == "smart-ask":
+        smart_ask()
+    elif cmd == "net":
+        print(json.dumps(net()))
+    elif cmd == "startup":
+        print(json.dumps({"items": startup_list()}))
+    elif cmd == "startup-set" and len(sys.argv) == 4:
+        startup_set(sys.argv[2], sys.argv[3] in ("1", "on", "true"))
+        print(json.dumps({"items": startup_list()}))
+    else:
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-/* Orbe · nova aba e páginas internas do Zen em preto */
-@-moz-document url("about:newtab"), url("about:home"), url("about:blank"), url-prefix("about:") {
-  html, body { background-color: #000000 !important; }
+/* Nova aba transparente: o blur do Hyprland fica no fundo. As outras páginas about: seguem escuras. */
+@-moz-document url("about:newtab"), url("about:home"), url("about:blank") {
+  html, body { background-color: transparent !important; }
 }

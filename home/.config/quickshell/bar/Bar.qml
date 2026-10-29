@@ -1,10 +1,12 @@
 // Barra no estilo "Dynamic Island": uma ilha preta centralizada no topo, o
-// ponto de entrada de tudo. Fechada mostra a hora; com um clique vira o
-// calendário e com SUPER + Space (`qs ipc call island launcher`) vira o
-// lançador de apps (com o "+" dele, o criador de web apps); com clique
+// ponto de entrada de tudo. Fechada mostra a hora; com
+// um clique vira o calendário e com SUPER + Space (`qs ipc call island launcher`)
+// vira o lançador de apps (com o "+" dele, o criador de web apps); com clique
 // direito vira o painel de estilo e cores; SUPER + Esc, o menu de energia;
 // SUPER + Shift + V, o histórico da área de transferência; Alt + Tab, as janelas;
 // SUPER + ., os emojis; CTRL + SHIFT + Esc, o monitor do sistema.
+// Os painéis (lançador, menu rápido, Wi-Fi…) só são criados quando abrem
+// (bar/PanelHost) e saem da memória um minuto depois de fechar.
 // Atividades ao vivo (volume, carregador, timer...) esticam a ilha fechada.
 // Fecha clicando fora ou com Esc.
 // Bolinha de status (direita): clique esquerdo abre o menu rápido
@@ -39,6 +41,74 @@ PanelWindow {
     readonly property int shadowPad: 40   // espaço para a sombra (FloatShadow) não ser cortada
     // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
     readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
+    // Texto guardado até o painel preguiçoso existir (busca, web app, Alt+Tab)
+    property string pendingSearch: ""
+    property string webQuery: ""
+    property int switcherStep: 1
+
+    // A mola só troca de alvo quando o painel já tem o tamanho real. Enquanto
+    // mede, a ilha fica no tamanho atual — não cresce até um chute e corrige.
+    readonly property bool pillContentReady:
+           (!open || calendarHost.settled)
+        && (!launcherOpen || launcherHost.settled)
+        && (!styleOpen || styleHost.settled)
+        && (!themesOpen || themesHost.settled)
+        && (!sysOpen || sysHost.settled)
+        && (!emojiOpen || emojiHost.settled)
+        && (!switcherOpen || switcherHost.settled)
+        && (!clipOpen || clipHost.settled)
+        && (!powerOpen || powerHost.settled)
+        && (!webappOpen || webHost.settled)
+    readonly property real pillTargetW: !pillOpen ? restPillWidth
+        : !pillContentReady ? -1
+        : themesOpen ? themesHost.contentWidth + 40
+        : sysOpen ? sysHost.contentWidth + 40
+        : emojiOpen ? emojiHost.contentWidth + 32
+        : switcherOpen ? switcherHost.contentWidth + 36
+        : clipOpen ? clipHost.contentWidth + 32
+        : powerOpen ? powerHost.contentWidth + 44
+        : webappOpen ? webHost.contentWidth + 36
+        : styleOpen ? styleHost.contentWidth + 36
+        : launcherOpen ? launcherHost.contentWidth + (unified ? 56 : 32)
+        : open ? calendarHost.contentWidth + 48
+        : restPillWidth
+    readonly property real pillTargetH: !pillOpen ? islandHeight
+        : !pillContentReady ? -1
+        : themesOpen ? themesHost.contentHeight + 40
+        : sysOpen ? sysHost.contentHeight + 40
+        : emojiOpen ? emojiHost.contentHeight + 28
+        : switcherOpen ? switcherHost.contentHeight + 36
+        : clipOpen ? clipHost.contentHeight + 32
+        : powerOpen ? powerHost.contentHeight + 40
+        : webappOpen ? webHost.contentHeight + 36
+        : styleOpen ? styleHost.contentHeight + 36
+        : launcherOpen ? launcherHost.contentHeight + (unified ? 52 : 32)
+        : open ? calendarHost.contentHeight + 32
+        : islandHeight
+    readonly property real pillTargetY: !unified || !pillOpen ? topGap
+        : !pillContentReady ? -1
+        : launcherOpen ? Math.max(dropY + 4, Math.round(((screen?.height ?? 1080) - launcherHost.contentHeight - 52) / 2) - 40)
+        : dropY
+
+    readonly property bool ballContentReady:
+           (!qsOpen || qsHost.settled)
+        && (!wifiOpen || wifiHost.settled)
+        && (!btOpen || btHost.settled)
+        && (!phoneOpen || phoneHost.settled)
+    readonly property real ballTargetW: !ballOpen || !ballContentReady ? -1
+        : qsOpen ? qsHost.contentWidth * qsScale
+        : wifiOpen ? wifiHost.contentWidth
+        : btOpen ? btHost.contentWidth
+        : phoneHost.contentWidth
+    readonly property real ballTargetH: !ballOpen || !ballContentReady ? -1
+        : qsOpen ? qsHost.contentHeight * qsScale
+        : wifiOpen ? wifiHost.contentHeight
+        : btOpen ? btHost.contentHeight
+        : phoneHost.contentHeight
+
+    readonly property bool mediaContentReady: !mediaOpen || mediaHost.settled
+    readonly property real mediaTargetW: mediaOpen && mediaContentReady ? mediaHost.contentWidth : -1
+    readonly property real mediaTargetH: mediaOpen && mediaContentReady ? mediaHost.contentHeight : -1
 
     // Ilha fechada: as bolinhas ficam presas a essa posição, e a ilha aberta
     // cresce por cima delas
@@ -53,7 +123,7 @@ PanelWindow {
     readonly property var activity: isFocused && !anyOpen ? Island.activity : null
     readonly property bool activityShown: activity !== null
     // A hora some com painel aberto ou atividade na ilha
-    readonly property bool clockHidden: pillOpen || activityShown
+    readonly property bool clockHidden: (pillOpen && pillContentReady) || activityShown
     onClockHiddenChanged: {
         if (clockHidden) { clockShowAnim.stop(); clockHideAnim.restart() }
         else             { clockHideAnim.stop(); clockShowAnim.restart() }
@@ -121,7 +191,14 @@ PanelWindow {
         if (switcherOpen) only("switcherOpen")
         else Hyprland.dispatch('hl.dsp.submap("reset")')
     }
-    function openWebApp(query) { webapp.initialQuery = query; webappOpen = true }
+    function openWebApp(query) {
+        bar.webQuery = query
+        if (webHost.item) {
+            webHost.item.initialQuery = query
+            bar.webQuery = ""
+        }
+        bar.webappOpen = true
+    }
     onQsOpenChanged: {
         if (qsOpen) only("qsOpen")
         ShellState.quickSettingsOpen = qsOpen
@@ -136,8 +213,12 @@ PanelWindow {
         if (mediaOpen) only("mediaOpen")
         mediaClosing = !mediaOpen
         mediaClosingReset.restart()
-        if (mediaOpen) { mediaShowAnim.stop(); mediaHideAnim.restart() }
-        else           { mediaHideAnim.stop(); mediaShowAnim.restart() }
+        syncMediaChrome()
+    }
+    onMediaContentReadyChanged: syncMediaChrome()
+    function syncMediaChrome() {
+        if (mediaOpen && mediaHost.settled) { mediaShowAnim.stop(); mediaHideAnim.restart() }
+        else if (!mediaOpen) { mediaHideAnim.stop(); mediaShowAnim.restart() }
     }
     Timer { id: mediaClosingReset; interval: 450; onTriggered: bar.mediaClosing = false }
 
@@ -146,8 +227,14 @@ PanelWindow {
     onBallOpenChanged: {
         qsClosing = !ballOpen
         qsClosingReset.restart()
-        if (ballOpen) { ballShowAnim.stop(); ballHideAnim.restart() }
-        else          { ballHideAnim.stop(); ballShowAnim.restart() }
+        syncBallChrome()
+    }
+    onBallContentReadyChanged: syncBallChrome()
+    function syncBallChrome() {
+        const ready = (qsOpen && qsHost.settled) || (wifiOpen && wifiHost.settled)
+            || (btOpen && btHost.settled) || (phoneOpen && phoneHost.settled)
+        if (ready) { ballShowAnim.stop(); ballHideAnim.restart() }
+        else if (!ballOpen) { ballHideAnim.stop(); ballShowAnim.restart() }
     }
     Timer { id: qsClosingReset; interval: 450; onTriggered: bar.qsClosing = false }
 
@@ -161,11 +248,10 @@ PanelWindow {
     Timer { id: closingReset; interval: 450; onTriggered: bar.closing = false }
 
     anchors { top: true; left: true; right: true }
-    // Altura fixa para caber a ilha aberta; o que não é ilha é transparente
-    // e deixa os cliques passarem (mask)
-    implicitHeight: unified ? (screen?.height ?? 1080) : Math.min(screen?.height ?? 1080, topGap + Math.max(420, qs.implicitHeight * qsScale + islandHeight + 8, wifi.implicitHeight, bt.implicitHeight, mediaPanel.implicitHeight,
-                                      launcher.implicitHeight + 32, style.implicitHeight + 36, clip.implicitHeight + 32, winSwitcher.implicitHeight + 36, emoji.implicitHeight + 28, sysPanel.implicitHeight + 40, themesPanel.implicitHeight + 40,
-                                      webapp.implicitHeight + 36) + shadowPad)
+    // Altura fixa o tempo todo. Se a superfície cresce na hora de abrir, a mola
+    // da ilha quebra no meio (o layer shell muda de tamanho). O que não é ilha
+    // é transparente e deixa os cliques passarem (mask).
+    implicitHeight: screen?.height ?? 1080
     exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
     WlrLayershell.namespace: "quickshell"
     // O lançador abre pelo teclado e precisa dele na hora: Exclusive. Os outros
@@ -199,7 +285,15 @@ PanelWindow {
         function toggle(): void { bar.open = !bar.open }
         function launcher(): void { bar.launcherOpen = !bar.launcherOpen }
         // Abre a busca já com um texto (ex.: qs ipc call island search ":email")
-        function search(text: string): void { launcher.pending = text; bar.launcherOpen = false; bar.launcherOpen = true }
+        function search(text: string): void {
+            bar.pendingSearch = text
+            if (launcherHost.item) {
+                launcherHost.item.pending = text
+                bar.pendingSearch = ""
+            }
+            bar.launcherOpen = false
+            bar.launcherOpen = true
+        }
         function style(): void { bar.styleOpen = !bar.styleOpen }
         function webapps(query: string): void { if (bar.webappOpen) bar.webappOpen = false; else bar.openWebApp(query) }
         function quickSettings(): void { bar.qsOpen = !bar.qsOpen }
@@ -216,11 +310,15 @@ PanelWindow {
         function cleaned(bytes: string): void { Island.show("cleaned", { bytes: parseInt(bytes) }, 5000) }
         // Alt+Tab: o primeiro toque abre (já na janela anterior); os outros andam
         function switcher(step: int): void {
-            if (!bar.switcherOpen) { winSwitcher.open(step); bar.switcherOpen = true }
-            else winSwitcher.move(step)
+            if (!bar.switcherOpen) {
+                bar.switcherStep = step
+                const had = switcherHost.item !== null
+                bar.switcherOpen = true
+                if (had && switcherHost.item) switcherHost.item.open(step)
+            } else if (switcherHost.item) switcherHost.item.move(step)
         }
         function switcherDone(commit: int): void {
-            if (commit && bar.switcherOpen) winSwitcher.commit()
+            if (commit && bar.switcherOpen && switcherHost.item) switcherHost.item.commit()
             bar.switcherOpen = false
         }
     }
@@ -460,34 +558,14 @@ PanelWindow {
     Rectangle {
         id: pill
         x: bar.unified && bar.pillOpen && bar.dropX >= 0 && !bar.launcherOpen ? bar.clampX(bar.dropX, width) : Math.round((bar.width - width) / 2)
-        y: !bar.unified || !bar.pillOpen ? bar.topGap
-         : bar.launcherOpen ? Math.max(bar.dropY + 4, Math.round(((bar.screen?.height ?? 1080) - launcher.implicitHeight - 52) / 2) - 40)
-         : bar.dropY
+        y: bar.pillTargetY >= 0 ? bar.pillTargetY : bar.topGap
         Behavior on y {
             enabled: bar.unified && !bar.calmLauncher
             SpringAnimation { spring: bar.closing ? ShellState.springClose : ShellState.springOpen; damping: bar.closing ? ShellState.dampClose : ShellState.dampOpen; epsilon: 0.25 }
         }
         z: 2   // por cima das bolinhas quando aberta
-        width:  bar.themesOpen ? themesPanel.implicitWidth + 40
-              : bar.sysOpen ? sysPanel.implicitWidth + 40
-              : bar.emojiOpen ? emoji.implicitWidth + 32
-              : bar.switcherOpen ? winSwitcher.implicitWidth + 36
-              : bar.clipOpen ? clip.implicitWidth + 32
-              : bar.powerOpen ? power.implicitWidth + 44
-              : bar.webappOpen ? webapp.implicitWidth + 36
-              : bar.styleOpen ? style.implicitWidth + 36
-              : bar.launcherOpen ? launcher.implicitWidth + (bar.unified ? 56 : 32)
-              : bar.open ? calendar.implicitWidth + 48 : bar.restPillWidth
-        height: bar.themesOpen ? themesPanel.implicitHeight + 40
-              : bar.sysOpen ? sysPanel.implicitHeight + 40
-              : bar.emojiOpen ? emoji.implicitHeight + 28
-              : bar.switcherOpen ? winSwitcher.implicitHeight + 36
-              : bar.clipOpen ? clip.implicitHeight + 32
-              : bar.powerOpen ? power.implicitHeight + 40
-              : bar.webappOpen ? webapp.implicitHeight + 36
-              : bar.styleOpen ? style.implicitHeight + 36
-              : bar.launcherOpen ? launcher.implicitHeight + (bar.unified ? 52 : 32)
-              : bar.open ? calendar.implicitHeight + 32 : bar.islandHeight
+        width: bar.pillTargetW > 0 ? bar.pillTargetW : bar.restPillWidth
+        height: bar.pillTargetH > 0 ? bar.pillTargetH : bar.islandHeight
         radius: Math.min(height / 2, ShellState.panelRadius)
         readonly property bool bare: bar.unified && !bar.pillOpen   // dentro da pill única
         color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
@@ -669,120 +747,168 @@ PanelWindow {
                 Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
             }
 
-            // Conteúdos abertos (entram com fade e leve zoom)
+            // Conteúdos abertos (entram com fade e leve zoom). Cada um só é
+            // criado na primeira abertura (PanelHost).
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 16
                 transformOrigin: Item.Top
-                shown: bar.open
-                IslandCalendar {
-                    id: calendar
-                    active: bar.open
-                    onCloseRequested: bar.open = false
+                live: bar.open
+                shown: bar.open && calendarHost.settled
+                PanelHost {
+                    id: calendarHost
+                    open: bar.open
+                    sourceComponent: Component {
+                        IslandCalendar { onCloseRequested: bar.open = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 16
                 transformOrigin: Item.Top
-                shown: bar.launcherOpen
-                Launcher {
-                    id: launcher
-                    grand: bar.unified
-                    active: bar.launcherOpen
-                    onCloseRequested: bar.launcherOpen = false
-                    onWebAppRequested: url => bar.openWebApp(url)
-                    // Ações da busca que abrem outro painel da ilha
-                    onPanelRequested: name => { bar.launcherOpen = false; bar[name] = true }
+                live: bar.launcherOpen
+                shown: bar.launcherOpen && launcherHost.settled
+                PanelHost {
+                    id: launcherHost
+                    open: bar.launcherOpen
+                    sourceComponent: Component {
+                        Launcher {
+                            grand: bar.unified
+                            onCloseRequested: bar.launcherOpen = false
+                            onWebAppRequested: url => bar.openWebApp(url)
+                            // Ações da busca que abrem outro painel da ilha
+                            onPanelRequested: name => { bar.launcherOpen = false; bar[name] = true }
+                        }
+                    }
+                    onReady: panel => {
+                        if (bar.pendingSearch !== "") {
+                            panel.pending = bar.pendingSearch
+                            bar.pendingSearch = ""
+                        }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 18
                 transformOrigin: Item.Top
-                shown: bar.styleOpen
-                StylePanel {
-                    id: style
-                    maxHeight: bar.maxPanel - 36
-                    active: bar.styleOpen
-                    onCloseRequested: bar.styleOpen = false
+                live: bar.styleOpen
+                shown: bar.styleOpen && styleHost.settled
+                PanelHost {
+                    id: styleHost
+                    open: bar.styleOpen
+                    sourceComponent: Component {
+                        StylePanel {
+                            maxHeight: bar.maxPanel - 36
+                            onCloseRequested: bar.styleOpen = false
+                        }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 20
                 transformOrigin: Item.Top
-                shown: bar.themesOpen
-                ThemesPanel {
-                    id: themesPanel
-                    active: bar.themesOpen
-                    onCloseRequested: bar.themesOpen = false
+                live: bar.themesOpen
+                shown: bar.themesOpen && themesHost.settled
+                PanelHost {
+                    id: themesHost
+                    open: bar.themesOpen
+                    sourceComponent: Component {
+                        ThemesPanel { onCloseRequested: bar.themesOpen = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 20
                 transformOrigin: Item.Top
-                shown: bar.sysOpen
-                SystemPanel {
-                    id: sysPanel
-                    active: bar.sysOpen
-                    onCloseRequested: bar.sysOpen = false
+                live: bar.sysOpen
+                shown: bar.sysOpen && sysHost.settled
+                PanelHost {
+                    id: sysHost
+                    open: bar.sysOpen
+                    sourceComponent: Component {
+                        SystemPanel { onCloseRequested: bar.sysOpen = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 16
                 transformOrigin: Item.Top
-                shown: bar.emojiOpen
-                EmojiPanel {
-                    id: emoji
-                    active: bar.emojiOpen
-                    onCloseRequested: bar.emojiOpen = false
+                live: bar.emojiOpen
+                shown: bar.emojiOpen && emojiHost.settled
+                PanelHost {
+                    id: emojiHost
+                    open: bar.emojiOpen
+                    sourceComponent: Component {
+                        EmojiPanel { onCloseRequested: bar.emojiOpen = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 18
                 transformOrigin: Item.Top
-                shown: bar.switcherOpen
-                WindowSwitcher {
-                    id: winSwitcher
-                    active: bar.switcherOpen
-                    onCloseRequested: bar.switcherOpen = false
+                live: bar.switcherOpen
+                shown: bar.switcherOpen && switcherHost.settled
+                PanelHost {
+                    id: switcherHost
+                    open: bar.switcherOpen
+                    sourceComponent: Component {
+                        WindowSwitcher { onCloseRequested: bar.switcherOpen = false }
+                    }
+                    onReady: panel => panel.open(bar.switcherStep)
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 16
                 transformOrigin: Item.Top
-                shown: bar.clipOpen
-                ClipboardPanel {
-                    id: clip
-                    active: bar.clipOpen
-                    onCloseRequested: bar.clipOpen = false
+                live: bar.clipOpen
+                shown: bar.clipOpen && clipHost.settled
+                PanelHost {
+                    id: clipHost
+                    open: bar.clipOpen
+                    sourceComponent: Component {
+                        ClipboardPanel { onCloseRequested: bar.clipOpen = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 20
                 transformOrigin: Item.Top
-                shown: bar.powerOpen
-                PowerPanel {
-                    id: power
-                    active: bar.powerOpen
-                    onCloseRequested: bar.powerOpen = false
+                live: bar.powerOpen
+                shown: bar.powerOpen && powerHost.settled
+                PanelHost {
+                    id: powerHost
+                    open: bar.powerOpen
+                    sourceComponent: Component {
+                        PowerPanel { onCloseRequested: bar.powerOpen = false }
+                    }
                 }
             }
             Reveal {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 18
                 transformOrigin: Item.Top
-                shown: bar.webappOpen
-                WebAppPanel {
-                    id: webapp
-                    active: bar.webappOpen
-                    onCloseRequested: bar.webappOpen = false
+                live: bar.webappOpen
+                shown: bar.webappOpen && webHost.settled
+                PanelHost {
+                    id: webHost
+                    open: bar.webappOpen
+                    sourceComponent: Component {
+                        WebAppPanel { onCloseRequested: bar.webappOpen = false }
+                    }
+                    onReady: panel => {
+                        if (bar.webQuery !== "") {
+                            panel.initialQuery = bar.webQuery
+                            bar.webQuery = ""
+                        }
+                    }
                 }
             }
         }
@@ -814,9 +940,8 @@ PanelWindow {
                 epsilon: 0.25
             }
         }
-        width:  bar.qsOpen ? qs.width * bar.qsScale : bar.wifiOpen ? wifi.width : bar.btOpen ? bt.width : bar.phoneOpen ? phoneMenu.width : ball.width
-        height: bar.qsOpen ? qs.implicitHeight * bar.qsScale : bar.wifiOpen ? wifi.implicitHeight
-              : bar.btOpen ? bt.implicitHeight : bar.phoneOpen ? phoneMenu.implicitHeight : ball.height
+        width: bar.ballTargetW > 1 ? bar.ballTargetW : ball.width
+        height: bar.ballTargetH > 1 ? bar.ballTargetH : ball.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         readonly property bool bare: bar.unified && !bar.ballOpen
         color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
@@ -871,45 +996,65 @@ PanelWindow {
             StatusBall { id: ball; color: ballBox.bare ? "transparent" : ShellState.panel }
 
             Reveal {
-                shown: bar.qsOpen
-                QuickSettings {
-                    id: qs
-                    scale: bar.qsScale
-                    transformOrigin: Item.TopLeft
-                    maxHeight: bar.maxPanel / bar.qsScale
-                    active: bar.qsOpen
-                    height: implicitHeight
-                    onCloseRequested: bar.qsOpen = false
-                    onOpenWifi: bar.wifiOpen = true
-                    onOpenBluetooth: bar.btOpen = true
-                    onOpenPhone: bar.phoneOpen = true
+                live: bar.qsOpen
+                shown: bar.qsOpen && qsHost.settled
+                PanelHost {
+                    id: qsHost
+                    open: bar.qsOpen
+                    sourceComponent: Component {
+                        QuickSettings {
+                            scale: bar.qsScale
+                            transformOrigin: Item.TopLeft
+                            maxHeight: bar.maxPanel / bar.qsScale
+                            height: implicitHeight
+                            onCloseRequested: bar.qsOpen = false
+                            onOpenWifi: bar.wifiOpen = true
+                            onOpenBluetooth: bar.btOpen = true
+                            onOpenPhone: bar.phoneOpen = true
+                        }
+                    }
                 }
             }
             Reveal {
-                shown: bar.wifiOpen
-                WifiMenu {
-                    id: wifi
-                    active: bar.wifiOpen
-                    height: implicitHeight
-                    onCloseRequested: bar.wifiOpen = false
+                live: bar.wifiOpen
+                shown: bar.wifiOpen && wifiHost.settled
+                PanelHost {
+                    id: wifiHost
+                    open: bar.wifiOpen
+                    sourceComponent: Component {
+                        WifiMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.wifiOpen = false
+                        }
+                    }
                 }
             }
             Reveal {
-                shown: bar.btOpen
-                BluetoothMenu {
-                    id: bt
-                    active: bar.btOpen
-                    height: implicitHeight
-                    onCloseRequested: bar.btOpen = false
+                live: bar.btOpen
+                shown: bar.btOpen && btHost.settled
+                PanelHost {
+                    id: btHost
+                    open: bar.btOpen
+                    sourceComponent: Component {
+                        BluetoothMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.btOpen = false
+                        }
+                    }
                 }
             }
             Reveal {
-                shown: bar.phoneOpen
-                PhoneMenu {
-                    id: phoneMenu
-                    active: bar.phoneOpen
-                    height: implicitHeight
-                    onCloseRequested: bar.phoneOpen = false
+                live: bar.phoneOpen
+                shown: bar.phoneOpen && phoneHost.settled
+                PanelHost {
+                    id: phoneHost
+                    open: bar.phoneOpen
+                    sourceComponent: Component {
+                        PhoneMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.phoneOpen = false
+                        }
+                    }
                 }
             }
         }
@@ -931,8 +1076,8 @@ PanelWindow {
         opacity: bar.unified ? (bar.mediaOpen || bar.mediaClosing ? 1 : 0) : bar.pillOpen && !bar.mediaOpen ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 140 } }
-        width:  bar.mediaOpen ? mediaPanel.width : mediaBall.width
-        height: bar.mediaOpen ? mediaPanel.implicitHeight : mediaBall.height
+        width: bar.mediaTargetW > 1 ? bar.mediaTargetW : mediaBall.width
+        height: bar.mediaTargetH > 1 ? bar.mediaTargetH : mediaBall.height
         radius: Math.min(height / 2, ShellState.panelRadius)
         readonly property bool bare: bar.unified && !bar.mediaOpen
         color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
@@ -987,12 +1132,17 @@ PanelWindow {
             Reveal {
                 anchors.right: parent.right
                 transformOrigin: Item.TopRight
-                shown: bar.mediaOpen
-                MediaPanel {
-                    id: mediaPanel
-                    active: bar.mediaOpen
-                    height: implicitHeight
-                    onCloseRequested: bar.mediaOpen = false
+                live: bar.mediaOpen
+                shown: bar.mediaOpen && mediaHost.settled
+                PanelHost {
+                    id: mediaHost
+                    open: bar.mediaOpen
+                    sourceComponent: Component {
+                        MediaPanel {
+                            height: implicitHeight
+                            onCloseRequested: bar.mediaOpen = false
+                        }
+                    }
                 }
             }
         }
@@ -1083,9 +1233,10 @@ PanelWindow {
     component Reveal: Item {
         id: rv
         property bool shown: false
+        property bool live: false   // aberto: o painel mede mesmo ainda invisível
         implicitWidth: childrenRect.width
         implicitHeight: childrenRect.height
-        visible: opacity > 0
+        visible: opacity > 0 || live
         opacity: 0
         scale: 0.94
         transformOrigin: Item.TopLeft

@@ -287,4 +287,5 @@ xfsprogs
 xl2tpd
 yay
 yt-dlp
+zen-browser-bin
 zenity

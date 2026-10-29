@@ -1,0 +1,155 @@
+#!/bin/sh
+# Ditado pelo microfone (SUPER + G).
+# A primeira vez começa a gravar. A mesma tecla de novo transcreve em
+# português e cola o texto na janela em foco. O texto também fica na
+# área de transferência.
+#   orbe-dictate          alterna gravar / transcrever
+#   orbe-dictate stop     para e transcreve, se estiver gravando
+runtime="${XDG_RUNTIME_DIR:-/tmp}/orbe-dictate"
+mkdir -p "$runtime"
+pidfile="$runtime/rec.pid"
+wav="$runtime/audio.wav"
+busy="$runtime/busy"
+model="${ORBE_WHISPER_MODEL:-$HOME/.local/share/whisper/ggml-small-q5_1.bin}"
+
+say() {
+    summary=$1
+    payload=$(printf '%s' "$summary" | python3 -c 'import json,sys; print(json.dumps({"app":"Ditado","summary":sys.stdin.read()}))')
+    qs ipc call activity preview notif "$payload" >/dev/null 2>&1 || true
+    notify-send -a Ditado -t 2500 "Ditado" "$summary" >/dev/null 2>&1 || true
+}
+
+recording() {
+    [ -f "$pidfile" ] || return 1
+    pid=$(cat "$pidfile" 2>/dev/null) || return 1
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+start_rec() {
+    if [ ! -f "$model" ]; then
+        say "Modelo do Whisper não encontrado"
+        exit 1
+    fi
+    rm -f "$wav"
+    # setsid: a gravação continua depois que este script termina
+    setsid pw-record --rate 16000 --channels 1 --format s16 "$wav" >/dev/null 2>&1 &
+    echo $! > "$pidfile"
+    say "Ouvindo… Super+G de novo para colar"
+}
+
+stop_rec() {
+    pid=$(cat "$pidfile" 2>/dev/null) || return 0
+    rm -f "$pidfile"
+    # INT faz o pw-record fechar o WAV. KILL corta o arquivo no meio.
+    kill -INT "$pid" 2>/dev/null || true
+    i=0
+    while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 30 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    kill -KILL "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+}
+
+transcribe() {
+    whisper-cli -m "$model" -f "$wav" -l pt -nt -np -sns 2>"$runtime/whisper.err" \
+        || whisper-cli -ng -m "$model" -f "$wav" -l pt -nt -np -sns 2>>"$runtime/whisper.err"
+}
+
+wav_seconds() {
+    python3 -c 'import wave,sys; w=wave.open(sys.argv[1]); print(w.getnframes()/float(w.getframerate() or 1))' "$1"
+}
+
+clean_text() {
+    DICT_SECS=$1 python3 -c '
+import os, sys
+t = sys.stdin.read().replace("\r", "").strip()
+low = " ".join(t.lower().split())
+junk = (
+    "", "[blank_audio]", "(silêncio)", "(silencio)",
+    "obrigado por assistir", "obrigado por assistir.",
+    "inscreva-se no canal", "inscreva-se no canal.",
+    "legendas pela comunidade", "legendas pela comunidade amara.org",
+    "amara.org", "...", "…",
+)
+try:
+    dur = float(os.environ.get("DICT_SECS") or 0)
+except ValueError:
+    dur = 0
+# Frase longa demais para o tempo gravado é alucinação do modelo (silêncio).
+if dur and len(t) > dur * 32 + 12:
+    t = ""
+if low in junk or low.startswith("legendas pela comunidade"):
+    t = ""
+sys.stdout.write(t)
+'
+}
+
+paste_text() {
+    # fica na área de transferência mesmo se o colar automático falhar
+    printf '%s' "$1" | wl-copy
+    # espera soltar o Super, senão o Ctrl+V vira Super+Ctrl+V
+    sleep 0.45
+    class=$(hyprctl activewindow -j 2>/dev/null | python3 -c 'import json,sys
+try:
+    print(json.load(sys.stdin).get("class") or "")
+except Exception:
+    print("")')
+    case "$class" in
+        kitty*|Alacritty|foot*|wezterm*|ghostty*|org.wezfurlong.wezterm|com.mitchellh.ghostty)
+            wtype -M ctrl -M shift -k v -m shift -m ctrl
+            ;;
+        "")
+            return 1
+            ;;
+        *)
+            wtype -M ctrl -k v -m ctrl
+            ;;
+    esac
+}
+
+finish() {
+    if [ -f "$busy" ]; then
+        say "Ainda transcrevendo…"
+        exit 0
+    fi
+    : > "$busy"
+    trap 'rm -f "$busy"' EXIT INT TERM
+    stop_rec
+    say "Transcrevendo…"
+    if [ ! -s "$wav" ] || [ "$(wc -c < "$wav")" -lt 8000 ]; then
+        say "Não ouvi nada"
+        exit 0
+    fi
+    raw=$(transcribe) || {
+        say "Não consegui transcrever"
+        exit 1
+    }
+    text=$(printf '%s' "$raw" | clean_text "$(wav_seconds "$wav")")
+    if [ -z "$text" ]; then
+        say "Não ouvi nada"
+        exit 0
+    fi
+    if paste_text "$text"; then
+        say "Colado"
+    else
+        say "Copiado. Cole com Ctrl+V"
+    fi
+}
+
+if [ "${1:-}" = "stop" ]; then
+    recording || exit 0
+    finish
+    exit 0
+fi
+
+if [ -f "$busy" ]; then
+    say "Ainda transcrevendo…"
+    exit 0
+fi
+
+if recording; then
+    finish
+else
+    start_rec
+fi

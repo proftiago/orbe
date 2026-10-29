@@ -64,6 +64,29 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
+-- O blur fica ligado na tomada por causa do Zen. As outras janelas não
+-- desfocam: o Preto puro continua nítido e a Iris Xe só trabalha atrás do Zen.
+hl.window_rule({
+    name  = "no-blur-apps",
+    match = { class = ".*" },
+    no_blur = true,
+})
+hl.window_rule({
+    name  = "zen-blur",
+    match = { class = "^zen$" },
+    no_blur = false,
+    xray = true,
+})
+
+-- Caderno (web app do Chrome): sempre com o vidro de janela inativa —
+-- a mesma transparência do inactive_opacity, com o desfoque atrás.
+hl.window_rule({
+    name  = "caderno-vidro",
+    match = { class = "^chrome-caderno-tiago\\.netlify\\.app__-Default$" },
+    no_blur = false,
+    opacity = "0.95 override 0.95 override",
+})
+
 -- Estilo "Vidro" do Orbe: blur atrás da ilha, menus, notificações e janelas
 -- flutuantes do shell (nos outros estilos os painéis são opacos e o blur não aparece)
 hl.layer_rule({

@@ -166,9 +166,13 @@ Singleton {
         style = s
         savePrefs()
         const st = styles[s]
+        // Desfoque na tomada, para o fundo do Zen. Na bateria, desliga.
+        // As outras janelas têm no_blur (rules.lua) e não pagam o efeito.
+        const blur = !(Laptop.autoPower && Laptop.onBattery)
         Quickshell.execDetached(["python3", Paths.lib + "/hyprsettings.py", "set-many",
             JSON.stringify({ "decoration:rounding": st.rounding, "general:gaps_in": st.gapsIn, "general:gaps_out": st.gapsOut,
-                             "decoration:active_opacity": st.active, "decoration:inactive_opacity": st.inactive })])
+                             "decoration:active_opacity": st.active, "decoration:inactive_opacity": st.inactive,
+                             "decoration:blur:enabled": blur })])
     }
     function setGlassAlpha(v) { glassAlpha = Math.max(0.32, Math.min(0.9, v)); glassSave.restart() }
     Timer { id: glassSave; interval: 400; onTriggered: root.savePrefs() }   // arrastar o controle não grava a cada pixel
@@ -289,6 +293,8 @@ Singleton {
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
         refreshPalette()
         themeSync.restart()
+        // O Preto puro e o Suave não pagam desfoque. O Vidro liga, se não estiver na bateria.
+        Laptop.setBlur(!(Laptop.autoPower && Laptop.onBattery))
     }
 
     // ---------- Paleta do wallpaper ----------

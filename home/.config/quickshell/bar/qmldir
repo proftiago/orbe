@@ -34,3 +34,4 @@ GlassBand 1.0 GlassBand.qml
 OrbDot 1.0 OrbDot.qml
 UsbBtn 1.0 UsbBtn.qml
 PhoneMenu 1.0 PhoneMenu.qml
+PanelHost 1.0 PanelHost.qml

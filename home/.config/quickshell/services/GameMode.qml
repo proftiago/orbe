@@ -64,7 +64,7 @@ Singleton {
             if (saved.autoPower) Laptop.applyAuto()            // automático: volta ao da tomada/bateria
             else PowerProfiles.profile = saved.profile
         }
-        // Blur volta só onde o modo de energia deixa (na bateria fica desligado)
+        // Blur volta na tomada (fundo do Zen). Na bateria, continua desligado.
         const blur = !(Laptop.autoPower && UPower.onBattery)
         hypr(`hl.config({ animations = { enabled = true }, decoration = { blur = { enabled = ${blur} } } })`)
         if (played > 60000) Island.show("game", { name: game, played: played }, 5000)

@@ -30,9 +30,12 @@ hl.config({
             color_inactive = 0xa0000000,
         },
         -- Vidro no jeito do iOS: desfoque largo, cores do fundo realçadas
-        -- (vibrancy) e um granulado quase invisível que tira o aspecto "plástico"
+        -- (vibrancy) e um granulado quase invisível que tira o aspecto "plástico".
+        -- Começa desligado. O estilo Vidro liga (ShellState.setStyle); o Preto
+        -- puro e o Suave não pagam essas passadas na Iris Xe. Na bateria, o
+        -- Orbe desliga de novo (services/Laptop.qml).
         blur = {
-            enabled           = true,
+            enabled           = false,
             size              = 9,
             passes            = 3,
             vibrancy          = 0.3,

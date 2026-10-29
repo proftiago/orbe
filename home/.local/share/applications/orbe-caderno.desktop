@@ -1,12 +1,12 @@
 [Desktop Entry]
 Version=1.0
-Name=Jerad Ops
-GenericName=Caderno
+Name=Caderno
+GenericName=Orbe
 Comment=Today, tasks, projects, notes — caderno-tiago.netlify.app
 Exec=/home/tiago/.config/hypr/scripts/launch-webapp --browser=google-chrome-stable "https://caderno-tiago.netlify.app/"
 Terminal=false
 Type=Application
-Icon=jerad-ops
+Icon=orbe-caderno-app
 StartupNotify=true
 StartupWMClass=chrome-caderno-tiago.netlify.app__-Default
 Categories=Office;

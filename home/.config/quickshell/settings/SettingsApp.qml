@@ -73,6 +73,7 @@ Scope {
         { id: "updates", icon: "󰚰" },
         { id: "backup", icon: "󰁯" },
         { id: "storage", icon: "󰋊" },
+        { id: "machine", icon: "󰓅" },
         { id: "language", icon: "󰗊" },
         { id: "time", icon: "󰥔" },
         { id: "doctor", icon: "󰓙" },
@@ -85,7 +86,7 @@ Scope {
         power: I18n.t("Energia"), input: I18n.t("Teclado e mouse"), binds: I18n.t("Atalhos"), printers: I18n.t("Impressoras"), camera: I18n.t("Câmera"),
         apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"), automations: I18n.t("Automações"),
         privacy: I18n.t("Privacidade"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
-        updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), language: I18n.t("Idioma e região"),
+        updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), machine: I18n.t("Máquina"), language: I18n.t("Idioma e região"),
         time: I18n.t("Data e hora"), doctor: I18n.t("Diagnóstico"), about: I18n.t("Sobre"), account: I18n.t("Sua conta")
     })
     // Palavras que levam a cada página na busca (além do nome dela)
@@ -97,7 +98,7 @@ Scope {
         apps: "apps programas desinstalar esconder", defaults: "abrir com padrão navegador pdf imagens vídeo música e-mail", notifications: "notificações não perturbe balão silenciar",
         snippets: "textos rápidos expansão", automations: "automações automático quando regra hook gatilho evento ação comando bloquear carregador wi-fi fone", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
         screentime: "tempo de uso apps horas", updates: "atualizações atualizar pacotes sistema versão", backup: "backup cópia drive github restaurar restauração lixeira",
-        storage: "armazenamento disco espaço limpar", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
+        storage: "armazenamento disco espaço limpar", machine: "máquina visão geral sensores cpu gpu ssd disco bateria rede ping inicialização sessão", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
         doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha root administrador trocar foto rosto google agenda drive"
     })
     readonly property var pageResults: {
@@ -1121,6 +1122,12 @@ Scope {
                             active: app.open && !app.query && app.page === "snippets"
                             visible: active
                             sourceComponent: SnippetsPage { app: appRef }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "machine"
+                            visible: active
+                            sourceComponent: MachinePage { app: appRef }
                         }
                         Loader {
                             Layout.fillWidth: true

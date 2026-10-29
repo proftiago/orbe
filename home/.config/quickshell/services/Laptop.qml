@@ -7,7 +7,8 @@
 //
 // Energia automática (ligada por padrão; o botão "Energia" do menu rápido
 // alterna Automático → Equilibrado → Desempenho → Economia):
-// - na tomada: perfil Desempenho, com blur
+// - na tomada: perfil Desempenho e desfoque ligado (o fundo do Zen usa;
+//   as outras janelas estão com no_blur e continuam nítidas)
 // - na bateria: perfil Economia e sem blur (a placa de vídeo descansa)
 pragma Singleton
 import QtQuick
@@ -61,7 +62,8 @@ Singleton {
     }
     // O vídeo pode começar depois do shell (ao entrar na sessão)
     Timer { id: liveFreezeLater; interval: 8000; onTriggered: if (root.onBattery) root.freezeLive() }
-    function setBlur(on) {
+    function setBlur(powerAllows) {
+        const on = !!powerAllows
         Quickshell.execDetached(["hyprctl", "dispatch",
             `(function() hl.config({ decoration = { blur = { enabled = ${on} } } }) return hl.dsp.exec_cmd("true") end)()`])
     }

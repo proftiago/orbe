@@ -22,6 +22,9 @@ hl.bind(mod .. " + A",        hl.dsp.exec_cmd("qs ipc call aulas toggle"))   -- 
 hl.bind(mod .. " + B",        hl.dsp.exec_cmd("qs ipc call quadro toggle"))   -- Orbe Quadro: quadro branco
 hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   -- Orbe Gravador: gravar a aula
 
+-- Ditado
+hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate"))   -- ditar pelo microfone (de novo para colar)
+
 -- Aula
 hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)
 hl.bind(mod .. " + Z",     hl.dsp.exec_cmd("qs ipc call zoom toggle"))   -- lupa

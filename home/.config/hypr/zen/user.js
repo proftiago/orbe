@@ -11,3 +11,5 @@ user_pref("widget.use-xdg-desktop-portal.file-picker", 1);          // janela de
 user_pref("media.hardware-video-decoding.enabled", true);           // vídeo pela placa (menos bateria)
 user_pref("browser.shell.checkDefaultBrowser", false);             // o padrão continua o Chrome (aulas)
 user_pref("zen.theme.disable-lightweight", false);              // deixa o Pywalfox colorir (cor do Orbe)
+user_pref("zen.widget.linux.transparency", true);               // a janela pode ser transparente no Wayland
+user_pref("browser.tabs.allow_transparent_browser", true);      // o fundo do Zen deixa o blur aparecer

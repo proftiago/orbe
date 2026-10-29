@@ -14,6 +14,7 @@ FontsPage 1.0 FontsPage.qml
 AboutPage 1.0 AboutPage.qml
 ScreenTimePage 1.0 ScreenTimePage.qml
 DoctorPage 1.0 DoctorPage.qml
+MachinePage 1.0 MachinePage.qml
 SnippetsPage 1.0 SnippetsPage.qml
 PrivacyPage 1.0 PrivacyPage.qml
 CameraPage 1.0 CameraPage.qml

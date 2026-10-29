@@ -14,6 +14,7 @@ hl.monitor({ output = "eDP-1", mode = "1366x768@60.00", position = "277x1080", s
 hl.config({ cursor = { hide_on_key_press = true } })
 hl.config({ cursor = { inactive_timeout = 5.0 } })
 hl.config({ decoration = { active_opacity = 1 } })
+hl.config({ decoration = { blur = { enabled = true } } })
 hl.config({ decoration = { blur = { passes = 5 } } })
 hl.config({ decoration = { blur = { size = 7 } } })
 hl.config({ decoration = { blur = { vibrancy = 0.47 } } })

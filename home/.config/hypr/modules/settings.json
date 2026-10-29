@@ -14,7 +14,8 @@
     "decoration:blur:passes": 5,
     "decoration:blur:vibrancy": 0.47,
     "cursor:hide_on_key_press": true,
-    "cursor:inactive_timeout": 5.0
+    "cursor:inactive_timeout": 5.0,
+    "decoration:blur:enabled": true
   },
   "monitors": {
     "eDP-1": {
