@@ -3,12 +3,11 @@ Version=1.0
 Name=Caderno
 GenericName=Orbe
 Comment=Today, tasks, projects, notes — caderno-tiago.netlify.app
-Exec=/home/tiago/.config/hypr/scripts/launch-webapp --browser=google-chrome-stable "https://caderno-tiago.netlify.app/"
+Exec=/home/tiago/.config/hypr/scripts/orbe-caderno
 Terminal=false
 Type=Application
 Icon=orbe-caderno-app
 StartupNotify=true
-StartupWMClass=chrome-caderno-tiago.netlify.app__-Default
+StartupWMClass=orbe-caderno
 Categories=Office;
 Keywords=jerad;ops;caderno;notas;tarefas;projetos;today;
-X-WebApp-URL=https://caderno-tiago.netlify.app/

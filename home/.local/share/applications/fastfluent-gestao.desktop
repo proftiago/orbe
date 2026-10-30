@@ -1,13 +1,12 @@
 [Desktop Entry]
 Version=1.0
 Name=Fast Fluent Gestão
-Comment=Web app — gestao.fastfluent.com.br
-Exec=/home/tiago/.config/hypr/scripts/launch-webapp --browser=google-chrome-stable "https://gestao.fastfluent.com.br/"
+Comment=gestao.fastfluent.com.br
+Exec=/home/tiago/.config/hypr/scripts/orbe-gestao
 Terminal=false
 Type=Application
 Icon=fastfluent-gestao
 StartupNotify=true
-StartupWMClass=chrome-gestao.fastfluent.com.br__-Default
+StartupWMClass=orbe-gestao
 Categories=Office;Education;
 Keywords=fast;fluent;gestao;escola;crm;
-X-WebApp-URL=https://gestao.fastfluent.com.br/

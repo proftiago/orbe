@@ -78,10 +78,18 @@ hl.window_rule({
     xray = true,
 })
 
--- Caderno (web app do Chrome): sempre com o vidro de janela inativa —
--- a mesma transparência do inactive_opacity, com o desfoque atrás.
+-- Caderno e Gestão: janelas próprias (Qt, ~/.local/share/orbe/vidro) com fundo
+-- translúcido igual ao terminal — papel de parede nítido, só escurecido (sem
+-- desfoque); letras sólidas. Sempre opacas a 100% (sem o apagado de inativa).
 hl.window_rule({
     name  = "caderno-vidro",
+    match = { class = "^orbe-(caderno|gestao)$" },
+    no_blur = true,
+    opacity = "1 override 1 override",
+})
+-- Versão antiga (web app do Chrome), se ainda for aberta: vidro de inativa.
+hl.window_rule({
+    name  = "caderno-vidro-chrome",
     match = { class = "^chrome-caderno-tiago\\.netlify\\.app__-Default$" },
     no_blur = false,
     opacity = "0.95 override 0.95 override",

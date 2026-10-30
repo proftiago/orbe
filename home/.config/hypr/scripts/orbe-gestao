@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fast Fluent Gestão numa janela com fundo de vidro: ~/.local/share/orbe/vidro
+exec python3 "$HOME/.local/share/orbe/vidro/main.py" gestao "$@"
