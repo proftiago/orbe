@@ -1,0 +1,6 @@
+# Apps de aula: quando um destes está na tela, entra o modo aula.
+com.google.android.apps.tachyon
+com.google.android.apps.meetings
+us.zoom.videomeetings
+com.microsoft.teams
+com.whereby.app

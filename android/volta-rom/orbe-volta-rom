@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Orbe Volta ROM: deixa o Poco F7 como estava depois de trocar de ROM.
+#
+#   orbe-volta-rom antes            antes de instalar a ROM nova: copia para o PC
+#                                   os backups (OrbeBackup), fotos do Orbe e a
+#                                   lista de apps
+#   orbe-volta-rom root ROM.zip     com a ROM nova já ligada: root (KernelSU-Next)
+#   orbe-volta-rom depois           com root: módulos, Orbe Início, Formas,
+#                                   ajustes e (se quiser) dados dos apps
+#
+# Tudo fica em ~/Orbe/android/volta-rom/salvo/. Nada é apagado no celular.
+set -eo pipefail
+AQUI=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+ANDROID=$(dirname "$AQUI")
+SALVO=$AQUI/salvo
+KSU_APK=$(ls -t "$AQUI"/apk/KernelSU_Next_*.apk | head -1)
+
+ok()   { printf '\e[32m✓\e[0m %s\n' "$*"; }
+info() { printf '\e[36m›\e[0m %s\n' "$*"; }
+erro() { printf '\e[31m✗ %s\e[0m\n' "$*" >&2; exit 1; }
+pergunta() { read -rp "$1 [s/N] " r; [[ $r =~ ^[sS] ]]; }
+
+celular() {
+    adb get-state >/dev/null 2>&1 && return
+    info "Esperando o celular no cabo (depuração USB ligada)…"
+    timeout 120 adb wait-for-device || { adb kill-server; adb start-server; adb wait-for-device; }
+    [ "$(adb shell getprop ro.product.device | tr -d '\r')" = onyx ] || erro "Não é o Poco F7 (onyx)."
+}
+temroot() { adb shell 'su -c id' 2>/dev/null | grep -q 'uid=0'; }
+
+antes() {
+    celular
+    d=$SALVO/$(date +%F_%H%M); mkdir -p "$d"
+    info "Copiando para $d"
+    adb shell pm list packages -3 | sed 's/^package://' | tr -d '\r' | sort > "$d/apps.txt"
+    ok "$(wc -l < "$d/apps.txt") apps listados (apps.txt)"
+    if adb shell '[ -d /sdcard/Download/OrbeBackup ]'; then
+        adb pull /sdcard/Download/OrbeBackup "$d/" >/dev/null && ok "OrbeBackup copiado ($(du -sh "$d/OrbeBackup" | cut -f1))"
+    else
+        info "Sem OrbeBackup no celular (Orbe Backup → Ação faz um agora)."
+    fi
+    adb shell '[ -d /sdcard/Pictures/Orbe ]' && adb pull /sdcard/Pictures/Orbe "$d/" >/dev/null && ok "Pictures/Orbe copiado"
+    ln -sfn "$d" "$SALVO/ultimo"
+    ok "Pronto. Pode instalar a ROM nova."
+}
+
+root() {
+    rom=${1:?uso: orbe-volta-rom root ROM.zip}
+    [ -f "$rom" ] || erro "Não achei $rom"
+    celular
+    trab=$SALVO/root-$(date +%F_%H%M); mkdir -p "$trab"
+    info "Tirando o init_boot de $(basename "$rom")…"
+    python3 "$AQUI/extrair_payload.py" "$rom" init_boot,boot "$trab" >/dev/null
+    k_rom=$(strings -n 20 "$trab/boot.img" | grep -m1 -o 'Linux version [^ ]*' || true)
+    k_cel=$(adb shell uname -r | tr -d '\r')
+    [ "${k_rom#Linux version }" = "$k_cel" ] || erro "O zip não é a ROM instalada (kernel do zip: ${k_rom#Linux version }, do celular: $k_cel)."
+    ok "Kernel bate: $k_cel. Original guardado em $trab/init_boot.img"
+    adb install -r "$KSU_APK" >/dev/null && ok "KernelSU Next instalado"
+    adb push "$trab/init_boot.img" /sdcard/Download/init_boot.img >/dev/null
+    adb shell 'rm -f /sdcard/Download/kernelsu_next_patched_*.img'
+    adb shell monkey -p com.rifsxd.ksunext -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    echo
+    echo "No celular: KernelSU Next → Instalar → Selecionar um arquivo → Download/init_boot.img"
+    echo "(se pedir o tipo de kernel: android15-6.6). Espero o arquivo corrigido aparecer…"
+    until p=$(adb shell 'ls /sdcard/Download/kernelsu_next_patched_*.img 2>/dev/null' | tr -d '\r') && [ -n "$p" ]; do sleep 3; done
+    sleep 3
+    adb pull "$p" "$trab/init_boot-ksunext.img" >/dev/null
+    strings "$trab/init_boot-ksunext.img" | grep -q kernelsu.ko || erro "O arquivo corrigido não tem o KernelSU."
+    ok "Arquivo corrigido recebido"
+    slot=$(adb shell getprop ro.boot.slot_suffix | tr -d '\r')
+    pergunta "Gravar em init_boot$slot agora (o celular reinicia; não apaga dados)?" || erro "Parado antes de gravar."
+    adb reboot bootloader
+    until fastboot devices | grep -q fastboot; do sleep 2; done
+    fastboot flash "init_boot$slot" "$trab/init_boot-ksunext.img"
+    fastboot reboot
+    ok "Gravado. Se não ligar: fastboot flash init_boot$slot $trab/init_boot.img"
+    echo "Quando ligar: abra o KernelSU Next → Superusuário → ative \"Shell\" (deixa o 'depois' instalar os módulos sozinho)."
+}
+
+depois() {
+    celular
+    info "Montando os módulos…"
+    (cd "$ANDROID/ksu" && for m in modules/*/; do
+        id=$(basename "$m"); case $id in orbe-vidro|orbe-boot|orbe-bloqueio|orbe-volume|orbe-leve) continue;; esac
+        ./build.sh "$id" >/dev/null; done)
+    adb shell mkdir -p /sdcard/Download/OrbeModulos
+    zips=()
+    for m in "$ANDROID"/ksu/modules/*/; do
+        id=$(basename "$m"); case $id in orbe-vidro|orbe-boot|orbe-bloqueio|orbe-volume|orbe-leve) continue;; esac
+        v=$(sed -n 's/^version=//p' "$m/module.prop")
+        adb push "$ANDROID/ksu/out/$id-$v.zip" /sdcard/Download/OrbeModulos/ >/dev/null; zips+=("$id-$v.zip")
+    done
+    ok "${#zips[@]} módulos em Download/OrbeModulos"
+    if temroot; then
+        for z in "${zips[@]}"; do
+            adb shell "su -c 'ksud module install /sdcard/Download/OrbeModulos/$z'" >/dev/null 2>&1 && ok "instalado $z" || info "falhou $z (instale pelo app)"
+        done
+    else
+        info "Sem root no cabo: instale os zips de Download/OrbeModulos pelo KernelSU Next."
+    fi
+
+    adb install -r "$(ls -t "$ANDROID"/launcher/out/*.apk | head -1)" >/dev/null && ok "Orbe Início instalado"
+    adb shell cmd package set-home-activity dev.orbe.home/.Home >/dev/null && ok "Orbe Início é a tela inicial"
+    adb install -r "$(ls -t "$ANDROID"/formas/out/*.apk | head -1)" >/dev/null && ok "Formas instalado"
+
+    for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0.75; done
+    adb shell settings put global wifi_scan_always_enabled 0
+    adb shell settings put global ble_scan_always_enabled 0
+    adb shell settings put global mobile_data_always_on 0
+    ok "Animações 0,75x e buscas em segundo plano desligadas"
+    for p in org.telegram.messenger com.paget96.batteryguru; do
+        if adb shell pm path $p >/dev/null 2>&1 && pergunta "Desinstalar $p (voltou com o backup do Google)?"; then
+            adb shell pm uninstall $p >/dev/null && ok "removido $p"
+        fi
+    done
+
+    u=$SALVO/ultimo
+    if [ -d "$u/OrbeBackup" ] && pergunta "Mandar de volta os backups de $(basename "$(readlink -f "$u")") para o celular?"; then
+        adb push "$u/OrbeBackup" /sdcard/Download/ >/dev/null && ok "OrbeBackup de volta em Download/OrbeBackup"
+        if temroot; then
+            for d in "$u"/OrbeBackup/*/; do
+                p=$(basename "$d")
+                pergunta "Restaurar app + dados de $p?" && adb shell "su -c 'sh /sdcard/Download/OrbeBackup/restaurar.sh $p'"
+            done
+        else
+            info "Para restaurar dados é preciso root no cabo (Superusuário → Shell)."
+        fi
+    fi
+    [ -d "$u/Orbe" ] && adb push "$u/Orbe" /sdcard/Pictures/ >/dev/null && ok "Pictures/Orbe de volta"
+    echo
+    ok "Pronto. Reinicie o celular para os módulos entrarem."
+}
+
+case "${1:-}" in
+    antes) antes ;;
+    root) shift; root "$@" ;;
+    depois) depois ;;
+    *) sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

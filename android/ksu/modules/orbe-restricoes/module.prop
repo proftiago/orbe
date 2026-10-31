@@ -1,0 +1,6 @@
+id=orbe-restricoes
+name=Orbe Restrições
+version=1.0
+versionCode=1
+author=Tiago (Orbe)
+description=Reaplica em todo boot (e a cada hora) a restrição de segundo plano dos apps da lista.txt e desliga as buscas de Wi-Fi/Bluetooth em segundo plano.

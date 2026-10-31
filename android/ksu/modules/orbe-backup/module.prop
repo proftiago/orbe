@@ -1,0 +1,6 @@
+id=orbe-backup
+name=Orbe Backup
+version=1.0
+versionCode=1
+author=Tiago (Orbe)
+description=Todo dia às 3h salva app + dados dos apps de lista.txt em Download/OrbeBackup (guarda os 2 últimos). Ação = fazer backup agora.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="tarefa" android:enabled="true" android:icon="@drawable/icone"
+        android:shortcutShortLabel="@string/a_tarefa">
+        <intent android:action="dev.orbe.caderno.CAPTURA" android:targetPackage="dev.orbe.caderno"
+            android:targetClass="dev.orbe.caderno.Caderno" />
+    </shortcut>
+    <shortcut android:shortcutId="tarefas" android:enabled="true" android:icon="@drawable/icone"
+        android:shortcutShortLabel="@string/a_tarefas">
+        <intent android:action="dev.orbe.caderno.ABRIR" android:targetPackage="dev.orbe.caderno"
+            android:targetClass="dev.orbe.caderno.Caderno" android:data="caderno:/tasks" />
+    </shortcut>
+    <shortcut android:shortcutId="nota" android:enabled="true" android:icon="@drawable/icone"
+        android:shortcutShortLabel="@string/a_nota">
+        <intent android:action="dev.orbe.caderno.ABRIR" android:targetPackage="dev.orbe.caderno"
+            android:targetClass="dev.orbe.caderno.Caderno" android:data="caderno:/library/notes/new" />
+    </shortcut>
+    <shortcut android:shortcutId="diario" android:enabled="true" android:icon="@drawable/icone"
+        android:shortcutShortLabel="@string/a_diario">
+        <intent android:action="dev.orbe.caderno.ABRIR" android:targetPackage="dev.orbe.caderno"
+            android:targetClass="dev.orbe.caderno.Caderno" android:data="caderno:/library/journal/new" />
+    </shortcut>
+</shortcuts>

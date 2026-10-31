@@ -1,0 +1,2 @@
+# Faz o init mostrar a animação de desligar
+ro.init.shutdown_animation=true

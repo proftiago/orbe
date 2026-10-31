@@ -1,0 +1,5 @@
+# Um app por linha (nome do pacote). Linhas com # são ignoradas.
+com.whatsapp
+uz.unnarsx.cherrygram
+com.rifsxd.ksunext
+dev.orbe.home

@@ -1,0 +1,6 @@
+id=orbe-limpeza
+name=Orbe Limpeza
+version=1.0
+versionCode=1
+author=Tiago (Orbe)
+description=Todo domingo às 4h limpa o cache dos apps e arquivos temporários e mostra aqui quanto liberou. Ação = limpar agora.

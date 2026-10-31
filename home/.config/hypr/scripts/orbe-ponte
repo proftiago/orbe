@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Orbe Ponte: celular (app Orbe Ponte) <-> PC, na rede de casa.
+
+    orbe-ponte servir           serviço (systemd --user: orbe-ponte.service)
+    orbe-ponte parear           combina a chave com o celular pelo cabo (adb)
+    orbe-ponte enviar ARQ|TEXTO manda um arquivo, link ou texto para o celular
+    orbe-ponte estado           mostra se o celular está conectado
+
+Do celular chegam: notificações (viram notificações do Orbe), textos e links
+(vão para a área de transferência) e arquivos (~/Downloads/Ponte). O que for
+copiado no PC vai sozinho para a área de transferência do celular.
+
+O PC anuncia por UDP (porta 47131) onde está; o celular responde se
+registrando. Tudo exige a chave de ~/.config/orbe/ponte.key (fora do backup).
+Porta TCP 47130 precisa estar liberada no firewall para a rede de casa.
+"""
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOME = os.path.expanduser("~")
+KEY_FILE = os.path.join(HOME, ".config/orbe/ponte.key")
+STATE = os.path.join(HOME, ".cache/orbe/ponte.json")
+PASTA = os.path.join(HOME, "Downloads/Ponte")
+PORTA_PC, PORTA_ANUNCIO, PORTA_CELULAR = 47130, 47131, 47132
+ultimo_do_celular = {"texto": None}
+
+
+def chave():
+    try:
+        k = open(KEY_FILE).read().strip()
+        if k:
+            return k
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(KEY_FILE), exist_ok=True)
+    k = secrets.token_hex(16)
+    with open(KEY_FILE, "w") as f:
+        f.write(k + "\n")
+    os.chmod(KEY_FILE, 0o600)
+    return k
+
+
+def estado():
+    try:
+        return json.load(open(STATE))
+    except (OSError, ValueError):
+        return {}
+
+
+def salvar_estado(e):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE + ".tmp", "w") as f:
+        json.dump(e, f)
+    os.replace(STATE + ".tmp", STATE)
+
+
+def avisar(titulo, texto="", app="Celular", acao=None, icone="phone"):
+    cmd = ["notify-send", "-a", app, "-i", icone, titulo, texto]
+    if acao:
+        cmd[1:1] = ["-A", "abrir=Abrir"]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if r.stdout.strip() == "abrir":
+            subprocess.Popen(["xdg-open", acao])
+    else:
+        subprocess.Popen(cmd)
+
+
+def eh_link(t):
+    return t.startswith(("http://", "https://")) and " " not in t.strip()
+
+
+class Pedido(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def responder(self, cod, corpo=b"ok"):
+        self.send_response(cod)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_POST(self):
+        if not secrets.compare_digest(self.headers.get("X-Orbe-Chave", ""), chave()):
+            return self.responder(403, b"chave")
+        n = int(self.headers.get("Content-Length", 0))
+        if n > 512 * 1024 * 1024:
+            return self.responder(413, b"grande")
+        corpo = self.rfile.read(n)
+        url = urllib.parse.urlparse(self.path)
+        rota, q = url.path, urllib.parse.parse_qs(url.query)
+        ip = self.client_address[0]
+
+        if rota == "/ola":
+            e = estado()
+            e.update({"ip": ip, "visto": int(time.time())})
+            salvar_estado(e)
+        elif rota == "/notif":
+            d = json.loads(corpo or b"{}")
+            threading.Thread(target=avisar, args=(d.get("titulo", ""), d.get("texto", ""),
+                             f"{d.get('app', 'Celular')} · celular"), daemon=True).start()
+        elif rota == "/texto":
+            t = corpo.decode("utf-8", "replace")
+            ultimo_do_celular["texto"] = t
+            subprocess.run(["wl-copy", "--", t])
+            if eh_link(t):
+                threading.Thread(target=avisar, args=("Link do celular", t), kwargs={"acao": t.strip()}, daemon=True).start()
+            else:
+                avisar("Copiado do celular", t[:200])
+        elif rota == "/arquivo":
+            nome = os.path.basename(q.get("nome", ["arquivo"])[0]) or "arquivo"
+            os.makedirs(PASTA, exist_ok=True)
+            destino = os.path.join(PASTA, nome)
+            base, ext = os.path.splitext(destino)
+            i = 2
+            while os.path.exists(destino):
+                destino = f"{base} ({i}){ext}"; i += 1
+            with open(destino, "wb") as f:
+                f.write(corpo)
+            threading.Thread(target=avisar, args=("Arquivo do celular", os.path.basename(destino)),
+                             kwargs={"acao": "file://" + destino, "icone": "document"}, daemon=True).start()
+        else:
+            return self.responder(404, b"rota")
+        self.responder(200)
+
+
+def anunciar():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    msg = f"orbe-ponte {PORTA_PC} {socket.gethostname()}".encode()
+    while True:
+        try:
+            s.sendto(msg, ("255.255.255.255", PORTA_ANUNCIO))
+        except OSError:
+            pass
+        time.sleep(5)
+
+
+def para_celular(rota, dados, nome=None, tempo=15):
+    e = estado()
+    if not e.get("ip"):
+        raise RuntimeError("celular ainda não se conectou (app Orbe Ponte aberto e no Wi-Fi de casa?)")
+    url = f"http://{e['ip']}:{PORTA_CELULAR}{rota}"
+    if nome:
+        url += "?nome=" + urllib.parse.quote(nome)
+    req = urllib.request.Request(url, data=dados, method="POST", headers={"X-Orbe-Chave": chave()})
+    with urllib.request.urlopen(req, timeout=tempo) as r:
+        return r.read()
+
+
+def vigiar_area_transferencia():
+    # wl-paste --watch roda o comando a cada cópia; ele escreve num pipe
+    p = subprocess.Popen(["wl-paste", "-n", "-t", "text", "--watch", "sh", "-c", "cat; printf '\\0'"],
+                         stdout=subprocess.PIPE)
+    buf = b""
+    while True:
+        c = p.stdout.read(1)
+        if not c:
+            time.sleep(5)
+            return vigiar_area_transferencia()
+        if c != b"\0":
+            buf += c
+            continue
+        t, buf = buf.decode("utf-8", "replace"), b""
+        if not t.strip() or t == ultimo_do_celular["texto"] or len(t) > 100_000:
+            continue
+        try:
+            para_celular("/texto", t.encode(), tempo=4)
+        except Exception:
+            pass
+
+
+def servir():
+    chave()
+    threading.Thread(target=anunciar, daemon=True).start()
+    threading.Thread(target=vigiar_area_transferencia, daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", PORTA_PC), Pedido).serve_forever()
+
+
+def parear():
+    k = chave()
+    subprocess.run(["adb", "shell", "am", "start", "-n", "dev.orbe.ponte/.Ponte",
+                    "--es", "chave", k], check=True, stdout=subprocess.DEVNULL)
+    print("Chave combinada. No celular, a Ponte procura o PC sozinha no Wi-Fi de casa.")
+
+
+def enviar(alvo):
+    if os.path.isfile(alvo):
+        para_celular("/arquivo", open(alvo, "rb").read(), nome=os.path.basename(alvo), tempo=300)
+        print(f"Enviado: {os.path.basename(alvo)} → Download/Ponte")
+    else:
+        para_celular("/texto", alvo.encode())
+        print("Enviado para a área de transferência do celular.")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "servir":
+        servir()
+    elif cmd == "parear":
+        parear()
+    elif cmd == "enviar" and len(sys.argv) > 2:
+        enviar(" ".join(sys.argv[2:]))
+    elif cmd == "estado":
+        e = estado()
+        if e.get("ip"):
+            print(f"Celular em {e['ip']}, visto há {int(time.time()) - e.get('visto', 0)} s")
+        else:
+            print("O celular ainda não se conectou.")
+    else:
+        print(__doc__)
+        sys.exit(1)

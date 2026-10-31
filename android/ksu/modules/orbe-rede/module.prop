@@ -1,0 +1,6 @@
+id=orbe-rede
+name=Orbe Rede
+version=1.0
+versionCode=1
+author=Tiago (Orbe)
+description=DNS privado com bloqueio de anúncios e rastreadores (AdGuard DNS) e troca para os dados móveis quando o Wi-Fi está ruim. Ação = liga/desliga o bloqueio.
