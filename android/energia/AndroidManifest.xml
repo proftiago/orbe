@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.orbe.energia" android:versionCode="8" android:versionName="2.4">
+    package="dev.orbe.energia" android:versionCode="10" android:versionName="3.1">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.DUMP" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:label="Energia" android:icon="@drawable/icone"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name=".Energia" android:exported="true" android:launchMode="singleTask">
@@ -12,5 +16,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".Aviso" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Monitor de bateria sempre visível (corrente, temperatura e gasto da tela)" />
+        </service>
+        <receiver android:name=".Aviso$Boot" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

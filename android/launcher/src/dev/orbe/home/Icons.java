@@ -83,8 +83,27 @@ final class Icons {
         e.setStrokeWidth(Math.max(1f, s / 120f));
         e.setColor(0x14000000);
         oc.drawPath(shape, e);
+        glassLayers(oc, shape, s);
         b.recycle();
         return out;
+    }
+
+    /** Camadas de vidro do iOS 27 por cima do desenho: um véu claro bem leve no alto e um fio de
+     *  luz por dentro da borda (forte em cima, quase some embaixo). Dá o ar mais nítido e "em camadas". */
+    static void glassLayers(Canvas c, Path shape, int s) {
+        Paint v = new Paint(Paint.ANTI_ALIAS_FLAG);
+        v.setShader(new android.graphics.LinearGradient(0, 0, 0, s * 0.5f, 0x1FFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        c.drawPath(shape, v);
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rim.setStyle(Paint.Style.STROKE);
+        float w = Math.max(1f, s / 64f);
+        rim.setStrokeWidth(w);
+        rim.setShader(new android.graphics.LinearGradient(0, 0, 0, s, new int[]{0x66FFFFFF, 0x0DFFFFFF, 0x26FFFFFF},
+            new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+        c.save();
+        c.clipPath(shape);
+        c.drawPath(shape, rim);         // metade de dentro do traço: fio de luz rente à borda
+        c.restore();
     }
 
     /** Transparente (iOS 26): vidro claro ou escuro, o desenho em branco e uma borda de brilho. */

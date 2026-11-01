@@ -100,7 +100,7 @@ public class Home extends Activity {
         Model.COLS = g[0];
         Model.ROWS = g[1];
         Model.free = Prefs.free();
-        iconPx = Ui.dp(Prefs.SIZE_DP[Ui.clamp(Prefs.size(), 0, 2)] - (Model.COLS > 4 ? 6 : 0));
+        iconPx = Ui.dp(Prefs.iconDp() - (Model.COLS > 4 ? 6 : 0));
         Icons.style = Prefs.style();
         Ui.glassF = 0.25f + 1.5f * Prefs.glass() / 100f;
         Ui.theme(isLight());

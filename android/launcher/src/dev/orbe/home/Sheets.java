@@ -34,6 +34,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -114,10 +115,13 @@ final class Sheets {
     }
 
     static final String[] ICON_SIZES = {Tr.t("Normal"), Tr.t("Grande")};
-    static final String[] WIDGET_SIZES = {Tr.t("Pequeno"), Tr.t("Médio"), Tr.t("Grande")};
-    static final int[][] WIDGET_DIMS = {{2, 2}, {4, 2}, {4, 4}};
+    static final String[] WIDGET_SIZES = {Tr.t("Pequeno"), Tr.t("Médio"), Tr.t("Grande"), Tr.t("Página")};
+    static final int[][] WIDGET_DIMS = {{2, 2}, {4, 2}, {4, 4}, {4, 6}};
 
-    static int widgetSizeIndex(Item it) { return it.w <= 2 ? 0 : it.h <= 2 ? 1 : 2; }
+    /** Tamanho em células; "Página" (XL do iOS 27) ocupa a grade toda. */
+    static int[] dims(int k) { return k == 3 ? new int[]{Model.COLS, Model.ROWS} : WIDGET_DIMS[k]; }
+
+    static int widgetSizeIndex(Item it) { return it.h >= Model.ROWS ? 3 : it.w <= 2 ? 0 : it.h <= 2 ? 1 : 2; }
 
     void itemMenu(View anchor, Item it, List<Item> list) {
         ArrayList<Entry> e = new ArrayList<>();
@@ -137,7 +141,15 @@ final class Sheets {
             e.add(new Entry(Tr.t("Editar Tela de Início"), "▦", null, Ui.TEXT, () -> h.setEditing(true)));
             e.add(new Entry(Tr.t("Remover Pasta"), "⊖", null, Ui.RED, () -> h.askRemove(it)));
         } else if (it.widgetLike()) {
-            e.add(Entry.sizes(WIDGET_SIZES, widgetSizeIndex(it), k -> h.resize(it, WIDGET_DIMS[k][0], WIDGET_DIMS[k][1])));
+            if (it.type == Item.ORBE) {
+                // Só os tamanhos que esse widget aceita (o Meu Dia: Grande e Página)
+                int[] ok = OrbeWidgets.sizes(it.name == null ? "" : it.name);
+                String[] names = new String[ok.length];
+                int sel = 0;
+                for (int k = 0; k < ok.length; k++) { names[k] = WIDGET_SIZES[ok[k]]; if (ok[k] == widgetSizeIndex(it)) sel = k; }
+                e.add(Entry.sizes(names, sel, k -> { int[] dm = dims(ok[k]); h.resize(it, dm[0], dm[1]); }));
+            } else e.add(Entry.sizes(Arrays.copyOf(WIDGET_SIZES, 3), Math.min(2, widgetSizeIndex(it)),
+                k -> h.resize(it, WIDGET_DIMS[k][0], WIDGET_DIMS[k][1])));
             if (it.appWidget()) e.add(new Entry(it.type == Item.STACK ? Tr.t("Adicionar Widget à Pilha") : Tr.t("Empilhar Outro Widget"), "❐", null, Ui.TEXT,
                 () -> widgets(it)));
             if (it.type == Item.STACK) {
@@ -194,9 +206,10 @@ final class Sheets {
         }
         LinearLayout panel = new LinearLayout(h);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Ui.rounded(Ui.SHEET, 16));
-        panel.setElevation(Ui.dp(16));
-        Ui.roundClip(panel, 16);
+        // Vidro do iOS 27: o fundo já está desfocado; o menu flutua com a borda escura
+        // (sem elevação: a sombra apareceria através do vidro translúcido)
+        panel.setBackground(new Glass(Ui.light ? 0xC7F7F7FA : 0xB3242428, Ui.dp(24)));
+        Ui.roundClip(panel, 24);
         for (int i = 0; i < entries.size(); i++) {
             Entry en = entries.get(i);
             if (en.chips != null) {
@@ -216,7 +229,7 @@ final class Sheets {
                 panel.addView(cr);
                 if (i < entries.size() - 1) {
                     View div = new View(h);
-                    div.setBackgroundColor(0x40000000);
+                    div.setBackgroundColor(Ui.light ? 0x14000000 : 0x26000000);
                     panel.addView(div, new LinearLayout.LayoutParams(-1, Ui.dp(7)));
                 }
                 continue;
@@ -241,8 +254,8 @@ final class Sheets {
             panel.addView(row, new LinearLayout.LayoutParams(-1, Ui.dp(46)));
             if (i < entries.size() - 1) {
                 View div = new View(h);
-                div.setBackgroundColor(en.groupEnd ? 0x40000000 : Ui.SEP);
-                panel.addView(div, new LinearLayout.LayoutParams(-1, en.groupEnd ? Ui.dp(7) : Math.max(1, Ui.dp(0.5f))));
+                div.setBackgroundColor(en.groupEnd ? (Ui.light ? 0x14000000 : 0x26000000) : Ui.SEP);
+                panel.addView(div, new LinearLayout.LayoutParams(-1, en.groupEnd ? Ui.dp(6) : Math.max(1, Ui.dp(0.5f))));
             }
         }
         int pw = Ui.dp(254);
@@ -2064,7 +2077,7 @@ final class Sheets {
         sheet.addView(scroller(list), new LinearLayout.LayoutParams(-1, -1));
         String[][] cats = {
             {"aparencia", "🎨", Tr.t("Aparência"), Prefs.MODES[Prefs.mode()] + Tr.t(" · ícones ") + Prefs.STYLES[Ui.clamp(Prefs.style(), 0, 3)]},
-            {"icones", "🔤", Tr.t("Ícones e nomes"), Prefs.SIZES[Prefs.size()] + (Prefs.labels() ? Tr.t(" · com nomes") : Tr.t(" · sem nomes"))},
+            {"icones", "🔤", Tr.t("Ícones e nomes"), Prefs.iconLabel(Prefs.iconDp()) + (Prefs.labels() ? Tr.t(" · com nomes") : Tr.t(" · sem nomes"))},
             {"tela", "▦", Tr.t("Tela de Início"), Prefs.GRIDS[Prefs.grid()] + (Prefs.free() ? Tr.t(" · posição livre") : Tr.t(" · em ordem"))},
             {"vidro", "✨", Tr.t("Vidro e movimento"), Prefs.motion() ? Tr.t("Brilho que se move") : Tr.t("Vidro parado")},
             {"bolinhas", "🔴", Tr.t("Notificações"), Prefs.badges() ? Tr.t("Bolinhas ligadas") : Tr.t("Bolinhas desligadas")},
@@ -2109,6 +2122,157 @@ final class Sheets {
         h.applySettings();
     }
 
+    /** Barra de tamanho dos ícones (como a de volume) com uma prévia que cresce junto. */
+    private void iconSizeBar(LinearLayout list, String id) {
+        LinearLayout head = new LinearLayout(h);
+        head.setPadding(Ui.dp(4), 0, Ui.dp(4), Ui.dp(6));
+        TextView title = Ui.text(h, Tr.t("TAMANHO DOS ÍCONES"), 12, Ui.TEXT2, 700);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView pct = Ui.text(h, Prefs.iconLabel(Prefs.iconDp()), 12, Ui.TEXT2, 700);
+        head.addView(pct);
+        list.addView(head);
+
+        LinearLayout card = new LinearLayout(h);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.rounded(Ui.CARD, 16));
+        card.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(14));
+        // Prévia: os apps do dock no tamanho escolhido
+        LinearLayout prev = new LinearLayout(h);
+        prev.setGravity(Gravity.CENTER);
+        prev.setMinimumHeight(Ui.dp(Prefs.ICON_MAX + 8));
+        java.util.List<ImageView> imgs = new java.util.ArrayList<>();
+        for (Item it : h.model.dock) {
+            AppInfo a = it.key == null ? null : h.model.app(it.key);
+            if (a == null || a.icon == null || imgs.size() == 4) continue;
+            ImageView iv = new ImageView(h);
+            iv.setImageBitmap(a.raw != null ? Icons.render(a.raw, Ui.dp(Prefs.ICON_MAX)) : a.icon);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            imgs.add(iv);
+            prev.addView(iv, new LinearLayout.LayoutParams(0, Ui.dp(Prefs.ICON_MAX), 1));
+        }
+        java.util.function.IntConsumer show = dp -> {
+            for (ImageView iv : imgs) {
+                float s = dp / (float) Prefs.ICON_MAX;
+                iv.setScaleX(s);
+                iv.setScaleY(s);
+            }
+            pct.setText(Prefs.iconLabel(dp));
+        };
+        show.accept(Prefs.iconDp());
+        if (!imgs.isEmpty()) card.addView(prev, new LinearLayout.LayoutParams(-1, -2));
+        Slider bar = new Slider(h, Prefs.ICON_MIN, Prefs.ICON_MAX, Prefs.iconDp());
+        bar.setListener((v, done) -> {
+            show.accept(v);
+            if (done && v != Prefs.iconDp()) { Prefs.put("tamanhoDp", v); apply(id); }
+        });
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = imgs.isEmpty() ? 0 : Ui.dp(12);
+        card.addView(bar, bl);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+        cl.bottomMargin = Ui.dp(10);
+        list.addView(card, cl);
+    }
+
+    /** Barra do vidro como no iOS 27: Mais claro ↔ Padrão ↔ Mais tingido, com prévia sobre o papel de parede. */
+    private void glassBar(LinearLayout list, String id) {
+        TextView gt = Ui.text(h, Tr.t("VIDRO"), 12, Ui.TEXT2, 700);
+        gt.setPadding(Ui.dp(4), 0, 0, Ui.dp(6));
+        list.addView(gt);
+        LinearLayout card = new LinearLayout(h);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.rounded(Ui.CARD, 16));
+        card.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(12));
+        // Prévia: um pedaço do papel de parede com um botão e um mini dock de vidro
+        FrameLayout prev = new FrameLayout(h);
+        ImageView wall = new ImageView(h);
+        wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (h.wallpaper != null) wall.setImageBitmap(h.wallpaper);
+        else wall.setBackgroundColor(Icons.wall);
+        prev.addView(wall, new FrameLayout.LayoutParams(-1, -1));
+        TextView pill = Ui.text(h, Tr.t("⌕  Pesquisar"), 13, Ui.ON_GLASS, 600);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
+        prev.addView(pill, new FrameLayout.LayoutParams(-2, Ui.dp(30), Gravity.CENTER_HORIZONTAL | Gravity.TOP));
+        ((FrameLayout.LayoutParams) pill.getLayoutParams()).topMargin = Ui.dp(22);
+        LinearLayout dock = new LinearLayout(h);
+        dock.setGravity(Gravity.CENTER);
+        int n = 0;
+        for (Item it : h.model.dock) {
+            AppInfo a = it.key == null ? null : h.model.app(it.key);
+            if (a == null || a.icon == null || n++ == 4) continue;
+            ImageView iv = new ImageView(h);
+            iv.setImageBitmap(a.icon);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40));
+            il.leftMargin = il.rightMargin = Ui.dp(8);
+            dock.addView(iv, il);
+        }
+        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-1, Ui.dp(60), Gravity.BOTTOM);
+        dl.leftMargin = dl.rightMargin = dl.bottomMargin = Ui.dp(12);
+        prev.addView(dock, dl);
+        // Desfoque por trás do vidro, como no dock de verdade: o papel de parede desfocado e recortado
+        View[] glassViews = {pill, dock};
+        ImageView[] blurs = new ImageView[2];
+        if (h.wallpaper != null) for (int k = 0; k < 2; k++) {
+            ImageView bv = new ImageView(h);
+            bv.setImageBitmap(h.wallpaper);
+            bv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bv.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(Ui.dp(14), Ui.dp(14), android.graphics.Shader.TileMode.CLAMP));
+            blurs[k] = bv;
+            prev.addView(bv, prev.indexOfChild(glassViews[k]));
+        }
+        prev.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            for (int k = 0; k < 2; k++) {
+                ImageView bv = blurs[k];
+                View g = glassViews[k];
+                if (bv == null || g.getWidth() == 0) continue;
+                // A imagem tem o tamanho da prévia; o recorte mostra só a parte atrás do vidro
+                bv.setLayoutParams(new FrameLayout.LayoutParams(r - l, b - t));
+                bv.setClipBounds(new android.graphics.Rect(g.getLeft(), g.getTop(), g.getRight(), g.getBottom()));
+                bv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override public void getOutline(View vv, android.graphics.Outline o) {
+                        o.setRoundRect(g.getLeft(), g.getTop(), g.getRight(), g.getBottom(), g == dock ? Ui.dp(26) : g.getHeight() / 2f);
+                    }
+                });
+                bv.setClipToOutline(true);
+            }
+        });
+        Ui.roundClip(prev, 14);
+        card.addView(prev, new LinearLayout.LayoutParams(-1, Ui.dp(170)));
+        java.util.function.IntConsumer show = v -> {
+            float f = Ui.glassF;
+            Ui.glassF = 0.25f + 1.5f * v / 100f;
+            int base = Ui.light ? 0x80FFFFFF : 0x73121216;
+            pill.setBackground(new Glass(Ui.glassy(base), Ui.dp(15)));
+            dock.setBackground(new Glass(Ui.glassy(base), Ui.dp(26)));
+            Ui.glassF = f;
+        };
+        show.accept(Prefs.glass());
+        Slider bar = new Slider(h, 0, 100, Prefs.glass());
+        bar.setStops(0, 50, 100);
+        bar.setListener((v, done) -> {
+            show.accept(v);
+            if (done && v != Prefs.glass()) { Prefs.put("vidro", v); apply(id); }
+        });
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Ui.dp(12);
+        card.addView(bar, bl);
+        LinearLayout marks = new LinearLayout(h);
+        marks.setPadding(Ui.dp(4), Ui.dp(6), Ui.dp(4), 0);
+        String[] names = {Tr.t("Mais claro"), Tr.t("Padrão"), Tr.t("Mais tingido")};
+        int[] grav = {Gravity.START, Gravity.CENTER_HORIZONTAL, Gravity.END};
+        for (int k = 0; k < 3; k++) {
+            TextView t = Ui.text(h, names[k], 12, Ui.TEXT2, 600);
+            t.setGravity(grav[k]);
+            int val = k * 50;
+            t.setOnClickListener(v -> { if (val != Prefs.glass()) { Prefs.put("vidro", val); apply(id); } });
+            marks.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        card.addView(marks);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+        cl.bottomMargin = Ui.dp(10);
+        list.addView(card, cl);
+    }
+
     void settingsPage(String id) {
         switch (id) {
             case "aparencia": appearance(); return;
@@ -2118,7 +2282,7 @@ final class Sheets {
             case "copia": backupPage(); return;
             case "icones": {
                 LinearLayout list = page(Tr.t("Ícones e nomes"));
-                option(list, Tr.t("Tamanho dos ícones"), null, Prefs.SIZES, Prefs.size(), k -> { Prefs.put("tamanho", k); apply(id); });
+                iconSizeBar(list, id);
                 option(list, Tr.t("Nomes dos apps"), null, new String[]{Tr.t("Mostrar"), Tr.t("Esconder")}, Prefs.labels() ? 0 : 1,
                     k -> { Prefs.put("nomes", k == 0); apply(id); });
                 return;
@@ -2142,27 +2306,7 @@ final class Sheets {
                 LinearLayout list = page(Tr.t("Vidro e movimento"));
                 option(list, Tr.t("Brilho do vidro"), Tr.t("A borda do dock, das pastas e dos botões brilha do lado da luz quando você inclina o celular."),
                     new String[]{Tr.t("Se move"), Tr.t("Parado")}, Prefs.motion() ? 0 : 1, k -> { Prefs.put("brilho", k == 0); apply(id); });
-                TextView gt = Ui.text(h, Tr.t("TRANSPARÊNCIA DO VIDRO"), 12, Ui.TEXT2, 700);
-                gt.setPadding(Ui.dp(4), 0, 0, Ui.dp(4));
-                list.addView(gt);
-                LinearLayout gl = new LinearLayout(h);
-                gl.setGravity(Gravity.CENTER_VERTICAL);
-                gl.setBackground(Ui.rounded(Ui.CARD, 16));
-                gl.setPadding(Ui.dp(14), Ui.dp(8), Ui.dp(14), Ui.dp(8));
-                gl.addView(Ui.text(h, Tr.t("Transparente"), 13, Ui.TEXT2, 600));
-                android.widget.SeekBar gsb = new android.widget.SeekBar(h);
-                gsb.setMax(100);
-                gsb.setProgress(Prefs.glass());
-                gsb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                    @Override public void onProgressChanged(android.widget.SeekBar s, int p, boolean u) { }
-                    @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
-                    @Override public void onStopTrackingTouch(android.widget.SeekBar s) { Prefs.put("vidro", s.getProgress()); apply(id); }
-                });
-                gl.addView(gsb, new LinearLayout.LayoutParams(0, Ui.dp(40), 1));
-                gl.addView(Ui.text(h, Tr.t("Fosco"), 13, Ui.TEXT2, 600));
-                LinearLayout.LayoutParams gll = new LinearLayout.LayoutParams(-1, -2);
-                gll.bottomMargin = Ui.dp(10);
-                list.addView(gl, gll);
+                glassBar(list, id);
                 option(list, Tr.t("Escurecer no modo escuro"), Tr.t("À noite (ou no modo Escuro) o papel de parede fica um pouco mais escuro e os ícones aparecem melhor."),
                     new String[]{Tr.t("Ligado"), Tr.t("Desligado")}, Prefs.dim() ? 0 : 1, k -> { Prefs.put("escurecer", k == 0); apply(id); });
                 option(list, Tr.t("Cena espacial"), Tr.t("O papel de parede ganha profundidade: o que está na frente do céu se mexe separado do fundo quando você inclina o celular."),
@@ -2288,6 +2432,11 @@ final class Sheets {
         TextView dh = Ui.text(h, Tr.t("TELA HOJE"), 12, Ui.TEXT2, 700);
         dh.setPadding(Ui.dp(4), Ui.dp(22), 0, Ui.dp(8));
         list.addView(dh);
+        option(list, Tr.t("Relógio"), Tr.t("Pequeno: a hora fica ao lado da data, no alto, e sobra espaço para a agenda e os widgets (iOS 27)."),
+            new String[]{Tr.t("Grande"), Tr.t("Pequeno")}, Prefs.smallClock() ? 1 : 0, k -> {
+                Prefs.put("relogioPequeno", k == 1);
+                h.today.tick();
+            });
         option(list, Tr.t("Relógio com profundidade"), Tr.t("A montanha (ou o que estiver na frente do céu no papel de parede) passa por cima dos números."),
             new String[]{Tr.t("Ligado"), Tr.t("Desligado")}, Prefs.depth() ? 0 : 1, k -> {
                 Prefs.put("profundidade", k == 0);
@@ -2593,7 +2742,7 @@ final class Sheets {
             chips.setPadding(0, Ui.dp(12), 0, 0);
             int[] sz = OrbeWidgets.sizes(k);
             for (int i = 0; i < sz.length; i++) {
-                int[] d = WIDGET_DIMS[sz[i]];
+                int[] d = dims(sz[i]);
                 TextView chip = Ui.text(h, WIDGET_SIZES[sz[i]], 14, i == 1 || sz.length == 1 ? Ui.SEL_FG : Ui.TEXT, 600);
                 chip.setGravity(Gravity.CENTER);
                 chip.setBackground(Ui.rounded(i == 1 || sz.length == 1 ? Ui.SEL_BG : Ui.FILL, 15));

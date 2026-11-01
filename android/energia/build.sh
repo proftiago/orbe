@@ -14,8 +14,7 @@ rm -rf build && mkdir -p build/classes build/dex build/gen out
 "$BT/aapt2" link -o build/unsigned.apk -I "$JAR" --manifest AndroidManifest.xml build/res.zip --java build/gen
 
 javac -nowarn -Xlint:none -source 17 -target 17 -encoding UTF-8 \
-    -classpath "$JAR" -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v '^Note:' || true
-ls build/classes/dev/orbe/energia/Energia.class >/dev/null 2>&1 || { echo "javac falhou"; exit 1; }
+    -classpath "$JAR" -d build/classes $(find src build/gen -name '*.java') > build/javac.log 2>&1 || { grep -v '^Note:' build/javac.log; echo "javac falhou"; exit 1; }
 "$BT/d8" --release --min-api 31 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 python3 -c "
 import zipfile; z=zipfile.ZipFile('build/unsigned.apk','a'); z.write('build/dex/classes.dex','classes.dex'); z.close()"
@@ -28,12 +27,13 @@ KS="$HOME/.local/share/orbe-keys/android-keystore.jks"
 echo "out/orbe-energia-$VER.apk"
 
 if [ "$1" = install ]; then
-    adb install -r "out/orbe-energia-$VER.apk"
+    adb install -r --no-incremental "out/orbe-energia-$VER.apk"
 fi
 if [ "$1" = install ]; then
     # Lê o histórico da bateria (dumpsys batterystats) sem precisar de root
     adb shell pm grant dev.orbe.energia android.permission.DUMP || true
     adb shell pm grant dev.orbe.energia android.permission.PACKAGE_USAGE_STATS 2>/dev/null || true
+    adb shell pm grant dev.orbe.energia android.permission.POST_NOTIFICATIONS || true
 fi
 
 # Mantém o módulo do KernelSU (ksu/modules/orbe-energia) com o app mais novo

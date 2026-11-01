@@ -31,17 +31,22 @@ import java.util.concurrent.Executors;
 
 // Orbe Energia: bateria explicada. "Agora" (anel de carga, temperatura,
 // potência, gráfico de 24 h, saúde real), "Diagnóstico" (o que aconteceu,
-// em português, a partir do histórico do Android) e "Apps" (quem gasta, na
-// tela e escondido, com Restringir pelo root).
+// em português, a partir do histórico do Android), "Apps" (quem gasta, na
+// tela e escondido) e "Controle" (o que cada app pode fazer escondido, pelo root).
 public class Energia extends Activity {
     static final int ROXO = 0xFF8F6BFF, ROSA = 0xFFFF7AC6, VERDE = 0xFF5BE3A8, LARANJA = 0xFFFFA45B,
         VERMELHO = 0xFFFF6B6B, TEXTO2 = 0xB3FFFFFF, TEXTO3 = 0x73FFFFFF;
     final ExecutorService fila = Executors.newSingleThreadExecutor();
     final Handler principal = new Handler(Looper.getMainLooper());
     LinearLayout conteudo;                         // página sendo montada
-    final LinearLayout[] conteudos = new LinearLayout[3];
-    final ScrollView[] rolagens = new ScrollView[3];
-    final TextView[] nomesAbas = new TextView[3];
+    static final int ABAS = 4;
+    final LinearLayout[] conteudos = new LinearLayout[ABAS];
+    final ScrollView[] rolagens = new ScrollView[ABAS];
+    final TextView[] nomesAbas = new TextView[ABAS];
+    FrameLayout raiz;
+    int baixo;                     // altura da barra de navegação
+    Runnable folhaAberta;          // fecha a folha de um app (Controle), se aberta
+    Controle controle;            // criado no onCreate (precisa da densidade da tela)
     Paginas paginas;
     View indicador;
     boolean primeiraVez = true;
@@ -55,6 +60,7 @@ public class Energia extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         d = Math.round(getResources().getDisplayMetrics().density);
+        controle = new Controle(this);
         leve = Typeface.create("sans-serif-light", Typeface.NORMAL);
         medio = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         negrito = Typeface.create("sans-serif", Typeface.BOLD);
@@ -62,7 +68,7 @@ public class Energia extends Activity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
-        FrameLayout raiz = new FrameLayout(this);
+        raiz = new FrameLayout(this);
         raiz.setBackground(fundo());
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -88,7 +94,7 @@ public class Energia extends Activity {
 
         // três páginas lado a lado que acompanham o dedo
         paginas = new Paginas(this);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < ABAS; i++) {
             rolagens[i] = new ScrollView(this);
             rolagens[i].setVerticalScrollBarEnabled(false);
             rolagens[i].setClipToPadding(false);
@@ -99,18 +105,22 @@ public class Energia extends Activity {
         }
         paginas.ouvinte = new Paginas.Ouvinte() {
             public void posicao(float p) { moverIndicador(p); }
-            public void mudou(int p) { aba = p; }
+            public void mudou(int p) { aba = p; if (p != 3) controle.sair(); }
         };
         col.addView(paginas, new LinearLayout.LayoutParams(-1, 0, 1));
 
         raiz.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars());
             col.setPadding(20 * d, s.top + 14 * d, 20 * d, 0);
+            baixo = s.bottom;
             for (ScrollView r : rolagens) r.setPadding(0, 0, 0, s.bottom + 28 * d);
             return ins;
         });
         setContentView(raiz);
         carregar();
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+        Aviso.iniciar(this);
     }
 
     // ---- dados ----
@@ -147,8 +157,13 @@ public class Energia extends Activity {
                 }
                 for (String l : Sistema.root(cmd.toString()).split("\n")) if (l.startsWith("R:")) r.add(l.substring(2).trim());
             }
+            controle.ler();
             double[] sf = s;
-            principal.post(() -> { analise = a; saude = sf; restritos.clear(); restritos.addAll(r); mostrar(); });
+            principal.post(() -> {
+                analise = a; saude = sf; restritos.clear(); restritos.addAll(r);
+                for (java.util.Map.Entry<String, String> x : controle.escolhas.entrySet()) if (x.getValue().contains("f")) restritos.add(x.getKey());
+                mostrar();
+            });
         });
     }
 
@@ -162,10 +177,11 @@ public class Energia extends Activity {
         // altura fixa pela linha de nomes (MATCH_PARENT aqui esticaria a caixa até o fim da tela)
         caixa.addView(indicador, new FrameLayout.LayoutParams(0, 0));
         LinearLayout linha = new LinearLayout(this);
-        String[] nomes = {"Agora", "Diagnóstico", "Apps"};
-        for (int i = 0; i < 3; i++) {
+        String[] nomes = {"Agora", "Diagnóstico", "Apps", "Controle"};
+        for (int i = 0; i < ABAS; i++) {
             final int k = i;
-            TextView t = texto(nomes[i], 14, TEXTO2);
+            TextView t = texto(nomes[i], 13, TEXTO2);
+            t.setSingleLine(true);
             t.setTypeface(medio);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, 10 * d, 0, 10 * d);
@@ -175,7 +191,7 @@ public class Energia extends Activity {
         }
         caixa.addView(linha, new FrameLayout.LayoutParams(-1, -2));
         caixa.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            int w = (r - l - 8 * d) / 3, h = linha.getHeight();
+            int w = (r - l - 8 * d) / ABAS, h = linha.getHeight();
             if (indicador.getLayoutParams().width != w || indicador.getLayoutParams().height != h) {
                 indicador.getLayoutParams().width = w;
                 indicador.getLayoutParams().height = h;
@@ -196,7 +212,7 @@ public class Energia extends Activity {
     void moverIndicador(float p) {
         if (indicador == null) return;
         indicador.setTranslationX(p * indicador.getWidth());
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < ABAS; i++) {
             float perto = Math.max(0, 1 - Math.abs(i - p));   // 1 = em cima do destaque
             nomesAbas[i].setTextColor(misturar(TEXTO2, 0xFF120B2B, perto));
         }
@@ -217,7 +233,7 @@ public class Energia extends Activity {
 
     void mostrar() {
         if (analise == null) return;
-        for (int i = 0; i < 3; i++) mostrarPagina(i);
+        for (int i = 0; i < ABAS; i++) mostrarPagina(i);
         // entrada suave dos cartões da página aberta, só na primeira vez
         if (primeiraVez) {
             primeiraVez = false;
@@ -242,7 +258,8 @@ public class Energia extends Activity {
         }
         if (i == 0) agora();
         else if (i == 1) diagnostico();
-        else apps();
+        else if (i == 2) apps();
+        else controle.pagina(conteudo);
     }
 
     // ---- Agora ----
@@ -255,7 +272,7 @@ public class Energia extends Activity {
         int mv = bat.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
         int status = bat.getIntExtra(BatteryManager.EXTRA_STATUS, 0);
         long ua = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-        double ma = Math.abs(ua) > 20_000 ? ua / 1000.0 : ua;   // alguns kernels já dão mA
+        double ma = ua / 1000.0;   // o Android dá em µA
         double watts = Math.abs(ma) * mv / 1_000_000.0;
         boolean cheio = status == BatteryManager.BATTERY_STATUS_FULL;
         boolean carregando = status == BatteryManager.BATTERY_STATUS_CHARGING || cheio;
@@ -444,8 +461,8 @@ public class Energia extends Activity {
     }
 
     // Alternador: "Restringir" (pode rodar escondido) ⇄ "Restrito" (toque para
-    // liberar). Restringir também põe o app na lista do Orbe Restrições, que
-    // reaplica em todo boot; liberar tira de lá.
+    // liberar). Restringir = nível Econômico da aba Controle (o módulo guarda
+    // e reaplica em todo boot); liberar = Livre.
     View botaoRestringir(String pacote, String nome, boolean largo) {
         TextView t = texto("", largo ? 14 : 12, 0);
         t.setTypeface(medio);
@@ -467,25 +484,13 @@ public class Energia extends Activity {
             boolean restringir = !restritos.contains(pacote);
             t.setEnabled(false);
             t.setAlpha(0.5f);
-            fila.execute(() -> {
-                String L = "/data/adb/modules/orbe-restricoes/lista.txt";
-                String cmd = restringir
-                    ? "cmd appops set " + pacote + " RUN_ANY_IN_BACKGROUND ignore && am set-standby-bucket " + pacote
-                        + " restricted && { [ -f " + L + " ] && { grep -qx " + pacote + " " + L + " || echo " + pacote + " >> " + L + "; }; true; } && echo feito"
-                    : "cmd appops set " + pacote + " RUN_ANY_IN_BACKGROUND allow && am set-standby-bucket " + pacote
-                        + " active && { [ -f " + L + " ] && sed -i '/^" + pacote.replace(".", "\\.") + "$/d' " + L + "; true; } && echo feito";
-                boolean ok = Sistema.root(cmd).contains("feito");
-                principal.post(() -> {
-                    t.setEnabled(true);
-                    t.setAlpha(1);
-                    if (!ok) {
-                        Toast.makeText(this, "Precisa de root: KernelSU → Superusuário → Energia", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    if (restringir) restritos.add(pacote); else restritos.remove(pacote);
-                    pintar.run();
-                    Toast.makeText(this, restringir ? nome + " restrito em segundo plano" : nome + " liberado", Toast.LENGTH_SHORT).show();
-                });
+            controle.definir(pacote, restringir ? Controle.ECONOMICO : "", ok -> {
+                t.setEnabled(true);
+                t.setAlpha(1);
+                if (!ok) return;
+                pintar.run();
+                Toast.makeText(this, restringir ? nome + " econômico: só roda quando aberto" : nome + " liberado", Toast.LENGTH_SHORT).show();
+                mostrarPagina(3);
             });
         });
         return t;
@@ -619,6 +624,13 @@ public class Energia extends Activity {
         String[] meses = {"JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"};
         Calendar c = Calendar.getInstance();
         return dias[c.get(Calendar.DAY_OF_WEEK) - 1] + " · " + c.get(Calendar.DAY_OF_MONTH) + " " + meses[c.get(Calendar.MONTH)];
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (folhaAberta != null) folhaAberta.run();
+        else if (controle.selecionando) controle.sair();
+        else super.onBackPressed();
     }
 
     @Override

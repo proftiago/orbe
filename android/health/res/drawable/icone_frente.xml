@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anel (o orbe) com a linha do batimento atravessando -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFEFFFFB" android:strokeWidth="4.5"
+        android:pathData="M54,30 a24,24 0 1 1 -0.01,0 z" />
+    <path android:strokeColor="#FF6FF0D2" android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M30,55 h11 l5,-10 l7,20 l6,-14 l4,4 h15" />
+</vector>

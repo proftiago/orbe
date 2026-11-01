@@ -101,10 +101,25 @@ final class TodayPage extends ScrollView {
         Date now = new Date();
         Locale br = Tr.loc();
         String d = new SimpleDateFormat(Tr.date("EEEE, d 'de' MMMM"), br).format(now);
-        day.setText(d.substring(0, 1).toUpperCase() + d.substring(1));
-        time.setText(new SimpleDateFormat("HH:mm", br).format(now));
-        // Com profundidade, data e hora ficam centralizadas (como na tela de bloqueio do iPhone)
-        day.setGravity(time.deep() ? android.view.Gravity.CENTER_HORIZONTAL : android.view.Gravity.START);
+        d = d.substring(0, 1).toUpperCase() + d.substring(1);
+        String hm = new SimpleDateFormat("HH:mm", br).format(now);
+        time.setText(hm);
+        boolean small = Prefs.smallClock();
+        time.setVisibility(small ? GONE : VISIBLE);
+        if (small) {
+            // Relógio pequeno (iOS 27): a hora em destaque ao lado da data
+            android.text.SpannableString s = new android.text.SpannableString(hm + "   " + d);
+            s.setSpan(new android.text.style.RelativeSizeSpan(1.9f), 0, hm.length(), 0);
+            s.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, hm.length(), 0);
+            day.setText(s);
+            day.setPadding(Ui.dp(4), Ui.dp(18), 0, Ui.dp(14));
+            day.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        } else {
+            day.setText(d);
+            day.setPadding(Ui.dp(4), Ui.dp(26), 0, 0);
+            // Com profundidade, data e hora ficam centralizadas (como na tela de bloqueio do iPhone)
+            day.setGravity(time.deep() ? Gravity.CENTER_HORIZONTAL : Gravity.START);
+        }
         if (home.loaded) {
             fillRoutine();
             fillNext();

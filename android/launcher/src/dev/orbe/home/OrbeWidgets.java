@@ -50,12 +50,13 @@ import java.util.WeakHashMap;
 
 /** Widgets próprios do Orbe: Clima, Agenda, Baterias, Tocando Agora, Fotos e Pilha Inteligente. */
 final class OrbeWidgets {
-    static final String[] KINDS = {"inteligente", "conversas", "clima", "agenda", "musica", "bateria", "fotos"};
+    static final String[] KINDS = {"dia", "inteligente", "conversas", "clima", "agenda", "musica", "bateria", "fotos"};
     static final Locale BR = Tr.loc();
     static boolean clear;           // ícones Transparentes: os widgets também ficam de vidro (iOS 26)
 
     static String title(String k) {
         switch (k) {
+            case "dia": return Tr.t("Meu Dia");
             case "conversas": return Tr.t("Conversas");
             case "clima": return Tr.t("Clima");
             case "agenda": return Tr.t("Agenda");
@@ -74,12 +75,14 @@ final class OrbeWidgets {
             case "bateria": return Tr.t("Celular, fones e relógio conectados.");
             case "musica": return Tr.t("A música tocando agora, com os controles.");
             case "fotos": return Tr.t("Uma lembrança deste dia em anos anteriores.");
+            case "dia": return Tr.t("Data, clima e as aulas de hoje e amanhã juntos. No tamanho Página ocupa a tela toda (iOS 27).");
             default: return Tr.t("Mostra sozinha o widget certo: agenda de manhã, música quando toca, clima e fotos.");
         }
     }
 
     static String glyph(String k) {
         switch (k) {
+            case "dia": return "🗓️";
             case "conversas": return "💬";
             case "clima": return "⛅";
             case "agenda": return "📅";
@@ -92,6 +95,8 @@ final class OrbeWidgets {
 
     /** Tamanhos que cada widget aceita: índices de Sheets.WIDGET_DIMS (0 pequeno, 1 médio, 2 grande). */
     static int[] sizes(String k) {
+        if (k.equals("dia")) return new int[]{2, 3};
+        if (k.equals("agenda") || k.equals("clima")) return new int[]{0, 1, 2, 3};
         return k.equals("bateria") || k.equals("musica") ? new int[]{0, 1} : new int[]{0, 1, 2};
     }
 
@@ -100,6 +105,7 @@ final class OrbeWidgets {
         switch (k) {
             case "clima": return new String[]{Manifest.permission.ACCESS_COARSE_LOCATION};
             case "agenda": return new String[]{Manifest.permission.READ_CALENDAR};
+            case "dia": return new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.READ_CALENDAR};
             case "bateria": return new String[]{Manifest.permission.BLUETOOTH_CONNECT};
             case "fotos": return new String[]{Manifest.permission.READ_MEDIA_IMAGES};
             case "inteligente": return new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.READ_CALENDAR,
@@ -119,6 +125,7 @@ final class OrbeWidgets {
     static View create(Home h, Item it) {
         boolean small = it.w <= 2, large = it.h >= 4;
         switch (it.name == null ? "" : it.name) {
+            case "dia": return new DayCard(h, it.h >= Model.ROWS);
             case "clima": return new WeatherCard(h, small, large);
             case "agenda": return new AgendaCard(h, small, large);
             case "bateria": return new BatteryCard(h, small);
@@ -382,6 +389,197 @@ final class OrbeWidgets {
                 rl.topMargin = Ui.dp(6);
                 list.addView(r, rl);
             }
+        }
+    }
+
+    // ---------- Meu Dia (pensado para o tamanho Página, como os widgets XL do iOS 27) ----------
+
+    static final class DayCard extends Card {
+        final boolean xl;
+
+        DayCard(Home h, boolean xl) {
+            super(h, false, true);
+            this.xl = xl;
+        }
+
+        @Override public void refresh() {
+            Weather.refresh(h, false, OrbeWidgets::refreshAll);
+            removeAllViews();
+            boolean d = Weather.day;
+            int c = Weather.code;
+            bg(Weather.ok && d ? grad(c >= 51 ? 0xFF4A5D78 : 0xFF3A6EA8, 0xFF1C2638) : grad(0xFF1A2036, 0xFF0B0E19));
+            LinearLayout root = col();
+            int p = Ui.dp(xl ? 20 : 16);
+            root.setPadding(p, p, p, p);
+            addView(root, new LayoutParams(-1, -1));
+            Date now = new Date();
+
+            // Cabeçalho: dia da semana e data à esquerda, clima à direita
+            LinearLayout top = row();
+            top.setGravity(Gravity.TOP);
+            LinearLayout date = col();
+            date.addView(t(new SimpleDateFormat("EEEE", BR).format(now).toUpperCase(BR), 12, 0xFFFF6961, 700));
+            date.addView(t(new SimpleDateFormat(Tr.date("d 'de' MMMM"), BR).format(now), xl ? 30 : 24, Ui.WHITE, 600));
+            top.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout wx = col();
+            wx.setGravity(Gravity.END);
+            if (Weather.ok) {
+                wx.addView(t(Weather.icon(c, d) + " " + Weather.temp + "°", xl ? 28 : 22, Ui.WHITE, 400));
+                wx.addView(t(Tr.t("Máx ") + Weather.hi + Tr.t("°  Mín ") + Weather.lo + "°", 12, 0xCCFFFFFF, 500));
+            } else wx.addView(t(Weather.needPermission ? Tr.t("Toque para o clima") : "…", 12, 0xCCFFFFFF, 500));
+            wx.setOnClickListener(v -> {
+                if (Weather.needPermission) h.requestPermissions(perms("dia"), Home.REQ_WIDGET_PERMS);
+                else Weather.refresh(h, true, OrbeWidgets::refreshAll);
+            });
+            top.addView(wx);
+            root.addView(top);
+
+            // Próximas horas (só no tamanho Página)
+            if (xl && Weather.ok && !Weather.hours.isEmpty()) {
+                LinearLayout hrs = row();
+                hrs.setBackground(Ui.rounded(0x1FFFFFFF, 16));
+                hrs.setPadding(Ui.dp(6), Ui.dp(10), Ui.dp(6), Ui.dp(10));
+                for (Weather.Hour x : Weather.hours) {
+                    LinearLayout cl = col();
+                    cl.setGravity(Gravity.CENTER_HORIZONTAL);
+                    cl.addView(t(x.time, 12, 0xCCFFFFFF, 600));
+                    TextView ic = t(Weather.icon(x.code, x.day), 17, Ui.WHITE, 400);
+                    ic.setPadding(0, Ui.dp(3), 0, Ui.dp(3));
+                    cl.addView(ic);
+                    cl.addView(t(x.temp + "°", 14, Ui.WHITE, 600));
+                    hrs.addView(cl, new LinearLayout.LayoutParams(0, -2, 1));
+                }
+                LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+                hl.topMargin = Ui.dp(16);
+                root.addView(hrs, hl);
+            }
+
+            // Linha do tempo: hoje e amanhã
+            LinearLayout list = col();
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, 0, 1);
+            ll.topMargin = Ui.dp(xl ? 18 : 12);
+            root.addView(list, ll);
+            List<Event> ev = events(h, xl ? 9 : 4);
+            if (ev == null) {
+                TextView m = t(Tr.t("Toque para ver sua agenda"), 14, 0xCCFFFFFF, 500);
+                m.setOnClickListener(v -> h.requestPermissions(perms("dia"), Home.REQ_WIDGET_PERMS));
+                list.addView(m);
+                return;
+            }
+            long nowMs = now.getTime();
+            SimpleDateFormat hm = new SimpleDateFormat("HH:mm", BR);
+            boolean today = false, tomorrow = false, nextMarked = false;
+            for (Event e : ev) {
+                boolean isToday = sameDay(e.begin, nowMs) || (e.begin < nowMs && e.end > nowMs);
+                if (!isToday && !sameDay(e.begin, nowMs + 86_400_000L)) continue;   // depois de amanhã fica de fora
+                if (isToday && !today) { today = true; list.addView(section(Tr.t("HOJE"))); }
+                if (!isToday && !tomorrow) {
+                    if (!today) { today = true; list.addView(section(Tr.t("HOJE"))); list.addView(t(Tr.t("Nada mais hoje"), 14, 0xB3FFFFFF, 500)); }
+                    tomorrow = true;
+                    list.addView(section(Tr.t("AMANHÃ")));
+                }
+                boolean live = !e.allDay && e.begin <= nowMs && e.end > nowMs;
+                boolean next = !live && !nextMarked && isToday && !e.allDay && e.begin > nowMs;
+                if (next) nextMarked = true;
+                LinearLayout r = row();
+                r.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(10), Ui.dp(8));
+                if (live) r.setBackground(Ui.rounded(0x26FFFFFF, 14));
+                TextView tm = t(e.allDay ? Tr.t("Dia") : hm.format(new Date(e.begin)), 13, 0xCCFFFFFF, 600);
+                r.addView(tm, new LinearLayout.LayoutParams(Ui.dp(48), -2));
+                View bar = new View(h);
+                bar.setBackground(Ui.rounded(e.color != 0 ? e.color | 0xFF000000 : 0xFF0A84FF, 2));
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Ui.dp(4), Ui.dp(34));
+                bl.rightMargin = Ui.dp(10);
+                r.addView(bar, bl);
+                LinearLayout tx = col();
+                tx.addView(t(e.title == null ? Tr.t("(sem título)") : e.title, 15, Ui.WHITE, 600));
+                String sub = e.allDay ? Tr.t("Dia inteiro") : hm.format(new Date(e.begin)) + " – " + hm.format(new Date(e.end));
+                if (live) sub = Tr.t("Agora · até ") + hm.format(new Date(e.end));
+                else if (next) {
+                    long mins = (e.begin - nowMs) / 60000;
+                    if (mins < 60) sub = Tr.t("Em ") + Math.max(1, mins) + " min";
+                    else if (mins < 180) sub = Tr.t("Em ") + mins / 60 + " h" + (mins % 60 >= 5 ? " " + mins % 60 + " min" : "");
+                }
+                tx.addView(t(sub, 12, live || next ? 0xFFFFD60A : 0xB3FFFFFF, live || next ? 700 : 500));
+                if (live) {
+                    // Barra de progresso da aula em andamento
+                    FrameLayout pb = new FrameLayout(h);
+                    pb.setBackground(Ui.rounded(0x33FFFFFF, 2));
+                    View done = new View(h);
+                    done.setBackground(Ui.rounded(0xFFFFD60A, 2));
+                    float f = (nowMs - e.begin) / (float) Math.max(1, e.end - e.begin);
+                    pb.addOnLayoutChangeListener((v, l, tp, rt, b, ol, ot, or, ob) -> {
+                        int w = Math.round((rt - l) * f);
+                        if (done.getLayoutParams().width != w) { done.getLayoutParams().width = w; done.post(done::requestLayout); }
+                    });
+                    pb.addView(done, new FrameLayout.LayoutParams(0, -1));
+                    LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, Ui.dp(4));
+                    pl.topMargin = Ui.dp(6);
+                    tx.addView(pb, pl);
+                }
+                r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+                long id = e.id;
+                r.setOnClickListener(v -> {
+                    Intent i = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id));
+                    try { h.startActivity(i); } catch (Exception ignored) { }
+                });
+                list.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            }
+            if (!today && !tomorrow) {
+                list.addView(section(Tr.t("HOJE")));
+                list.addView(t(Tr.t("Nada marcado para hoje e amanhã"), 14, 0xB3FFFFFF, 500));
+            }
+            if (xl) week(root);
+        }
+
+        /** Próximos dias, embaixo (tamanho Página): dia, ícone e uma barrinha da mínima à máxima. */
+        private void week(LinearLayout root) {
+            if (!Weather.ok || Weather.days.isEmpty()) return;
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            for (Weather.Day x : Weather.days) { lo = Math.min(lo, x.lo); hi = Math.max(hi, x.hi); }
+            float span = Math.max(1, hi - lo);
+            LinearLayout box = col();
+            box.setBackground(Ui.rounded(0x1FFFFFFF, 16));
+            box.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+            for (Weather.Day x : Weather.days) {
+                LinearLayout r = row();
+                r.addView(t(x.name, 14, Ui.WHITE, 600), new LinearLayout.LayoutParams(Ui.dp(64), -2));
+                r.addView(t(Weather.icon(x.code, true), 16, Ui.WHITE, 400), new LinearLayout.LayoutParams(Ui.dp(32), -2));
+                TextView l = t(x.lo + "°", 14, 0xB3FFFFFF, 600);
+                l.setGravity(Gravity.END);
+                r.addView(l, new LinearLayout.LayoutParams(Ui.dp(36), -2));
+                // Barrinha: a faixa do dia dentro da faixa da semana
+                FrameLayout track = new FrameLayout(h);
+                track.setBackground(Ui.rounded(0x26FFFFFF, 3));
+                View band = new View(h);
+                band.setBackground(grad(0xFFFFD60A, 0xFFFF9F0A));
+                ((GradientDrawable) band.getBackground()).setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+                ((GradientDrawable) band.getBackground()).setCornerRadius(Ui.dp(3));
+                float a = (x.lo - lo) / span, b = (x.hi - lo) / span;
+                track.addOnLayoutChangeListener((v, l2, t2, r2, b2, o1, o2, o3, o4) -> {
+                    int w = r2 - l2;
+                    FrameLayout.LayoutParams bp = (FrameLayout.LayoutParams) band.getLayoutParams();
+                    int nl = Math.round(w * a), nw = Math.max(Ui.dp(6), Math.round(w * (b - a)));
+                    if (bp.leftMargin != nl || bp.width != nw) { bp.leftMargin = nl; bp.width = nw; band.post(band::requestLayout); }
+                });
+                track.addView(band, new FrameLayout.LayoutParams(0, -1));
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, Ui.dp(5), 1);
+                tl.leftMargin = tl.rightMargin = Ui.dp(10);
+                r.addView(track, tl);
+                TextView hh = t(x.hi + "°", 14, Ui.WHITE, 600);
+                r.addView(hh, new LinearLayout.LayoutParams(Ui.dp(36), -2));
+                box.addView(r, new LinearLayout.LayoutParams(-1, Ui.dp(32)));
+            }
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+            bl.topMargin = Ui.dp(12);
+            root.addView(box, bl);
+        }
+
+        private TextView section(String s) {
+            TextView v = t(s, 11, 0x99FFFFFF, 700);
+            v.setLetterSpacing(0.08f);
+            v.setPadding(Ui.dp(10), Ui.dp(10), 0, Ui.dp(4));
+            return v;
         }
     }
 

@@ -18,7 +18,33 @@ final class Pager extends ViewGroup {
     private final int slop, minFling;
     private float downX, downY, lastX;
     private int mode;             // 0 nada, 1 arrastando páginas, 2 gesto vertical, 4 dois dedos
-    private float twoY0;
+    private float twoY0, pinch0;   // pinch0: distância inicial entre os dois dedos
+    private boolean pinched;
+
+    private static float spread(MotionEvent e) {
+        return e.getPointerCount() < 2 ? 0 : (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+    }
+
+    /** Pinça: juntar os dedos entra no modo de edição, afastar sai. A página acompanha os dedos. */
+    private void pinchMove(MotionEvent e) {
+        if (pinched || pinch0 < Ui.dp(40) || e.getPointerCount() < 2) return;
+        float r = spread(e) / pinch0;
+        float s = home.editing ? Math.max(1f, Math.min(1.06f, 1f + (r - 1f) * 0.15f))
+                               : Math.min(1f, Math.max(0.9f, 1f - (1f - r) * 0.25f));
+        setScaleX(s);
+        setScaleY(s);
+        if ((!home.editing && r < 0.7f) || (home.editing && r > 1.35f)) {
+            pinched = true;
+            Ui.haptic(this);
+            home.setEditing(!home.editing);
+            pinchEnd();
+        }
+    }
+
+    private void pinchEnd() {
+        if (getScaleX() != 1f) animate().scaleX(1f).scaleY(1f).setDuration(220)
+                .setInterpolator(new DecelerateInterpolator(2f)).start();
+    }
 
     private float avgY(MotionEvent e) {
         float y = 0;
@@ -30,9 +56,11 @@ final class Pager extends ViewGroup {
     /** Dois dedos: começa o gesto (em qualquer lugar de uma página da tela de início). */
     private boolean twoFingers(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2
-                && isHomePage(current()) && !home.editing && mode != 1) {
+                && isHomePage(current()) && mode != 1) {
             mode = 4;
             twoY0 = avgY(e);
+            pinch0 = spread(e);
+            pinched = false;
             return true;
         }
         return false;
@@ -151,10 +179,13 @@ final class Pager extends ViewGroup {
             if (a == MotionEvent.ACTION_POINTER_UP || a == MotionEvent.ACTION_UP) {
                 float dy = avgY(e) - twoY0;
                 mode = a == MotionEvent.ACTION_UP ? 0 : 5;      // 5: espera o outro dedo sair
-                if (dy > Ui.dp(70)) home.expandQuickSettings();
+                pinchEnd();
+                if (pinched || home.editing) { /* a pinça já agiu; no modo de edição só vale a pinça */ }
+                else if (dy > Ui.dp(70)) home.expandQuickSettings();
                 else if (dy < -Ui.dp(70)) home.sheets.drawPad();
                 recycle();
-            } else if (a == MotionEvent.ACTION_CANCEL) { mode = 0; recycle(); }
+            } else if (a == MotionEvent.ACTION_MOVE) pinchMove(e);
+            else if (a == MotionEvent.ACTION_CANCEL) { mode = 0; pinchEnd(); recycle(); }
             return true;
         }
         if (mode == 5) {

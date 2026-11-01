@@ -9,4 +9,6 @@ if [ -z "$tem" ] || [ "$tem" -lt "$quer" ]; then
     cat "$MOD/energia.apk" | pm install -r -S "$t" >/dev/null 2>&1 || exit 1
 fi
 pm grant dev.orbe.energia android.permission.DUMP 2>/dev/null
+pm grant dev.orbe.energia android.permission.POST_NOTIFICATIONS 2>/dev/null
+am start-foreground-service -n dev.orbe.energia/.Aviso >/dev/null 2>&1
 exit 0

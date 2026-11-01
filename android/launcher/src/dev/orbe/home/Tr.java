@@ -449,6 +449,20 @@ final class Tr {
         "Carregando e deitado na horizontal, a tela vira um relógio grande com a agenda, o clima e a bateria. À noite fica vermelho e fraco.", "While charging and lying sideways, the screen turns into a big clock with your calendar, weather and battery. At night it turns red and dim.",
         "Amanhã", "Tomorrow",
         "AGENDA", "CALENDAR",
+        "Meu Dia", "My Day",
+        "Data, clima e as aulas de hoje e amanhã juntos. No tamanho Página ocupa a tela toda (iOS 27).", "Date, weather and today's and tomorrow's events together. At Page size it fills the whole screen (iOS 27).",
+        "Página", "Page",
+        "VIDRO", "GLASS",
+        "Mais claro", "Clearer",
+        "Mais tingido", "More tinted",
+        "TAMANHO DOS ÍCONES", "ICON SIZE",
+        "HOJE", "TODAY",
+        "Nada mais hoje", "Nothing else today",
+        "Agora · até ", "Now · until ",
+        "Dia", "All day",
+        "Toque para o clima", "Tap for weather",
+        "Relógio", "Clock",
+        "Pequeno: a hora fica ao lado da data, no alto, e sobra espaço para a agenda e os widgets (iOS 27).", "Small: the time sits next to the date at the top, leaving room for your calendar and widgets (iOS 27).",
         };
         for (int i = 0; i + 1 < p.length; i += 2) EN.put(p[i], p[i + 1]);
     }

@@ -9,9 +9,10 @@ package dev.orbe.energia;
 
 public final class R {
   public static final class drawable {
-    public static final int icone=0x7f010000;
-    public static final int icone_frente=0x7f010001;
-    public static final int icone_fundo=0x7f010002;
+    public static final int aviso=0x7f010000;
+    public static final int icone=0x7f010001;
+    public static final int icone_frente=0x7f010002;
+    public static final int icone_fundo=0x7f010003;
   }
   public static final class string {
     public static final int x=0x7f020000;
