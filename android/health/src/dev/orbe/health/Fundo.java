@@ -28,13 +28,15 @@ final class Fundo {
         int bw = Math.max(8, w / 6), bh = Math.max(8, h / 6);       // pequeno: só manchas suaves
         base = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(base);
-        cv.drawColor(Tema.fundo);
-        int a = cores ? (Tema.escuro ? 0x66 : 0x55) : (Tema.escuro ? 0x14 : 0x10);   // sem cores: só um véu discreto
-        mancha(cv, bw * 0.10f, bh * 0.10f, bw * 0.70f, Tema.comAlfa(Tema.RECUPERACAO, a));
-        mancha(cv, bw * 0.95f, bh * 0.28f, bw * 0.75f, Tema.comAlfa(Tema.SONO, a + 0x10));
-        mancha(cv, bw * 0.05f, bh * 0.62f, bw * 0.65f, Tema.comAlfa(Tema.ESFORCO, a - 0x10));
-        mancha(cv, bw * 0.90f, bh * 0.92f, bw * 0.70f, Tema.comAlfa(Tema.AZUL, a));
-        mancha(cv, bw * 0.45f, bh * 0.45f, bw * 0.45f, Tema.comAlfa(Tema.ENERGIA, a / 2));
+        // estilo Bevel: degradê suave de cima (levemente azulado) para o fundo liso; manchas só se ligadas nos Ajustes
+        Paint g = new Paint();
+        g.setShader(new android.graphics.LinearGradient(0, 0, 0, bh * 0.55f, Tema.fundoTopo, Tema.fundo, Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, bw, bh, g);
+        if (cores) {
+            int a = Tema.escuro ? 0x22 : 0x1C;
+            mancha(cv, bw * 0.15f, bh * 0.05f, bw * 0.75f, Tema.comAlfa(Tema.AZUL, a));
+            mancha(cv, bw * 0.95f, bh * 0.15f, bw * 0.70f, Tema.comAlfa(Tema.SONO, a));
+        }
         borrado = base.copy(Bitmap.Config.ARGB_8888, true);
         desfocar(borrado, Math.max(2, bw / 22));
         escuroFeito = Tema.escuro;

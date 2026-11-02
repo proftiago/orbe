@@ -21,16 +21,16 @@ import java.util.TreeMap;
 class Tendencias {
     // chave no histórico, nome, unidade, cor, maior é melhor? (null = neutro), divisor (minutos → horas)
     static final Object[][] METRICAS = {
-        {"rec", "Recuperação", "%", Tema.RECUPERACAO, true, 1.0},
-        {"hrv", "Variabilidade (HRV)", "ms", Tema.RECUPERACAO, true, 1.0},
-        {"rep", "Frequência de repouso", "bpm", Tema.VERMELHO, false, 1.0},
-        {"dorm", "Tempo dormindo", "h", Tema.SONO, true, 60.0},
-        {"sono", "Nota do sono", "%", Tema.SONO, true, 1.0},
-        {"resp", "Respiração", "rpm", Tema.AZUL, false, 1.0},
-        {"est", "Estresse", "%", Tema.VERMELHO, false, 1.0},
-        {"passos", "Passos", "", Tema.ESFORCO, true, 1.0},
-        {"carga", "Carga cardio", "pts", Tema.ESFORCO, null, 1.0},
-        {"peso", "Peso", "kg", Tema.ENERGIA, null, 1.0},
+        {"rec", I18n.t("Recuperação"), "%", Tema.RECUPERACAO, true, 1.0},
+        {"hrv", I18n.t("Variabilidade (HRV)"), "ms", Tema.RECUPERACAO, true, 1.0},
+        {"rep", I18n.t("Frequência de repouso"), "bpm", Tema.VERMELHO, false, 1.0},
+        {"dorm", I18n.t("Tempo dormindo"), "h", Tema.SONO, true, 60.0},
+        {"sono", I18n.t("Nota do sono"), "%", Tema.SONO, true, 1.0},
+        {"resp", I18n.t("Respiração"), "rpm", Tema.AZUL, false, 1.0},
+        {"est", I18n.t("Estresse"), "%", Tema.VERMELHO, false, 1.0},
+        {"passos", I18n.t("Passos"), "", Tema.ESFORCO, true, 1.0},
+        {"carga", I18n.t("Carga cardio"), "pts", Tema.ESFORCO, null, 1.0},
+        {"peso", I18n.t("Peso"), "kg", Tema.ENERGIA, null, 1.0},
     };
 
     final Health h;
@@ -53,20 +53,20 @@ class Tendencias {
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
-        voltar.setContentDescription("Voltar");
+        voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto("Tendências", 20, Tema.texto);
-        t.setTypeface(h.medio);
+        TextView t = h.texto(I18n.t("Tendências"), 17, Tema.texto);
+        t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView c30 = chip("30 dias"), c90 = chip("90 dias");
+        TextView c30 = chip(I18n.t("30 dias")), c90 = chip(I18n.t("90 dias"));
         topo.addView(c30);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.leftMargin = 6 * d;
         topo.addView(c90, p);
         c.addView(topo);
-        TextView intro = h.texto("Como cada número vem mudando. A variação compara as últimas 2 semanas com as 2 anteriores.", 13, Tema.texto3);
+        TextView intro = h.texto(I18n.t("Como cada número vem mudando. A variação compara as últimas 2 semanas com as 2 anteriores."), 13, Tema.texto3);
         intro.setPadding(4 * d, 14 * d, 4 * d, 0);
         c.addView(intro);
         lista = new LinearLayout(h);
@@ -147,13 +147,13 @@ class Tendencias {
             double pct = (a - b) / Math.abs(b) * 100;
             boolean bom = maiorMelhor == null || (maiorMelhor ? pct >= 0 : pct <= 0);
             int c = Math.abs(pct) < 2 || maiorMelhor == null ? Tema.texto2 : bom ? Tema.RECUPERACAO : Tema.VERMELHO;
-            TextView var = h.texto((Math.abs(pct) < 2 ? "estável" : String.format(Locale.ROOT, "%s %.0f%%", pct > 0 ? "▲" : "▼", Math.abs(pct))), 13, c);
+            TextView var = h.texto((Math.abs(pct) < 2 ? I18n.t("estável") : String.format(Locale.ROOT, "%s %.0f%%", pct > 0 ? "▲" : "▼", Math.abs(pct))), 13, c);
             var.setTypeface(h.medio);
             var.setPadding(10 * d, 4 * d, 10 * d, 4 * d);
             var.setBackground(h.fundoCor(Tema.comAlfa(c, 0x22), 12));
             cab.addView(var);
         } else {
-            cab.addView(h.texto(n + (n == 1 ? " dia" : " dias") + " com dado", 12, Tema.texto3));
+            cab.addView(h.texto(n + (n == 1 ? I18n.t(" dia") : I18n.t(" dias")) + I18n.t(" com dado"), 12, Tema.texto3));
         }
         k.addView(cab);
         Tendencia g = new Tendencia(h, cor);

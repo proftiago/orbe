@@ -68,40 +68,40 @@ class Dados {
         }
     }
 
-    static final Locale BR = new Locale("pt", "BR");
+    static Locale BR = new Locale("pt", "BR");      // formato dos números: segue o idioma (I18n)
 
     static final Tipo[] TIPOS = {
-        new Tipo("Sono", "READ_SLEEP", SleepSessionRecord.class,
-            r -> duracao(Duration.between(r.getStartTime(), r.getEndTime())) + " · " + r.getStages().size() + " fases"),
-        new Tipo("Variabilidade cardíaca (HRV)", "READ_HEART_RATE_VARIABILITY", HeartRateVariabilityRmssdRecord.class,
+        new Tipo(I18n.t("Sono"), "READ_SLEEP", SleepSessionRecord.class,
+            r -> duracao(Duration.between(r.getStartTime(), r.getEndTime())) + " · " + r.getStages().size() + I18n.t(" fases")),
+        new Tipo(I18n.t("Variabilidade cardíaca (HRV)"), "READ_HEART_RATE_VARIABILITY", HeartRateVariabilityRmssdRecord.class,
             r -> String.format(BR, "%.0f ms", r.getHeartRateVariabilityMillis())),
-        new Tipo("Frequência de repouso", "READ_RESTING_HEART_RATE", RestingHeartRateRecord.class,
-            r -> r.getBeatsPerMinute() + " bpm"),
-        new Tipo("Frequência cardíaca", "READ_HEART_RATE", HeartRateRecord.class,
+        new Tipo(I18n.t("Frequência de repouso"), "READ_RESTING_HEART_RATE", RestingHeartRateRecord.class,
+            r -> r.getBeatsPerMinute() + I18n.t(" bpm")),
+        new Tipo(I18n.t("Frequência cardíaca"), "READ_HEART_RATE", HeartRateRecord.class,
             r -> r.getSamples().isEmpty() ? "—" : r.getSamples().get(r.getSamples().size() - 1).getBeatsPerMinute()
-                + " bpm · " + r.getSamples().size() + " medidas"),
-        new Tipo("Oxigênio no sangue", "READ_OXYGEN_SATURATION", OxygenSaturationRecord.class,
+                + I18n.t(" bpm · ") + r.getSamples().size() + I18n.t(" medidas")),
+        new Tipo(I18n.t("Oxigênio no sangue"), "READ_OXYGEN_SATURATION", OxygenSaturationRecord.class,
             r -> String.format(BR, "%.0f%%", r.getPercentage().getValue())),
-        new Tipo("Respiração", "READ_RESPIRATORY_RATE", RespiratoryRateRecord.class,
+        new Tipo(I18n.t("Respiração"), "READ_RESPIRATORY_RATE", RespiratoryRateRecord.class,
             r -> String.format(BR, "%.1f rpm", r.getRate())),
-        new Tipo("Temperatura da pele", "READ_SKIN_TEMPERATURE", SkinTemperatureRecord.class,
+        new Tipo(I18n.t("Temperatura da pele"), "READ_SKIN_TEMPERATURE", SkinTemperatureRecord.class,
             r -> r.getDeltas().isEmpty() ? "—"
                 : String.format(BR, "%+.1f °C", r.getDeltas().get(r.getDeltas().size() - 1).getDelta().getInCelsius())),
-        new Tipo("Passos", "READ_STEPS", StepsRecord.class, r -> r.getCount() + " passos"),
-        new Tipo("Distância", "READ_DISTANCE", DistanceRecord.class,
+        new Tipo(I18n.t("Passos"), "READ_STEPS", StepsRecord.class, r -> r.getCount() + I18n.t(" passos")),
+        new Tipo(I18n.t("Distância"), "READ_DISTANCE", DistanceRecord.class,
             r -> String.format(BR, "%.0f m", r.getDistance().getInMeters())),
-        new Tipo("Andares", "READ_FLOORS_CLIMBED", FloorsClimbedRecord.class,
+        new Tipo(I18n.t("Andares"), "READ_FLOORS_CLIMBED", FloorsClimbedRecord.class,
             r -> String.format(BR, "%.0f andares", r.getFloors())),
-        new Tipo("Calorias ativas", "READ_ACTIVE_CALORIES_BURNED", ActiveCaloriesBurnedRecord.class,
+        new Tipo(I18n.t("Calorias ativas"), "READ_ACTIVE_CALORIES_BURNED", ActiveCaloriesBurnedRecord.class,
             r -> String.format(BR, "%.0f kcal", r.getEnergy().getInCalories() / 1000)),
-        new Tipo("Calorias totais", "READ_TOTAL_CALORIES_BURNED", TotalCaloriesBurnedRecord.class,
+        new Tipo(I18n.t("Calorias totais"), "READ_TOTAL_CALORIES_BURNED", TotalCaloriesBurnedRecord.class,
             r -> String.format(BR, "%.0f kcal", r.getEnergy().getInCalories() / 1000)),
-        new Tipo("Exercícios", "READ_EXERCISE", ExerciseSessionRecord.class,
-            r -> (r.getTitle() != null && r.getTitle().length() > 0 ? Dia.traduzir(r.getTitle().toString()) + " · " : "tipo " + r.getExerciseType() + " · ")
+        new Tipo(I18n.t("Exercícios"), "READ_EXERCISE", ExerciseSessionRecord.class,
+            r -> (r.getTitle() != null && r.getTitle().length() > 0 ? Dia.traduzir(r.getTitle().toString()) + " · " : I18n.t("tipo ") + r.getExerciseType() + " · ")
                 + duracao(Duration.between(r.getStartTime(), r.getEndTime()))),
-        new Tipo("VO₂ máx", "READ_VO2_MAX", Vo2MaxRecord.class,
+        new Tipo(I18n.t("VO₂ máx"), "READ_VO2_MAX", Vo2MaxRecord.class,
             r -> String.format(BR, "%.1f ml/kg/min", r.getVo2MillilitersPerMinuteKilogram())),
-        new Tipo("Peso", "READ_WEIGHT", WeightRecord.class,
+        new Tipo(I18n.t("Peso"), "READ_WEIGHT", WeightRecord.class,
             r -> String.format(BR, "%.1f kg", r.getWeight().getInGrams() / 1000)),
     };
 
@@ -270,16 +270,22 @@ class Dados {
 
     static String duracao(Duration d) {
         long m = d.toMinutes();
-        return m >= 60 ? (m / 60) + "h" + String.format(Locale.ROOT, "%02d", m % 60) : m + " min";
+        return m >= 60 ? (m / 60) + "h" + String.format(Locale.ROOT, "%02d", m % 60) : m + I18n.t(" min");
     }
 
     // "há 2 h", "ontem", "há 5 dias"
     static String quando(Instant t) {
         long min = Duration.between(t, Instant.now()).toMinutes();
         if (min < 1) return "agora";
+        if (I18n.ingles) {
+            if (min < 60) return min + " min ago";
+            if (min < 24 * 60) return (min / 60) + " h ago";
+            long dd = min / (24 * 60);
+            return dd == 1 ? "yesterday" : dd + " days ago";
+        }
         if (min < 60) return "há " + min + " min";
         if (min < 24 * 60) return "há " + (min / 60) + " h";
         long dias = min / (24 * 60);
-        return dias == 1 ? "ontem" : "há " + dias + " dias";
+        return dias == 1 ? "ontem" : I18n.t("há ") + dias + I18n.t(" dias");
     }
 }

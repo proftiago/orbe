@@ -38,7 +38,7 @@ import java.util.TreeMap;
 // com cronômetro e o plano de cardio da IA.
 class Cardio {
     static final int[] CORES_ZONA = {0, 0xFF9AD0FF, 0xFF5BC8A0, 0xFFF5C344, 0xFFFF8A3D, 0xFFFF5A5F};
-    static final String[] NOMES_ZONA = {"", "Zona 1", "Zona 2", "Zona 3", "Zona 4", "Zona 5"};
+    static final String[] NOMES_ZONA = {"", I18n.t("Zona 1"), I18n.t("Zona 2"), I18n.t("Zona 3"), I18n.t("Zona 4"), I18n.t("Zona 5")};
 
     // ---- treinos guardados ----
 
@@ -59,11 +59,19 @@ class Cardio {
                 o.put(String.valueOf(t.id), new JSONObject().put("nome", t.nome).put("min", t.minutos).put("dist", Math.round(t.distanciaM))
                     .put("passos", t.passos).put("fcm", t.fcMedia).put("fcx", t.fcMax).put("esf", t.esforco).put("forca", t.forca)
                     .put("z", new JSONArray().put(Math.round(t.minZona[1])).put(Math.round(t.minZona[2])).put(Math.round(t.minZona[3]))
-                        .put(Math.round(t.minZona[4])).put(Math.round(t.minZona[5]))));
+                        .put(Math.round(t.minZona[4])).put(Math.round(t.minZona[5])))
+                    .put("q1", t.queda1).put("q2", t.queda2).put("fc", fcCompacta(t.fcMinuto)));
             }
             Files.write(new File(c.getFilesDir(), "treinos.json").toPath(), o.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
+    }
+
+    // Batimentos por minuto do treino (0 = sem medida), para o detalhe continuar depois que o Health Connect apagar
+    static JSONArray fcCompacta(double[] v) {
+        JSONArray a = new JSONArray();
+        if (v != null) for (double x : v) a.put(Double.isNaN(x) ? 0 : (int) Math.round(x));
+        return a;
     }
 
     // Lista do mais novo para o mais antigo: {início ms, objeto}
@@ -88,25 +96,25 @@ class Cardio {
         if (Double.isNaN(r)) return "—";
         int m = (int) r, s = (int) Math.round((r - m) * 60);
         if (s == 60) { m++; s = 0; }
-        return m + ":" + String.format(Locale.ROOT, "%02d", s) + " /km";
+        return m + ":" + String.format(Locale.ROOT, "%02d", s) + I18n.t(" /km");
     }
 
     static String km(double metros) {
-        return metros >= 1000 ? String.format(Dados.BR, "%.2f km", metros / 1000) : Math.round(metros) + " m";
+        return metros >= 1000 ? String.format(Dados.BR, "%.2f km", metros / 1000) : Math.round(metros) + I18n.t(" m");
     }
 
     // ---- rotinas guiadas: {nome, descrição, etapas "nome|minutos|zona;…"} ----
 
     static final String[][] ROTINAS = {
-        {"Zona 2 · 40 min", "Base aeróbica: conversa fluida o tempo todo. A que mais melhora o coração a longo prazo.",
+        {I18n.t("Zona 2 · 40 min"), I18n.t("Base aeróbica: conversa fluida o tempo todo. A que mais melhora o coração a longo prazo."),
             "Aquecimento|5|1;Zona 2 contínua|30|2;Desaquecimento|5|1"},
-        {"Caminhada rápida · 30 min", "Passo firme, respirando mais forte mas ainda dá para falar frases curtas.",
+        {I18n.t("Caminhada rápida · 30 min"), I18n.t("Passo firme, respirando mais forte mas ainda dá para falar frases curtas."),
             "Aquecimento|5|1;Caminhada rápida|20|3;Desaquecimento|5|1"},
-        {"Intervalado 4×4", "4 blocos de 4 min fortes (subida ou passo bem rápido) com 3 min leves. Melhora o VO₂ máx.",
+        {I18n.t("Intervalado 4×4"), I18n.t("4 blocos de 4 min fortes (subida ou passo bem rápido) com 3 min leves. Melhora o VO₂ máx."),
             "Aquecimento|8|1;Forte|4|4;Leve|3|2;Forte|4|4;Leve|3|2;Forte|4|4;Leve|3|2;Forte|4|4;Desaquecimento|5|1"},
-        {"Pirâmide · 25 min", "Sobe e desce a intensidade a cada poucos minutos. Bom para quebrar a rotina.",
+        {I18n.t("Pirâmide · 25 min"), I18n.t("Sobe e desce a intensidade a cada poucos minutos. Bom para quebrar a rotina."),
             "Aquecimento|5|1;Moderado|3|2;Firme|3|3;Forte|2|4;Firme|3|3;Moderado|3|2;Desaquecimento|6|1"},
-        {"Recuperação · 20 min", "Para dias de recuperação baixa: só movimento leve para soltar o corpo.",
+        {I18n.t("Recuperação · 20 min"), I18n.t("Para dias de recuperação baixa: só movimento leve para soltar o corpo."),
             "Caminhada leve|20|1"},
     };
 
@@ -130,11 +138,11 @@ class Cardio {
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
-        voltar.setContentDescription("Voltar");
+        voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto("Cardio", 20, Tema.texto);
-        t.setTypeface(h.medio);
+        TextView t = h.texto(I18n.t("Cardio"), 17, Tema.texto);
+        t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
         c.addView(topo);
@@ -160,7 +168,7 @@ class Cardio {
     // Minutos por zona das últimas 8 semanas (segunda a domingo), barras empilhadas
     View cartaoZonas() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Zonas por semana", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Zonas por semana"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
         LocalDate hoje = LocalDate.now(Dia.FUSO), seg = hoje.minusDays(hoje.getDayOfWeek().getValue() - 1);
@@ -177,7 +185,7 @@ class Cardio {
         }
         double semana2 = z[7][2] + z[7][3] + z[7][4] + z[7][5];
         int meta = Ajustes.cardioMetaMin(h);
-        k.addView(h.texto(String.format(Locale.ROOT, "Esta semana: %.0f de %d min em zona 2 ou acima", semana2, meta), 12, Tema.texto3));
+        k.addView(h.texto(String.format(Locale.ROOT, I18n.t("Esta semana: %.0f de %d min em zona 2 ou acima"), semana2, meta), 12, Tema.texto3));
         Empilhadas g = new Empilhadas(h);
         g.definir(z, rot);
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, 170 * d);
@@ -190,7 +198,7 @@ class Cardio {
             View p = new View(h);
             p.setBackground(h.fundoCor(CORES_ZONA[zz], 3));
             l.addView(p, new LinearLayout.LayoutParams(8 * d, 8 * d));
-            l.addView(h.texto(" Z" + zz, 11, Tema.texto3));
+            l.addView(h.texto(I18n.t(" Z") + zz, 11, Tema.texto3));
             leg.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
         }
         k.addView(leg, h.margem(8));
@@ -210,7 +218,7 @@ class Cardio {
 
     View cartaoRecordes() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Recordes", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Recordes"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
         List<Object[]> l = treinos(h);
@@ -225,13 +233,13 @@ class Cardio {
             if (esforco == null || o.optInt("esf") > ((JSONObject) esforco[1]).optInt("esf")) esforco = x;
         }
         if (l.isEmpty()) {
-            k.addView(h.texto("Os recordes aparecem conforme os treinos chegam do app Health.", 13, Tema.texto3), h.margem(6));
+            k.addView(h.texto(I18n.t("Os recordes aparecem conforme os treinos chegam do app Health."), 13, Tema.texto3), h.margem(6));
             return k;
         }
         LinearLayout a = new LinearLayout(h), b = new LinearLayout(h);
         a.addView(recorde("Maior distância", dist == null || ((JSONObject) dist[1]).optDouble("dist") <= 0 ? "—" : km(((JSONObject) dist[1]).optDouble("dist")), dist), new LinearLayout.LayoutParams(0, -2, 1));
         a.addView(recorde("Mais longo", longo == null ? "—" : Health.horas(((JSONObject) longo[1]).optLong("min")), longo), new LinearLayout.LayoutParams(0, -2, 1));
-        b.addView(recorde("Ritmo mais rápido", rapido == null ? "—" : ritmoTexto(ritmo((JSONObject) rapido[1])), rapido), new LinearLayout.LayoutParams(0, -2, 1));
+        b.addView(recorde(I18n.t("Ritmo mais rápido"), rapido == null ? "—" : ritmoTexto(ritmo((JSONObject) rapido[1])), rapido), new LinearLayout.LayoutParams(0, -2, 1));
         b.addView(recorde("Maior esforço", esforco == null ? "—" : ((JSONObject) esforco[1]).optInt("esf") + "%", esforco), new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(a, h.margem(12));
         k.addView(b, h.margem(12));
@@ -254,10 +262,10 @@ class Cardio {
 
     View cartaoRotinas() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Rotinas guiadas", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Rotinas guiadas"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
-        k.addView(h.texto("Cronômetro com as etapas e vibração quando muda. Use com o Fitbit no pulso.", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Cronômetro com as etapas e vibração quando muda. Use com o Fitbit no pulso."), 12, Tema.texto3));
         for (String[] r : ROTINAS) {
             LinearLayout l = new LinearLayout(h);
             l.setGravity(Gravity.CENTER_VERTICAL);
@@ -271,7 +279,7 @@ class Cardio {
             ds.setLineSpacing(0, 1.15f);
             e.addView(ds);
             l.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView ir = h.texto("Começar", 13, Tema.textoBotao);
+            TextView ir = h.texto(I18n.t("Começar"), 13, Tema.textoBotao);
             ir.setTypeface(h.medio);
             ir.setPadding(14 * d, 8 * d, 14 * d, 8 * d);
             ir.setBackground(h.fundoCor(Tema.botao, 16));
@@ -281,7 +289,7 @@ class Cardio {
             l.addView(ir, ip);
             k.addView(l);
         }
-        TextView plano = h.botao("Plano de cardio da semana (IA)");
+        TextView plano = h.botao(I18n.t("Plano de cardio da semana (IA)"));
         plano.setOnClickListener(v -> { fechar(); h.intel.pedirPlano("cardio"); });
         k.addView(plano, h.margem(16));
         return k;
@@ -289,7 +297,7 @@ class Cardio {
 
     View cartaoTreinos() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Últimos treinos", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Últimos treinos"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
         List<Object[]> l = treinos(h);
@@ -313,7 +321,7 @@ class Cardio {
             lin.addView(h.texto(sub.toString(), 12, Tema.texto3));
             k.addView(lin);
         }
-        if (l.isEmpty()) k.addView(h.texto("Nenhum treino ainda.", 13, Tema.texto3), h.margem(6));
+        if (l.isEmpty()) k.addView(h.texto(I18n.t("Nenhum treino ainda."), 13, Tema.texto3), h.margem(6));
         return k;
     }
 
@@ -338,7 +346,7 @@ class Cardio {
             for (double[] s : z) max = Math.max(max, s[1] + s[2] + s[3] + s[4] + s[5]);
             float passo = w / n, larg = Math.min(passo * 0.6f, 30 * d);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            p.setTypeface(Tema.fMedio);
             p.setTextSize(10 * d);
             for (int i = 0; i < n; i++) {
                 float cx = passo * i + passo / 2, y = base;
@@ -426,10 +434,10 @@ class Cardio {
             View espaco = new View(h);
             c.addView(espaco, new LinearLayout.LayoutParams(1, 0, 1));
             LinearLayout bts = new LinearLayout(h);
-            bPausa = h.botao("Pausar");
-            bPausa.setOnClickListener(v -> { pausado = !pausado; bPausa.setText(pausado ? "Continuar" : "Pausar"); });
+            bPausa = h.botao(I18n.t("Pausar"));
+            bPausa.setOnClickListener(v -> { pausado = !pausado; bPausa.setText(pausado ? I18n.t("Continuar") : I18n.t("Pausar")); });
             bts.addView(bPausa, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView parar = h.texto("Encerrar", 15, Tema.texto);
+            TextView parar = h.texto(I18n.t("Encerrar"), 15, Tema.texto);
             parar.setTypeface(h.medio);
             parar.setGravity(Gravity.CENTER);
             parar.setPadding(0, 13 * d, 0, 13 * d);
@@ -459,11 +467,11 @@ class Cardio {
                     atual++;
                     if (atual >= etapas.size()) {
                         vibrar(3);
-                        tEtapa.setText("Pronto!");
+                        tEtapa.setText(I18n.t("Pronto!"));
                         tTempo.setText("✓");
-                        tProxima.setText("Rotina concluída. O treino aparece no app quando o Health sincronizar.");
+                        tProxima.setText(I18n.t("Rotina concluída. O treino aparece no app quando o Health sincronizar."));
                         tZona.setVisibility(View.GONE);
-                        bPausa.setText("Fechar");
+                        bPausa.setText(I18n.t("Fechar"));
                         bPausa.setOnClickListener(v -> encerrar());
                         return;
                     }
@@ -482,11 +490,11 @@ class Cardio {
             double fcMax = h.dia != null ? h.dia.fcMaxIdade : 179, rep = h.dia != null ? h.dia.repousoRef() : 65;
             double[] lim = {0, 0.3, 0.5, 0.6, 0.7, 0.8, 1.0};
             int de = (int) Math.round(rep + lim[z] * (fcMax - rep)), ate = (int) Math.round(rep + lim[z + 1] * (fcMax - rep));
-            tZona.setText(NOMES_ZONA[z] + " · " + de + "–" + ate + " bpm");
+            tZona.setText(NOMES_ZONA[z] + " · " + de + "–" + ate + I18n.t(" bpm"));
             tZona.setTextColor(CORES_ZONA[z]);
             tZona.setBackground(h.fundoCor(Tema.comAlfa(CORES_ZONA[z], 0x26), 16));
             tTempo.setText(String.format(Locale.ROOT, "%d:%02d", restante / 60, restante % 60));
-            tProxima.setText(atual + 1 < etapas.size() ? "Depois: " + etapas.get(atual + 1)[0] + " · " + Integer.parseInt(etapas.get(atual + 1)[1]) / 60 + " min" : "Última etapa");
+            tProxima.setText(atual + 1 < etapas.size() ? I18n.t("Depois: ") + etapas.get(atual + 1)[0] + " · " + Integer.parseInt(etapas.get(atual + 1)[1]) / 60 + I18n.t(" min") : I18n.t("Última etapa"));
             View pai = (View) barra.getParent();
             barra.getLayoutParams().width = (int) Math.round(pai.getWidth() * Math.min(1.0, decorrido / (double) total));
             barra.requestLayout();

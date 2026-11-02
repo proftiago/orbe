@@ -33,7 +33,7 @@ class Forca {
     static final String[] INTENSIDADES = {"Leve", "Moderada", "Pesada"};
 
     static final class Sessao {
-        String id;              // início em epoch ms (Health) ou "m…" (manual)
+        String id;              // início em epoch ms (Health) ou I18n.t("m…") (manual)
         Instant inicio;
         long minutos;
         int intensidade = 2;    // 1 leve, 2 moderada, 3 pesada
@@ -102,7 +102,7 @@ class Forca {
                 s.id = String.valueOf(r.getStartTime().toEpochMilli());
                 s.inicio = r.getStartTime();
                 s.minutos = Math.max(1, Duration.between(r.getStartTime(), r.getEndTime()).toMinutes());
-                s.nome = Dia.traduzir(r.getTitle() != null && r.getTitle().length() > 0 ? r.getTitle().toString() : "Treino de força");
+                s.nome = Dia.traduzir(r.getTitle() != null && r.getTitle().length() > 0 ? r.getTitle().toString() : I18n.t("Treino de força"));
                 JSONObject x = o.optJSONObject(s.id);
                 if (x != null) preencher(s, x);
                 l.add(s);
@@ -185,7 +185,7 @@ class Forca {
         c.mediaSemanal = s28 / Math.max(1, Math.min(4, c.dias / 7.0));
         if (c.dias < 14) {
             c.estado = "Calibrando";
-            c.explica = "Preciso de 2 semanas de dados para comparar (tenho " + c.dias + " dias).";
+            c.explica = I18n.t("Preciso de 2 semanas de dados para comparar (tenho ") + c.dias + I18n.t(" dias).");
             return c;
         }
         double r = c.mediaSemanal <= 0 ? 0 : s7 / c.mediaSemanal;
@@ -202,13 +202,13 @@ class Forca {
     static View cartaoCargas(Health h, TreeMap<LocalDate, JSONObject> hist) {
         int d = h.d;
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Carga de treino", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Carga de treino"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
-        k.addView(h.texto("Últimos 7 dias contra a média das últimas 4 semanas", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Últimos 7 dias contra a média das últimas 4 semanas"), 12, Tema.texto3));
         Carga cc = carga(hist, "carga"), cm = carga(hist, "musc");
-        k.addView(linhaCarga(h, "Cardio", cc, Tema.ESFORCO), h.margem(14));
-        k.addView(linhaCarga(h, "Muscular", cm, Tema.AZUL), h.margem(14));
+        k.addView(linhaCarga(h, I18n.t("Cardio"), cc, Tema.ESFORCO), h.margem(14));
+        k.addView(linhaCarga(h, I18n.t("Muscular"), cm, Tema.AZUL), h.margem(14));
         // barras dos últimos 28 dias (cardio)
         double[] v = new double[28];
         String[] rot = new String[28];
@@ -226,7 +226,7 @@ class Forca {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, 110 * d);
         bp.topMargin = 12 * d;
         k.addView(b, bp);
-        k.addView(h.texto("Carga diária (cardio + muscular), últimos 28 dias", 11, Tema.texto3));
+        k.addView(h.texto(I18n.t("Carga diária (cardio + muscular), últimos 28 dias"), 11, Tema.texto3));
         return k;
     }
 
@@ -238,7 +238,7 @@ class Forca {
         lin.addView(h.texto(nome, 15, Tema.texto), new LinearLayout.LayoutParams(0, -2, 1));
         int corEstado = c.estado.equals("Na medida") ? Tema.RECUPERACAO : c.estado.equals("Calibrando") ? Tema.texto3
             : c.estado.equals("Destreinando") ? Tema.AZUL : c.estado.equals("Subindo rápido") ? Tema.ENERGIA : Tema.VERMELHO;
-        TextView e = h.texto(c.estado, 13, corEstado);
+        TextView e = h.texto(c.estado, 13, Tema.tinta(corEstado));
         e.setTypeface(h.medio);
         e.setPadding(10 * h.d, 4 * h.d, 10 * h.d, 4 * h.d);
         e.setBackground(h.fundoCor(Tema.comAlfa(corEstado, 0x26), 12));
@@ -253,10 +253,10 @@ class Forca {
         int d = h.d;
         List<Sessao> l = sessoes(h, f, 14);
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Músculos", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Músculos"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
-        k.addView(h.texto("Frescor de cada grupo: 100% = recuperado. Cada treino cansa o grupo por 48 h (72 h se pesado).", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Frescor de cada grupo: 100% = recuperado. Cada treino cansa o grupo por 48 h (72 h se pesado)."), 12, Tema.texto3));
         double[] fr = frescor(l);
         for (int i = 0; i < GRUPOS.length; i++) {
             LinearLayout lin = new LinearLayout(h);
@@ -278,10 +278,10 @@ class Forca {
             k.addView(lin, h.margem(i == 0 ? 14 : 10));
         }
         k.addView(h.separador(), h.margem(14));
-        TextView st = h.texto("Treinos de força (14 dias)", 13, Tema.texto3);
+        TextView st = h.texto(I18n.t("Treinos de força (14 dias)"), 13, Tema.texto3);
         st.setPadding(0, 10 * d, 0, 0);
         k.addView(st);
-        if (l.isEmpty()) k.addView(h.texto("Nenhum ainda. Registre abaixo quando fizer musculação.", 13, Tema.texto2), h.margem(6));
+        if (l.isEmpty()) k.addView(h.texto(I18n.t("Nenhum ainda. Registre abaixo quando fizer musculação."), 13, Tema.texto2), h.margem(6));
         for (Sessao s : l) {
             LinearLayout lin = new LinearLayout(h);
             lin.setGravity(Gravity.CENTER_VERTICAL);
@@ -293,19 +293,19 @@ class Forca {
             e.addView(n);
             String sub = Dia.dia(s.inicio).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " às " + Dia.hora(s.inicio)
                 + " · " + INTENSIDADES[s.intensidade - 1].toLowerCase(Locale.ROOT)
-                + (s.grupos.isEmpty() ? (s.marcada ? " · corpo todo" : " · toque para marcar os músculos") : " · " + String.join(", ", s.grupos));
+                + (s.grupos.isEmpty() ? (s.marcada ? I18n.t(" · corpo todo") : I18n.t(" · toque para marcar os músculos")) : " · " + String.join(", ", s.grupos));
             e.addView(h.texto(sub, 12, s.marcada || s.manual ? Tema.texto3 : Tema.ENERGIA));
             lin.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
             lin.setOnClickListener(v -> {
-                if (s.registrada) Toast.makeText(h, "Treino registrado com séries: veja na tela Força", Toast.LENGTH_SHORT).show();
+                if (s.registrada) Toast.makeText(h, I18n.t("Treino registrado com séries: veja na tela Força"), Toast.LENGTH_SHORT).show();
                 else editar(h, s, refazer);
             });
             k.addView(lin);
         }
-        TextView series = h.botao("Treinar com séries (Força)");
+        TextView series = h.botao(I18n.t("Treinar com séries (Força)"));
         series.setOnClickListener(v -> { if (h.detalheAberto != null) h.detalheAberto.fechar(); new Musculacao(h).abrir(); });
         k.addView(series, h.margem(14));
-        TextView novo = h.texto("+  Só anotar (sem séries)", 14, Tema.texto);
+        TextView novo = h.texto(I18n.t("+  Só anotar (sem séries)"), 14, Tema.texto);
         novo.setTypeface(h.medio);
         novo.setGravity(Gravity.CENTER);
         novo.setPadding(0, 12 * d, 0, 12 * d);
@@ -316,7 +316,7 @@ class Forca {
             s.inicio = Instant.now().minus(Duration.ofMinutes(45));
             s.minutos = 45;
             s.manual = true;
-            s.nome = "Musculação";
+            s.nome = I18n.t("Musculação");
             editar(h, s, refazer);
         });
         k.addView(novo, h.margem(8));
@@ -332,7 +332,7 @@ class Forca {
         List<String> grupos = new ArrayList<>(s.grupos);
         int[] intensidade = {s.intensidade};
         long[] minutos = {s.minutos};
-        c.addView(h.texto("Grupos trabalhados", 13, Tema.texto3));
+        c.addView(h.texto(I18n.t("Grupos trabalhados"), 13, Tema.texto3));
         LinearLayout linha = null;
         List<TextView> chips = new ArrayList<>();
         for (int i = 0; i < GRUPOS.length; i++) {
@@ -353,7 +353,7 @@ class Forca {
             if (i % 3 != 0) p.leftMargin = 6 * d;
             linha.addView(ch, p);
         }
-        TextView ti = h.texto("Intensidade", 13, Tema.texto3);
+        TextView ti = h.texto(I18n.t("Intensidade"), 13, Tema.texto3);
         ti.setPadding(0, 16 * d, 0, 0);
         c.addView(ti);
         LinearLayout li = new LinearLayout(h);
@@ -380,10 +380,10 @@ class Forca {
             c.addView(dur);
             LinearLayout ld = new LinearLayout(h);
             TextView finalDur = dur;
-            Runnable mostrar = () -> finalDur.setText("Duração: " + Health.horas(minutos[0]));
+            Runnable mostrar = () -> finalDur.setText(I18n.t("Duração: ") + Health.horas(minutos[0]));
             mostrar.run();
             for (int m : new int[]{-15, -5, 5, 15}) {
-                TextView b = h.texto((m > 0 ? "+" : "") + m + " min", 13, Tema.texto);
+                TextView b = h.texto((m > 0 ? "+" : "") + m + I18n.t(" min"), 13, Tema.texto);
                 b.setGravity(Gravity.CENTER);
                 b.setPadding(0, 9 * d, 0, 9 * d);
                 b.setBackground(h.fundoCor(Tema.trilho, 12));
@@ -396,7 +396,7 @@ class Forca {
         }
         android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(h)
             .setTitle(s.nome).setView(c)
-            .setPositiveButton("Salvar", (dl, w) -> {
+            .setPositiveButton(I18n.t("Salvar"), (dl, w) -> {
                 s.grupos.clear();
                 s.grupos.addAll(grupos);
                 s.intensidade = intensidade[0];
@@ -407,7 +407,7 @@ class Forca {
                 guardar(h, s);
                 refazer.run();
             })
-            .setNegativeButton("Cancelar", null);
+            .setNegativeButton(I18n.t("Cancelar"), null);
         if (s.manual && ler(h).has(s.id)) b.setNeutralButton("Apagar", (dl, w) -> { apagar(h, s.id); refazer.run(); });
         b.show();
     }

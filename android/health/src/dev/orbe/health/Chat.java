@@ -93,16 +93,16 @@ class Chat {
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.ImageView fechar = h.botaoIcone(R.drawable.ic_fechar);
-        fechar.setContentDescription("Fechar e salvar");
+        fechar.setContentDescription(I18n.t("Fechar e salvar"));
         fechar.setOnClickListener(v -> fechar());
         topo.addView(fechar, new LinearLayout.LayoutParams(44 * d, 44 * d));
         LinearLayout tt = new LinearLayout(h);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(14 * d, 0, 0, 0);
-        TextView t = h.texto("Orbe Intelligence", 18, Tema.texto);
+        TextView t = h.texto(I18n.t("Orbe Intelligence"), 18, Tema.texto);
         t.setTypeface(h.medio);
         tt.addView(t);
-        tt.addView(h.texto("A conversa fica salva na aba Coach", 12, Tema.texto3));
+        tt.addView(h.texto(I18n.t("A conversa fica salva na aba Coach"), 12, Tema.texto3));
         topo.addView(tt);
         lista.addView(topo);
 
@@ -119,7 +119,7 @@ class Chat {
         entrada.setGravity(Gravity.CENTER_VERTICAL);
         entrada.setPadding(16 * d, 4 * d, 6 * d, 4 * d);
         campo = new EditText(h);
-        campo.setHint("Pergunte ao Orbe Intelligence");
+        campo.setHint(I18n.t("Pergunte ao Orbe Intelligence"));
         campo.setHintTextColor(Tema.texto3);
         campo.setTextColor(Tema.texto);
         campo.setTextSize(15);
@@ -167,7 +167,7 @@ class Chat {
         HorizontalScrollView hs = new HorizontalScrollView(h);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout sug = new LinearLayout(h);
-        for (String s : new String[]{"Posso treinar pesado hoje?", "Mostre meu sono no último mês", "Por que minha recuperação está assim?", "Tabela da minha semana", "Como dormir melhor hoje?"}) {
+        for (String s : new String[]{I18n.t("Posso treinar pesado hoje?"), I18n.t("Mostre meu sono no último mês"), I18n.t("Por que minha recuperação está assim?"), I18n.t("Tabela da minha semana"), I18n.t("Como dormir melhor hoje?")}) {
             TextView ch = h.texto(s, 13, Tema.texto);
             ch.setPadding(14 * d, 9 * d, 14 * d, 9 * d);
             ch.setBackground(h.fundoCor(Tema.comAlfa(Tema.cartao, 0xCC), 16));
@@ -193,7 +193,7 @@ class Chat {
         if (sug != null) lista.removeView(sug);
         if (h.dia == null || h.ia.chave() == null) {
             balao(pergunta, true);
-            h.intel.renderizar(bolhaIA(), h.ia.chaveInstalada() == null ? "A IA ainda não tem a chave." : "A IA está desligada nos Ajustes.");
+            h.intel.renderizar(bolhaIA(), h.ia.chaveInstalada() == null ? I18n.t("A IA ainda não tem a chave.") : I18n.t("A IA está desligada nos Ajustes."));
             return;
         }
         esperando = true;
@@ -209,7 +209,7 @@ class Chat {
             try {
                 resp = h.ia.responder(r, hist, pergunta);
             } catch (Exception e) {
-                resp = "Não consegui responder agora (" + e.getMessage() + ").";
+                resp = I18n.t("Não consegui responder agora (") + e.getMessage() + ").";
                 ok = false;
             }
             String f = resp;
@@ -290,7 +290,7 @@ class Chat {
         c.setOrientation(LinearLayout.VERTICAL);
         JSONArray a = salvas(h);
         if (a.length() == 0) return c;
-        TextView t = h.rotulo("CONVERSAS");
+        TextView t = h.rotulo(I18n.t("CONVERSAS"));
         t.setPadding(6 * d, 22 * d, 0, 0);
         c.addView(t);
         DateTimeFormatter dia = DateTimeFormatter.ofPattern("dd/MM");
@@ -304,7 +304,7 @@ class Chat {
             k.addView(titulo);
             JSONArray m = o.optJSONArray("mensagens");
             String ultima = m == null || m.length() == 0 ? "" : m.optJSONObject(m.length() - 1).optString("r");
-            ultima = Health.limparMarkdown(ultima.replaceAll("(?s)```.*?```", "[gráfico]")).replaceAll("\\s+", " ").trim();
+            ultima = Health.limparMarkdown(ultima.replaceAll("(?s)```.*?```", I18n.t("[gráfico]"))).replaceAll("\\s+", " ").trim();
             TextView prev = h.texto(ultima, 13, Tema.texto2);
             prev.setMaxLines(3);
             prev.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -313,17 +313,17 @@ class Chat {
             k.addView(prev);
             Instant at = Instant.ofEpochMilli(o.optLong("atualizada"));
             LocalDate dd = Dia.dia(at);
-            String quando = dd.equals(LocalDate.now(Dia.FUSO)) ? "hoje às " + Dia.hora(at)
-                : dd.equals(LocalDate.now(Dia.FUSO).minusDays(1)) ? "ontem às " + Dia.hora(at) : dd.format(dia);
+            String quando = dd.equals(LocalDate.now(Dia.FUSO)) ? I18n.t("hoje às ") + Dia.hora(at)
+                : dd.equals(LocalDate.now(Dia.FUSO).minusDays(1)) ? I18n.t("ontem às ") + Dia.hora(at) : dd.format(dia);
             int n = m == null ? 0 : m.length();
-            TextView meta = h.texto(quando + " · " + n + (n == 1 ? " pergunta" : " perguntas"), 12, Tema.texto3);
+            TextView meta = h.texto(quando + " · " + n + (n == 1 ? I18n.t(" pergunta") : I18n.t(" perguntas")), 12, Tema.texto3);
             meta.setPadding(0, 8 * d, 0, 0);
             k.addView(meta);
             k.setOnClickListener(v -> { if (h.telaAberta == null) new Chat(h, o).abrir(null); });
             k.setOnLongClickListener(v -> {
-                new AlertDialog.Builder(h).setMessage("Apagar esta conversa?")
+                new AlertDialog.Builder(h).setMessage(I18n.t("Apagar esta conversa?"))
                     .setPositiveButton("Apagar", (dl, w) -> { apagar(h, o.optLong("id")); h.recarregarCoach(); })
-                    .setNegativeButton("Cancelar", null).show();
+                    .setNegativeButton(I18n.t("Cancelar"), null).show();
                 return true;
             });
             c.addView(k, h.margem(10));

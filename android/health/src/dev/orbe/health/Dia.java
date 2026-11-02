@@ -104,6 +104,7 @@ class Dia {
         int fcMedia, fcMax, esforco;
         final double[] minZona = new double[6];
         double[] fcMinuto;          // NaN onde não houve medida
+        int queda1 = -1, queda2 = -1; // recuperação da FC: quanto caiu 1 e 2 min depois do fim (-1 = sem medida)
     }
 
     final LocalDate alvo;
@@ -144,7 +145,7 @@ class Dia {
     double contribHrv, contribRepouso, contribResp, contribSono;
     double ptsDuracao, ptsEficiencia, ptsRestaurador, ptsDespertares;
     double cargaMuscular;                  // pontos dos treinos de força do dia (Forca)
-    int diasDeDados;                       // para o aviso "aprendendo você"
+    int diasDeDados;                       // para o aviso I18n.t("aprendendo você")
     int idade;
 
     final Context ctx;
@@ -173,8 +174,8 @@ class Dia {
         for (StepsRecord s : f.passos.getOrDefault(alvo, List.of())) passos += s.getCount();
         calcularCarga(f.fc.getOrDefault(alvo, List.of()));
         for (ExerciseSessionRecord e : f.exercicios.getOrDefault(alvo, List.of())) {
-            String nome = traduzir(e.getTitle() != null && e.getTitle().length() > 0 ? e.getTitle().toString() : "Exercício");
-            exercicios.add(nome + " · " + Dados.duracao(Duration.between(e.getStartTime(), e.getEndTime())) + " às " + hora(e.getStartTime()));
+            String nome = traduzir(e.getTitle() != null && e.getTitle().length() > 0 ? e.getTitle().toString() : I18n.t("Exercício"));
+            exercicios.add(nome + " · " + Dados.duracao(Duration.between(e.getStartTime(), e.getEndTime())) + I18n.t(" às ") + hora(e.getStartTime()));
             Treino tr = treino(nome, e.getStartTime(), e.getEndTime());
             tr.forca = Forca.ehForca(e);
             treinos.add(tr);
@@ -192,17 +193,17 @@ class Dia {
     // O Health manda os nomes em inglês
     static String traduzir(String t) {
         switch (t.trim().toLowerCase(Locale.ROOT)) {
-            case "walk": case "walking": return "Caminhada";
-            case "run": case "running": return "Corrida";
-            case "outdoor bike": case "bike": case "biking": case "cycling": return "Bicicleta";
-            case "workout": return "Treino";
-            case "weights": case "weightlifting": case "strength training": return "Musculação";
-            case "swim": case "swimming": return "Natação";
-            case "yoga": return "Ioga";
-            case "hike": case "hiking": return "Trilha";
-            case "elliptical": return "Elíptico";
-            case "treadmill": return "Esteira";
-            case "sport": return "Esporte";
+            case "walk": case "walking": return I18n.t("Caminhada");
+            case "run": case "running": return I18n.t("Corrida");
+            case "outdoor bike": case "bike": case "biking": case "cycling": return I18n.t("Bicicleta");
+            case "workout": return I18n.t("Treino");
+            case "weights": case "weightlifting": case "strength training": return I18n.t("Musculação");
+            case "swim": case "swimming": return I18n.t("Natação");
+            case "yoga": return I18n.t("Ioga");
+            case "hike": case "hiking": return I18n.t("Trilha");
+            case "elliptical": return I18n.t("Elíptico");
+            case "treadmill": return I18n.t("Esteira");
+            case "sport": return I18n.t("Esporte");
             default: return t;
         }
     }
@@ -332,6 +333,26 @@ class Dia {
             if (!r.getStartTime().isBefore(a) && !r.getStartTime().isAfter(b)) t.passos += r.getCount();
         t.fcMedia = n > 0 ? (int) Math.round(somaFc / n) : 0;
         t.esforco = (int) Math.round(clamp(100 * (1 - Math.exp(-pontos / 220)), 0, 100));
+        // recuperação da FC: média do último minuto contra 1 e 2 min depois (amostra mais perto, até 25 s de folga)
+        double fim = 0;
+        int nf = 0;
+        long[] perto = {Long.MAX_VALUE, Long.MAX_VALUE};
+        int[] bpmDepois = {-1, -1};
+        List<HeartRateRecord.HeartRateSample> todas = new ArrayList<>(am);
+        todas.addAll(f.fc.getOrDefault(alvo.plusDays(1), List.of()));
+        for (HeartRateRecord.HeartRateSample sm : todas) {
+            Instant ti = sm.getTime();
+            if (!ti.isBefore(b.minusSeconds(60)) && !ti.isAfter(b)) { fim += sm.getBeatsPerMinute(); nf++; }
+            for (int k = 0; k < 2; k++) {
+                long dist = Math.abs(Duration.between(b.plusSeconds(60L * (k + 1)), ti).getSeconds());
+                if (dist <= 25 && dist < perto[k]) { perto[k] = dist; bpmDepois[k] = (int) sm.getBeatsPerMinute(); }
+            }
+        }
+        if (nf > 0) {
+            double fm = fim / nf;
+            if (bpmDepois[0] > 0) t.queda1 = (int) Math.round(fm - bpmDepois[0]);
+            if (bpmDepois[1] > 0) t.queda2 = (int) Math.round(fm - bpmDepois[1]);
+        }
         return t;
     }
 

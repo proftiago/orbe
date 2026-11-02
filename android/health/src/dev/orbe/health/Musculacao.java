@@ -257,11 +257,11 @@ class Musculacao {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto("Força", 20, Tema.texto);
-        t.setTypeface(h.medio);
+        TextView t = h.texto(I18n.t("Força"), 17, Tema.texto);
+        t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView anilhas = h.texto("Anilhas", 12, Tema.texto2);
+        TextView anilhas = h.texto(I18n.t("Anilhas"), 12, Tema.texto2);
         anilhas.setTypeface(h.medio);
         anilhas.setPadding(12 * d, 7 * d, 12 * d, 7 * d);
         anilhas.setBackground(h.fundoCor(Tema.trilho, 14));
@@ -269,7 +269,7 @@ class Musculacao {
         topo.addView(anilhas);
         c.addView(topo);
 
-        TextView livre = h.botao("Começar treino livre");
+        TextView livre = h.botao(I18n.t("Começar treino livre"));
         livre.setOnClickListener(v -> new Sessao(null).abrir());
         c.addView(livre, h.margem(16));
         c.addView(cartaoRotinas(), h.margem(12));
@@ -282,17 +282,17 @@ class Musculacao {
         LinearLayout k = h.cartao();
         LinearLayout cab = new LinearLayout(h);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto("Rotinas", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Rotinas"), 17, Tema.texto);
         t.setTypeface(h.medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView nova = h.texto("+ Nova", 12, Tema.texto2);
+        TextView nova = h.texto(I18n.t("+ Nova"), 12, Tema.texto2);
         nova.setTypeface(h.medio);
         nova.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
         nova.setBackground(h.fundoCor(Tema.trilho, 14));
         nova.setOnClickListener(v -> editarRotina(-1));
         cab.addView(nova);
         k.addView(cab);
-        k.addView(h.texto("Ao começar, cada exercício já vem com a carga e as repetições da última vez. Segure para editar.", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Ao começar, cada exercício já vem com a carga e as repetições da última vez. Segure para editar."), 12, Tema.texto3));
         JSONArray r = rotinas(h);
         for (int i = 0; i < r.length(); i++) {
             JSONObject ro = r.optJSONObject(i);
@@ -313,7 +313,7 @@ class Musculacao {
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
             e.addView(sub);
             l.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView ir = h.texto("Começar", 13, Tema.textoBotao);
+            TextView ir = h.texto(I18n.t("Começar"), 13, Tema.textoBotao);
             ir.setTypeface(h.medio);
             ir.setPadding(14 * d, 8 * d, 14 * d, 8 * d);
             ir.setBackground(h.fundoCor(Tema.botao, 16));
@@ -338,7 +338,7 @@ class Musculacao {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(22 * d, 8 * d, 22 * d, 0);
         EditText nome = new EditText(h);
-        nome.setHint("Nome da rotina");
+        nome.setHint(I18n.t("Nome da rotina"));
         nome.setText(ro.optString("nome"));
         c.addView(nome);
         LinearLayout lista = new LinearLayout(h);
@@ -371,7 +371,7 @@ class Musculacao {
             }
         };
         pintar[0].run();
-        TextView add = h.texto("+ Adicionar exercício", 14, Tema.SONO);
+        TextView add = h.texto(I18n.t("+ Adicionar exercício"), 14, Tema.SONO);
         add.setTypeface(h.medio);
         add.setPadding(0, 14 * d, 0, 4 * d);
         add.setOnClickListener(v -> escolherExercicio(n -> {
@@ -381,8 +381,8 @@ class Musculacao {
         c.addView(add);
         ScrollView sc = new ScrollView(h);
         sc.addView(c);
-        AlertDialog.Builder b = new AlertDialog.Builder(h).setTitle(idx >= 0 ? "Editar rotina" : "Nova rotina").setView(sc)
-            .setPositiveButton("Salvar", (dl, w) -> {
+        AlertDialog.Builder b = new AlertDialog.Builder(h).setTitle(idx >= 0 ? I18n.t("Editar rotina") : I18n.t("Nova rotina")).setView(sc)
+            .setPositiveButton(I18n.t("Salvar"), (dl, w) -> {
                 try {
                     ro.put("nome", nome.getText().toString().trim().isEmpty() ? "Minha rotina" : nome.getText().toString().trim());
                     ro.remove("pronta");
@@ -395,8 +395,8 @@ class Musculacao {
                 }
                 montar();
             })
-            .setNegativeButton("Cancelar", null);
-        if (idx >= 0) b.setNeutralButton("Apagar", (dl, w) -> {
+            .setNegativeButton(I18n.t("Cancelar"), null);
+        if (idx >= 0) b.setNeutralButton(I18n.t("Apagar"), (dl, w) -> {
             JSONArray novas = prontas ? padroes() : rotinas(h);
             novas.remove(idx);
             for (int i = 0; i < novas.length(); i++) novas.optJSONObject(i).remove("pronta");
@@ -414,7 +414,7 @@ class Musculacao {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(22 * d, 8 * d, 22 * d, 0);
         EditText busca = new EditText(h);
-        busca.setHint("Buscar exercício");
+        busca.setHint(I18n.t("Buscar exercício"));
         busca.setSingleLine(true);
         c.addView(busca);
         String[] grupo = {null};
@@ -428,7 +428,7 @@ class Musculacao {
         ScrollView sc = new ScrollView(h);
         sc.addView(lista);
         c.addView(sc, new LinearLayout.LayoutParams(-1, 340 * d));
-        AlertDialog dl = new AlertDialog.Builder(h).setTitle("Exercício").setView(c).setNegativeButton("Fechar", null).create();
+        AlertDialog dl = new AlertDialog.Builder(h).setTitle(I18n.t("Exercício")).setView(c).setNegativeButton(I18n.t("Fechar"), null).create();
         Runnable[] filtrar = new Runnable[1];
         List<TextView> cs = new ArrayList<>();
         String[] gs = new String[Forca.GRUPOS.length + 1];
@@ -436,6 +436,7 @@ class Musculacao {
         System.arraycopy(Forca.GRUPOS, 0, gs, 1, Forca.GRUPOS.length);
         for (String g : gs) {
             TextView ch = h.texto(g, 12, Tema.texto);
+            ch.setTag(g);             // valor interno (o texto pode estar traduzido)
             ch.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
             cs.add(ch);
             ch.setOnClickListener(v -> { grupo[0] = g.equals("Todos") ? null : g; filtrar[0].run(); });
@@ -445,7 +446,7 @@ class Musculacao {
         }
         filtrar[0] = () -> {
             for (TextView ch : cs) {
-                boolean sel = (grupo[0] == null && ch.getText().equals("Todos")) || ch.getText().toString().equals(grupo[0]);
+                boolean sel = (grupo[0] == null && "Todos".equals(ch.getTag())) || String.valueOf(ch.getTag()).equals(grupo[0]);
                 ch.setTextColor(sel ? Tema.textoBotao : Tema.texto);
                 ch.setBackground(h.fundoCor(sel ? Tema.botao : Tema.trilho, 12));
             }
@@ -478,7 +479,7 @@ class Musculacao {
         ant.setPadding(4 * d, 0, 12 * d, 0);
         ant.setOnClickListener(v -> { mes = mes.minusMonths(1); montar(); });
         cab.addView(ant);
-        String[] meses = {"Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"};
+        String[] meses = {I18n.t("Janeiro"), I18n.t("Fevereiro"), I18n.t("Março"), I18n.t("Abril"), I18n.t("Maio"), I18n.t("Junho"), I18n.t("Julho"), I18n.t("Agosto"), I18n.t("Setembro"), I18n.t("Outubro"), I18n.t("Novembro"), I18n.t("Dezembro")};
         TextView t = h.texto(meses[mes.getMonthValue() - 1] + " " + mes.getYear(), 16, Tema.texto);
         t.setTypeface(h.medio);
         t.setGravity(Gravity.CENTER);
@@ -530,7 +531,7 @@ class Musculacao {
             }
             k.addView(lin);
         }
-        android.text.SpannableString leg = new android.text.SpannableString("● força   ● cardio · " + treinosMes + (treinosMes == 1 ? " treino" : " treinos") + " no mês");
+        android.text.SpannableString leg = new android.text.SpannableString(I18n.t("● força   ● cardio · ") + treinosMes + (treinosMes == 1 ? I18n.t(" treino") : I18n.t(" treinos")) + I18n.t(" no mês"));
         leg.setSpan(new android.text.style.ForegroundColorSpan(Tema.AZUL), 0, 1, 0);
         leg.setSpan(new android.text.style.ForegroundColorSpan(Tema.ESFORCO), 10, 11, 0);
         TextView lt = h.texto("", 12, Tema.texto3);
@@ -552,10 +553,10 @@ class Musculacao {
     // Séries por grupo: últimas 4 semanas (o recomendado para hipertrofia é ~10–20 séries por grupo/semana)
     View cartaoGrupos() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Séries por grupo", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Séries por grupo"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
-        k.addView(h.texto("Esta semana e as 3 anteriores. Para ganhar músculo: ~10 a 20 séries por grupo na semana.", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Esta semana e as 3 anteriores. Para ganhar músculo: ~10 a 20 séries por grupo na semana."), 12, Tema.texto3));
         Map<String, int[]> m = seriesPorGrupo(h);
         for (String g : Forca.GRUPOS) {
             int[] v = m.get(g);
@@ -583,12 +584,12 @@ class Musculacao {
     // Exercícios já feitos: melhor 1RM estimado; tocar abre o progresso
     View cartaoExercicios() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Progresso por exercício", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Progresso por exercício"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
         Map<String, List<double[]>> p = progresso(h);
         if (p.isEmpty()) {
-            k.addView(h.texto("Os recordes aparecem depois do primeiro treino registrado aqui.", 13, Tema.texto3), h.margem(6));
+            k.addView(h.texto(I18n.t("Os recordes aparecem depois do primeiro treino registrado aqui."), 13, Tema.texto3), h.margem(6));
             return k;
         }
         List<String> nomes = new ArrayList<>(p.keySet());
@@ -605,9 +606,9 @@ class Musculacao {
             TextView nm = h.texto(n, 14, Tema.texto);
             nm.setTypeface(h.medio);
             e.addView(nm);
-            e.addView(h.texto(l.size() + (l.size() == 1 ? " treino" : " treinos") + (max > 0 ? " · máx " + Health.num(max) + " kg" : ""), 12, Tema.texto3));
+            e.addView(h.texto(l.size() + (l.size() == 1 ? I18n.t(" treino") : I18n.t(" treinos")) + (max > 0 ? I18n.t(" · máx ") + Health.num(max) + I18n.t(" kg") : ""), 12, Tema.texto3));
             lin.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView v = h.texto(best > 0 ? "1RM " + Math.round(best) + " kg" : "", 13, Tema.texto2);
+            TextView v = h.texto(best > 0 ? I18n.t("1RM ") + Math.round(best) + I18n.t(" kg") : "", 13, Tema.texto2);
             lin.addView(v);
             lin.setOnClickListener(x -> detalheExercicio(n, l));
             k.addView(lin);
@@ -624,10 +625,10 @@ class Musculacao {
         double best = 0, max = 0, vol = 0, reps = 0;
         for (double[] x : l) { best = Math.max(best, x[1]); max = Math.max(max, x[2]); vol = Math.max(vol, x[3]); reps = Math.max(reps, x[4]); }
         LinearLayout r1 = new LinearLayout(h), r2 = new LinearLayout(h);
-        r1.addView(h.numero("1RM estimado", best > 0 ? Math.round(best) + " kg" : "—"), new LinearLayout.LayoutParams(0, -2, 1));
-        r1.addView(h.numero("Maior carga", max > 0 ? Health.num(max) + " kg" : "—"), new LinearLayout.LayoutParams(0, -2, 1));
-        r2.addView(h.numero("Maior volume", vol > 0 ? Math.round(vol) + " kg" : "—"), new LinearLayout.LayoutParams(0, -2, 1));
-        r2.addView(h.numero("Mais repetições", Math.round(reps) + ""), new LinearLayout.LayoutParams(0, -2, 1));
+        r1.addView(h.numero(I18n.t("1RM estimado"), best > 0 ? Math.round(best) + I18n.t(" kg") : "—"), new LinearLayout.LayoutParams(0, -2, 1));
+        r1.addView(h.numero(I18n.t("Maior carga"), max > 0 ? Health.num(max) + I18n.t(" kg") : "—"), new LinearLayout.LayoutParams(0, -2, 1));
+        r2.addView(h.numero(I18n.t("Maior volume"), vol > 0 ? Math.round(vol) + I18n.t(" kg") : "—"), new LinearLayout.LayoutParams(0, -2, 1));
+        r2.addView(h.numero(I18n.t("Mais repetições"), Math.round(reps) + ""), new LinearLayout.LayoutParams(0, -2, 1));
         c.addView(r1);
         c.addView(r2, h.margem(10));
         double[] v = new double[l.size()];
@@ -636,9 +637,9 @@ class Musculacao {
         Tendencia g = new Tendencia(h, Tema.AZUL);
         DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM");
         g.definir(v, Dia.dia(Instant.ofEpochMilli((long) l.get(0)[0])).format(f), Dia.dia(Instant.ofEpochMilli((long) l.get(l.size() - 1)[0])).format(f), temCarga ? "kg" : "reps");
-        c.addView(h.texto(temCarga ? "1RM estimado por treino" : "Repetições por treino", 12, Tema.texto3), h.margem(14));
+        c.addView(h.texto(temCarga ? I18n.t("1RM estimado por treino") : I18n.t("Repetições por treino"), 12, Tema.texto3), h.margem(14));
         c.addView(g, new LinearLayout.LayoutParams(-1, 140 * d));
-        new AlertDialog.Builder(h).setTitle(nome).setView(c).setPositiveButton("Fechar", null).show();
+        new AlertDialog.Builder(h).setTitle(nome).setView(c).setPositiveButton(I18n.t("Fechar"), null).show();
     }
 
     // ---- calculadora de anilhas ----
@@ -648,12 +649,12 @@ class Musculacao {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(22 * d, 8 * d, 22 * d, 0);
         EditText alvo = new EditText(h);
-        alvo.setHint("Peso total (kg)");
+        alvo.setHint(I18n.t("Peso total (kg)"));
         alvo.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         if (sugestao > 0) alvo.setText(Health.num(sugestao));
         c.addView(alvo);
         double[] barras = {20, 15, 10, 0};
-        String[] nomes = {"Barra 20 kg", "Barra 15 kg", "Barra 10 kg", "Máquina (um lado)"};
+        String[] nomes = {I18n.t("Barra 20 kg"), I18n.t("Barra 15 kg"), I18n.t("Barra 10 kg"), I18n.t("Máquina (um lado)")};
         int[] barra = {0};
         LinearLayout ops = new LinearLayout(h);
         List<TextView> bs = new ArrayList<>();
@@ -680,16 +681,16 @@ class Musculacao {
             try { total = Double.parseDouble(alvo.getText().toString().replace(',', '.')); } catch (Exception e) { res.setText(""); return; }
             boolean maquina = barra[0] == 3;
             double lado = maquina ? total : (total - barras[barra[0]]) / 2;
-            if (lado < 0) { res.setText("Menos que a barra"); return; }
+            if (lado < 0) { res.setText(I18n.t("Menos que a barra")); return; }
             double[] anilhas = {25, 20, 15, 10, 5, 2.5, 1.25};
             StringBuilder b = new StringBuilder();
             double resto = lado;
             for (double a : anilhas) {
                 int n = (int) Math.floor(resto / a + 1e-6);
-                if (n > 0) { b.append(n).append(" × ").append(Health.num(a)).append(" kg\n"); resto -= n * a; }
+                if (n > 0) { b.append(n).append(I18n.t(" × ")).append(Health.num(a)).append(I18n.t(" kg\n")); resto -= n * a; }
             }
-            res.setText((maquina ? "No pino:\n" : "Em cada lado:\n") + (b.length() == 0 ? "só a barra\n" : b)
-                + (resto > 0.01 ? "(sobram " + Health.num(resto) + " kg que não fecham com as anilhas comuns)" : ""));
+            res.setText((maquina ? I18n.t("No pino:\n") : I18n.t("Em cada lado:\n")) + (b.length() == 0 ? I18n.t("só a barra\n") : b)
+                + (resto > 0.01 ? I18n.t("(sobram ") + Health.num(resto) + I18n.t(" kg que não fecham com as anilhas comuns)") : ""));
         };
         alvo.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c2) { }
@@ -698,7 +699,7 @@ class Musculacao {
         });
         for (int i = 0; i < 4; i++) { final int n = i; TextView b = bs.get(i); b.setOnClickListener(v -> { barra[0] = n; for (int j = 0; j < 4; j++) { bs.get(j).setTextColor(j == n ? Tema.textoBotao : Tema.texto); bs.get(j).setBackground(h.fundoCor(j == n ? Tema.botao : Tema.trilho, 10)); } calc.run(); }); }
         calc.run();
-        new AlertDialog.Builder(h).setTitle("Calculadora de anilhas").setView(c).setPositiveButton("Fechar", null).show();
+        new AlertDialog.Builder(h).setTitle(I18n.t("Calculadora de anilhas")).setView(c).setPositiveButton(I18n.t("Fechar"), null).show();
     }
 
     // ---- sessão de treino (tela cheia) ----
@@ -760,7 +761,7 @@ class Musculacao {
             topo.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout tt = new LinearLayout(h);
             tt.setOrientation(LinearLayout.VERTICAL);
-            tt.addView(h.rotulo("TREINO DE FORÇA"));
+            tt.addView(h.rotulo(I18n.t("TREINO DE FORÇA")));
             TextView t = h.texto(nome, 22, Tema.texto);
             t.setTypeface(h.negrito);
             tt.addView(t);
@@ -773,7 +774,7 @@ class Musculacao {
             lista.setOrientation(LinearLayout.VERTICAL);
             c.addView(lista);
             pintar();
-            TextView add = h.texto("+  Adicionar exercício", 15, Tema.texto);
+            TextView add = h.texto(I18n.t("+  Adicionar exercício"), 15, Tema.texto);
             add.setTypeface(h.medio);
             add.setGravity(Gravity.CENTER);
             add.setPadding(0, 14 * d, 0, 14 * d);
@@ -792,7 +793,7 @@ class Musculacao {
             tDescanso = h.texto("", 16, Tema.texto);
             tDescanso.setTypeface(h.medio);
             barraDescanso.addView(tDescanso, new LinearLayout.LayoutParams(0, -2, 1));
-            for (String[] b : new String[][]{{"−15", "-15"}, {"+15", "15"}, {"Pular", "0"}}) {
+            for (String[] b : new String[][]{{"−15", "-15"}, {"+15", "15"}, {I18n.t("Pular"), "0"}}) {
                 TextView x = h.texto(b[0], 13, Tema.texto);
                 x.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
                 x.setBackground(h.fundoCor(Tema.trilho, 12));
@@ -808,14 +809,14 @@ class Musculacao {
             }
             rod.addView(barraDescanso);
             LinearLayout bts = new LinearLayout(h);
-            TextView sair = h.texto("Cancelar", 15, Tema.texto);
+            TextView sair = h.texto(I18n.t("Cancelar"), 15, Tema.texto);
             sair.setTypeface(h.medio);
             sair.setGravity(Gravity.CENTER);
             sair.setPadding(0, 13 * d, 0, 13 * d);
             sair.setBackground(h.fundoCor(Tema.trilho, 18));
             sair.setOnClickListener(v -> cancelar());
             bts.addView(sair, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView fim = h.botao("Concluir treino");
+            TextView fim = h.botao(I18n.t("Concluir treino"));
             fim.setOnClickListener(v -> concluir());
             LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, -2, 1.6f);
             fp.leftMargin = 10 * d;
@@ -852,7 +853,7 @@ class Musculacao {
 
         void mostrarDescanso() {
             barraDescanso.setVisibility(descanso > 0 ? View.VISIBLE : View.GONE);
-            tDescanso.setText(String.format(Locale.ROOT, "Descanso %d:%02d", descanso / 60, descanso % 60));
+            tDescanso.setText(String.format(Locale.ROOT, I18n.t("Descanso %d:%02d"), descanso / 60, descanso % 60));
         }
 
         void vibrar(long[] p) {
@@ -875,9 +876,9 @@ class Musculacao {
             n.setTypeface(h.medio);
             tt.addView(n);
             JSONArray ult = ultimo(h, e.nome);
-            StringBuilder ub = new StringBuilder(Exercicios.grupoDe(e.nome) + " · alvo " + e.alvoReps + " reps");
+            StringBuilder ub = new StringBuilder(Exercicios.grupoDe(e.nome) + I18n.t(" · alvo ") + e.alvoReps + I18n.t(" reps"));
             if (ult != null && ult.length() > 0) {
-                ub.append(" · última vez: ");
+                ub.append(I18n.t(" · última vez: "));
                 for (int i = 0; i < ult.length(); i++) ub.append(i > 0 ? ", " : "").append(Health.num(ult.optJSONObject(i).optDouble("kg"))).append("×").append(ult.optJSONObject(i).optInt("reps"));
             }
             tt.addView(h.texto(ub.toString(), 12, Tema.texto3));
@@ -885,21 +886,21 @@ class Musculacao {
             TextView menu = h.texto("⋯", 20, Tema.texto2);
             menu.setPadding(10 * d, 0, 4 * d, 0);
             menu.setOnClickListener(v -> new AlertDialog.Builder(h).setTitle(e.nome)
-                .setItems(new String[]{"Calculadora de anilhas", "Remover exercício"}, (dl, w) -> {
+                .setItems(new String[]{I18n.t("Calculadora de anilhas"), I18n.t("Remover exercício")}, (dl, w) -> {
                     if (w == 0) calculadoraAnilhas(e.series.isEmpty() ? 0 : e.series.get(0)[0]);
                     else { exercicios.remove(e); pintar(); }
                 }).show());
             cab.addView(menu);
             k.addView(cab);
             LinearLayout cabecalho = new LinearLayout(h);
-            for (String s : new String[]{"Série", "kg", "Reps", ""}) {
+            for (String s : new String[]{I18n.t("Série"), "kg", I18n.t("Reps"), ""}) {
                 TextView x = h.texto(s, 11, Tema.texto3);
                 x.setGravity(Gravity.CENTER);
                 cabecalho.addView(x, new LinearLayout.LayoutParams(0, -2, s.isEmpty() ? 0.8f : 1));
             }
             k.addView(cabecalho, h.margem(10));
             for (int i = 0; i < e.series.size(); i++) k.addView(linhaSerie(e, i));
-            TextView mais = h.texto("+ Série", 13, Tema.SONO);
+            TextView mais = h.texto(I18n.t("+ Série"), 13, Tema.SONO);
             mais.setTypeface(h.medio);
             mais.setPadding(0, 10 * d, 0, 0);
             mais.setOnClickListener(v -> {
@@ -979,8 +980,8 @@ class Musculacao {
             boolean algo = false;
             for (Exercicio e : exercicios) for (double[] s : e.series) if (s[2] == 1) algo = true;
             if (!algo) { fecharTela(); return; }
-            new AlertDialog.Builder(h).setMessage("Descartar este treino? As séries marcadas não serão salvas.")
-                .setPositiveButton("Descartar", (dl, w) -> fecharTela()).setNegativeButton("Continuar treinando", null).show();
+            new AlertDialog.Builder(h).setMessage(I18n.t("Descartar este treino? As séries marcadas não serão salvas."))
+                .setPositiveButton(I18n.t("Descartar"), (dl, w) -> fecharTela()).setNegativeButton(I18n.t("Continuar treinando"), null).show();
         }
 
         void fecharTela() {
@@ -1002,7 +1003,7 @@ class Musculacao {
                     if (ss.length() > 0) ex.put(new JSONObject().put("nome", e.nome).put("series", ss));
                 }
                 if (series == 0) {
-                    Toast.makeText(h, "Marque com ✓ as séries que fez antes de concluir", Toast.LENGTH_LONG).show();
+                    Toast.makeText(h, I18n.t("Marque com ✓ as séries que fez antes de concluir"), Toast.LENGTH_LONG).show();
                     return;
                 }
                 JSONObject o = ler(h);
@@ -1011,21 +1012,22 @@ class Musculacao {
                 s.put(new JSONObject().put("id", inicio).put("fim", System.currentTimeMillis()).put("nome", nome).put("exercicios", ex));
                 o.put("sessoes", s);
                 salvar(h, o);
+                h.rede.execute(() -> Recordes.verificarNovos(h));
             } catch (Exception ignored) {
             }
             int fs = series;
             boolean livre = nome.equals("Treino livre");
             fecharTela();
-            Toast.makeText(h, "Treino salvo: " + fs + " séries", Toast.LENGTH_SHORT).show();
+            Toast.makeText(h, I18n.t("Treino salvo: ") + fs + I18n.t(" séries"), Toast.LENGTH_SHORT).show();
             if (livre) {
                 // oferece guardar como rotina
                 EditText nm = new EditText(h);
-                nm.setHint("Nome da rotina");
+                nm.setHint(I18n.t("Nome da rotina"));
                 LinearLayout c = new LinearLayout(h);
                 c.setPadding(22 * d, 8 * d, 22 * d, 0);
                 c.addView(nm, new LinearLayout.LayoutParams(-1, -2));
-                new AlertDialog.Builder(h).setTitle("Salvar como rotina?").setView(c)
-                    .setPositiveButton("Salvar", (dl, w) -> {
+                new AlertDialog.Builder(h).setTitle(I18n.t("Salvar como rotina?")).setView(c)
+                    .setPositiveButton(I18n.t("Salvar"), (dl, w) -> {
                         try {
                             JSONArray exr = new JSONArray();
                             for (int i = 0; i < ex.length(); i++) exr.put(new JSONObject().put("nome", ex.optJSONObject(i).optString("nome"))
@@ -1039,7 +1041,7 @@ class Musculacao {
                         }
                         if (rol != null && rol.getParent() != null) montar();
                     })
-                    .setNegativeButton("Agora não", null).show();
+                    .setNegativeButton(I18n.t("Agora não"), null).show();
             }
             if (rol != null && rol.getParent() != null) montar();
             h.carregar(false);

@@ -46,6 +46,7 @@ public class Manha extends JobService {
     public boolean onStopJob(JobParameters params) { return true; }
 
     static void rodar(Context c) {
+        I18n.iniciar(c);
         SharedPreferences p = c.getSharedPreferences("manha", MODE_PRIVATE);
         LocalDate hoje = LocalDate.now(Dia.FUSO);
         int hora = LocalTime.now().getHour();
@@ -58,7 +59,7 @@ public class Manha extends JobService {
         if (Ajustes.lembreteDiario(c) && hora >= hl && hora < hl + 2 && !hoje.toString().equals(p.getString("lembrete", ""))) {
             org.json.JSONArray marc = Diario.ler(c, "diario.json").get(hoje);
             if (marc == null || marc.length() == 0) {
-                avisar(c, 11, "Como foi o seu dia?", "Marque no diário em 10 segundos: café, treino, humor… É assim que o app descobre o que mexe com você.", 3, false);
+                avisar(c, 11, I18n.t("Como foi o seu dia?"), I18n.t("Marque no diário em 10 segundos: café, treino, humor… É assim que o app descobre o que mexe com você."), 3, false);
             }
             p.edit().putString("lembrete", hoje.toString()).apply();
         }
@@ -69,6 +70,7 @@ public class Manha extends JobService {
         Dia.Fonte f = Dia.Fonte.buscar(dados, Dia.DIAS_BASE + 5);
         Dia d = new Dia(c, f, hoje).calcular();
         Historico.atualizar(c, f, d);
+        Recordes.verificarNovos(c);
         Widget.atualizar(c, d);
         p.edit().putLong("widget", agora).apply();
 
@@ -77,8 +79,8 @@ public class Manha extends JobService {
             long fim = tr.id + tr.minutos * 60_000L;
             String chave = "perguntou" + tr.id;
             if (Ajustes.perguntaTreino(c) && agora - fim < 3 * 3600_000L && agora > fim && Diario.percebido(c, tr.id) == 0 && !p.getBoolean(chave, false)) {
-                avisar(c, 12, "Como foi a " + tr.nome.toLowerCase(java.util.Locale.ROOT) + "?",
-                    Health.horas(tr.minutos) + " às " + tr.hora + ". Toque para dizer se foi leve ou pesado.", 0, false);
+                avisar(c, 12, I18n.t("Como foi a ") + tr.nome.toLowerCase(java.util.Locale.ROOT) + "?",
+                    Health.horas(tr.minutos) + I18n.t(" às ") + tr.hora + I18n.t(". Toque para dizer se foi leve ou pesado."), 0, false);
                 p.edit().putBoolean(chave, true).apply();
             }
         }
@@ -95,7 +97,7 @@ public class Manha extends JobService {
                 } catch (Exception ignored) {
                 }
             }
-            if (frase == null || frase.isEmpty()) frase = "Faixa ideal de esforço hoje: " + d.alvoMin + "–" + d.alvoMax + "%. Deite às " + d.horaDeitar + ".";
+            if (frase == null || frase.isEmpty()) frase = I18n.t("Faixa ideal de esforço hoje: ") + d.alvoMin + "–" + d.alvoMax + "%. Deite às " + d.horaDeitar + ".";
             notificar(c, d, Health.limparMarkdown(frase));
             p.edit().putString("enviado", hoje.toString()).apply();
         }
@@ -105,7 +107,7 @@ public class Manha extends JobService {
     static void avisar(Context c, int id, String titulo, String texto, int aba, boolean ontem) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel("lembretes", "Lembretes", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("Lembrete do diário e pergunta depois do treino");
+        ch.setDescription(I18n.t("Lembrete do diário e pergunta depois do treino"));
         nm.createNotificationChannel(ch);
         Intent abrir = new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra("aba", aba).putExtra("ontem", ontem);
@@ -123,9 +125,9 @@ public class Manha extends JobService {
     static void notificar(Context c, Dia d, String frase) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CANAL, "Resumo da manhã", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("As notas do dia e um conselho da IA quando você acorda");
+        ch.setDescription(I18n.t("As notas do dia e um conselho da IA quando você acorda"));
         nm.createNotificationChannel(ch);
-        String titulo = "Bom dia · Recuperação " + (d.recuperacao < 0 ? "—" : d.recuperacao + "%") + " · Sono " + (d.sono < 0 ? "—" : d.sono + "%");
+        String titulo = I18n.t("Bom dia · Recuperação ") + (d.recuperacao < 0 ? "—" : d.recuperacao + "%") + I18n.t(" · Sono ") + (d.sono < 0 ? "—" : d.sono + "%");
         Intent abrir = new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification n = new Notification.Builder(c, CANAL)
             .setSmallIcon(R.drawable.notificacao)
@@ -136,7 +138,7 @@ public class Manha extends JobService {
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 1, abrir, PendingIntent.FLAG_IMMUTABLE))
             // botão para marcar o diário de ontem (o que aconteceu antes desta noite)
-            .addAction(new Notification.Action.Builder(null, "Marcar o diário de ontem", PendingIntent.getActivity(c, 2,
+            .addAction(new Notification.Action.Builder(null, I18n.t("Marcar o diário de ontem"), PendingIntent.getActivity(c, 2,
                 new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra("aba", 3).putExtra("ontem", true), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
             .build();

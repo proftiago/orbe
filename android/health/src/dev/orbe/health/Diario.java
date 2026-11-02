@@ -25,30 +25,30 @@ import java.util.TreeMap;
 // recuperação e o sono do dia SEGUINTE — comparando dias com e sem o hábito.
 class Diario {
     static final String[][] HABITOS = {
-        {"cafe_tarde", "☕", "Café após 14h"},
-        {"alcool", "🍷", "Álcool"},
-        {"treino", "🏋️", "Treinou"},
-        {"tela", "📱", "Celular na cama"},
-        {"janta_tarde", "🍝", "Jantou tarde"},
-        {"estresse", "😣", "Dia estressante"},
-        {"aulas", "🎓", "Muitas aulas"},
-        {"cochilo", "😴", "Cochilo"},
-        {"leitura", "📖", "Leitura à noite"},
-        {"banho", "🚿", "Banho quente"},
-        {"suplemento", "💊", "Suplemento"},
-        {"doente", "🤒", "Doente"},
-        {"agua", "💧", "Bebeu 2 L de água"},
-        {"sol", "☀️", "Sol de manhã"},
-        {"pet", "🐶", "Pet no quarto"},
-        {"cama", "🛏️", "Cama dividida"},
+        {"cafe_tarde", "☕", I18n.t("Café após 14h")},
+        {"alcool", "🍷", I18n.t("Álcool")},
+        {"treino", "🏋️", I18n.t("Treinou")},
+        {"tela", "📱", I18n.t("Celular na cama")},
+        {"janta_tarde", "🍝", I18n.t("Jantou tarde")},
+        {"estresse", "😣", I18n.t("Dia estressante")},
+        {"aulas", "🎓", I18n.t("Muitas aulas")},
+        {"cochilo", "😴", I18n.t("Cochilo")},
+        {"leitura", "📖", I18n.t("Leitura à noite")},
+        {"banho", "🚿", I18n.t("Banho quente")},
+        {"suplemento", "💊", I18n.t("Suplemento")},
+        {"doente", "🤒", I18n.t("Doente")},
+        {"agua", "💧", I18n.t("Bebeu 2 L de água")},
+        {"sol", "☀️", I18n.t("Sol de manhã")},
+        {"pet", "🐶", I18n.t("Pet no quarto")},
+        {"cama", "🛏️", I18n.t("Cama dividida")},
     };
     // Só para os efeitos: o humor do dia vira "bom" (4–5) ou "ruim" (1–2)
     static final String[][] DERIVADOS = {
-        {"humor_bom", "🙂", "Humor bom"},
-        {"humor_ruim", "🙁", "Humor ruim"},
+        {"humor_bom", "🙂", I18n.t("Humor bom")},
+        {"humor_ruim", "🙁", I18n.t("Humor ruim")},
     };
     static final String[] ROSTOS = {"😫", "🙁", "😐", "🙂", "😄"};
-    static final String[] HUMORES = {"Péssimo", "Ruim", "Normal", "Bom", "Ótimo"};
+    static final String[] HUMORES = {I18n.t("Péssimo"), I18n.t("Ruim"), I18n.t("Normal"), I18n.t("Bom"), I18n.t("Ótimo")};
     static final int MINIMO = 3;   // dias com e sem o hábito para mostrar o efeito
 
     // ---- guardar ----
@@ -113,12 +113,30 @@ class Diario {
         salvar(c, "diario.json", m);
     }
 
+    // Dia e horário escolhidos no + de uma hora da linha do tempo (valem por 15 min ou até a próxima refeição)
+    static LocalDate alvoDia;
+    static String alvoHora;
+    static long alvoQuando;
+
+    static void definirAlvo(LocalDate d, String hora) { alvoDia = d; alvoHora = hora; alvoQuando = System.currentTimeMillis(); }
+
+    static void limparAlvo() { alvoDia = null; alvoHora = null; }
+
     static void adicionarRefeicao(Context c, JSONObject r) {
         TreeMap<LocalDate, JSONArray> m = ler(c, "refeicoes.json");
-        LocalDate hoje = LocalDate.now(Dia.FUSO);
-        JSONArray a = m.getOrDefault(hoje, new JSONArray());
+        LocalDate hoje = LocalDate.now(Dia.FUSO), dd = hoje;
+        if (alvoDia != null && System.currentTimeMillis() - alvoQuando < 15 * 60000) {
+            dd = alvoDia;
+            try {
+                if (alvoHora != null) r.put("hora", alvoHora);
+                if (dd.isAfter(hoje)) r.put("planejado", true);
+            } catch (Exception ignored) {
+            }
+        }
+        limparAlvo();
+        JSONArray a = m.getOrDefault(dd, new JSONArray());
         a.put(r);
-        m.put(hoje, a);
+        m.put(dd, a);
         salvar(c, "refeicoes.json", m);
     }
 
@@ -137,7 +155,7 @@ class Diario {
         if (refeicoes == null) return t;
         for (int i = 0; i < refeicoes.length(); i++) {
             JSONObject r = refeicoes.optJSONObject(i);
-            if (r == null) continue;
+            if (r == null || r.optBoolean("planejado")) continue;     // planejada não conta até comer
             for (int k = 0; k < t.length; k++) t[k] += r.optDouble(Comida.CHAVES[k], 0);
         }
         return t;
@@ -162,6 +180,8 @@ class Diario {
             }
             resumo.put("esforco_percebido_treinos", pe);
             resumo.put("musculacao_7_dias", Musculacao.paraIA(c));
+            JSONObject plano = Plano.paraIA(c);
+            if (plano != null) resumo.put("plano_de_treino", plano);
             JSONArray r = ler(c, "refeicoes.json").get(hoje);
             double[] t = totais(r);
             JSONObject a = new JSONObject();
@@ -185,7 +205,7 @@ class Diario {
 
     // ---- esforço percebido dos treinos (files/percebido.json: início em ms → 1–5) ----
 
-    static final String[] PERCEBIDO = {"Muito leve", "Leve", "Moderado", "Pesado", "Exaustivo"};
+    static final String[] PERCEBIDO = {I18n.t("Muito leve"), I18n.t("Leve"), I18n.t("Moderado"), I18n.t("Pesado"), I18n.t("Exaustivo")};
 
     static JSONObject ler(Context c) {
         try {
@@ -258,31 +278,30 @@ class Diario {
     final Health h;
     final int d;
     LocalDate dia = LocalDate.now(Dia.FUSO);
+    Linha linha;
     String analisando;          // texto enquanto a IA lê a foto
 
     Diario(Health h) { this.h = h; d = h.d; }
 
     void mostrar(LinearLayout c) {
         c.removeAllViews();
-        LinearLayout tt = new LinearLayout(h);
-        tt.setOrientation(LinearLayout.VERTICAL);
-        tt.addView(h.rotulo(Health.dataHoje()));
-        TextView t = h.texto("Diário", 32, Tema.texto);
-        t.setTypeface(h.negrito);
-        tt.addView(t);
-        c.addView(tt);
+        c.addView(h.tituloPagina(I18n.t("Diário"), Fitness.cap(Health.dataHoje().toLowerCase(Dados.BR))));
+        if (this.linha == null) this.linha = new Linha(h);
+        this.linha.refazer = () -> mostrar(c);
+        c.addView(this.linha.aneis(), h.margem(14));
+        c.addView(this.linha.cartao(), h.margem(12));
 
         // hábitos
         LinearLayout k = h.cartao();
         LinearLayout cab = new LinearLayout(h);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView kt = h.texto("Como foi o dia?", 17, Tema.texto);
+        TextView kt = h.texto(I18n.t("Como foi o dia?"), 17, Tema.texto);
         kt.setTypeface(h.medio);
         cab.addView(kt, new LinearLayout.LayoutParams(0, -2, 1));
         LocalDate hoje = LocalDate.now(Dia.FUSO);
         for (int i = 1; i >= 0; i--) {
             LocalDate dd = hoje.minusDays(i);
-            TextView ch = h.texto(i == 0 ? "Hoje" : "Ontem", 12, 0);
+            TextView ch = h.texto(i == 0 ? I18n.t("Hoje") : I18n.t("Ontem"), 12, 0);
             ch.setTypeface(h.medio);
             ch.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
             boolean sel = dd.equals(dia);
@@ -294,7 +313,7 @@ class Diario {
             cab.addView(ch, p);
         }
         k.addView(cab);
-        k.addView(h.texto("Toque no que aconteceu. Marque todo dia: é assim que o app descobre o que mexe com você.", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Toque no que aconteceu. Marque todo dia: é assim que o app descobre o que mexe com você."), 12, Tema.texto3));
         JSONArray marcados = ler(h, "diario.json").get(dia);
         LinearLayout linha = null;
         for (int i = 0; i < HABITOS.length; i++) {
@@ -321,7 +340,7 @@ class Diario {
         // humor do dia
         LinearLayout hum = new LinearLayout(h);
         hum.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ht = h.texto("Humor", 14, Tema.texto2);
+        TextView ht = h.texto(I18n.t("Humor"), 14, Tema.texto2);
         hum.addView(ht, new LinearLayout.LayoutParams(0, -2, 1));
         int atual = humor(marcados);
         for (int i = 1; i <= 5; i++) {
@@ -341,8 +360,7 @@ class Diario {
         }
         k.addView(h.separador(), h.margem(16));
         k.addView(hum, h.margem(12));
-        c.addView(k, h.margem(16));
-        c.addView(cartaoLinhaDoTempo(), h.margem(12));
+        c.addView(k, h.margem(12));
 
         c.addView(cartaoComida(c), h.margem(12));
         c.addView(cartaoEfeitos(), h.margem(12));
@@ -351,20 +369,20 @@ class Diario {
     // O dia em ordem: sono, treinos, refeições (hábitos e humor no fim, porque não têm horário)
     View cartaoLinhaDoTempo() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("Linha do tempo", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Linha do tempo"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
         Dia dd = h.dia != null && h.dia.alvo.equals(dia) ? h.dia : h.fonte != null ? new Dia(h, h.fonte, dia).calcular() : null;
         java.util.List<Object[]> itens = new ArrayList<>();      // {instante, cor, título, detalhe}
         if (dd != null) {
             if (dd.temSono) {
-                itens.add(new Object[]{dd.deitou, Tema.SONO, "Deitou", "noite de " + Health.horas(dd.minDormindo) + " dormindo · nota " + dd.sono + "%"});
-                itens.add(new Object[]{dd.levantou, Tema.SONO, "Acordou", "recuperação " + (dd.recuperacao < 0 ? "—" : dd.recuperacao + "%")});
+                itens.add(new Object[]{dd.deitou, Tema.SONO, I18n.t("Deitou"), I18n.t("noite de ") + Health.horas(dd.minDormindo) + I18n.t(" dormindo · nota ") + dd.sono + "%"});
+                itens.add(new Object[]{dd.levantou, Tema.SONO, I18n.t("Acordou"), I18n.t("recuperação ") + (dd.recuperacao < 0 ? "—" : dd.recuperacao + "%")});
             }
             for (Dia.Treino tr : dd.treinos) {
                 int p = percebido(h, tr.id);
                 itens.add(new Object[]{java.time.Instant.ofEpochMilli(tr.id), Tema.ESFORCO, tr.nome + " · " + Health.horas(tr.minutos),
-                    "esforço " + tr.esforco + "%" + (tr.fcMedia > 0 ? " · média " + tr.fcMedia + " bpm" : "") + (p > 0 ? " · sentiu " + PERCEBIDO[p - 1].toLowerCase(Locale.ROOT) : "")});
+                    I18n.t("esforço ") + tr.esforco + "%" + (tr.fcMedia > 0 ? I18n.t(" · média ") + tr.fcMedia + I18n.t(" bpm") : "") + (p > 0 ? I18n.t(" · sentiu ") + PERCEBIDO[p - 1].toLowerCase(Locale.ROOT) : "")});
             }
         }
         JSONArray refs = ler(h, "refeicoes.json").get(dia);
@@ -378,7 +396,7 @@ class Diario {
             }
         }
         itens.sort((a, b) -> ((java.time.Instant) a[0]).compareTo((java.time.Instant) b[0]));
-        if (itens.isEmpty()) k.addView(h.texto("Nada registrado neste dia ainda.", 13, Tema.texto3), h.margem(8));
+        if (itens.isEmpty()) k.addView(h.texto(I18n.t("Nada registrado neste dia ainda."), 13, Tema.texto3), h.margem(8));
         for (int i = 0; i < itens.size(); i++) {
             Object[] it = itens.get(i);
             LinearLayout lin = new LinearLayout(h);
@@ -416,7 +434,7 @@ class Diario {
         int hu = humor(marc);
         if (hu > 0 || hab.length() > 0) {
             k.addView(h.separador(), h.margem(6));
-            TextView x = h.texto((hu > 0 ? ROSTOS[hu - 1] + " Humor " + HUMORES[hu - 1].toLowerCase(Locale.ROOT) + (hab.length() > 0 ? "\n" : "") : "") + hab, 13, Tema.texto2);
+            TextView x = h.texto((hu > 0 ? ROSTOS[hu - 1] + I18n.t(" Humor ") + HUMORES[hu - 1].toLowerCase(Locale.ROOT) + (hab.length() > 0 ? "\n" : "") : "") + hab, 13, Tema.texto2);
             x.setLineSpacing(0, 1.3f);
             x.setPadding(0, 10 * d, 0, 0);
             k.addView(x);
@@ -428,10 +446,10 @@ class Diario {
         LinearLayout k = h.cartao();
         LinearLayout cab = new LinearLayout(h);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto("Alimentação de hoje", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("Alimentação de hoje"), 17, Tema.texto);
         t.setTypeface(h.medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView metasBt = h.texto(Comida.metasDefinidas(h) ? "Metas" : "Definir metas", 12, Tema.texto2);
+        TextView metasBt = h.texto(Comida.metasDefinidas(h) ? I18n.t("Metas") : I18n.t("Definir metas"), 12, Tema.texto2);
         metasBt.setTypeface(h.medio);
         metasBt.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
         metasBt.setBackground(h.fundoCor(Tema.trilho, 14));
@@ -454,11 +472,11 @@ class Diario {
         LinearLayout tt = new LinearLayout(h);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(14 * d, 0, 0, 0);
-        TextView kc = h.texto(Math.round(tot[0]) + " de " + Math.round(meta[0]) + " kcal", 20, Tema.texto);
+        TextView kc = h.texto(Math.round(tot[0]) + I18n.t(" de ") + Math.round(meta[0]) + I18n.t(" kcal"), 20, Tema.texto);
         kc.setTypeface(h.medio);
         tt.addView(kc);
-        tt.addView(h.texto(nota < 0 ? "Nota da alimentação aparece com a primeira refeição" : "Nota da alimentação · "
-            + (nota >= 80 ? "ótima" : nota >= 60 ? "boa" : nota >= 40 ? "regular" : "fraca"), 12, Tema.texto3));
+        tt.addView(h.texto(nota < 0 ? I18n.t("Nota da alimentação aparece com a primeira refeição") : I18n.t("Nota da alimentação · ")
+            + (nota >= 80 ? I18n.t("ótima") : nota >= 60 ? I18n.t("boa") : nota >= 40 ? I18n.t("regular") : I18n.t("fraca")), 12, Tema.texto3));
         topo.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(topo, h.margem(12));
         // barras das metas
@@ -482,59 +500,16 @@ class Diario {
             lin.addView(v, new LinearLayout.LayoutParams(92 * d, -2));
             k.addView(lin, h.margem(i == 1 ? 14 : 8));
         }
-        if (r != null) {
-            for (int i = 0; i < r.length(); i++) {
-                JSONObject x = r.optJSONObject(i);
-                if (x == null) continue;
-                final int idx = i;
-                k.addView(h.separador(), h.margem(12));
-                LinearLayout l = new LinearLayout(h);
-                l.setGravity(Gravity.CENTER_VERTICAL);
-                l.setPadding(0, 8 * d, 0, 0);
-                LinearLayout e = new LinearLayout(h);
-                e.setOrientation(LinearLayout.VERTICAL);
-                TextView n = h.texto(x.optString("prato"), 14, Tema.texto);
-                n.setTypeface(h.medio);
-                e.addView(n);
-                StringBuilder itens = new StringBuilder(x.optString("hora"));
-                JSONArray it = x.optJSONArray("itens");
-                if (it != null) for (int j = 0; j < it.length(); j++)
-                    itens.append(j == 0 ? " · " : ", ").append(it.optJSONObject(j).optString("nome")).append(" (").append(it.optJSONObject(j).optString("porcao")).append(")");
-                itens.append(String.format(Locale.ROOT, " · P %.0f g · C %.0f g · G %.0f g", x.optDouble("proteina_g", 0), x.optDouble("carbo_g", 0), x.optDouble("gordura_g", 0)));
-                if (x.optBoolean("ultraprocessado")) itens.append(" · ultraprocessado");
-                if ("baixa".equals(x.optString("confianca"))) itens.append(" · estimativa incerta");
-                TextView sub = h.texto(itens.toString(), 12, Tema.texto3);
-                sub.setLineSpacing(0, 1.15f);
-                e.addView(sub);
-                l.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView kcal = h.texto(Math.round(x.optDouble("kcal")) + " kcal", 14, Tema.texto2);
-                kcal.setPadding(10 * d, 0, 0, 0);
-                l.addView(kcal);
-                l.setOnLongClickListener(v -> {
-                    new android.app.AlertDialog.Builder(h).setTitle(x.optString("prato"))
-                        .setItems(new String[]{"★ Favoritar", "Anotar de novo agora", "Apagar"}, (dl, w) -> {
-                            try {
-                                if (w == 0) { Comida.favoritar(h, x); android.widget.Toast.makeText(h, "Nos favoritos", android.widget.Toast.LENGTH_SHORT).show(); }
-                                else if (w == 1) h.comida.registrar(new JSONObject(x.toString()));
-                                else { apagarRefeicao(h, hoje, idx); mostrar(pagina); }
-                            } catch (Exception ignored) {
-                            }
-                        }).show();
-                    return true;
-                });
-                k.addView(l);
-            }
-        }
         if (analisando != null) {
             TextView a = h.texto(analisando, 13, Tema.SONO);
             a.setPadding(0, 12 * d, 0, 0);
             k.addView(a);
         }
-        TextView foto = h.botao("📷  Foto da refeição");
-        foto.setOnClickListener(v -> h.tirarFoto());
+        TextView foto = h.botao(I18n.t("📷  Foto da refeição"));
+        foto.setOnClickListener(v -> { limparAlvo(); h.tirarFoto(); });
         k.addView(foto, h.margem(14));
         int[] icones = {R.drawable.ic_escrever, R.drawable.ic_codigo, R.drawable.ic_buscar, R.drawable.ic_favorito, R.drawable.ic_galeria};
-        String[] nomes = {"Escrever", "Código", "Buscar", "Favoritos", "Galeria"};
+        String[] nomes = {I18n.t("Escrever"), I18n.t("Código"), I18n.t("Buscar"), I18n.t("Favoritos"), I18n.t("Galeria")};
         LinearLayout bts = new LinearLayout(h);
         for (int i = 0; i < icones.length; i++) {
             final int n = i;
@@ -553,6 +528,7 @@ class Diario {
             tx.setPadding(0, 5 * d, 0, 0);
             b.addView(tx);
             b.setOnClickListener(v -> {
+                limparAlvo();
                 switch (n) {
                     case 0: h.comida.porTexto(); break;
                     case 1: h.lerCodigo(); break;
@@ -566,7 +542,7 @@ class Diario {
             bts.addView(b, p);
         }
         k.addView(bts, h.margem(8));
-        k.addView(h.texto("Segure uma refeição para favoritar, repetir ou apagar.", 12, Tema.texto3), h.margem(8));
+        k.addView(h.texto(I18n.t("As refeições aparecem na linha do tempo, acima."), 12, Tema.texto3), h.margem(8));
         return k;
     }
 
@@ -575,21 +551,21 @@ class Diario {
         double s = 0;
         if (r != null) for (int i = 0; i < r.length(); i++) {
             JSONObject x = r.optJSONObject(i);
-            if (x != null && x.optBoolean("ultraprocessado")) s += x.optDouble("kcal", 0);
+            if (x != null && !x.optBoolean("planejado") && x.optBoolean("ultraprocessado")) s += x.optDouble("kcal", 0);
         }
         return s;
     }
 
     View cartaoEfeitos() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto("O que mais mexe com você", 17, Tema.texto);
+        TextView t = h.texto(I18n.t("O que mais mexe com você"), 17, Tema.texto);
         t.setTypeface(h.medio);
         k.addView(t);
-        k.addView(h.texto("Recuperação e sono do dia seguinte: dias com o hábito contra dias sem", 12, Tema.texto3));
+        k.addView(h.texto(I18n.t("Recuperação e sono do dia seguinte: dias com o hábito contra dias sem"), 12, Tema.texto3));
         List<Efeito> l = efeitos(h, h.historico);
         if (l.isEmpty()) {
-            TextView x = h.texto("Marque o diário por alguns dias. Com " + MINIMO + " dias com e " + MINIMO
-                + " sem cada hábito, aparece aqui quanto ele sobe ou derruba a sua recuperação.", 14, Tema.texto2);
+            TextView x = h.texto(I18n.t("Marque o diário por alguns dias. Com ") + MINIMO + I18n.t(" dias com e ") + MINIMO
+                + I18n.t(" sem cada hábito, aparece aqui quanto ele sobe ou derruba a sua recuperação."), 14, Tema.texto2);
             x.setLineSpacing(0, 1.2f);
             x.setPadding(0, 12 * d, 0, 0);
             k.addView(x);
@@ -607,7 +583,7 @@ class Diario {
                     e.rec >= 2 ? Tema.RECUPERACAO : e.rec <= -2 ? Tema.VERMELHO : Tema.texto3);
                 v.setTypeface(h.medio);
             } else {
-                v = h.texto("faltam " + Math.max(0, MINIMO - e.com) + " com · " + Math.max(0, MINIMO - e.sem) + " sem", 12, Tema.texto3);
+                v = h.texto(I18n.t("faltam ") + Math.max(0, MINIMO - e.com) + I18n.t(" com · ") + Math.max(0, MINIMO - e.sem) + I18n.t(" sem"), 12, Tema.texto3);
             }
             lin.addView(v);
             k.addView(lin);

@@ -31,6 +31,7 @@ public class Widget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        I18n.iniciar(c);
         Tema.iniciar(c);
         SharedPreferences p = c.getSharedPreferences("widget", Context.MODE_PRIVATE);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
@@ -47,7 +48,7 @@ public class Widget extends AppWidgetProvider {
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         pt.setColor(Tema.cartao);
         cv.drawRoundRect(new RectF(0, 0, w, h), 64, 64, pt);
-        String[] nomes = {"Esforço", "Recuperação", "Sono"};
+        String[] nomes = {I18n.t("Esforço"), I18n.t("Recuperação"), I18n.t("Sono")};
         int[] cores = {Tema.ESFORCO, Tema.RECUPERACAO, Tema.SONO};
         int[] valores = {p.getInt("esf", -1), p.getInt("rec", -1), p.getInt("sono", -1)};
         float r = 92, esp = 24;
@@ -66,7 +67,7 @@ public class Widget extends AppWidgetProvider {
             pt.setStyle(Paint.Style.FILL);
             pt.setTextAlign(Paint.Align.CENTER);
             pt.setColor(Tema.texto);
-            pt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            pt.setTypeface(Tema.fMedio);
             pt.setTextSize(64);
             cv.drawText(valores[i] < 0 ? "—" : String.valueOf(valores[i]), cx, cy + 22, pt);
             pt.setTextSize(34);
@@ -79,7 +80,7 @@ public class Widget extends AppWidgetProvider {
         pt.setTextAlign(Paint.Align.LEFT);
         pt.setTextSize(32);
         pt.setColor(Tema.texto3);
-        cv.drawText("Energia", 60, y + 12, pt);
+        cv.drawText(I18n.t("Energia"), 60, y + 12, pt);
         RectF trilho = new RectF(220, y - 12, w - 190, y + 12);
         pt.setColor(Tema.trilho);
         cv.drawRoundRect(trilho, 12, 12, pt);
@@ -94,7 +95,7 @@ public class Widget extends AppWidgetProvider {
         pt.setTextSize(24);
         pt.setColor(Tema.texto3);
         String q = p.getString("quando", null);
-        if (q != null) cv.drawText("atualizado " + q, w - 60, 52, pt);
+        if (q != null) cv.drawText(I18n.t("atualizado ") + q, w - 60, 52, pt);
         return b;
     }
 }

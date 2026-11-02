@@ -83,84 +83,84 @@ class Ajustes {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto("Ajustes", 20, Tema.texto);
-        t.setTypeface(h.medio);
+        TextView t = h.texto(I18n.t("Ajustes"), 17, Tema.texto);
+        t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
         c.addView(topo);
         SharedPreferences pr = p(h);
 
         // Perfil
-        LinearLayout perfil = secao(c, "PERFIL");
+        LinearLayout perfil = secao(c, I18n.t("PERFIL"));
         SharedPreferences pf = h.getSharedPreferences("perfil", Context.MODE_PRIVATE);
         String nasc = pf.getString("nascimento", null);
-        linha(perfil, "Data de nascimento", nasc == null ? "não definida" : formatar(nasc) + " · " + (h.dia != null ? h.dia.idade + " anos" : ""), v -> {
+        linha(perfil, I18n.t("Data de nascimento"), nasc == null ? I18n.t("não definida") : formatar(nasc) + " · " + (h.dia != null ? h.dia.idade + I18n.t(" anos") : ""), v -> {
             LocalDate atual = nasc == null ? LocalDate.of(1985, 1, 1) : LocalDate.parse(nasc);
             new android.app.DatePickerDialog(h, (dp, a, m, dd) -> {
                 pf.edit().putString("nascimento", LocalDate.of(a, m + 1, dd).toString()).apply();
                 recalcular();
             }, atual.getYear(), atual.getMonthValue() - 1, atual.getDayOfMonth()).show();
         });
-        perfil.addView(h.texto("Usada nas zonas de batimento e na referência de HRV. O peso vem do app Health.", 12, Tema.texto3), h.margem(4));
+        perfil.addView(h.texto(I18n.t("Usada nas zonas de batimento e na referência de HRV. O peso vem do app Health."), 12, Tema.texto3), h.margem(4));
 
         // Metas
-        LinearLayout metas = secao(c, "METAS");
+        LinearLayout metas = secao(c, I18n.t("METAS"));
         int sono = sonoMetaMin(h);
-        linha(metas, "Sono por noite", Health.horas(sono), v -> escolher("Sono por noite", new String[]{"7h", "7h30", "8h", "8h30", "9h"},
+        linha(metas, I18n.t("Sono por noite"), Health.horas(sono), v -> escolher(I18n.t("Sono por noite"), new String[]{"7h", "7h30", "8h", "8h30", "9h"},
             new int[]{420, 450, 480, 510, 540}, sono, x -> { pr.edit().putInt("sono_meta", x).apply(); recalcular(); }));
         int cardio = cardioMetaMin(h);
-        linha(metas, "Cardio por semana (zona 2+)", cardio + " min", v -> escolher("Cardio por semana", new String[]{"90 min", "150 min (OMS)", "200 min", "300 min"},
+        linha(metas, I18n.t("Cardio por semana (zona 2+)"), cardio + I18n.t(" min"), v -> escolher(I18n.t("Cardio por semana"), new String[]{I18n.t("90 min"), I18n.t("150 min (OMS)"), I18n.t("200 min"), I18n.t("300 min")},
             new int[]{90, 150, 200, 300}, cardio, x -> { pr.edit().putInt("cardio_meta", x).apply(); montar(); }));
-        linha(metas, "Alimentação (calorias e macros)", Comida.metasDefinidas(h) ? "personalizadas" : "pelo seu peso", v -> h.comida.editarMetas());
+        linha(metas, I18n.t("Alimentação (calorias e macros)"), Comida.metasDefinidas(h) ? "personalizadas" : I18n.t("pelo seu peso"), v -> h.comida.editarMetas());
 
         // Notificações
-        LinearLayout not = secao(c, "NOTIFICAÇÕES");
+        LinearLayout not = secao(c, I18n.t("NOTIFICAÇÕES"));
         chave(not, "Resumo da manhã", "As notas do dia quando a noite sincroniza", resumoManha(h), x -> pr.edit().putBoolean("manha", x).apply());
         chave(not, "Lembrete do diário", "Se você não marcou nada no dia", lembreteDiario(h), x -> { pr.edit().putBoolean("lembrete", x).apply(); montar(); });
         if (lembreteDiario(h)) {
             int hr = horaLembrete(h);
-            linha(not, "Horário do lembrete", hr + "h", v -> escolher("Horário do lembrete", new String[]{"19h", "20h", "21h", "22h"},
+            linha(not, I18n.t("Horário do lembrete"), hr + "h", v -> escolher(I18n.t("Horário do lembrete"), new String[]{"19h", "20h", "21h", "22h"},
                 new int[]{19, 20, 21, 22}, hr, x -> { pr.edit().putInt("lembrete_hora", x).apply(); montar(); }));
         }
         chave(not, "\"Como foi o treino?\"", "Pergunta depois de cada treino", perguntaTreino(h), x -> pr.edit().putBoolean("pos_treino", x).apply());
 
         // Aparência
-        LinearLayout ap = secao(c, "APARÊNCIA");
-        String[] temas = {"Seguir o sistema", "Claro", "Escuro"};
+        LinearLayout ap = secao(c, I18n.t("APARÊNCIA"));
+        String[] temas = {I18n.t("Seguir o sistema"), I18n.t("Claro"), I18n.t("Escuro")};
         linha(ap, "Tema", temas[tema(h)], v -> escolher("Tema", temas, new int[]{0, 1, 2}, tema(h), x -> { pr.edit().putInt("tema", x).apply(); h.recreate(); }));
-        String[] lentes = {"Suave", "Normal", "Forte"};
+        String[] lentes = {I18n.t("Suave"), I18n.t("Normal"), I18n.t("Forte")};
         linha(ap, "Efeito de lente do vidro", lentes[pr.getInt("lente", 1)], v -> escolher("Efeito de lente", lentes, new int[]{0, 1, 2}, pr.getInt("lente", 1),
             x -> { pr.edit().putInt("lente", x).apply(); h.recreate(); }));
         chave(ap, "Cores no fundo", "As manchas coloridas que aparecem pelo vidro", manchas(h), x -> { pr.edit().putBoolean("manchas", x).apply(); Fundo.base = null; h.recreate(); });
 
         // IA
-        LinearLayout ia = secao(c, "ORBE INTELLIGENCE");
+        LinearLayout ia = secao(c, I18n.t("ORBE INTELLIGENCE"));
         chave(ia, "IA ligada", "Resumo do dia, chat, fotos de refeição e planos", iaAtiva(h), x -> pr.edit().putBoolean("ia", x).apply());
-        chave(ia, "Modo econômico", "Usa a IA mais barata (Haiku) no chat e nos resumos; fotos e planos continuam na mais forte", iaEconomica(h),
+        chave(ia, I18n.t("Modo econômico"), I18n.t("Usa a IA mais barata (Haiku) no chat e nos resumos; fotos e planos continuam na mais forte"), iaEconomica(h),
             x -> pr.edit().putBoolean("ia_economica", x).apply());
-        linha(ia, "Memória", IA.memoria(h).isEmpty() ? "vazia" : "ver e editar", v -> h.intel.editarMemoria());
-        linha(ia, "Gasto deste mês", IA.gastoMes(h), null);
-        linha(ia, "Chave da API", h.ia.chaveInstalada() == null ? "não instalada" : "instalada", null);
+        linha(ia, I18n.t("Memória"), IA.memoria(h).isEmpty() ? "vazia" : I18n.t("ver e editar"), v -> h.intel.editarMemoria());
+        linha(ia, I18n.t("Gasto deste mês"), IA.gastoMes(h), null);
+        linha(ia, I18n.t("Chave da API"), h.ia.chaveInstalada() == null ? I18n.t("não instalada") : "instalada", null);
 
         // Dados
-        LinearLayout dados = secao(c, "DADOS");
-        linha(dados, "Permissões do Health Connect", "abrir", v -> {
+        LinearLayout dados = secao(c, I18n.t("DADOS"));
+        linha(dados, I18n.t("Permissões do Health Connect"), "abrir", v -> {
             try { h.startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, h.getPackageName())); }
             catch (Exception e) { h.startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")); }
         });
-        linha(dados, "Recalcular histórico", "refaz as notas dos últimos 30 dias", v -> {
+        linha(dados, I18n.t("Recalcular histórico"), I18n.t("refaz as notas dos últimos 30 dias"), v -> {
             new File(h.getFilesDir(), "historico.json").delete();
             recalcular();
-            Toast.makeText(h, "Recalculando…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(h, I18n.t("Recalculando…"), Toast.LENGTH_SHORT).show();
         });
-        linha(dados, "Exportar meus dados", "arquivo JSON em Downloads", v -> exportar());
-        linha(dados, "Apagar dados do app", "diário, refeições, treinos, memória", v -> new AlertDialog.Builder(h)
-            .setTitle("Apagar tudo?").setMessage("Apaga o diário, as refeições, os treinos registrados, os planos, a memória da IA e o histórico guardado no app. Os dados do Health Connect não são tocados.")
-            .setPositiveButton("Apagar", (dl, w) -> apagarTudo()).setNegativeButton("Cancelar", null).show());
+        linha(dados, I18n.t("Exportar meus dados"), I18n.t("arquivo JSON em Downloads"), v -> exportar());
+        linha(dados, I18n.t("Apagar dados do app"), I18n.t("diário, refeições, treinos, memória"), v -> new AlertDialog.Builder(h)
+            .setTitle(I18n.t("Apagar tudo?")).setMessage(I18n.t("Apaga o diário, as refeições, os treinos registrados, os planos, a memória da IA e o histórico guardado no app. Os dados do Health Connect não são tocados."))
+            .setPositiveButton(I18n.t("Apagar"), (dl, w) -> apagarTudo()).setNegativeButton(I18n.t("Cancelar"), null).show());
 
         String versao = "";
         try { versao = h.getPackageManager().getPackageInfo(h.getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        TextView sobre = h.texto("Orbe Health " + versao + " · dados do Health Connect, IA Claude (Anthropic)", 12, Tema.texto3);
+        TextView sobre = h.texto(I18n.t("Orbe Health ") + versao + I18n.t(" · dados do Health Connect, IA Claude (Anthropic)"), 12, Tema.texto3);
         sobre.setGravity(Gravity.CENTER);
         sobre.setPadding(0, 20 * d, 0, 0);
         c.addView(sobre);
@@ -231,7 +231,7 @@ class Ajustes {
         for (int i = 0; i < valores.length; i++) if (valores[i] == atual) sel = i;
         new AlertDialog.Builder(h).setTitle(titulo)
             .setSingleChoiceItems(nomes, sel, (dl, w) -> { dl.dismiss(); ao.x(valores[w]); })
-            .setNegativeButton("Cancelar", null).show();
+            .setNegativeButton(I18n.t("Cancelar"), null).show();
     }
 
     static String formatar(String iso) {
@@ -260,16 +260,16 @@ class Ajustes {
             try (OutputStream out = h.getContentResolver().openOutputStream(u)) {
                 out.write(o.toString(2).getBytes(StandardCharsets.UTF_8));
             }
-            Toast.makeText(h, "Salvo em Downloads", Toast.LENGTH_LONG).show();
+            Toast.makeText(h, I18n.t("Salvo em Downloads"), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(h, "Não consegui exportar (" + e.getMessage() + ")", Toast.LENGTH_LONG).show();
+            Toast.makeText(h, I18n.t("Não consegui exportar (") + e.getMessage() + ")", Toast.LENGTH_LONG).show();
         }
     }
 
     void apagarTudo() {
         for (String a : ARQUIVOS) new File(h.getFilesDir(), a).delete();
         for (String pr : new String[]{"ia", "metas", "manha", "widget", "gasto"}) h.getSharedPreferences(pr, Context.MODE_PRIVATE).edit().clear().apply();
-        Toast.makeText(h, "Dados do app apagados", Toast.LENGTH_LONG).show();
+        Toast.makeText(h, I18n.t("Dados do app apagados"), Toast.LENGTH_LONG).show();
         recalcular();
     }
 }

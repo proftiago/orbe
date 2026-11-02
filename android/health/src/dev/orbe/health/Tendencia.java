@@ -37,7 +37,7 @@ class Tendencia extends View {
         double min = Double.MAX_VALUE, max = -Double.MAX_VALUE, soma = 0;
         int n = 0;
         for (double x : v) if (!Double.isNaN(x)) { min = Math.min(min, x); max = Math.max(max, x); soma += x; n++; }
-        p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        p.setTypeface(Tema.fNormal);
         p.setTextSize(10 * d);
         p.setColor(Tema.texto3);
         p.setTextAlign(Paint.Align.LEFT);
@@ -47,7 +47,7 @@ class Tendencia extends View {
         if (n == 0) {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(13 * d);
-            c.drawText("sem dados neste período", w / 2, h / 2, p);
+            c.drawText(I18n.t("sem dados neste período"), w / 2, h / 2, p);
             return;
         }
         double folga = Math.max((max - min) * 0.15, Math.abs(max) * 0.02 + 0.5);

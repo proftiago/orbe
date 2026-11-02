@@ -37,7 +37,7 @@ class Curva extends View {
         // grade
         p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        p.setTypeface(Tema.fNormal);
         p.setTextSize(10 * d);
         for (int hr = 0; hr <= 24; hr += 6) {
             float x = w * hr / 24f;

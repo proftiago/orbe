@@ -36,7 +36,7 @@ class Barras extends View {
         float w = getWidth(), h = getHeight(), base = h - 18 * d, topo = 16 * d;
         float passo = w / n, larg = Math.min(passo * 0.62f, 26 * d);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTypeface(Tema.fMedio);
         int cadaRotulo = n > 10 ? (int) Math.ceil(n / 7.0) : 1;
         for (int i = 0; i < n; i++) {
             float cx = passo * i + passo / 2f;

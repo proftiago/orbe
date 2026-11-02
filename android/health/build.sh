@@ -37,6 +37,7 @@ if [ "$1" = install ]; then
     adb shell pm grant dev.orbe.health android.permission.READ_CALENDAR 2>/dev/null || true
     adb shell pm grant dev.orbe.health android.permission.WRITE_CALENDAR 2>/dev/null || true
     adb shell pm grant dev.orbe.health android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+    adb shell pm grant dev.orbe.health android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
     # A Lunaris corta a internet de app novo (política REJECT_ALL); a IA precisa dela
     U=$(adb shell dumpsys package dev.orbe.health | grep -m1 -oE 'appId=[0-9]+' | cut -d= -f2)
     [ -n "$U" ] && adb shell "su -c 'service call netpolicy 3 i32 $U i32 262144'" >/dev/null || true

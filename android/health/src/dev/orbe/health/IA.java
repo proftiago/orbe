@@ -36,6 +36,13 @@ class IA {
         + "6. Não faça diagnóstico médico. Se algo parecer fora do normal por vários dias, sugira procurar um médico.\n"
         + "7. Sem markdown pesado: frases curtas, no máximo um título em negrito por parágrafo.";
 
+    static final String PLANO_CHAT = "\n\nPlano de treino: se a pessoa pedir para MUDAR o plano de treino (ou contar algo que obriga a mudar: lesão, viagem, gripe, "
+        + "falta de tempo, novo horário) e existir 'plano_de_treino' nos dados, responda normalmente e termine com um bloco exatamente assim:\n"
+        + "```ajustar_plano\n{\"o_que_mudou\": \"<o pedido em uma frase>\"}\n```\n"
+        + "Se ela pedir para CRIAR um plano e não houver 'plano_de_treino', termine com:\n"
+        + "```criar_plano\n{\"objetivo\": \"<meta>\", \"semanas\": <4, 6, 8 ou 12>, \"dias\": <2 a 6>, \"limitacoes\": \"<ou vazio>\", \"preferencias\": \"<ou vazio>\"}\n```\n"
+        + "O app mostra um botão para a pessoa confirmar; não diga que já mudou. Use o bloco só quando ela pedir ou concordar com a mudança.";
+
     static final String GRAFICOS = "\n\nGráficos e tabelas: quando ajudarem a pessoa a enxergar uma tendência ou comparação (e só então), "
         + "use os dados de 'historico_30_dias' e inclua, em linhas próprias, um bloco assim:\n"
         + "```grafico\n{\"tipo\":\"linha\" ou \"barras\",\"titulo\":\"...\",\"unidade\":\"ms\",\"rotulos\":[\"01/10\",...],\"valores\":[20.1,...]}\n```\n"
@@ -65,7 +72,7 @@ class IA {
     // As regras + o que a IA já sabe sobre a pessoa
     String sistema() {
         String m = memoria(ctx);
-        return REGRAS + (m.isEmpty() ? "" : "\n\nO que você já sabe sobre a pessoa (memória de conversas anteriores; use quando for útil):\n" + m);
+        return REGRAS + (m.isEmpty() ? "" : "\n\nO que você já sabe sobre a pessoa (memória de conversas anteriores; use quando for útil):\n" + m) + I18n.idiomaIA();
     }
 
     // Depois de cada conversa: o modelo leve decide se há algo durável para lembrar (barato: ~US$ 0,0003)
@@ -119,6 +126,60 @@ class IA {
         return new JSONObject(texto(chamar(MODELO, sistema(), msgs, 4000, formato(esquema))));
     }
 
+    // Plano de treino de várias semanas (novo ou reajuste), com um treino por dia de treino
+    JSONObject planoTreino(JSONObject pedido, JSONObject atual, JSONObject dados) throws Exception {
+        JSONObject tr = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("data").put("nome").put("tipo").put("duracao_min").put("descricao"))
+            .put("properties", new JSONObject()
+                .put("data", new JSONObject().put("type", "string"))
+                .put("nome", new JSONObject().put("type", "string"))
+                .put("tipo", new JSONObject().put("type", "string").put("enum", new JSONArray().put("forca").put("cardio")))
+                .put("duracao_min", new JSONObject().put("type", "integer"))
+                .put("descricao", new JSONObject().put("type", "string")));
+        JSONObject sem = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("numero").put("foco").put("treinos"))
+            .put("properties", new JSONObject()
+                .put("numero", new JSONObject().put("type", "integer"))
+                .put("foco", new JSONObject().put("type", "string"))
+                .put("treinos", new JSONObject().put("type", "array").put("items", tr)));
+        JSONObject esquema = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("titulo").put("meta").put("resumo").put("semanas"))
+            .put("properties", new JSONObject()
+                .put("titulo", new JSONObject().put("type", "string"))
+                .put("meta", new JSONObject().put("type", "string"))
+                .put("resumo", new JSONObject().put("type", "string"))
+                .put("semanas", new JSONObject().put("type", "array").put("items", sem)));
+        int semanas = Math.max(1, Math.min(12, pedido.optInt("semanas_total", 6)));
+        java.time.LocalDate ini = java.time.LocalDate.now(Dia.FUSO).plusDays(1);
+        String[] nomes = {"seg", "ter", "qua", "qui", "sex", "sáb", "dom"};
+        StringBuilder datas = new StringBuilder();
+        for (int s = 0; s < semanas; s++) {
+            datas.append("Semana ").append(s + 1).append(": ");
+            for (int i = 0; i < 7; i++) {
+                java.time.LocalDate d = ini.plusDays(s * 7L + i);
+                datas.append(nomes[d.getDayOfWeek().getValue() - 1]).append(' ').append(d).append(i < 6 ? ", " : "\n");
+            }
+        }
+        StringBuilder rotinas = new StringBuilder("Rotinas de força salvas no app: ");
+        JSONArray rot = Musculacao.rotinas(ctx);
+        for (int i = 0; i < rot.length(); i++) rotinas.append(rot.optJSONObject(i).optString("nome")).append("; ");
+        rotinas.append("\nRotinas de cardio do app: ");
+        for (String[] r : Cardio.ROTINAS) rotinas.append(r[0]).append("; ");
+        String pedidoTxt = (atual == null ? "Monte um PLANO DE TREINO com meta." : "REAJUSTE o plano de treino da pessoa a partir de amanhã, mantendo a meta. Situação do plano atual: " + atual + ".")
+            + "\nPedido da pessoa: " + pedido
+            + "\n\nDatas disponíveis (comece amanhã):\n" + datas
+            + "\n" + rotinas
+            + "\n\nRegras: exatamente " + semanas + " semanas, numeradas de 1 a " + semanas + ", com " + pedido.optInt("dias_semana", 3)
+            + " treinos por semana (um por dia, com dia de descanso entre treinos pesados; respeite as preferências de dias e horários). "
+            + "Progressão gradual (volume ou intensidade sobe aos poucos; se tiver 6 semanas ou mais, a penúltima ou a última é mais leve para recuperar). "
+            + "Respeite as limitações, a recuperação de hoje, o histórico e a memória. Use o nome de uma rotina do app quando ela servir. "
+            + "Na 'descricao' de cada treino: os exercícios com séries × repetições e carga sugerida, ou as etapas do cardio com a ZONA (1 a 5) e a faixa de bpm "
+            + "(use a frequência de repouso e a máxima estimada pela idade). 'foco' resume a semana em até 8 palavras. 'titulo' tem até 4 palavras. "
+            + "'meta' diz o resultado esperado ao final em uma frase. 'resumo' explica a lógica do plano em até 3 frases. Datas no formato AAAA-MM-DD, só as da lista.";
+        JSONArray msgs = new JSONArray().put(msg("user", "dados = " + dados + "\n\n" + pedidoTxt));
+        return new JSONObject(texto(chamar(MODELO, sistema(), msgs, 12000, formato(esquema))));
+    }
+
     // Chat, resumos e frase da manhã: no modo econômico dos Ajustes, o modelo leve
     String conversa() { return Ajustes.iaEconomica(ctx) ? MODELO_LEVE : MODELO; }
 
@@ -140,9 +201,9 @@ class IA {
     // Resumo do dia (3 parágrafos curtos)
     String resumo(JSONObject dados) throws Exception {
         JSONArray msgs = new JSONArray();
-        msgs.put(msg("user", "dados = " + dados + "\n\nEscreva o resumo de hoje em 3 parágrafos curtos: "
-            + "1) como o corpo acordou (recuperação e sono); 2) o que fazer hoje (esforço ideal, treino ou descanso, considerando a agenda); "
-            + "3) uma coisa para esta noite. Máximo de 110 palavras."));
+        msgs.put(msg("user", "dados = " + dados + "\n\nEscreva o resumo de hoje assim: na PRIMEIRA linha, um título curto (até 6 palavras) que começa "
+            + "com um emoji e resume o dia (ex.: \"😴 Sono forte, treino leve\"); depois, em UM parágrafo de até 70 palavras: como o corpo acordou "
+            + "(recuperação e sono), o que fazer hoje (esforço ideal, treino ou descanso, considerando a agenda) e uma coisa para esta noite. Sem markdown."));
         return texto(chamar(conversa(), sistema(), msgs, 800, null));
     }
 
@@ -163,7 +224,7 @@ class IA {
             primeira = false;
         }
         msgs.put(msg("user", primeira ? "dados = " + dados + "\n\n" + pergunta : pergunta));
-        return texto(chamar(conversa(), sistema() + GRAFICOS, msgs, 2000, null));
+        return texto(chamar(conversa(), sistema() + GRAFICOS + PLANO_CHAT, msgs, 2000, null));
     }
 
     // Esquema de uma refeição: itens, calorias, macros e micronutrientes aproximados
@@ -201,14 +262,14 @@ class IA {
                 + "Se for a foto de uma embalagem ou rótulo, use a tabela nutricional para uma porção. Se não der para ver bem, use confiança baixa."
                 + (nota == null || nota.isEmpty() ? "" : " Detalhe dito pela pessoa: " + nota)));
         JSONArray msgs = new JSONArray().put(new JSONObject().put("role", "user").put("content", conteudo));
-        return new JSONObject(texto(chamar(MODELO, NUTRI, msgs, 1200, formato(esquemaRefeicao()))));
+        return new JSONObject(texto(chamar(MODELO, NUTRI + I18n.idiomaIA(), msgs, 1200, formato(esquemaRefeicao()))));
     }
 
     // "Comi um pão com ovo e café com leite" → mesma estrutura da foto
     JSONObject refeicaoTexto(String descricao) throws Exception {
         JSONArray msgs = new JSONArray().put(msg("user", "Estime esta refeição descrita pela pessoa: \"" + descricao
             + "\". Se faltar a quantidade, use uma porção comum. Itens com porção em medida caseira e gramas."));
-        return new JSONObject(texto(chamar(MODELO, NUTRI, msgs, 1200, formato(esquemaRefeicao()))));
+        return new JSONObject(texto(chamar(MODELO, NUTRI + I18n.idiomaIA(), msgs, 1200, formato(esquemaRefeicao()))));
     }
 
     // Lê os números de um código de barras numa foto (só quando o leitor do app não conseguiu); modelo leve
@@ -258,7 +319,7 @@ class IA {
         HttpURLConnection c = (HttpURLConnection) new URL("https://api.anthropic.com/v1/messages").openConnection();
         c.setRequestMethod("POST");
         c.setConnectTimeout(15000);
-        c.setReadTimeout(90000);
+        c.setReadTimeout(max > 4000 ? 240000 : 90000);   // planos longos demoram mais
         c.setDoOutput(true);
         c.setRequestProperty("content-type", "application/json");
         c.setRequestProperty("anthropic-version", "2023-06-01");
@@ -286,9 +347,11 @@ class IA {
 
     static String gastoMes(Context c) {
         SharedPreferences p = c.getSharedPreferences("gasto", Context.MODE_PRIVATE);
-        if (!YearMonth.now().toString().equals(p.getString("mes", ""))) return "US$ 0,00 este mês";
+        boolean en = I18n.ingles;
+        if (!YearMonth.now().toString().equals(p.getString("mes", ""))) return en ? "US$ 0.00 this month" : "US$ 0,00 este mês";
         float us = p.getFloat("us", 0);
         int n = p.getInt("chamadas", 0);
+        if (en) return (us < 0.01f ? "less than US$ 0.01" : String.format(Dados.BR, "US$ %.2f", us)) + " this month · " + n + (n == 1 ? " call" : " calls");
         return (us < 0.01f ? "menos de US$ 0,01" : String.format(Dados.BR, "US$ %.2f", us)) + " este mês · " + n + (n == 1 ? " chamada" : " chamadas");
     }
 
