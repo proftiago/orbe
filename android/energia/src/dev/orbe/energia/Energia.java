@@ -411,11 +411,7 @@ public class Energia extends Activity {
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.setPadding(0, 12 * d, 0, 12 * d);
         ImageView ic = new ImageView(this);
-        try {
-            ic.setImageDrawable(getPackageManager().getApplicationIcon(a.pacote));
-        } catch (Exception e) {
-            ic.setImageDrawable(vidro(10, 0x33FFFFFF));
-        }
+        ic.setImageDrawable(icone(a.pacote));
         l.addView(ic, new LinearLayout.LayoutParams(40 * d, 40 * d));
         LinearLayout meio = new LinearLayout(this);
         meio.setOrientation(LinearLayout.VERTICAL);
@@ -631,6 +627,47 @@ public class Energia extends Activity {
         if (folhaAberta != null) folhaAberta.run();
         else if (controle.selecionando) controle.sair();
         else super.onBackPressed();
+    }
+
+    // Ícone do app em miniatura (40 dp), com cache pequeno: o ícone "de verdade"
+    // é grande (adaptativo, várias camadas) e, com ~150 apps na lista, ocupava
+    // centenas de MB enquanto o serviço da notificação mantinha o processo vivo.
+    static final android.util.LruCache<String, android.graphics.Bitmap> ICONES =
+        new android.util.LruCache<String, android.graphics.Bitmap>(12 * 1024 * 1024) {
+            @Override protected int sizeOf(String k, android.graphics.Bitmap b) { return b.getByteCount(); }
+        };
+
+    android.graphics.drawable.Drawable icone(String pacote) {
+        android.graphics.Bitmap b = ICONES.get(pacote);
+        if (b == null) {
+            try {
+                android.graphics.drawable.Drawable dr = getPackageManager().getApplicationIcon(pacote);
+                int px = 40 * d;
+                b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(b);
+                dr.setBounds(0, 0, px, px);
+                dr.draw(c);
+                ICONES.put(pacote, b);
+            } catch (Exception e) {
+                return vidro(10, 0x33FFFFFF);
+            }
+        }
+        return new android.graphics.drawable.BitmapDrawable(getResources(), b);
+    }
+
+    // Saiu do app: descarta a tela inteira (views, imagens, cache de desenho).
+    // O processo continua vivo por causa da notificação, então sem isso a tela
+    // ficava na memória o dia todo. Abrir de novo recarrega em ~0,5 s.
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) finish();
+    }
+
+    @Override
+    public void onTrimMemory(int nivel) {
+        super.onTrimMemory(nivel);
+        ICONES.evictAll();
     }
 
     @Override

@@ -319,7 +319,7 @@ class Controle {
         marcas.put(pacote, marca);
         pintarMarca(pacote);
         ImageView ic = new ImageView(e);
-        try { ic.setImageDrawable(e.getPackageManager().getApplicationIcon(pacote)); } catch (Exception x) { ic.setImageDrawable(e.vidro(10, 0x33FFFFFF)); }
+        ic.setImageDrawable(e.icone(pacote));
         l.addView(ic, new LinearLayout.LayoutParams(38 * d, 38 * d));
         LinearLayout meio = new LinearLayout(e);
         meio.setOrientation(LinearLayout.VERTICAL);
@@ -522,7 +522,7 @@ class Controle {
         LinearLayout cab = new LinearLayout(e);
         cab.setGravity(Gravity.CENTER_VERTICAL);
         ImageView ic = new ImageView(e);
-        try { ic.setImageDrawable(e.getPackageManager().getApplicationIcon(pacote)); } catch (Exception x) { }
+        ic.setImageDrawable(e.icone(pacote));
         cab.addView(ic, new LinearLayout.LayoutParams(48 * d, 48 * d));
         LinearLayout tt = new LinearLayout(e);
         tt.setOrientation(LinearLayout.VERTICAL);

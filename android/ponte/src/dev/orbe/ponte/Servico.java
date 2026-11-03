@@ -30,7 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 // Fica rodando (notificação fixa discreta): ouve o anúncio do PC na rede de
-// casa, se registra nele e recebe do PC textos (área de transferência) e
+// rede, se registra nele e recebe do PC textos (área de transferência) e
 // arquivos (Download/Ponte).
 public class Servico extends Service {
     static final int FIXA = 1;
@@ -57,6 +57,25 @@ public class Servico extends Service {
         rodando = true;
         new Thread(this::ouvirAnuncio, "anuncio").start();
         new Thread(this::servir, "servidor").start();
+        new Thread(this::procurar, "procurar").start();
+    }
+
+    // Reserva para redes que bloqueiam o anúncio por broadcast (ou rede nova):
+    // se o PC não falou nada há um tempo, varre a rede local atrás dele.
+    void procurar() {
+        try { Thread.sleep(8_000); } catch (InterruptedException e) { return; }
+        while (rodando) {
+            if (System.currentTimeMillis() - ultimoOla > 90_000) {
+                String pc = Rede.procurarPc(this);
+                if (pc != null) {
+                    ultimoOla = System.currentTimeMillis();
+                    status("Conectado a " + Rede.prefs(this).getString("pc_nome", "PC"));
+                } else {
+                    status("Procurando o PC nesta rede…");
+                }
+            }
+            try { Thread.sleep(30_000); } catch (InterruptedException e) { return; }
+        }
     }
 
     @Override

@@ -36,11 +36,7 @@ public class Ponte extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        String k = getIntent().getStringExtra("chave");
-        if (k != null && k.matches("[0-9a-f]{32}")) {
-            Rede.prefs(this).edit().putString("chave", k).apply();
-            Toast.makeText(this, "Chave do PC guardada", Toast.LENGTH_SHORT).show();
-        }
+        guardarChave(getIntent());
         if (!Rede.chave(this).isEmpty()) Servico.iniciar(this);
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -50,10 +46,20 @@ public class Ponte extends Activity {
         montarTela();
     }
 
+    // Chave vinda do "orbe-ponte parear" (app aberto do zero ou já aberto).
+    boolean guardarChave(Intent i) {
+        String k = i.getStringExtra("chave");
+        if (k == null || !k.matches("[0-9a-f]{32}")) return false;
+        Rede.prefs(this).edit().putString("chave", k).apply();
+        Toast.makeText(this, "Chave do PC guardada", Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        if (guardarChave(i)) Servico.iniciar(this);
         if (tratarCompartilhado(i)) return;
         if (ENVIAR_COPIADO.equals(i.getAction())) enviarCopiadoAoFocar = true;
     }
@@ -167,7 +173,7 @@ public class Ponte extends Activity {
 
         TextView dica = texto("No PC: copiar já manda para cá. Compartilhar → \"Enviar ao PC\" em qualquer app. "
             + "Botão \"Enviar ao PC\" no painel rápido manda o que está copiado.\n\n"
-            + "Só funciona no Wi-Fi de casa, com o PC ligado.", 13, 0x99FFFFFF);
+            + "Funciona em qualquer Wi-Fi, com o PC ligado e na mesma rede.", 13, 0x99FFFFFF);
         dica.setPadding(4 * d, 24 * d, 4 * d, 0);
         t.addView(dica);
         setContentView(t);

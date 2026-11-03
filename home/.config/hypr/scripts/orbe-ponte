@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Orbe Ponte: celular (app Orbe Ponte) <-> PC, na rede de casa.
+"""Orbe Ponte: celular (app Orbe Ponte) <-> PC, na mesma rede Wi-Fi.
 
     orbe-ponte servir           serviço (systemd --user: orbe-ponte.service)
     orbe-ponte parear           combina a chave com o celular pelo cabo (adb)
@@ -12,7 +12,7 @@ copiado no PC vai sozinho para a área de transferência do celular.
 
 O PC anuncia por UDP (porta 47131) onde está; o celular responde se
 registrando. Tudo exige a chave de ~/.config/orbe/ponte.key (fora do backup).
-Porta TCP 47130 precisa estar liberada no firewall para a rede de casa.
+Porta TCP 47130 precisa estar liberada no firewall para a rede local.
 """
 import json
 import os
@@ -147,7 +147,7 @@ def anunciar():
 def para_celular(rota, dados, nome=None, tempo=15):
     e = estado()
     if not e.get("ip"):
-        raise RuntimeError("celular ainda não se conectou (app Orbe Ponte aberto e no Wi-Fi de casa?)")
+        raise RuntimeError("celular ainda não se conectou (app Orbe Ponte aberto e na mesma rede Wi-Fi?)")
     url = f"http://{e['ip']}:{PORTA_CELULAR}{rota}"
     if nome:
         url += "?nome=" + urllib.parse.quote(nome)
@@ -187,9 +187,9 @@ def servir():
 
 def parear():
     k = chave()
-    subprocess.run(["adb", "shell", "am", "start", "-n", "dev.orbe.ponte/.Ponte",
+    subprocess.run(["adb", "shell", "am", "start", "-S", "-n", "dev.orbe.ponte/.Ponte",
                     "--es", "chave", k], check=True, stdout=subprocess.DEVNULL)
-    print("Chave combinada. No celular, a Ponte procura o PC sozinha no Wi-Fi de casa.")
+    print("Chave combinada. No celular, a Ponte acha o PC sozinha em qualquer Wi-Fi (mesma rede do PC).")
 
 
 def enviar(alvo):
