@@ -45,9 +45,9 @@ class Resumo {
 
     // Números do período: {treinos, minutos, km, zona2+, passos/dia, carga cardio, carga musc, sono min médio, nota sono, recuperação, FC repouso, VFC, séries, volume, esforço máx}
     static final String[] NOMES = {I18n.t("Treinos"), I18n.t("Tempo ativo"), I18n.t("Distância"), I18n.t("Minutos em zona 2+"), I18n.t("Passos por dia"), I18n.t("Carga cardio"), I18n.t("Carga muscular"),
-        I18n.t("Sono por noite"), I18n.t("Nota do sono"), I18n.t("Recuperação"), I18n.t("FC de repouso"), I18n.t("VFC"), I18n.t("Séries de força"), I18n.t("Volume de força")};
+        I18n.t("Sono por noite"), I18n.t("Nota do sono"), I18n.t("Recuperação"), I18n.t("FC de repouso"), I18n.t("VFC"), I18n.t("Séries de força"), I18n.t("Volume de força"), I18n.t("Calorias gastas por dia"), I18n.t("Temperatura da pele")};
     // true = maior é melhor (FC de repouso: menor é melhor); null = neutro
-    static final Boolean[] MELHOR = {true, true, true, true, true, null, null, true, true, true, false, true, true, true};
+    static final Boolean[] MELHOR = {true, true, true, true, true, null, null, true, true, true, false, true, true, true, null, null};
 
     double[] numeros(LocalDate a, LocalDate b) {
         double[] r = new double[NOMES.length];
@@ -71,10 +71,12 @@ class Resumo {
             if (o.optInt("rec", -1) >= 0) acum(soma, n, 9, o.optInt("rec"));
             if (o.has("rep")) acum(soma, n, 10, o.optDouble("rep"));
             if (o.has("hrv")) acum(soma, n, 11, o.optDouble("hrv"));
+            if (o.optDouble("kcal", 0) > 0 && x.isBefore(hoje)) acum(soma, n, 14, o.optDouble("kcal"));
+            if (o.has("pele")) acum(soma, n, 15, o.optDouble("pele"));
         }
         r[0] = treinos; r[1] = min; r[2] = km;
         r[3] = n[3] > 0 ? soma[3] : Double.NaN;
-        for (int i : new int[]{4, 7, 8, 9, 10, 11}) r[i] = n[i] > 0 ? soma[i] / n[i] : Double.NaN;
+        for (int i : new int[]{4, 7, 8, 9, 10, 11, 14, 15}) r[i] = n[i] > 0 ? soma[i] / n[i] : Double.NaN;
         r[5] = n[5] > 0 ? soma[5] : Double.NaN;
         r[6] = n[6] > 0 ? soma[6] : Double.NaN;
         // força registrada
@@ -110,6 +112,8 @@ class Resumo {
             case 10: return Math.round(v) + I18n.t(" bpm");
             case 11: return Health.num(v) + I18n.t(" ms");
             case 13: return String.format(Dados.BR, "%,d kg", Math.round(v));
+            case 14: return String.format(Dados.BR, "%,d kcal", Math.round(v));
+            case 15: return String.format(Locale.ROOT, "%+.1f °C", v);
             default: return String.valueOf(Math.round(v));
         }
     }
@@ -126,7 +130,7 @@ class Resumo {
         LinearLayout k = h.cartao();
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto(I18n.t("Resumo da semana"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Relatório da semana"));
         t.setTypeface(Tema.fSemi);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         topo.addView(h.texto("›", 20, Tema.texto3));
@@ -160,17 +164,7 @@ class Resumo {
         LinearLayout c = new LinearLayout(h);
         c.setOrientation(LinearLayout.VERTICAL);
         rol.addView(c);
-        LinearLayout topo = new LinearLayout(h);
-        topo.setGravity(Gravity.CENTER_VERTICAL);
-        android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
-        voltar.setContentDescription(I18n.t("Voltar"));
-        voltar.setOnClickListener(v -> fechar());
-        topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Resumo"), 17, Tema.texto);
-        t.setTypeface(Tema.fSemi);
-        t.setPadding(14 * d, 0, 0, 0);
-        topo.addView(t);
-        c.addView(topo);
+        c.addView(Tela.topo(h, I18n.t("Relatório de desempenho"), this::fechar));
         corpo = new LinearLayout(h);
         corpo.setOrientation(LinearLayout.VERTICAL);
         c.addView(corpo);
@@ -228,6 +222,8 @@ class Resumo {
         corpo.addView(nav);
 
         double[] v = numeros(p[0], p[1]), va = numeros(pa[0], pa[1]);
+        corpo.addView(cartaoPilares(p, pa), h.margem(10));
+        corpo.addView(cartaoConstancia(p), h.margem(12));
         // destaque: treinos, tempo e distância
         LinearLayout k = h.cartao();
         LinearLayout lin = new LinearLayout(h);
@@ -288,6 +284,107 @@ class Resumo {
         for (int i = 0; i < NOMES.length; i++) dados.append(NOMES[i]).append(": ").append(fmt(i, v[i])).append(I18n.t(" (anterior ")).append(fmt(i, va[i])).append("); ");
         dados.append(I18n.t("Recordes no período: ")).append(rec.size()).append('.');
         corpo.addView(cartaoIA(p[0] + "|" + mes, dados.toString()), h.margem(12));
+    }
+
+    // Média de um campo do histórico no período (NaN sem dado)
+    double mediaCampo(String k, LocalDate[] p) {
+        if (h.historico == null) return Double.NaN;
+        double t = 0;
+        int n = 0;
+        LocalDate hoje = LocalDate.now(Dia.FUSO);
+        for (LocalDate x = p[0]; !x.isAfter(p[1]) && !x.isAfter(hoje); x = x.plusDays(1)) {
+            JSONObject o = h.historico.get(x);
+            int v = o == null ? -1 : o.optInt(k, -1);
+            if (v >= 0) { t += v; n++; }
+        }
+        return n == 0 ? Double.NaN : t / n;
+    }
+
+    // Os três pilares do período, cada um contra o período anterior
+    View cartaoPilares(LocalDate[] p, LocalDate[] pa) {
+        LinearLayout lin = new LinearLayout(h);
+        Object[][] pil = {{"sono", "Sono", Tema.SONO}, {"rec", "Recuperação", -1}, {"esf", "Esforço", Tema.ESFORCO}};
+        for (Object[] x : pil) {
+            String k = (String) x[0];
+            double m = mediaCampo(k, p), ant = mediaCampo(k, pa);
+            boolean esf = k.equals("esf");
+            LinearLayout col = new LinearLayout(h);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            Anel a = new Anel(h, k.equals("rec") ? Tema.corRecuperacao(Double.isNaN(m) ? -1 : (int) Math.round(m)) : (Integer) x[2], 5);
+            if (esf) { a.escala = 21; a.casas = 1; a.sufixo = ""; a.definir(Double.isNaN(m) ? -1 : (float) (m * 0.21)); }
+            else a.definir(Double.isNaN(m) ? -1 : (float) m);
+            col.addView(a, new LinearLayout.LayoutParams(84 * d, 84 * d));
+            TextView n = h.texto(I18n.t((String) x[1]).toUpperCase(I18n.local), 11, Tema.texto);
+            n.setTypeface(Tema.fSemi);
+            n.setPadding(0, 8 * d, 0, 2 * d);
+            col.addView(n);
+            TextView dl = h.texto("", 12, Tema.texto3);
+            if (!Double.isNaN(m) && !Double.isNaN(ant)) {
+                double dif = (m - ant) * (esf ? 0.21 : 1);
+                if (Math.abs(dif) < (esf ? 0.05 : 0.5)) dl.setText("=");
+                else {
+                    dl.setText((dif > 0 ? "▲ " : "▼ ") + (esf ? Tela.dec(Math.abs(dif)) : Math.round(Math.abs(dif)) + "%"));
+                    if (!esf) dl.setTextColor(dif > 0 ? Tela.BOM : Tela.RUIM);
+                }
+            }
+            col.addView(dl);
+            lin.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return lin;
+    }
+
+    // Dias verdes/amarelos/vermelhos, melhor e pior dia e a constância do diário e das metas
+    View cartaoConstancia(LocalDate[] p) {
+        int[] faixas = new int[3];
+        LocalDate melhor = null, pior = null;
+        int vm = -1, vp = 101, respondidos = 0, dias = 0;
+        LocalDate hoje = LocalDate.now(Dia.FUSO);
+        java.util.TreeMap<LocalDate, JSONArray> diario = Diario.ler(h, "diario.json");
+        for (LocalDate x = p[0]; !x.isAfter(p[1]) && !x.isAfter(hoje); x = x.plusDays(1)) {
+            dias++;
+            if (diario.get(x) != null && diario.get(x).length() > 0) respondidos++;
+            JSONObject o = h.historico == null ? null : h.historico.get(x);
+            int r = o == null ? -1 : o.optInt("rec", -1);
+            if (r < 0) continue;
+            faixas[r >= 67 ? 0 : r >= 34 ? 1 : 2]++;
+            if (r > vm) { vm = r; melhor = x; }
+            if (r < vp) { vp = r; pior = x; }
+        }
+        LinearLayout k = h.cartao();
+        k.setPadding(16 * d, 12 * d, 14 * d, 8 * d);
+        k.addView(h.tituloCartao(I18n.t("Dias de recuperação")));
+        int tot = faixas[0] + faixas[1] + faixas[2];
+        if (tot > 0) {
+            LinearLayout bar = new LinearLayout(h);
+            int[] cores = {Tema.corRecuperacao(99), Tema.corRecuperacao(50), Tema.corRecuperacao(1)};
+            for (int i = 0; i < 3; i++) {
+                if (faixas[i] == 0) continue;
+                TextView b = h.texto(String.valueOf(faixas[i]), 13, 0xFF0D1114);
+                b.setTypeface(Tema.fNumero);
+                b.setGravity(Gravity.CENTER);
+                b.setBackgroundColor(cores[i]);
+                bar.addView(b, new LinearLayout.LayoutParams(0, 24 * d, faixas[i]));
+            }
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, 24 * d);
+            bp.topMargin = 10 * d;
+            bp.bottomMargin = 4 * d;
+            k.addView(bar, bp);
+        }
+        if (melhor != null) {
+            java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern(I18n.ingles ? "EEE, MMM d" : "EEE, d MMM", I18n.local);
+            k.addView(Tela.indicador(h, "Melhor dia", melhor.format(f) + " · " + vm + "%", 0, true));
+            k.addView(h.separador());
+            k.addView(Tela.indicador(h, "Dia mais difícil", pior.format(f) + " · " + vp + "%", 0, true));
+            k.addView(h.separador());
+        }
+        k.addView(Tela.indicador(h, "Diário respondido", respondidos + I18n.t(" de ") + dias + I18n.t(" dias"), 0, true));
+        JSONArray metas = MeuDia.metas(h);
+        if (!mes && desloc == 0 && metas.length() > 0) {
+            k.addView(h.separador());
+            k.addView(Tela.indicador(h, "Plano da semana", new MeuDia(h).resumoPlano(), 0, true));
+        }
+        return k;
     }
 
     // Seta com a variação contra o período anterior; verde se melhorou, vermelho se piorou

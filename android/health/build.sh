@@ -43,7 +43,7 @@ if [ "$1" = install ]; then
     [ -n "$U" ] && adb shell "su -c 'service call netpolicy 3 i32 $U i32 262144'" >/dev/null || true
     # Chave da IA (fica só dentro do app; precisa de root para gravar na pasta dele)
     K="$HOME/.config/orbe/anthropic.key"
-    if [ -f "$K" ]; then
+    if [ -f "$K" ] && adb shell "su -c id" 2>/dev/null | grep -q "uid=0"; then
         adb push "$K" /data/local/tmp/anthropic.key >/dev/null
         adb shell "su -c 'D=/data/data/dev.orbe.health/files; mkdir -p \$D; cp /data/local/tmp/anthropic.key \$D/; U=\$(stat -c %u /data/data/dev.orbe.health); chown -R \$U:\$U \$D; chmod 600 \$D/anthropic.key; chcon -R \$(stat -c %C /data/data/dev.orbe.health) \$D; rm /data/local/tmp/anthropic.key'" || true
     fi

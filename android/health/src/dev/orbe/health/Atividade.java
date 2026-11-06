@@ -50,7 +50,7 @@ class Atividade {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView tt = h.texto(nome, 17, Tema.texto);
+        TextView tt = h.tituloCartao(nome);
         tt.setTypeface(Tema.fSemi);
         tt.setPadding(14 * d, 0, 0, 0);
         tt.setSingleLine(true);
@@ -96,7 +96,7 @@ class Atividade {
                 {"Passos", t.optLong("passos") > 0 ? String.format(Dados.BR, "%,d", t.optLong("passos")) : "—"},
                 {"FC média", t.optInt("fcm") > 0 ? t.optInt("fcm") + " bpm" : "—"},
                 {"FC máxima", t.optInt("fcx") > 0 ? t.optInt("fcx") + " bpm" : "—"},
-                {"Esforço", t.optInt("esf") + "%"},
+                {"Esforço", Dia.e21(t.optInt("esf"))},
             };
             for (int r = 0; r < 2; r++) {
                 LinearLayout lin = new LinearLayout(h);
@@ -116,6 +116,10 @@ class Atividade {
         int perc = Diario.percebido(h, id);
         if (perc > 0) k.addView(h.texto(I18n.t("Como você sentiu: ") + Diario.PERCEBIDO[perc - 1].toLowerCase(Locale.ROOT), 13, Tema.texto2), h.margem(10));
         c.addView(k, h.margem(14));
+        View meta = cartaoMeta(t, id, min);
+        if (meta != null) c.addView(meta, h.margem(12));
+        View kms = cartaoParciais(t);
+        if (kms != null) c.addView(kms, h.margem(12));
 
         // ---- batimentos ----
         JSONArray fc = t == null ? null : t.optJSONArray("fc");
@@ -179,7 +183,7 @@ class Atividade {
         // ---- músculos (musculação registrada no app) ----
         if (sessao != null) c.addView(cartaoMusculos(sessao), h.margem(12));
 
-        TextView obs = h.texto(I18n.t("O Fitbit Air não grava percurso (GPS), cadência nem potência, então o mapa e as parciais por km não aparecem."), 11, Tema.texto3);
+        TextView obs = h.texto(I18n.t("As parciais vêm da distância medida pelo relógio, sem GPS. O Fitbit Air não grava mapa, cadência nem potência."), 12, Tema.texto3);
         obs.setPadding(4 * d, 12 * d, 4 * d, 0);
         c.addView(obs);
 
@@ -194,6 +198,38 @@ class Atividade {
         h.telaAberta = anterior;
         View r = rol;
         r.animate().translationX(h.raiz.getWidth()).setDuration(220).withEndAction(() -> h.raiz.removeView(r)).start();
+    }
+
+    // Tempo em movimento e resultado contra a meta (se o treino foi acompanhado no app)
+    View cartaoMeta(JSONObject t, long id, long min) {
+        JSONObject ac = Treinar.coincide(h, id, min);
+        long mov = ac != null ? ac.optLong("mov_min") : t == null ? 0 : t.optLong("mov");
+        if (ac == null && mov <= 0) return null;
+        LinearLayout k = h.cartao();
+        k.setPadding(16 * d, 12 * d, 14 * d, 4 * d);
+        k.addView(h.tituloCartao(I18n.t("Tempo e meta")));
+        k.addView(Tela.indicador(h, "Em movimento", Health.horas(mov), 0, true));
+        k.addView(h.separador());
+        k.addView(Tela.indicador(h, "Tempo total", Health.horas(ac != null ? Math.max(1, (ac.optLong("fim") - ac.optLong("ini")) / 60000) : min), 0, true));
+        if (ac != null && ac.optInt("alvo") > 0) {
+            int alvo = ac.optInt("alvo");
+            k.addView(h.separador());
+            k.addView(Tela.indicador(h, "Meta de tempo", Health.horas(alvo) + " · " + Math.round(100.0 * mov / alvo) + "%", 0, true));
+        }
+        return k;
+    }
+
+    View cartaoParciais(JSONObject t) {
+        JSONArray km = t == null ? null : t.optJSONArray("km");
+        if (km == null || km.length() == 0) return null;
+        LinearLayout k = h.cartao();
+        k.setPadding(16 * d, 12 * d, 14 * d, 4 * d);
+        k.addView(h.tituloCartao(I18n.t("Parciais por km")));
+        for (int i = 0; i < km.length(); i++) {
+            if (i > 0) k.addView(h.separador());
+            k.addView(Tela.indicador(h, I18n.t("Km ") + (i + 1), Treinar.relogio(km.optLong(i) * 1000), 0, true));
+        }
+        return k;
     }
 
     // Sessão de musculação que coincide com o treino (ou a própria, se o id for dela)
@@ -252,7 +288,10 @@ class Atividade {
                 melhor = Math.max(melhor, kg);
             }
             lista.append("• ").append(e.optString("nome")).append(" · ").append(n).append(n == 1 ? " série" : " séries")
-                .append(melhor > 0 ? I18n.t(" · até ") + Health.num(melhor) + I18n.t(" kg") : "").append('\n');
+                .append(melhor > 0 ? I18n.t(" · até ") + Health.num(melhor) + I18n.t(" kg") : "");
+            double rmEx = Musculacao.melhor1rm(h, e.optString("nome"));
+            if (melhor > 0 && rmEx > 0) lista.append(I18n.t(" · ")).append(Math.round(100 * melhor / rmEx)).append("% 1RM");
+            lista.append('\n');
         }
         k.addView(h.texto(total + I18n.t(" séries · volume ") + Math.round(volume) + I18n.t(" kg"), 12, Tema.texto3));
         java.util.List<Map.Entry<String, Integer>> ord = new java.util.ArrayList<>(grupos.entrySet());

@@ -182,14 +182,14 @@ class Comida {
         try { r.put("hora", Dia.hora(java.time.Instant.now())); } catch (Exception ignored) { }
         Diario.adicionarRefeicao(h, r);
         h.diario.analisando = null;
-        h.diario.mostrar(h.paginas[3]);
+        h.diario.mostrarDia();
         h.pedirResumo(true);
         Toast.makeText(h, "Anotado: " + r.optString("prato") + " · " + Math.round(r.optDouble("kcal")) + " kcal", Toast.LENGTH_SHORT).show();
     }
 
     void erro(String s) {
         h.diario.analisando = s;
-        h.diario.mostrar(h.paginas[3]);
+        h.diario.mostrarDia();
     }
 
     LinearLayout caixa() {
@@ -310,7 +310,7 @@ class Comida {
             try {
                 JSONObject p = produto(codigo);
                 h.principal.post(() -> {
-                    if (p != null && kcal100(p) > 0) { h.diario.analisando = null; h.diario.mostrar(h.paginas[3]); gramas(p); }
+                    if (p != null && kcal100(p) > 0) { h.diario.analisando = null; h.diario.mostrarDia(); gramas(p); }
                     else naoAchou(codigo, fotoBase64);
                 });
             } catch (Exception x) {
@@ -322,7 +322,7 @@ class Comida {
     // Produto fora do banco: oferece ler a embalagem pela foto (IA)
     void naoAchou(String codigo, String fotoBase64) {
         h.diario.analisando = null;
-        h.diario.mostrar(h.paginas[3]);
+        h.diario.mostrarDia();
         new AlertDialog.Builder(h).setTitle(I18n.t("Produto não encontrado"))
             .setMessage(I18n.t("O código ") + codigo + I18n.t(" não está no Open Food Facts. Quer que a IA estime pela foto da embalagem? (Uma foto da tabela nutricional dá o melhor resultado.)"))
             .setPositiveButton(I18n.t("Usar a IA"), (dl, w) -> {
@@ -397,7 +397,7 @@ class Comida {
                     try { ed.putFloat(CHAVES[i], Float.parseFloat(campos[i].getText().toString())); } catch (Exception ignored) { }
                 }
                 ed.apply();
-                h.diario.mostrar(h.paginas[3]);
+                h.diario.mostrarDia();
             })
             .setNegativeButton(I18n.t("Cancelar"), null).show();
     }

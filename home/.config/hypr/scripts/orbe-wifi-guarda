@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Orbe: religa o rádio quando o Wi-Fi trava parecendo conectado.
+
+O RTL8822CE (rtw88) às vezes para de transmitir ("failed to get tx report from
+firmware") e continua mostrando "conectado"; desligar e religar o rádio resolve.
+
+Só age se, ao mesmo tempo: o wlan0 está conectado, o roteador não responde e a
+internet não responde, em 3 testes seguidos; e além disso a rede já funcionou
+alguma vez neste computador ou o kernel acabou de registrar o erro da placa.
+Assim uma rede de hotel que nunca funcionou fica em paz, mas uma trava logo ao
+ligar o PC é resolvida. No máximo 3 religamentos por hora.
+
+  orbe-wifi-guarda            roda vigiando
+  orbe-wifi-guarda --seco     só registra o que faria, sem religar
+  orbe-wifi-guarda --religar  religa o rádio uma vez e sai
+
+Registro: ~/.cache/orbe/wifi-guarda.log
+"""
+import os
+import socket
+import subprocess
+import sys
+import time
+
+IFACE = "wlan0"
+INTERVALO = 15          # segundos entre testes, com a conexão boa
+INTERVALO_FALHA = 8     # entre testes, depois de uma falha
+FALHAS_PARA_AGIR = 3
+ESPERA_DEPOIS = 90      # tempo para reconectar antes de testar de novo
+JANELA = 3600
+MAX_NA_JANELA = 3
+SALTO_RELOGIO = 60      # intervalo maior que isso = o computador dormiu
+LOG = os.path.expanduser("~/.cache/orbe/wifi-guarda.log")
+REDES = os.path.expanduser("~/.cache/orbe/wifi-redes-boas")
+ERRO_PLACA = "failed to get tx report|failed to report density|failed to send h2c"
+
+
+class Guarda:
+    """Só a decisão, sem rede, para poder ser testada."""
+
+    def __init__(self, boas=()):
+        self.boas = set(boas)     # redes que já funcionaram alguma vez
+        self.funcionou = False
+        self.falhas = 0
+        self.religamentos = []
+        self.espera_ate = 0
+        self.avisou_limite = False
+
+    def passo(self, agora, conectado, roteador_ok, internet_ok, rede=None, erro_placa=False):
+        """Devolve None, 'religar' ou 'limite'."""
+        if agora < self.espera_ate:
+            return None
+        if not conectado:
+            # Desligado ou trocando de rede: a próxima conexão precisa provar que funciona.
+            self.funcionou = False
+            self.falhas = 0
+            return None
+        if roteador_ok or internet_ok:
+            self.funcionou = True
+            if rede:
+                self.boas.add(rede)
+            self.falhas = 0
+            return None
+        if not (self.funcionou or rede in self.boas or erro_placa):
+            return None  # ex.: rede com tela de login, que nunca funcionou
+        self.falhas += 1
+        if self.falhas < FALHAS_PARA_AGIR:
+            return None
+        self.religamentos = [t for t in self.religamentos if agora - t < JANELA]
+        if len(self.religamentos) >= MAX_NA_JANELA:
+            if self.avisou_limite:
+                return None
+            self.avisou_limite = True
+            return "limite"
+        self.religamentos.append(agora)
+        self.falhas = 0
+        self.avisou_limite = False
+        self.espera_ate = agora + ESPERA_DEPOIS
+        return "religar"
+
+    def reiniciar_contagem(self):
+        self.falhas = 0
+
+
+def saida(*cmd):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def ler_redes():
+    try:
+        with open(REDES) as f:
+            return {l.strip() for l in f if l.strip()}
+    except OSError:
+        return set()
+
+
+def guardar_redes(redes):
+    try:
+        os.makedirs(os.path.dirname(REDES), exist_ok=True)
+        with open(REDES, "w") as f:
+            f.write("\n".join(sorted(redes)) + "\n")
+    except OSError:
+        pass
+
+
+def rede_atual():
+    for linha in saida("nmcli", "-t", "-f", "GENERAL.CONNECTION", "dev", "show", IFACE).splitlines():
+        if linha.startswith("GENERAL.CONNECTION:"):
+            return linha.split(":", 1)[1].strip() or None
+    return None
+
+
+def erro_recente_da_placa():
+    return bool(saida("journalctl", "_TRANSPORT=kernel", "--since", "-5min", "--no-pager", "-q", "-g", ERRO_PLACA).strip())
+
+
+def conectado():
+    return ":100 " in saida("nmcli", "-t", "-f", "GENERAL.STATE", "dev", "show", IFACE)
+
+
+def roteador():
+    partes = saida("ip", "route", "show", "default", "dev", IFACE).split()
+    return partes[2] if len(partes) > 2 and partes[0] == "default" else None
+
+
+def roteador_responde(ip):
+    if not ip:
+        return False
+    return bool(saida("ping", "-c", "2", "-i", "0.3", "-W", "2", "-I", IFACE, ip))
+
+
+def internet_responde():
+    for destino in (("1.1.1.1", 443), ("8.8.8.8", 53)):
+        try:
+            with socket.create_connection(destino, timeout=3):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def registrar(texto):
+    linha = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}"
+    print(linha, flush=True)
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(linha + "\n")
+    except OSError:
+        pass
+
+
+def avisar(texto):
+    saida("notify-send", "-a", "Wi-Fi", "Wi-Fi", texto)
+
+
+def religar():
+    saida("nmcli", "radio", "wifi", "off")
+    time.sleep(3)
+    saida("nmcli", "radio", "wifi", "on")
+
+
+def main():
+    if "--religar" in sys.argv:
+        registrar("religando o rádio (pedido manual)")
+        religar()
+        return
+    seco = "--seco" in sys.argv
+    guarda = Guarda(ler_redes())
+    ultimo = time.monotonic()
+    registrar("vigiando" + (" (modo seco)" if seco else ""))
+    while True:
+        agora = time.monotonic()
+        if agora - ultimo > SALTO_RELOGIO:
+            guarda.reiniciar_contagem()  # voltou de suspensão: a rede ainda está subindo
+        ultimo = agora
+
+        ligado = conectado()
+        ip = roteador() if ligado else None
+        rot_ok = roteador_responde(ip) if ligado else False
+        net_ok = internet_responde() if ligado and not rot_ok else rot_ok
+        rede = rede_atual() if ligado else None
+        erro = erro_recente_da_placa() if ligado and not rot_ok and not net_ok else False
+        boas_antes = len(guarda.boas)
+        falhas_antes = guarda.falhas
+        decisao = guarda.passo(time.monotonic(), ligado, rot_ok, net_ok, rede, erro)
+        if len(guarda.boas) != boas_antes:
+            guardar_redes(guarda.boas)
+        if ligado and not rot_ok and not net_ok:
+            registrar(f"sem resposta em {rede} (roteador {ip}): falha {guarda.falhas}, erro da placa: {'sim' if erro else 'não'}")
+        elif falhas_antes:
+            registrar(f"voltou sozinho em {rede} depois de {falhas_antes} falha(s)")
+
+        if decisao == "religar":
+            registrar(f"travado: roteador {ip} e internet sem resposta; religando o rádio")
+            if not seco:
+                religar()
+                avisar("A placa travou e o Wi-Fi foi religado.")
+        elif decisao == "limite":
+            registrar(f"{MAX_NA_JANELA} religamentos na última hora sem resolver; parando de tentar por ora")
+            avisar("O Wi-Fi continua sem conexão mesmo depois de religar. Pode ser o roteador.")
+
+        time.sleep(INTERVALO_FALHA if guarda.falhas else INTERVALO)
+
+
+if __name__ == "__main__":
+    main()

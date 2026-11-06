@@ -72,7 +72,7 @@ class IA {
     // As regras + o que a IA já sabe sobre a pessoa
     String sistema() {
         String m = memoria(ctx);
-        return REGRAS + (m.isEmpty() ? "" : "\n\nO que você já sabe sobre a pessoa (memória de conversas anteriores; use quando for útil):\n" + m) + I18n.idiomaIA();
+        return REGRAS + "\n\nFale do esforço sempre na escala de 0 a 21 (hoje_notas e a meta já vêm assim; os campos \"esf\" do histórico vêm de 0 a 100: multiplique por 0,21) e do estresse na escala de 0 a 3." + (m.isEmpty() ? "" : "\n\nO que você já sabe sobre a pessoa (memória de conversas anteriores; use quando for útil):\n" + m) + I18n.idiomaIA();
     }
 
     // Depois de cada conversa: o modelo leve decide se há algo durável para lembrar (barato: ~US$ 0,0003)
@@ -202,7 +202,7 @@ class IA {
     String resumo(JSONObject dados) throws Exception {
         JSONArray msgs = new JSONArray();
         msgs.put(msg("user", "dados = " + dados + "\n\nEscreva o resumo de hoje assim: na PRIMEIRA linha, um título curto (até 6 palavras) que começa "
-            + "com um emoji e resume o dia (ex.: \"😴 Sono forte, treino leve\"); depois, em UM parágrafo de até 70 palavras: como o corpo acordou "
+            + "resume o dia, sem emoji (ex.: \"Sono forte, treino leve\"); depois, em UM parágrafo de até 70 palavras: como o corpo acordou "
             + "(recuperação e sono), o que fazer hoje (esforço ideal, treino ou descanso, considerando a agenda) e uma coisa para esta noite. Sem markdown."));
         return texto(chamar(conversa(), sistema(), msgs, 800, null));
     }
@@ -270,6 +270,20 @@ class IA {
         JSONArray msgs = new JSONArray().put(msg("user", "Estime esta refeição descrita pela pessoa: \"" + descricao
             + "\". Se faltar a quantidade, use uma porção comum. Itens com porção em medida caseira e gramas."));
         return new JSONObject(texto(chamar(MODELO, NUTRI + I18n.idiomaIA(), msgs, 1200, formato(esquemaRefeicao()))));
+    }
+
+    // Transforma o relato do dia em respostas do diário; só o que a pessoa disse de forma clara
+    JSONObject diarioTexto(String relato, String habitos) throws Exception {
+        JSONObject esquema = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("respostas"))
+            .put("properties", new JSONObject().put("respostas", new JSONObject().put("type", "array").put("items",
+                new JSONObject().put("type", "object").put("additionalProperties", false)
+                    .put("required", new JSONArray().put("id").put("resposta"))
+                    .put("properties", new JSONObject().put("id", new JSONObject().put("type", "string"))
+                        .put("resposta", new JSONObject().put("type", "string").put("enum", new JSONArray().put("sim").put("nao")))))));
+        JSONArray msgs = new JSONArray().put(msg("user", "Hábitos (id = pergunta):\n" + habitos + "\n\nRelato da pessoa: \"" + relato
+            + "\"\n\nResponda só os hábitos que o relato afirma ou nega com clareza. Não deduza nem invente; deixe de fora os outros."));
+        return new JSONObject(texto(chamar(MODELO_LEVE, "Você transforma um relato do dia em respostas de um diário de hábitos.", msgs, 800, formato(esquema))));
     }
 
     // Lê os números de um código de barras numa foto (só quando o leitor do app não conseguiu); modelo leve

@@ -14,6 +14,7 @@ class Barras extends View {
     String[] rotulos = new String[0];
     double max = 100;
     int cor;
+    java.util.function.DoubleToIntFunction corValor;   // cor de cada barra pelo próprio valor
     String unidade = "";
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF r = new RectF();
@@ -47,13 +48,14 @@ class Barras extends View {
                 r.set(cx - larg / 2, base - 4 * d, cx + larg / 2, base);
             } else {
                 float alt = (float) Math.max(4 * d, (base - topo) * Math.min(1, v / max));
-                p.setColor(ultimo ? cor : Tema.comAlfa(cor, 0x8C));
+                int corB = corValor != null ? corValor.applyAsInt(v) : cor;
+                p.setColor(ultimo ? corB : Tema.comAlfa(corB, 0x8C));
                 r.set(cx - larg / 2, base - alt, cx + larg / 2, base);
                 if (n <= 10) {
                     p.setTextSize(10 * d);
                     p.setColor(ultimo ? Tema.texto : Tema.texto3);
-                    c.drawText(String.valueOf(Math.round(v)) + unidade, cx, base - alt - 4 * d, p);
-                    p.setColor(ultimo ? cor : Tema.comAlfa(cor, 0x8C));
+                    c.drawText((max <= 21 ? Tela.dec(v) : String.valueOf(Math.round(v))) + unidade, cx, base - alt - 4 * d, p);
+                    p.setColor(ultimo ? corB : Tema.comAlfa(corB, 0x8C));
                 }
             }
             c.drawRoundRect(r, Math.min(6 * d, larg / 2), Math.min(6 * d, larg / 2), p);

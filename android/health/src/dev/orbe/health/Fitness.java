@@ -70,10 +70,10 @@ class Fitness {
 
     void montar(LinearLayout c) {
         raizFit = c;
-        c.addView(Plano.cartao(h, h::recarregarFitness), h.margem(16));
-        c.addView(cartaoCalendario(), h.margem(12));
+        c.addView(cartaoCalendario(), h.margem(10));
         c.addView(cartaoCargas(), h.margem(12));
         c.addView(new Resumo(h).cartao(), h.margem(12));
+        c.addView(Plano.cartao(h, h::recarregarFitness), h.margem(12));
         c.addView(Recordes.cartao(h), h.margem(12));
         c.addView(new Corpo(h).cartao(), h.margem(12));
         c.addView(cartaoFixados(), h.margem(12));
@@ -648,7 +648,7 @@ class Fitness {
 
     View cartaoCargas() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Carga de treino"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Carga de treino"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Últimos 7 dias · a faixa clara é o ideal para você"), 12, Tema.texto3));
@@ -772,7 +772,7 @@ class Fitness {
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         topo.setPadding(4 * d, 8 * d, 0, 0);
-        TextView t = h.texto(I18n.t("Gráficos fixados"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Gráficos fixados"));
         t.setTypeface(h.medio);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView ed = h.texto(I18n.t("Editar"), 13, Tema.texto);

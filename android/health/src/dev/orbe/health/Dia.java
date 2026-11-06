@@ -41,6 +41,7 @@ class Dia {
     // Tudo o que o Health Connect tem no período, já agrupado por dia
     static final class Fonte {
         final TreeMap<LocalDate, Double> hrv = new TreeMap<>(), repouso = new TreeMap<>(), respiracao = new TreeMap<>();
+        final TreeMap<LocalDate, Double> pele = new TreeMap<>(), kcal = new TreeMap<>();
         final List<SleepSessionRecord> sonos = new ArrayList<>();
         final TreeMap<LocalDate, List<StepsRecord>> passos = new TreeMap<>();
         final TreeMap<LocalDate, List<HeartRateRecord.HeartRateSample>> fc = new TreeMap<>();
@@ -49,9 +50,24 @@ class Dia {
         double peso = Double.NaN;
         final TreeMap<LocalDate, Double> pesos = new TreeMap<>();
 
-        static Fonte buscar(Dados d, int dias) {
+        static Fonte buscar(Dados d, int dias) { return buscar(d, dias, dias); }
+
+        // A frequência cardíaca é o que demora (quase 90% da leitura) e as notas de hoje só usam
+        // os batimentos de hoje: abrir o app lê só estes, e completar() traz o resto depois.
+        static Fonte buscarRapida(Dados d, int dias) { return buscar(d, dias, 0); }
+
+        void completar(Dados d, int dias) {
+            Instant ini = LocalDate.now(FUSO).minusDays(dias).atStartOfDay(FUSO).toInstant(), fim = LocalDate.now(FUSO).atStartOfDay(FUSO).toInstant();
+            for (HeartRateRecord r : d.registros(HeartRateRecord.class, ini, fim))
+                for (HeartRateRecord.HeartRateSample s : r.getSamples())
+                    fc.computeIfAbsent(dia(s.getTime()), k -> new ArrayList<>()).add(s);
+            for (List<HeartRateRecord.HeartRateSample> l : fc.values()) l.sort((a, b) -> a.getTime().compareTo(b.getTime()));
+        }
+
+        private static Fonte buscar(Dados d, int dias, int diasFc) {
             Fonte f = new Fonte();
             Instant fim = Instant.now(), ini = LocalDate.now(FUSO).minusDays(dias).atStartOfDay(FUSO).toInstant();
+            Instant iniFc = LocalDate.now(FUSO).minusDays(diasFc).atStartOfDay(FUSO).toInstant();
             for (HeartRateVariabilityRmssdRecord r : d.registros(HeartRateVariabilityRmssdRecord.class, ini, fim))
                 f.hrv.put(dia(r.getTime()), r.getHeartRateVariabilityMillis());
             for (RestingHeartRateRecord r : d.registros(RestingHeartRateRecord.class, ini, fim))
@@ -61,7 +77,7 @@ class Dia {
             f.sonos.addAll(d.registros(SleepSessionRecord.class, ini, fim));
             for (StepsRecord r : d.registros(StepsRecord.class, ini, fim))
                 f.passos.computeIfAbsent(dia(r.getStartTime()), k -> new ArrayList<>()).add(r);
-            for (HeartRateRecord r : d.registros(HeartRateRecord.class, ini, fim))
+            for (HeartRateRecord r : d.registros(HeartRateRecord.class, iniFc, fim))
                 for (HeartRateRecord.HeartRateSample s : r.getSamples())
                     f.fc.computeIfAbsent(dia(s.getTime()), k -> new ArrayList<>()).add(s);
             for (List<HeartRateRecord.HeartRateSample> l : f.fc.values()) l.sort((a, b) -> a.getTime().compareTo(b.getTime()));
@@ -69,6 +85,14 @@ class Dia {
                 f.distancias.computeIfAbsent(dia(r.getStartTime()), k -> new ArrayList<>()).add(r);
             for (ExerciseSessionRecord r : d.registros(ExerciseSessionRecord.class, ini, fim))
                 f.exercicios.computeIfAbsent(dia(r.getStartTime()), k -> new ArrayList<>()).add(r);
+            for (android.health.connect.datatypes.SkinTemperatureRecord r : d.registros(android.health.connect.datatypes.SkinTemperatureRecord.class, ini, fim)) {
+                double soma = 0;
+                int n = 0;
+                for (android.health.connect.datatypes.SkinTemperatureRecord.Delta x : r.getDeltas()) { soma += x.getDelta().getInCelsius(); n++; }
+                if (n > 0) f.pele.put(dia(r.getEndTime()), soma / n);
+            }
+            for (android.health.connect.datatypes.TotalCaloriesBurnedRecord r : d.registros(android.health.connect.datatypes.TotalCaloriesBurnedRecord.class, ini, fim))
+                f.kcal.merge(dia(r.getStartTime()), r.getEnergy().getInCalories() / 1000, Double::sum);
             List<WeightRecord> pesos = d.registros(WeightRecord.class, ini, fim);
             if (!pesos.isEmpty()) f.peso = pesos.get(pesos.size() - 1).getWeight().getInGrams() / 1000;
             for (WeightRecord r : pesos) f.pesos.put(dia(r.getTime()), r.getWeight().getInGrams() / 1000);
@@ -104,13 +128,16 @@ class Dia {
         int fcMedia, fcMax, esforco;
         final double[] minZona = new double[6];
         double[] fcMinuto;          // NaN onde não houve medida
+        long minMovimento;          // minutos do treino com passos registrados
+        final List<Long> parciaisSeg = new ArrayList<>();   // segundos de cada km completo
         int queda1 = -1, queda2 = -1; // recuperação da FC: quanto caiu 1 e 2 min depois do fim (-1 = sem medida)
     }
 
     final LocalDate alvo;
     final boolean ehHoje;
     final Instant ini, fim;          // começo do dia e "agora" (ou fim do dia, se for passado)
-    final Sinal hrv = new Sinal(), repouso = new Sinal(), respiracao = new Sinal();
+    final Sinal hrv = new Sinal(), repouso = new Sinal(), respiracao = new Sinal(), pele = new Sinal();
+    double kcalGasto = Double.NaN;         // calorias totais do dia (o que o relógio somou até agora)
     // Sono da noite que terminou neste dia
     boolean temSono;
     Instant deitou, levantou;
@@ -170,6 +197,8 @@ class Dia {
         diarios(hrv, f.hrv);
         diarios(repouso, f.repouso);
         diarios(respiracao, f.respiracao);
+        diarios(pele, f.pele);
+        kcalGasto = f.kcal.getOrDefault(alvo, Double.NaN);
         lerSono();
         for (StepsRecord s : f.passos.getOrDefault(alvo, List.of())) passos += s.getCount();
         calcularCarga(f.fc.getOrDefault(alvo, List.of()));
@@ -331,6 +360,32 @@ class Dia {
             if (!r.getStartTime().isBefore(a) && !r.getStartTime().isAfter(b)) t.distanciaM += r.getDistance().getInMeters();
         for (StepsRecord r : f.passos.getOrDefault(alvo, List.of()))
             if (!r.getStartTime().isBefore(a) && !r.getStartTime().isAfter(b)) t.passos += r.getCount();
+        // parciais por km, pelos trechos de distância do relógio (sem GPS)
+        List<DistanceRecord> trechos = new ArrayList<>();
+        for (DistanceRecord r : f.distancias.getOrDefault(alvo, List.of()))
+            if (!r.getStartTime().isBefore(a) && !r.getStartTime().isAfter(b)) trechos.add(r);
+        trechos.sort((x, y) -> x.getStartTime().compareTo(y.getStartTime()));
+        double acum = 0;
+        long ultimoKm = 0;
+        for (DistanceRecord r : trechos) {
+            double m = r.getDistance().getInMeters();
+            long segIni = Duration.between(a, r.getStartTime()).getSeconds(), segFim = Duration.between(a, r.getEndTime()).getSeconds();
+            while (m > 0 && acum + m >= 1000 * (t.parciaisSeg.size() + 1)) {
+                double falta = 1000 * (t.parciaisSeg.size() + 1) - acum;
+                long naHora = segIni + Math.round((segFim - segIni) * falta / m);
+                t.parciaisSeg.add(naHora - ultimoKm);
+                ultimoKm = naHora;
+            }
+            acum += m;
+        }
+        // tempo em movimento: minutos do treino em que houve passos
+        java.util.Set<Long> minutosComPasso = new java.util.HashSet<>();
+        for (StepsRecord r : f.passos.getOrDefault(alvo, List.of())) {
+            if (r.getCount() <= 0 || r.getEndTime().isBefore(a) || r.getStartTime().isAfter(b)) continue;
+            long de = Math.max(0, Duration.between(a, r.getStartTime()).toMinutes()), ate = Math.min(t.minutos, Duration.between(a, r.getEndTime()).toMinutes());
+            for (long x = de; x <= ate && x < t.minutos; x++) minutosComPasso.add(x);
+        }
+        t.minMovimento = minutosComPasso.size();
         t.fcMedia = n > 0 ? (int) Math.round(somaFc / n) : 0;
         t.esforco = (int) Math.round(clamp(100 * (1 - Math.exp(-pontos / 220)), 0, 100));
         // recuperação da FC: média do último minuto contra 1 e 2 min depois (amostra mais perto, até 25 s de folga)
@@ -450,13 +505,17 @@ class Dia {
     }
 
     // Quanto dormir esta noite e a que horas deitar
+    long sonoBase, sonoExtraEsforco, sonoExtraDivida;
+
     void calcularSonoHoje() {
-        long base = Ajustes.sonoMetaMin(ctx);                   // meta dos Ajustes (8 h)
-        if (esforco >= 60) base += 30; else if (esforco >= 40) base += 15;
-        if (temSono && minDormindo < 420) base += Math.min(45, (420 - minDormindo) / 2);   // devendo sono
+        sonoBase = Ajustes.sonoMetaMin(ctx);                    // meta dos Ajustes (8 h)
+        sonoExtraEsforco = esforco >= 60 ? 30 : esforco >= 40 ? 15 : 0;
+        sonoExtraDivida = temSono && minDormindo < 420 ? Math.min(45, (420 - minDormindo) / 2) : 0;   // devendo sono
+        long base = (sonoBase + sonoExtraEsforco + sonoExtraDivida) * Planejador.alvo(ctx) / 100;
         necessidadeSonoMin = base;
-        // acordar no horário de hoje (ou 06:45 se não houver noite registrada)
-        java.time.LocalTime acorda = temSono ? levantou.atZone(FUSO).toLocalTime() : java.time.LocalTime.of(6, 45);
+        // o horário escolhido no planejador; sem ele, o de hoje (ou 06:45 se não houver noite registrada)
+        String escolhido = Planejador.acordar(ctx);
+        java.time.LocalTime acorda = escolhido != null ? java.time.LocalTime.parse(escolhido) : temSono ? levantou.atZone(FUSO).toLocalTime() : java.time.LocalTime.of(6, 45);
         horaAcordarRef = acorda.format(DateTimeFormatter.ofPattern("HH:mm"));
         long naCama = base + 15;                                // tempo para pegar no sono
         horaDeitar = acorda.minusMinutes(naCama).format(DateTimeFormatter.ofPattern("HH:mm"));
@@ -524,6 +583,34 @@ class Dia {
         }
     }
 
+    // Esforço na escala de 0 a 21 (a nota de 0 a 100 guardada, proporcional)
+    static String e21(int pct) { return pct < 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f", pct * 0.21); }
+
+    // Estresse mais recente na escala de 0 a 3 (NaN sem dado)
+    double estresseAgora() {
+        if (estresseBloco == null) return Double.NaN;
+        for (int i = estresseBloco.length - 1; i >= 0; i--) if (!Double.isNaN(estresseBloco[i])) return estresseBloco[i] * 3 / 100;
+        return Double.NaN;
+    }
+
+    // Fatores do sono em %, -1 sem dado
+    int fatorHoras() { return temSono ? (int) Math.round(Math.min(100, 100.0 * minDormindo / Math.max(1, Ajustes.sonoMetaMin(ctx)))) : -1; }
+    int fatorRegularidade() { return Double.isNaN(regularidadeMin) ? -1 : (int) Math.round(clamp(100 - regularidadeMin * 100 / 90, 0, 100)); }
+    int fatorEficiencia() { return temSono ? (int) Math.round(Math.min(100, 100.0 * minDormindo / Math.max(1, minNaCama))) : -1; }
+
+    // Parte do sono (depois da meia-noite) com o batimento 25% ou mais acima do repouso
+    int fatorEstresseSono() {
+        if (!temSono) return -1;
+        double limite = repousoRef() * 1.25;
+        int alto = 0, n = 0;
+        for (HeartRateRecord.HeartRateSample s : f.fc.getOrDefault(alvo, List.of())) {
+            if (s.getTime().isBefore(deitou) || s.getTime().isAfter(levantou)) continue;
+            n++;
+            if (s.getBeatsPerMinute() > limite) alto++;
+        }
+        return n == 0 ? -1 : Math.round(100f * alto / n);
+    }
+
     // Resumo do dia para o histórico (gráficos de 7 e 30 dias)
     JSONObject paraHistorico() {
         JSONObject o = new JSONObject();
@@ -532,6 +619,8 @@ class Dia {
             if (hrv.tem()) o.put("hrv", hrv.hoje);
             if (repouso.tem()) o.put("rep", repouso.hoje);
             if (respiracao.tem()) o.put("resp", respiracao.hoje);
+            if (pele.tem()) o.put("pele", Math.round(pele.hoje * 100) / 100.0);
+            if (!Double.isNaN(kcalGasto)) o.put("kcal", Math.round(kcalGasto));
             if (temSono) { o.put("dorm", minDormindo); o.put("deitou", hora(deitou)); o.put("acordou", hora(levantou)); }
             o.put("passos", passos);
             o.put("carga", Math.round(carga));
@@ -553,9 +642,12 @@ class Dia {
             o.put("dias_de_historico", diasDeDados);
             o.put("aprendendo", diasDeDados < DIAS_CALIBRAR);
             JSONObject n = new JSONObject();
-            n.put("recuperacao", recuperacao); n.put("sono", sono); n.put("esforco", esforco); n.put("energia", energia);
-            n.put("estresse_medio", estresse);
-            n.put("esforco_ideal_hoje", alvoMin + "–" + alvoMax);
+            if (pele.tem()) n.put("temperatura_pele_desvio_c", Math.round(pele.hoje * 10) / 10.0);
+            if (!Double.isNaN(kcalGasto)) n.put("calorias_gastas_ate_agora", Math.round(kcalGasto));
+            n.put("recuperacao", recuperacao); n.put("sono", sono); n.put("esforco_0_a_21", e21(esforco)); n.put("energia", energia);
+            if (estresse >= 0) n.put("estresse_medio_0_a_3", Math.round(estresse * 3 / 10.0) / 10.0);
+            if (!Double.isNaN(estresseAgora())) n.put("estresse_agora_0_a_3", Math.round(estresseAgora() * 10) / 10.0);
+            n.put("meta_esforco_hoje_0_a_21", e21(alvoMin) + "–" + e21(alvoMax));
             o.put("notas_0a100", n);
             o.put("hrv_ms", sinal(hrv));
             o.put("fc_repouso_bpm", sinal(repouso));
@@ -583,7 +675,7 @@ class Dia {
             a.put("min_zonas_1a5", z);
             org.json.JSONArray tr = new org.json.JSONArray();
             for (Treino t : treinos) tr.put(new JSONObject().put("nome", t.nome).put("inicio", t.hora).put("min", t.minutos)
-                .put("fc_media", t.fcMedia).put("fc_max", t.fcMax).put("esforco", t.esforco));
+                .put("fc_media", t.fcMedia).put("fc_max", t.fcMax).put("esforco_0_a_21", e21(t.esforco)));
             a.put("treinos", tr);
             o.put("atividade_hoje", a);
             if (!Double.isNaN(peso)) o.put("peso_kg", Math.round(peso * 10) / 10.0);

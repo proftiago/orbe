@@ -202,7 +202,7 @@ class Forca {
     static View cartaoCargas(Health h, TreeMap<LocalDate, JSONObject> hist) {
         int d = h.d;
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Carga de treino"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Carga de treino"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Últimos 7 dias contra a média das últimas 4 semanas"), 12, Tema.texto3));
@@ -253,7 +253,7 @@ class Forca {
         int d = h.d;
         List<Sessao> l = sessoes(h, f, 14);
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Músculos"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Músculos"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Frescor de cada grupo: 100% = recuperado. Cada treino cansa o grupo por 48 h (72 h se pesado)."), 12, Tema.texto3));

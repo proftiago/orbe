@@ -83,7 +83,7 @@ class Ajustes {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Ajustes"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Ajustes"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
@@ -125,14 +125,6 @@ class Ajustes {
         chave(not, "\"Como foi o treino?\"", "Pergunta depois de cada treino", perguntaTreino(h), x -> pr.edit().putBoolean("pos_treino", x).apply());
 
         // Aparência
-        LinearLayout ap = secao(c, I18n.t("APARÊNCIA"));
-        String[] temas = {I18n.t("Seguir o sistema"), I18n.t("Claro"), I18n.t("Escuro")};
-        linha(ap, "Tema", temas[tema(h)], v -> escolher("Tema", temas, new int[]{0, 1, 2}, tema(h), x -> { pr.edit().putInt("tema", x).apply(); h.recreate(); }));
-        String[] lentes = {I18n.t("Suave"), I18n.t("Normal"), I18n.t("Forte")};
-        linha(ap, "Efeito de lente do vidro", lentes[pr.getInt("lente", 1)], v -> escolher("Efeito de lente", lentes, new int[]{0, 1, 2}, pr.getInt("lente", 1),
-            x -> { pr.edit().putInt("lente", x).apply(); h.recreate(); }));
-        chave(ap, "Cores no fundo", "As manchas coloridas que aparecem pelo vidro", manchas(h), x -> { pr.edit().putBoolean("manchas", x).apply(); Fundo.base = null; h.recreate(); });
-
         // IA
         LinearLayout ia = secao(c, I18n.t("ORBE INTELLIGENCE"));
         chave(ia, "IA ligada", "Resumo do dia, chat, fotos de refeição e planos", iaAtiva(h), x -> pr.edit().putBoolean("ia", x).apply());
@@ -140,7 +132,7 @@ class Ajustes {
             x -> pr.edit().putBoolean("ia_economica", x).apply());
         linha(ia, I18n.t("Memória"), IA.memoria(h).isEmpty() ? "vazia" : I18n.t("ver e editar"), v -> h.intel.editarMemoria());
         linha(ia, I18n.t("Gasto deste mês"), IA.gastoMes(h), null);
-        linha(ia, I18n.t("Chave da API"), h.ia.chaveInstalada() == null ? I18n.t("não instalada") : "instalada", null);
+        linha(ia, I18n.t("Chave da API"), h.ia.chaveInstalada() == null ? I18n.t("não instalada") : I18n.t("instalada"), v -> editarChave());
 
         // Dados
         LinearLayout dados = secao(c, I18n.t("DADOS"));
@@ -164,6 +156,68 @@ class Ajustes {
         sobre.setGravity(Gravity.CENTER);
         sobre.setPadding(0, 20 * d, 0, 0);
         c.addView(sobre);
+    }
+
+    // A chave fica só em files/anthropic.key; o campo nunca mostra a que já está salva
+    void editarChave() {
+        android.widget.EditText campo = new android.widget.EditText(h);
+        campo.setHint("sk-ant-…");
+        campo.setSingleLine(true);
+        campo.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        campo.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        FrameLayout caixa = new FrameLayout(h);
+        caixa.setPadding(22 * d, 8 * d, 22 * d, 0);
+        caixa.addView(campo);
+        AlertDialog.Builder b = new AlertDialog.Builder(h).setTitle(I18n.t("Chave da API"))
+            .setMessage(I18n.t("Cole a chave da Anthropic. Ela fica guardada só dentro deste app."))
+            .setView(caixa)
+            .setPositiveButton(I18n.t("Salvar"), null)
+            .setNegativeButton(I18n.t("Cancelar"), null);
+        if (h.ia.chaveInstalada() != null) b.setNeutralButton(I18n.t("Remover"), (dl, w) -> {
+            new File(h.getFilesDir(), "anthropic.key").delete();
+            recalcular();
+        });
+        AlertDialog dlg = b.create();
+        dlg.show();
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String k = campo.getText().toString().replaceAll("\\s", "");
+            if (!k.startsWith("sk-ant-")) {
+                campo.setError(I18n.t("A chave começa com sk-ant-"));
+                return;
+            }
+            try {
+                Files.write(new File(h.getFilesDir(), "anthropic.key").toPath(), k.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                Toast.makeText(h, I18n.t("Não consegui salvar a chave"), Toast.LENGTH_LONG).show();
+                return;
+            }
+            dlg.dismiss();
+            recalcular();
+            testarChave(k);
+        });
+    }
+
+    // Testa de verdade: separa chave recusada de app sem internet (a Lunaris bloqueia app novo)
+    void testarChave(String k) {
+        new Thread(() -> {
+            String res;
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://api.anthropic.com/v1/models").openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                c.setRequestProperty("x-api-key", k);
+                c.setRequestProperty("anthropic-version", "2023-06-01");
+                int st = c.getResponseCode();
+                c.disconnect();
+                res = st == 200 ? I18n.t("Chave salva e funcionando")
+                    : st == 401 || st == 403 ? I18n.t("Chave salva, mas foi recusada")
+                    : I18n.t("Chave salva; a API respondeu com erro ") + st;
+            } catch (Exception e) {
+                res = I18n.t("Chave salva, mas o app não conseguiu acessar a internet");
+            }
+            String fim = res;
+            h.runOnUiThread(() -> Toast.makeText(h, fim, Toast.LENGTH_LONG).show());
+        }).start();
     }
 
     void recalcular() {
@@ -239,7 +293,7 @@ class Ajustes {
     }
 
     static final String[] ARQUIVOS = {"historico.json", "diario.json", "refeicoes.json", "favoritos.json", "forca.json", "musculacao.json",
-        "treinos.json", "percebido.json", "planos.json", "memoria.txt"};
+        "treinos.json", "percebido.json", "planos.json", "memoria.txt", "journal_meus.json", "metas_semana.json", "reflexoes.json", "treinos_acompanhados.json"};
 
     void exportar() {
         try {

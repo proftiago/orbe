@@ -23,6 +23,8 @@ class Tendencias {
     static final Object[][] METRICAS = {
         {"rec", I18n.t("Recuperação"), "%", Tema.RECUPERACAO, true, 1.0},
         {"hrv", I18n.t("Variabilidade (HRV)"), "ms", Tema.RECUPERACAO, true, 1.0},
+        {"pele", I18n.t("Temperatura da pele"), "°C", Tema.AZUL, null, 1.0},
+        {"kcal", I18n.t("Calorias gastas"), "kcal", Tema.ESFORCO, null, 1.0},
         {"rep", I18n.t("Frequência de repouso"), "bpm", Tema.VERMELHO, false, 1.0},
         {"dorm", I18n.t("Tempo dormindo"), "h", Tema.SONO, true, 60.0},
         {"sono", I18n.t("Nota do sono"), "%", Tema.SONO, true, 1.0},
@@ -56,7 +58,7 @@ class Tendencias {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Tendências"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Tendências"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -116,7 +118,7 @@ class Tendencias {
             for (int i = 0; i < dias; i++) {
                 JSONObject o = hist == null ? null : hist.get(ini.plusDays(i));
                 double x = o == null || !o.has(chave) ? Double.NaN : o.optDouble(chave);
-                if (!Double.isNaN(x) && x < 0) x = Double.NaN;                 // -1 = sem dado
+                if (!Double.isNaN(x) && x < 0 && !chave.equals("pele")) x = Double.NaN;   // -1 = sem dado; a pele pode ser negativa
                 if (!Double.isNaN(x) && chave.equals("passos") && x == 0) x = Double.NaN;
                 v[i] = Double.isNaN(x) ? x : x / div;
                 if (!Double.isNaN(v[i])) n++;
@@ -143,7 +145,7 @@ class Tendencias {
         cab.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
         // variação: média das últimas 14 noites contra as 14 anteriores
         double a = media(v, v.length - 14, v.length), b = media(v, v.length - 28, v.length - 14);
-        if (!Double.isNaN(a) && !Double.isNaN(b) && b != 0) {
+        if (!Double.isNaN(a) && !Double.isNaN(b) && b != 0 && !unid.equals("°C")) {
             double pct = (a - b) / Math.abs(b) * 100;
             boolean bom = maiorMelhor == null || (maiorMelhor ? pct >= 0 : pct <= 0);
             int c = Math.abs(pct) < 2 || maiorMelhor == null ? Tema.texto2 : bom ? Tema.RECUPERACAO : Tema.VERMELHO;

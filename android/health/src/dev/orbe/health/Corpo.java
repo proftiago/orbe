@@ -64,7 +64,7 @@ class Corpo {
 
     void pintar() {
         caixa.removeAllViews();
-        TextView t = h.texto(I18n.t("Mapa muscular"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Mapa muscular"));
         t.setTypeface(Tema.fSemi);
         caixa.addView(t);
         caixa.addView(h.texto(modo == 0 ? I18n.t("Quanto cada grupo já se recuperou dos últimos treinos") : modo == 1 ? I18n.t("Séries por grupo nos últimos 30 dias") : I18n.t("Volume (kg × repetições) nos últimos 30 dias"), 12, Tema.texto3));

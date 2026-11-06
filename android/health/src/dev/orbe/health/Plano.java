@@ -152,7 +152,7 @@ class Plano {
         JSONObject p = ler(h);
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto(p == null ? "Plano de treino" : p.optString("titulo", "Plano de treino"), 17, Tema.texto);
+        TextView t = h.tituloCartao(p == null ? "Plano de treino" : p.optString("titulo", "Plano de treino"));
         t.setTypeface(Tema.fSemi);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (p != null) topo.addView(h.texto("›", 20, Tema.texto3));
@@ -304,7 +304,7 @@ class Plano {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Plano de treino"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Plano de treino"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);

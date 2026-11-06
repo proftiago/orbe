@@ -60,7 +60,8 @@ class Cardio {
                     .put("passos", t.passos).put("fcm", t.fcMedia).put("fcx", t.fcMax).put("esf", t.esforco).put("forca", t.forca)
                     .put("z", new JSONArray().put(Math.round(t.minZona[1])).put(Math.round(t.minZona[2])).put(Math.round(t.minZona[3]))
                         .put(Math.round(t.minZona[4])).put(Math.round(t.minZona[5])))
-                    .put("q1", t.queda1).put("q2", t.queda2).put("fc", fcCompacta(t.fcMinuto)));
+                    .put("q1", t.queda1).put("q2", t.queda2).put("fc", fcCompacta(t.fcMinuto))
+                    .put("mov", t.minMovimento).put("km", new JSONArray(t.parciaisSeg)));
             }
             Files.write(new File(c.getFilesDir(), "treinos.json").toPath(), o.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
@@ -141,7 +142,7 @@ class Cardio {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Cardio"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Cardio"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
@@ -168,7 +169,7 @@ class Cardio {
     // Minutos por zona das últimas 8 semanas (segunda a domingo), barras empilhadas
     View cartaoZonas() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Zonas por semana"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Zonas por semana"));
         t.setTypeface(h.medio);
         k.addView(t);
         LocalDate hoje = LocalDate.now(Dia.FUSO), seg = hoje.minusDays(hoje.getDayOfWeek().getValue() - 1);
@@ -218,7 +219,7 @@ class Cardio {
 
     View cartaoRecordes() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Recordes"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Recordes"));
         t.setTypeface(h.medio);
         k.addView(t);
         List<Object[]> l = treinos(h);
@@ -240,7 +241,7 @@ class Cardio {
         a.addView(recorde("Maior distância", dist == null || ((JSONObject) dist[1]).optDouble("dist") <= 0 ? "—" : km(((JSONObject) dist[1]).optDouble("dist")), dist), new LinearLayout.LayoutParams(0, -2, 1));
         a.addView(recorde("Mais longo", longo == null ? "—" : Health.horas(((JSONObject) longo[1]).optLong("min")), longo), new LinearLayout.LayoutParams(0, -2, 1));
         b.addView(recorde(I18n.t("Ritmo mais rápido"), rapido == null ? "—" : ritmoTexto(ritmo((JSONObject) rapido[1])), rapido), new LinearLayout.LayoutParams(0, -2, 1));
-        b.addView(recorde("Maior esforço", esforco == null ? "—" : ((JSONObject) esforco[1]).optInt("esf") + "%", esforco), new LinearLayout.LayoutParams(0, -2, 1));
+        b.addView(recorde("Maior esforço", esforco == null ? "—" : Dia.e21(((JSONObject) esforco[1]).optInt("esf")), esforco), new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(a, h.margem(12));
         k.addView(b, h.margem(12));
         return k;
@@ -262,7 +263,7 @@ class Cardio {
 
     View cartaoRotinas() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Rotinas guiadas"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Rotinas guiadas"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Cronômetro com as etapas e vibração quando muda. Use com o Fitbit no pulso."), 12, Tema.texto3));
@@ -297,7 +298,7 @@ class Cardio {
 
     View cartaoTreinos() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Últimos treinos"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Últimos treinos"));
         t.setTypeface(h.medio);
         k.addView(t);
         List<Object[]> l = treinos(h);
@@ -317,7 +318,7 @@ class Cardio {
             double r = ritmo(o);
             if (!Double.isNaN(r)) sub.append(" · ").append(ritmoTexto(r));
             if (o.optInt("fcm") > 0) sub.append(" · média ").append(o.optInt("fcm")).append(" bpm");
-            sub.append(" · esforço ").append(o.optInt("esf")).append('%');
+            sub.append(" · esforço ").append(Dia.e21(o.optInt("esf")));
             lin.addView(h.texto(sub.toString(), 12, Tema.texto3));
             k.addView(lin);
         }

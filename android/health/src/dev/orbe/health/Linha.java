@@ -110,7 +110,9 @@ class Linha {
                 pct = v;
                 sub = v < 0 ? I18n.t("sem dados") : id.equals("sono") && dia.equals(hoje) && h.dia != null && h.dia.temSono ? Health.horas(h.dia.minDormindo) : "";
             }
-            row.addView(itemAnel(cor, pct, suf, (String) a[1], sub), new LinearLayout.LayoutParams(84 * d, -2));
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(104 * d, -2);
+            ip.rightMargin = 8 * d;
+            row.addView(itemAnel(cor, pct, suf, (String) a[1], sub), ip);
         }
         // + no fim: editar os anéis fixados
         LinearLayout mais = new LinearLayout(h);
@@ -130,23 +132,34 @@ class Linha {
         return hs;
     }
 
+    // Bloco de número: valor, nome em maiúsculas, detalhe e uma barra fina de progresso
     View itemAnel(int cor, float pct, String suf, String nome, String sub) {
-        LinearLayout it = new LinearLayout(h);
-        it.setOrientation(LinearLayout.VERTICAL);
-        it.setGravity(Gravity.CENTER_HORIZONTAL);
-        Anel an = new Anel(h, cor, 5);
-        an.sufixo = suf;
-        an.definir(pct < 0 ? -1 : Math.min(100, pct));
-        it.addView(an, new LinearLayout.LayoutParams(62 * d, 62 * d));
-        TextView n = h.texto(nome, 12, Tema.texto);
-        n.setTypeface(h.medio);
-        n.setPadding(0, 6 * d, 0, 0);
+        boolean esf = nome.equals(I18n.t("Esforço"));
+        LinearLayout it = h.cartao();
+        it.setPadding(10 * d, 10 * d, 8 * d, 10 * d);
+        TextView v = h.texto(pct < 0 ? "—" : esf ? Dia.e21(Math.round(pct)) : Math.round(pct) + suf, 22, Tema.texto);
+        v.setTypeface(Tema.fNumero);
+        it.addView(v);
+        TextView n = h.texto(nome.toUpperCase(I18n.local), 10, Tema.texto2);
+        n.setTypeface(Tema.fSemi);
+        n.setLetterSpacing(0.05f);
         n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
         it.addView(n);
-        TextView s = h.texto(sub, 10, Tema.texto3);
-        s.setSingleLine(true);
-        it.addView(s);
-        it.setContentDescription(nome + " " + (pct < 0 ? I18n.t("sem dados") : Math.round(pct) + suf) + " " + sub);
+        TextView x = h.texto(sub == null ? "" : sub, 10, Tema.texto3);
+        x.setSingleLine(true);
+        x.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        it.addView(x);
+        FrameLayout tr = new FrameLayout(h);
+        tr.setBackground(h.fundoCor(Tema.trilho, 2));
+        View b = new View(h);
+        b.setBackground(h.fundoCor(cor, 2));
+        tr.addView(b, new FrameLayout.LayoutParams(0, -1));
+        float fr = pct < 0 ? 0 : Math.min(1, pct / 100f);
+        tr.post(() -> { b.getLayoutParams().width = Math.round(tr.getWidth() * fr); b.requestLayout(); });
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, 3 * d);
+        tp.topMargin = 8 * d;
+        it.addView(tr, tp);
         return it;
     }
 
@@ -220,7 +233,7 @@ class Linha {
             for (Dia.Treino tr : dd.treinos) {
                 int p = Diario.percebido(h, tr.id);
                 View ev = evento(tr.forca ? Tema.AZUL : Tema.ESFORCO, tr.nome + " · " + Health.horas(tr.minutos),
-                    tr.hora + I18n.t(" · esforço ") + tr.esforco + "%" + (tr.fcMedia > 0 ? I18n.t(" · média ") + tr.fcMedia + I18n.t(" bpm") : "") + (p > 0 ? I18n.t(" · sentiu ") + Diario.PERCEBIDO[p - 1].toLowerCase(Locale.ROOT) : ""), false);
+                    tr.hora + I18n.t(" · esforço ") + Dia.e21(tr.esforco) + (tr.fcMedia > 0 ? I18n.t(" · média ") + tr.fcMedia + I18n.t(" bpm") : "") + (p > 0 ? I18n.t(" · sentiu ") + Diario.PERCEBIDO[p - 1].toLowerCase(Locale.ROOT) : ""), false);
                 final long idT = tr.id;
                 ev.setOnClickListener(v -> { if (h.telaAberta == null) new Atividade(h).abrir(idT); });
                 adicionar(porHora, hora(Instant.ofEpochMilli(tr.id)), ev);
@@ -273,16 +286,27 @@ class Linha {
         }
 
         // hábitos e humor (não têm horário)
+        // o que foi marcado no diário, em lista
         JSONArray marc = Diario.ler(h, "diario.json").get(dia);
-        StringBuilder hab = new StringBuilder();
-        for (String[] x : Diario.HABITOS) if (Diario.marcado(marc, x[0])) hab.append(hab.length() > 0 ? "  " : "").append(x[1]).append(' ').append(x[2]);
+        List<String> feitos = new ArrayList<>();
+        for (String[] x : Diario.todos(h)) if (Diario.marcado(marc, x[0])) feitos.add(x[2]);
         int hu = Diario.humor(marc);
-        if (hu > 0 || hab.length() > 0) {
+        if (hu > 0 || !feitos.isEmpty()) {
             k.addView(h.separador(), h.margem(10));
-            TextView x = h.texto((hu > 0 ? Diario.ROSTOS[hu - 1] + I18n.t(" Humor ") + Diario.HUMORES[hu - 1].toLowerCase(Locale.ROOT) + (hab.length() > 0 ? "\n" : "") : "") + hab, 13, Tema.texto2);
-            x.setLineSpacing(0, 1.3f);
-            x.setPadding(0, 10 * d, 0, 0);
-            k.addView(x);
+            TextView tit = Tela.nomeForte(h, "No diário");
+            tit.setPadding(0, 12 * d, 0, 4 * d);
+            k.addView(tit);
+            if (hu > 0) k.addView(Tela.indicador(h, "Humor", Diario.HUMORES[hu - 1], 0, true));
+            for (String nome : feitos) {
+                k.addView(h.separador());
+                LinearLayout l = new LinearLayout(h);
+                l.setGravity(Gravity.CENTER_VERTICAL);
+                l.setPadding(0, 10 * d, 0, 10 * d);
+                TextView ok = h.texto("✓", 14, Tela.BOM);
+                l.addView(ok, new LinearLayout.LayoutParams(24 * d, -2));
+                l.addView(h.texto(nome, 15, Tema.texto), new LinearLayout.LayoutParams(0, -2, 1));
+                k.addView(l);
+            }
         }
         TextView dica = h.texto(I18n.t("Toque no + de uma hora para registrar ali · toque numa refeição para ver a tabela · segure para selecionar várias"), 11, Tema.texto3);
         dica.setPadding(0, 12 * d, 0, 0);

@@ -1,0 +1,10 @@
+[Unit]
+Description=Orbe: religa o Wi-Fi quando a placa trava parecendo conectada
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/orbe-wifi-guarda
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

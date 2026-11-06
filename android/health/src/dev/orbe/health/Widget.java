@@ -48,16 +48,16 @@ public class Widget extends AppWidgetProvider {
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         pt.setColor(Tema.cartao);
         cv.drawRoundRect(new RectF(0, 0, w, h), 64, 64, pt);
-        String[] nomes = {I18n.t("Esforço"), I18n.t("Recuperação"), I18n.t("Sono")};
-        int[] cores = {Tema.ESFORCO, Tema.RECUPERACAO, Tema.SONO};
-        int[] valores = {p.getInt("esf", -1), p.getInt("rec", -1), p.getInt("sono", -1)};
+        String[] nomes = {I18n.t("Sono").toUpperCase(I18n.local), I18n.t("Recuperação").toUpperCase(I18n.local), I18n.t("Esforço").toUpperCase(I18n.local)};
+        int[] cores = {Tema.SONO, Tema.corRecuperacao(p.getInt("rec", -1)), Tema.ESFORCO};
+        int[] valores = {p.getInt("sono", -1), p.getInt("rec", -1), p.getInt("esf", -1)};
         float r = 92, esp = 24;
         for (int i = 0; i < 3; i++) {
             float cx = w / 6f * (1 + 2 * i), cy = 150;
             RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
             pt.setStyle(Paint.Style.STROKE);
             pt.setStrokeWidth(esp);
-            pt.setStrokeCap(Paint.Cap.ROUND);
+            pt.setStrokeCap(Paint.Cap.BUTT);
             pt.setColor(Tema.trilho);
             cv.drawArc(o, 0, 360, false, pt);
             if (valores[i] > 0) {
@@ -67,10 +67,11 @@ public class Widget extends AppWidgetProvider {
             pt.setStyle(Paint.Style.FILL);
             pt.setTextAlign(Paint.Align.CENTER);
             pt.setColor(Tema.texto);
-            pt.setTypeface(Tema.fMedio);
-            pt.setTextSize(64);
-            cv.drawText(valores[i] < 0 ? "—" : String.valueOf(valores[i]), cx, cy + 22, pt);
-            pt.setTextSize(34);
+            pt.setTypeface(Tema.fNumero);
+            pt.setTextSize(72);
+            cv.drawText(valores[i] < 0 ? "—" : i == 2 ? Dia.e21(valores[i]) : valores[i] + "%", cx, cy + 25, pt);
+            pt.setTypeface(Tema.fSemi);
+            pt.setTextSize(28);
             pt.setColor(Tema.texto2);
             cv.drawText(nomes[i], cx, cy + r + 58, pt);
         }

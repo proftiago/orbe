@@ -10,30 +10,39 @@ package dev.orbe.health;
 public final class R {
   public static final class drawable {
     public static final int ic_ajustes=0x7f010000;
-    public static final int ic_atualizar=0x7f010001;
-    public static final int ic_buscar=0x7f010002;
-    public static final int ic_codigo=0x7f010003;
-    public static final int ic_coracao=0x7f010004;
-    public static final int ic_dados=0x7f010005;
-    public static final int ic_diario=0x7f010006;
-    public static final int ic_escrever=0x7f010007;
-    public static final int ic_favorito=0x7f010008;
-    public static final int ic_fechar=0x7f010009;
-    public static final int ic_galeria=0x7f01000a;
-    public static final int ic_hoje=0x7f01000b;
-    public static final int ic_ia=0x7f01000c;
-    public static final int ic_mais=0x7f01000d;
-    public static final int ic_voltar=0x7f01000e;
-    public static final int icone=0x7f01000f;
-    public static final int icone_frente=0x7f010010;
-    public static final int icone_fundo=0x7f010011;
-    public static final int notificacao=0x7f010012;
+    public static final int ic_alvo=0x7f010001;
+    public static final int ic_atualizar=0x7f010002;
+    public static final int ic_buscar=0x7f010003;
+    public static final int ic_cama=0x7f010004;
+    public static final int ic_codigo=0x7f010005;
+    public static final int ic_coracao=0x7f010006;
+    public static final int ic_dados=0x7f010007;
+    public static final int ic_diario=0x7f010008;
+    public static final int ic_escrever=0x7f010009;
+    public static final int ic_favorito=0x7f01000a;
+    public static final int ic_fechar=0x7f01000b;
+    public static final int ic_galeria=0x7f01000c;
+    public static final int ic_halter=0x7f01000d;
+    public static final int ic_hoje=0x7f01000e;
+    public static final int ic_ia=0x7f01000f;
+    public static final int ic_livro=0x7f010010;
+    public static final int ic_lua=0x7f010011;
+    public static final int ic_mais=0x7f010012;
+    public static final int ic_nascer=0x7f010013;
+    public static final int ic_orbe=0x7f010014;
+    public static final int ic_pulso=0x7f010015;
+    public static final int ic_raio=0x7f010016;
+    public static final int ic_voltar=0x7f010017;
+    public static final int icone=0x7f010018;
+    public static final int icone_frente=0x7f010019;
+    public static final int icone_fundo=0x7f01001a;
+    public static final int notificacao=0x7f01001b;
   }
   public static final class font {
-    public static final int inter_bold=0x7f020000;
-    public static final int inter_medium=0x7f020001;
-    public static final int inter_regular=0x7f020002;
-    public static final int inter_semibold=0x7f020003;
+    public static final int barlow_bold=0x7f020000;
+    public static final int barlow_medium=0x7f020001;
+    public static final int barlow_regular=0x7f020002;
+    public static final int barlow_semibold=0x7f020003;
   }
   public static final class id {
     public static final int imagem=0x7f030000;
@@ -48,6 +57,8 @@ public final class R {
     public static final int widget_descricao=0x7f060000;
   }
   public static final class xml {
-    public static final int widget_info=0x7f070000;
+    public static final int backup_regras=0x7f070000;
+    public static final int extracao_regras=0x7f070001;
+    public static final int widget_info=0x7f070002;
   }
 }

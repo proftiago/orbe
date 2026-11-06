@@ -276,7 +276,7 @@ class Dados {
     // "há 2 h", "ontem", "há 5 dias"
     static String quando(Instant t) {
         long min = Duration.between(t, Instant.now()).toMinutes();
-        if (min < 1) return "agora";
+        if (min < 1) return I18n.t("agora");
         if (I18n.ingles) {
             if (min < 60) return min + " min ago";
             if (min < 24 * 60) return (min / 60) + " h ago";

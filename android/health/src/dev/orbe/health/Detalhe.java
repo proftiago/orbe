@@ -20,14 +20,16 @@ import java.util.TreeMap;
 class Detalhe {
     final Health h;
     final int d;
-    final Dia dia;
+    Dia dia;
+    LinearLayout conteudo;
+    boolean mudouDia;
     ScrollView rol;
     String tipo;
 
     Detalhe(Health h) {
         this.h = h;
         d = h.d;
-        dia = h.dia;
+        dia = h.diaTela();
     }
 
     void abrir(String tipo) {
@@ -37,26 +39,41 @@ class Detalhe {
         rol.setClipToPadding(false);
         rol.setBackground(Fundo.drawable(h));
         rol.setPadding(18 * d, h.topoInset + 8 * d, 18 * d, h.baixoInset + 28 * d);
-        LinearLayout c = new LinearLayout(h);
-        c.setOrientation(LinearLayout.VERTICAL);
-        rol.addView(c);
+        conteudo = new LinearLayout(h);
+        conteudo.setOrientation(LinearLayout.VERTICAL);
+        rol.addView(conteudo);
+        preencher();
 
-        LinearLayout topo = new LinearLayout(h);
-        topo.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
+        h.raiz.addView(rol, lp);
+        h.faixa.bringToFront();
+        rol.setTranslationX(h.raiz.getWidth());
+        rol.animate().translationX(0).setDuration(280).setInterpolator(new DecelerateInterpolator(2f)).start();
+        h.detalheAberto = this;
+    }
+
+    void preencher() {
+        LinearLayout c = conteudo;
+        c.removeAllViews();
+        FrameLayout topo = new FrameLayout(h);
+        topo.addView(h.seletorDia(() -> { dia = h.diaTela(); mudouDia = true; preencher(); rol.scrollTo(0, 0); }), new FrameLayout.LayoutParams(-1, 44 * d));
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
+        voltar.setBackground(null);
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
-        topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(titulo(), 17, Tema.texto);
-        t.setTypeface(Tema.fSemi);
-        t.setPadding(14 * d, 0, 0, 0);
-        topo.addView(t);
+        topo.addView(voltar, new FrameLayout.LayoutParams(44 * d, 44 * d));
         c.addView(topo);
 
         int cor = cor(), valor = valor();
-        Anel a = new Anel(h, cor, 12);
-        a.definir(valor);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(190 * d, 190 * d);
+        Anel a = new Anel(h, cor, 10);
+        a.legenda = titulo().toUpperCase(I18n.local);
+        if (tipo.equals("esforco")) {
+            a.escala = 21;
+            a.casas = 1;
+            a.sufixo = "";
+            a.definir(valor < 0 ? -1 : valor * 0.21f);
+        } else a.definir(valor);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(220 * d, 220 * d);
         ap.gravity = Gravity.CENTER_HORIZONTAL;
         ap.topMargin = 20 * d;
         c.addView(a, ap);
@@ -70,7 +87,10 @@ class Detalhe {
         sub.setPadding(10 * d, 4 * d, 10 * d, 0);
         c.addView(sub);
 
-        c.addView(cartaoHistorico(), h.margem(20));
+        View ind = indicadores();
+        if (ind != null) c.addView(ind, h.margem(16));
+        c.addView(Tela.explicacao(h, orientacao(), "Perguntar ao Coach", () -> new Chat(h, null).abrir(perguntaCoach())), h.margem(12));
+        c.addView(cartaoHistorico(), h.margem(12));
         switch (tipo) {
             case "recuperacao": recuperacao(c); break;
             case "sono": sono(c); break;
@@ -78,17 +98,11 @@ class Detalhe {
             default: energia(c);
         }
         c.addView(explicacao(), h.margem(12));
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
-        h.raiz.addView(rol, lp);
-        h.faixa.bringToFront();
-        rol.setTranslationX(h.raiz.getWidth());
-        rol.animate().translationX(0).setDuration(280).setInterpolator(new DecelerateInterpolator(2f)).start();
-        h.detalheAberto = this;
     }
 
     void fechar() {
         h.detalheAberto = null;
+        if (mudouDia) h.mostrarHoje();
         View r = rol;
         r.animate().translationX(h.raiz.getWidth()).setDuration(220).withEndAction(() -> h.raiz.removeView(r)).start();
     }
@@ -104,7 +118,7 @@ class Detalhe {
 
     int cor() {
         switch (tipo) {
-            case "recuperacao": return Tema.RECUPERACAO;
+            case "recuperacao": return Tema.corRecuperacao(dia.recuperacao);
             case "sono": return Tema.SONO;
             case "esforco": return Tema.ESFORCO;
             default: return Tema.ENERGIA;
@@ -144,8 +158,151 @@ class Detalhe {
         switch (tipo) {
             case "recuperacao": return dia.diasDeDados < Dia.DIAS_CALIBRAR ? I18n.t("Aprendendo você: ") + Math.min(dia.diasDeDados + 1, Dia.DIAS_CALIBRAR) + I18n.t(" de ") + Dia.DIAS_CALIBRAR + I18n.t(" dias de histórico") : I18n.t("Comparada com os seus últimos 30 dias");
             case "sono": return dia.temSono ? Health.horas(dia.minDormindo) + I18n.t(" dormindo · ") + Dia.hora(dia.deitou) + " – " + Dia.hora(dia.levantou) : "";
-            case "esforco": return I18n.t("Faixa ideal hoje: ") + dia.alvoMin + "–" + dia.alvoMax + "% (pela sua recuperação)";
-            default: return dia.estresse >= 0 ? I18n.t("Estresse médio hoje: ") + dia.estresse + "%" : I18n.t("Estresse: poucos dados em repouso ainda");
+            case "esforco": return I18n.t("Meta de esforço: ") + Dia.e21(dia.alvoMin) + " – " + Dia.e21(dia.alvoMax) + I18n.t(" (pela sua recuperação)");
+            default: return dia.estresse >= 0 ? I18n.t("Estresse médio hoje: ") + Tela.dec(dia.estresse * 3 / 100.0) + " · " + Monitor.nivel(dia.estresse * 3 / 100.0) : I18n.t("Estresse: poucos dados em repouso ainda");
+        }
+    }
+
+    // ---- indicadores do dia contra os 30 dias anteriores ----
+
+    double media(String k) {
+        if (h.historico == null) return Double.NaN;
+        double s = 0;
+        int n = 0;
+        for (var e : h.historico.subMap(dia.alvo.minusDays(30), true, dia.alvo, false).entrySet()) {
+            double v = e.getValue().optDouble(k, -1);
+            if (v >= 0) { s += v; n++; }
+        }
+        return n == 0 ? Double.NaN : s / n;
+    }
+
+    double mediaSoma(String... ks) {
+        double t = 0;
+        for (String k : ks) { double v = media(k); if (Double.isNaN(v)) return v; t += v; }
+        return t;
+    }
+
+    static int seta(double hoje, double base) {
+        if (Double.isNaN(hoje) || Double.isNaN(base) || Math.abs(hoje - base) < 0.01) return 0;
+        return hoje > base ? 1 : -1;
+    }
+
+    View indicadores() {
+        LinearLayout k = h.cartao();
+        k.setPadding(16 * d, 4 * d, 12 * d, 8 * d);
+        switch (tipo) {
+            case "recuperacao": {
+                int sh = seta(dia.hrv.hoje, dia.hrv.base), sr = seta(dia.repouso.hoje, dia.repouso.base), sp = seta(dia.respiracao.hoje, dia.respiracao.base), ss = seta(dia.sono, media("sono"));
+                k.addView(Tela.indicador(h, "Variabilidade (HRV)", dia.hrv.tem() ? Math.round(dia.hrv.hoje) + " ms" : "—", sh, sh > 0));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Batimentos em repouso", dia.repouso.tem() ? Math.round(dia.repouso.hoje) + " bpm" : "—", sr, sr < 0));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Frequência respiratória", dia.respiracao.tem() ? Tela.dec(dia.respiracao.hoje) + " rpm" : "—", sp, sp < 0));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Nota de sono", dia.sono < 0 ? "—" : dia.sono + "%", ss, ss > 0));
+                if (dia.pele.tem()) {
+                    int sg = seta(dia.pele.hoje, dia.pele.base);
+                    k.addView(h.separador());
+                    k.addView(Tela.indicador(h, "Temperatura da pele", String.format(Locale.ROOT, "%+.1f °C", dia.pele.hoje), sg, sg < 0));
+                }
+                k.addView(legenda());
+                return k;
+            }
+            case "sono":
+                k.addView(fator("Horas vs. necessárias", dia.fatorHoras(), false));
+                k.addView(h.separador());
+                k.addView(fator("Regularidade do sono", dia.fatorRegularidade(), false));
+                k.addView(h.separador());
+                k.addView(fator("Eficiência do sono", dia.fatorEficiencia(), false));
+                k.addView(h.separador());
+                k.addView(fator("Estresse alto no sono", dia.fatorEstresseSono(), true));
+                LinearLayout lg = new LinearLayout(h);
+                lg.setPadding(0, 8 * d, 0, 4 * d);
+                lg.setGravity(Gravity.CENTER);
+                lg.addView(h.texto("▬ " + I18n.t("Ruim") + "    ", 11, Tela.RUIM));
+                lg.addView(h.texto("▬ " + I18n.t("Suficiente") + "    ", 11, Tema.texto2));
+                lg.addView(h.texto("▬ " + I18n.t("Ótimo"), 11, Tela.BOM));
+                k.addView(lg);
+                return k;
+            case "esforco": {
+                double z13 = dia.minZona[1] + dia.minZona[2] + dia.minZona[3], z45 = dia.minZona[4] + dia.minZona[5];
+                long forca = 0;
+                for (Dia.Treino tr : dia.treinos) if (tr.forca) forca += tr.minutos;
+                int s1 = seta(z13, mediaSoma("z1", "z2", "z3")), s2 = seta(z45, mediaSoma("z4", "z5")), s4 = seta(dia.passos, media("passos"));
+                k.addView(Tela.indicador(h, "Zonas 1 a 3", Health.horas(Math.round(z13)), s1, s1 > 0));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Zonas 4 e 5", Health.horas(Math.round(z45)), s2, s2 > 0));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Tempo de força", Health.horas(forca), 0, true));
+                k.addView(h.separador());
+                k.addView(Tela.indicador(h, "Passos", String.valueOf(dia.passos), s4, s4 > 0));
+                k.addView(legenda());
+                return k;
+            }
+            default:
+                return null;
+        }
+    }
+
+    View legenda() {
+        TextView t = h.texto("▲▼  " + I18n.t(dia.ehHoje ? "Hoje vs. 30 dias anteriores" : "Este dia vs. 30 dias anteriores"), 11, Tema.texto3);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, 8 * d, 0, 4 * d);
+        return t;
+    }
+
+    View fator(String nome, int v, boolean menorMelhor) {
+        LinearLayout l = new LinearLayout(h);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(0, 12 * d, 4 * d, 12 * d);
+        l.addView(Tela.nomeForte(h, nome), new LinearLayout.LayoutParams(0, -2, 1));
+        int nivel = v < 0 ? -1 : menorMelhor ? (v <= 10 ? 2 : v <= 30 ? 1 : 0) : (v >= 85 ? 2 : v >= 70 ? 1 : 0);
+        int[] cores = {Tela.RUIM, Tema.texto2, Tela.BOM};
+        for (int i = 0; i < 3; i++) {
+            View b = new View(h);
+            b.setBackground(h.fundoCor(nivel == i ? cores[i] : Tema.trilho, 2));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(16 * d, 3 * d);
+            p.leftMargin = 2 * d;
+            l.addView(b, p);
+        }
+        TextView x = h.texto(v < 0 ? "—" : v + "%", 15, Tema.texto);
+        x.setTypeface(Tema.fSemi);
+        x.setGravity(Gravity.END);
+        l.addView(x, new LinearLayout.LayoutParams(50 * d, -2));
+        return l;
+    }
+
+    String orientacao() {
+        switch (tipo) {
+            case "recuperacao":
+                if (dia.recuperacao < 0) return I18n.t("Ainda sem dados suficientes para a recuperação de hoje.");
+                return I18n.t(dia.recuperacao >= 67 ? "Você está no verde: o corpo aguenta um dia puxado." : dia.recuperacao >= 34 ? "Você está no amarelo: dá para treinar, com controle." : "Você está no vermelho: priorize descanso hoje.")
+                    + " " + I18n.t(dia.ehHoje ? "Sua meta de esforço é " : "A meta de esforço foi ") + Dia.e21(dia.alvoMin) + " – " + Dia.e21(dia.alvoMax) + ".";
+            case "sono": {
+                if (!dia.temSono) return I18n.t("Sem sono registrado nesta noite.");
+                int[] v = {dia.fatorHoras(), dia.fatorRegularidade(), dia.fatorEficiencia()};
+                String[] n = {"as horas de sono", "a regularidade", "a eficiência"};
+                int pior = -1;
+                for (int i = 0; i < 3; i++) if (v[i] >= 0 && (pior < 0 || v[i] < v[pior])) pior = i;
+                return I18n.t(dia.sono >= 85 ? "Sua noite foi ótima." : dia.sono >= 70 ? "Sua noite foi suficiente." : "Sua noite ficou abaixo do ideal.")
+                    + (pior < 0 ? "" : " " + I18n.t("O que mais pode melhorar: ") + I18n.t(n[pior]) + ".")
+                    + (dia.ehHoje ? " " + I18n.t("Esta noite, deite às ") + Planejador.deitar(dia) + "." : "");
+            }
+            case "esforco":
+                if (!dia.ehHoje) return Dia.e21(dia.esforco) + I18n.t(" de 21. ") + I18n.t(dia.esforco < dia.alvoMin ? "Ficou abaixo da meta do dia." : dia.esforco <= dia.alvoMax ? "Ficou dentro da meta do dia." : "Passou da meta do dia.");
+                return I18n.t("Hoje você está em ") + Dia.e21(dia.esforco) + I18n.t(" de 21. ")
+                    + I18n.t(dia.esforco < dia.alvoMin ? "Ainda falta para a meta." : dia.esforco <= dia.alvoMax ? "Você está dentro da meta." : "Você passou da meta de hoje.");
+            default:
+                return I18n.t("A energia cai com o esforço e com o tempo em estresse.");
+        }
+    }
+
+    String perguntaCoach() {
+        switch (tipo) {
+            case "recuperacao": return I18n.t("Explique a minha recuperação de hoje com os meus números.");
+            case "sono": return I18n.t("Como foi o meu sono e o que devo mudar esta noite?");
+            case "esforco": return I18n.t("Como devo atingir a minha meta de esforço hoje?");
+            default: return I18n.t("Como está a minha energia hoje?");
         }
     }
 
@@ -155,7 +312,7 @@ class Detalhe {
         LinearLayout c = h.cartao();
         LinearLayout cab = new LinearLayout(h);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto(I18n.t("Histórico"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Histórico"));
         t.setTypeface(h.medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView sete = chip(I18n.t("7 dias")), trinta = chip(I18n.t("30 dias"));
@@ -165,6 +322,7 @@ class Detalhe {
         cab.addView(trinta, tp);
         c.addView(cab);
         Barras b = new Barras(h, cor());
+        if (tipo.equals("recuperacao")) b.corValor = x -> Tema.corRecuperacao((int) Math.round(x));
         c.addView(b, new LinearLayout.LayoutParams(-1, 150 * d));
         TextView media = h.texto("", 12, Tema.texto3);
         c.addView(media);
@@ -183,12 +341,13 @@ class Detalhe {
                     LocalDate dd = hoje.minusDays(dias - 1 - i);
                     JSONObject o = hist == null ? null : hist.get(dd);
                     int x = o == null ? -1 : o.optInt(chave(), -1);
-                    v[i] = x < 0 ? Double.NaN : x;
-                    if (x >= 0) { soma += x; n++; }
+                    double esc = tipo.equals("esforco") ? 0.21 : 1;
+                    v[i] = x < 0 ? Double.NaN : x * esc;
+                    if (x >= 0) { soma += x * esc; n++; }
                     rot[i] = dias == 7 ? sem[dd.getDayOfWeek().getValue() - 1] : String.valueOf(dd.getDayOfMonth());
                 }
-                b.definir(v, rot, 100);
-                media.setText(n == 0 ? I18n.t("Ainda sem dias anteriores") : String.format(Locale.ROOT, I18n.t("Média de %d dias com dado: %.0f%%"), n, soma / n));
+                b.definir(v, rot, tipo.equals("esforco") ? 21 : 100);
+                media.setText(n == 0 ? I18n.t("Ainda sem dias anteriores") : tipo.equals("esforco") ? String.format(Locale.ROOT, I18n.t("Média de %d dias com dado: %.1f"), n, soma / n) : String.format(Locale.ROOT, I18n.t("Média de %d dias com dado: %.0f%%"), n, soma / n));
                 pintarChip(sete, dias == 7);
                 pintarChip(trinta, dias == 30);
             };
@@ -215,7 +374,7 @@ class Detalhe {
 
     void recuperacao(LinearLayout c) {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("O que influenciou"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("O que influenciou"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Pontos acima ou abaixo de 55 (o ponto de partida)"), 12, Tema.texto3));
@@ -224,7 +383,7 @@ class Detalhe {
         k.addView(contrib(I18n.t("Respiração"), valorSinal(dia.respiracao, "rpm"), dia.contribResp), h.margem(12));
         k.addView(contrib(I18n.t("Sono"), dia.sono >= 0 ? dia.sono + "%" : "—", dia.contribSono), h.margem(12));
         c.addView(k, h.margem(12));
-        c.addView(h.cartaoVitais(), h.margem(12));
+        if (dia.ehHoje) c.addView(h.cartaoVitais(), h.margem(12));
     }
 
     static String valorSinal(Dia.Sinal s, String u) {
@@ -270,13 +429,14 @@ class Detalhe {
 
     void sono(LinearLayout c) {
         // esta noite
+        if (dia.ehHoje) {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Esta noite"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Esta noite"));
         t.setTypeface(h.medio);
         k.addView(t);
         LinearLayout lin = new LinearLayout(h);
         lin.addView(h.numero(I18n.t("Precisa dormir"), Health.horas(dia.necessidadeSonoMin)), new LinearLayout.LayoutParams(0, -2, 1));
-        lin.addView(h.numero(I18n.t("Deite às"), dia.horaDeitar), new LinearLayout.LayoutParams(0, -2, 1));
+        lin.addView(h.numero(I18n.t("Deite às"), Planejador.deitar(dia)), new LinearLayout.LayoutParams(0, -2, 1));
         lin.addView(h.numero(I18n.t("Para acordar"), dia.horaAcordarRef), new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(lin, h.margem(10));
         String porque = I18n.t("Base de 8h");
@@ -285,12 +445,17 @@ class Detalhe {
         TextView x = h.texto(porque + I18n.t(". Inclui 15 min para pegar no sono."), 12, Tema.texto3);
         x.setPadding(0, 10 * d, 0, 0);
         k.addView(x);
+        k.setOnClickListener(v -> { if (h.telaAberta == null) { fechar(); new Planejador(h).abrir(); } });
+        TextView abrePl = h.texto(I18n.t("Abrir o planejador") + "  →", 11, Tela.AZUL_LINK);
+        abrePl.setPadding(0, 8 * d, 0, 0);
+        k.addView(abrePl);
         c.addView(k, h.margem(12));
+        }
         if (!dia.temSono) return;
 
         // pontos da nota
         LinearLayout p = h.cartao();
-        TextView pt = h.texto(I18n.t("Como a nota foi formada"), 17, Tema.texto);
+        TextView pt = h.tituloCartao(I18n.t("Como a nota foi formada"));
         pt.setTypeface(h.medio);
         p.addView(pt);
         p.addView(parte(I18n.t("Duração"), dia.ptsDuracao, 50, Health.horas(dia.minDormindo) + I18n.t(" de 8h")), h.margem(14));
@@ -304,7 +469,7 @@ class Detalhe {
         // fases em %
         if (!dia.fases.isEmpty()) {
             LinearLayout f = h.cartao();
-            TextView ft = h.texto(I18n.t("Fases"), 17, Tema.texto);
+            TextView ft = h.tituloCartao(I18n.t("Fases"));
             ft.setTypeface(h.medio);
             f.addView(ft);
             Hipnograma hg = new Hipnograma(h);
@@ -320,7 +485,7 @@ class Detalhe {
 
         // regularidade
         LinearLayout r = h.cartao();
-        TextView rt = h.texto(I18n.t("Regularidade"), 17, Tema.texto);
+        TextView rt = h.tituloCartao(I18n.t("Regularidade"));
         rt.setTypeface(h.medio);
         r.addView(rt);
         String reg = Double.isNaN(dia.regularidadeMin) ? I18n.t("Preciso de mais noites para medir o quanto o seu horário de deitar varia.")
@@ -384,7 +549,7 @@ class Detalhe {
 
     void esforco(LinearLayout c) {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Batimentos hoje"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Batimentos hoje"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Média a cada 15 min · máx ") + (dia.fcMax > 0 ? dia.fcMax + I18n.t(" bpm") : "—") + I18n.t(" · repouso ") + Math.round(dia.repousoRef()) + I18n.t(" bpm"), 12, Tema.texto3));
@@ -396,7 +561,7 @@ class Detalhe {
         c.addView(k, h.margem(12));
 
         LinearLayout z = h.cartao();
-        TextView zt = h.texto(I18n.t("Tempo em cada zona"), 17, Tema.texto);
+        TextView zt = h.tituloCartao(I18n.t("Tempo em cada zona"));
         zt.setTypeface(h.medio);
         z.addView(zt);
         z.addView(h.texto(I18n.t("Pela reserva de batimentos (máx estimada ") + Math.round(dia.fcMaxIdade) + I18n.t(" bpm para ") + dia.idade + I18n.t(" anos)"), 12, Tema.texto3));
@@ -417,6 +582,7 @@ class Detalhe {
             z.addView(l, h.margem(i == 5 ? 14 : 10));
         }
         c.addView(z, h.margem(12));
+        if (!dia.ehHoje) return;
         c.addView(Forca.cartaoCargas(h, h.historico), h.margem(12));
         if (h.fonte != null) {
             // o cartão dos músculos se redesenha no lugar depois de marcar ou registrar um treino
@@ -437,7 +603,7 @@ class Detalhe {
     void energia(LinearLayout c) {
         int agora = dia.ehHoje ? dia.bloco(java.time.Instant.now()) : -1;
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Energia ao longo do dia"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Energia ao longo do dia"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Começou em ") + (dia.energiaInicio >= 0 ? dia.energiaInicio + "%" : "—") + I18n.t(" ao acordar"), 12, Tema.texto3));
@@ -449,7 +615,7 @@ class Detalhe {
         c.addView(k, h.margem(12));
 
         LinearLayout e = h.cartao();
-        TextView et = h.texto(I18n.t("Estresse"), 17, Tema.texto);
+        TextView et = h.tituloCartao(I18n.t("Estresse"));
         et.setTypeface(h.medio);
         e.addView(et);
         e.addView(h.texto(I18n.t("Batimento acima do seu repouso enquanto parado (sem exercício nem caminhada)"), 12, Tema.texto3));
@@ -479,7 +645,7 @@ class Detalhe {
                     + I18n.t("20 pelo sono restaurador (profundo + REM, ideal 40% ou mais) e 10 por dormir sem acordar."); break;
             case "esforco":
                 s = I18n.t("Cada minuto conta pontos pela zona de batimento (zona 1 = 1 ponto … zona 5 = 5 pontos), mais 2 pontos a cada mil passos. ")
-                    + I18n.t("A nota sobe rápido no começo e devagar no fim, como o cansaço de verdade. A faixa ideal muda com a recuperação."); break;
+                    + I18n.t("A nota vai de 0 a 21, sobe rápido no começo e devagar no fim, como o cansaço de verdade. A meta muda com a recuperação."); break;
             default:
                 s = I18n.t("A energia começa o dia pela recuperação e pelo sono e vai baixando com o esforço e com o tempo em estresse. ")
                     + I18n.t("O estresse olha só os momentos parado: batimento bem acima do seu repouso sem estar se exercitando.");

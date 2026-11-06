@@ -60,7 +60,6 @@ public class Health extends Activity {
     Abas barra;                    // menu de baixo (vidro líquido com a gota)
     String resumoIA;
     boolean resumoCarregando;
-    int geracaoBio;                // descarta um inventário do Health Connect que chegou atrasado
     SharedPreferences prefs;
     java.util.TreeMap<java.time.LocalDate, org.json.JSONObject> historico;
     Detalhe detalheAberto;
@@ -108,10 +107,9 @@ public class Health extends Activity {
         topo.desfoque = 20 * d;
         faixa = topo;
         raiz.addView(faixa, new FrameLayout.LayoutParams(-1, 0));
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, 64 * d, Gravity.BOTTOM);
-        bp.setMargins(16 * d, 0, 16 * d + 72 * d, 12 * d);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, 60 * d, Gravity.BOTTOM);
         raiz.addView(criarBarra(), bp);
-        raiz.addView(criarMais(), new FrameLayout.LayoutParams(64 * d, 64 * d, Gravity.BOTTOM | Gravity.END));
+        raiz.addView(criarMais(), new FrameLayout.LayoutParams(50 * d, 50 * d, Gravity.BOTTOM | Gravity.END));
         raiz.addView(criarPergunta(), new FrameLayout.LayoutParams(-1, 46 * d, Gravity.BOTTOM));
         // tudo que rola redesenha o vidro (os cartões mudam o recorte do fundo; a barra, o desfoque)
         raiz.getViewTreeObserver().addOnScrollChangedListener(this::atualizarVidros);
@@ -121,13 +119,14 @@ public class Health extends Activity {
             android.graphics.Insets t = ins.getInsets(WindowInsets.Type.ime());
             topoInset = s.top;
             baixoInset = Math.max(s.bottom, t.bottom);
-            for (ScrollView r : rolagens) r.setPadding(18 * d, s.top + 8 * d, 18 * d, s.bottom + 150 * d);
+            for (ScrollView r : rolagens) r.setPadding(18 * d, s.top + 8 * d, 18 * d, s.bottom + 84 * d);
             faixa.getLayoutParams().height = s.top;
             faixa.requestLayout();
-            ((FrameLayout.LayoutParams) barra.getLayoutParams()).bottomMargin = s.bottom + 10 * d;
+            barra.getLayoutParams().height = 60 * d + s.bottom;
+            barra.setPadding(4 * d, 2 * d, 70 * d, s.bottom);
             barra.requestLayout();
             FrameLayout.LayoutParams mp = (FrameLayout.LayoutParams) mais.getLayoutParams();
-            mp.setMargins(0, 0, 16 * d, s.bottom + 10 * d);
+            mp.setMargins(0, 0, 12 * d, s.bottom + 5 * d);
             mais.requestLayout();
             FrameLayout.LayoutParams pp = (FrameLayout.LayoutParams) pergunta.getLayoutParams();
             pp.setMargins(16 * d, 0, 16 * d, s.bottom + 10 * d + 64 * d + 10 * d);
@@ -174,21 +173,20 @@ public class Health extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        carregar(false);
+        // Voltar de outro app logo depois não relê tudo; o ↻ atualiza na hora
+        boolean recente = dia != null && dia.alvo.equals(java.time.LocalDate.now(Dia.FUSO))
+            && android.os.SystemClock.elapsedRealtime() - ultimaLeitura < REVALIDAR_MS;
+        if (!recente) carregar(false);
     }
 
     // ---- barra de baixo ----
 
     View criarBarra() {
         // menu flutuante de vidro fosco: desfoca a página que passa por baixo
-        barra = new Abas(this, 35 * d, rolagens);
+        barra = new Abas(this);
         barra.setOrientation(LinearLayout.HORIZONTAL);
         barra.setGravity(Gravity.CENTER_VERTICAL);
-        barra.setPadding(6 * d, 6 * d, 6 * d, 6 * d);
         barra.setElevation(10 * d);
-        barra.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 35 * d); o.setAlpha(0.6f); }
-        });
         String[] nomes = {I18n.t("Hoje"), I18n.t("Diário"), I18n.t("Fitness"), I18n.t("Biologia")};
         int[] icones = {R.drawable.ic_hoje, R.drawable.ic_diario, R.drawable.ic_dados, R.drawable.ic_coracao};
         android.widget.LinearLayout[] itens = new android.widget.LinearLayout[BARRA.length];
@@ -222,13 +220,14 @@ public class Health extends Activity {
         return barra;
     }
 
+    static final int VOZ = 77;
     Vidro mais, pergunta;
 
     // Botão redondo de vidro com o +, ao lado da barra (como no Bevel)
     View criarMais() {
-        mais = new Vidro(this, 32 * d, rolagens);
+        mais = new Vidro(this, 25 * d, rolagens);
         mais.forca(0.75f);
-        mais.tinta = Tema.escuro ? 0xB30E0E14 : 0xC7FFFFFF;
+        mais.tinta = 0xF0161C21;
         mais.desfoque = 18 * d;
         mais.setGravity(Gravity.CENTER);
         mais.setElevation(10 * d);
@@ -236,11 +235,11 @@ public class Health extends Activity {
             public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); o.setAlpha(0.6f); }
         });
         android.widget.ImageView ic = new android.widget.ImageView(this);
-        ic.setImageResource(R.drawable.ic_mais);
-        ic.setImageTintList(android.content.res.ColorStateList.valueOf(Tema.texto));
-        mais.addView(ic, new LinearLayout.LayoutParams(26 * d, 26 * d));
-        mais.setContentDescription(I18n.t("Registrar"));
-        mais.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); abrirMais(); });
+        ic.setImageResource(R.drawable.ic_ia);
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(Tela.AZUL_LINK));
+        mais.addView(ic, new LinearLayout.LayoutParams(24 * d, 24 * d));
+        mais.setContentDescription(I18n.t("Pergunte ao Orbe Intelligence"));
+        mais.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); if (telaAberta == null) new Chat(this, null).abrir(null); });
         return mais;
     }
 
@@ -266,6 +265,7 @@ public class Health extends Activity {
         pergunta.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         pergunta.setContentDescription(I18n.t("Pergunte ao Orbe Intelligence"));
         pergunta.setOnClickListener(v -> { if (telaAberta == null) new Chat(this, null).abrir(null); });
+        pergunta.setVisibility(View.GONE);      // o Coach agora é o botão redondo ao lado da barra
         return pergunta;
     }
 
@@ -295,7 +295,6 @@ public class Health extends Activity {
         aba = k;
         for (int i = 0; i < PAGINAS; i++) rolagens[i].setVisibility(i == k ? View.VISIBLE : View.GONE);
         if (entrada != null) entrada.setVisibility(k == 1 ? View.VISIBLE : View.GONE);
-        if (pergunta != null) pergunta.setVisibility(k == 1 ? View.GONE : View.VISIBLE);
         pintarAbas();
         if (k == 1) mostrarConversa();
         if (k == 2) mostrarBiologia();
@@ -321,11 +320,12 @@ public class Health extends Activity {
 
     void abrirMais() {
         Diario.limparAlvo();
-        String[] op = {I18n.t("Foto da refeição"), I18n.t("Código de barras"), I18n.t("Abrir o diário"), I18n.t("Perguntar")};
+        String[] op = {I18n.t("Foto da refeição"), I18n.t("Código de barras"), I18n.t("Abrir o diário"), I18n.t("Perguntar"), I18n.t("Acompanhar treino")};
         new android.app.AlertDialog.Builder(this).setTitle(I18n.t("Registrar")).setItems(op, (dl, i) -> {
             if (i == 0) tirarFoto();
             else if (i == 1) lerCodigo();
             else if (i == 2) irPara(3);
+            else if (i == 4) { if (telaAberta == null) new Treinar(this).abrir(); }
             else irPara(1);
         }).show();
     }
@@ -524,6 +524,8 @@ public class Health extends Activity {
     // ---- dados ----
 
     boolean carregando;            // o ↻ fica girando enquanto lê o Health Connect
+    static final long REVALIDAR_MS = 2 * 60_000;
+    long ultimaLeitura;
 
     // Notificações abrem direto numa aba ("aba" = índice da página; "ontem" = diário de ontem)
     void abrirPeloAviso(android.content.Intent i) {
@@ -581,8 +583,28 @@ public class Health extends Activity {
         }
         carregando = true;
         if (dia != null) mostrarHoje();
+        ultimaLeitura = android.os.SystemClock.elapsedRealtime();
+        boolean primeira = dia == null;
         fila.execute(() -> {
-            Dia.Fonte fonte = Dia.Fonte.buscar(dados, Dia.DIAS_BASE + 5);
+            Dia.Fonte fonte;
+            if (primeira) {
+                // Mostra as notas de hoje logo; o resto dos batimentos chega logo abaixo
+                fonte = Dia.Fonte.buscarRapida(dados, Dia.DIAS_BASE + 5);
+                Dia rapido = new Dia(this, fonte, java.time.LocalDate.now(Dia.FUSO)).calcular();
+                java.util.TreeMap<java.time.LocalDate, org.json.JSONObject> salvo = historicoSalvo(this);
+                principal.post(() -> {
+                    if (dia != null) return;
+                    dia = rapido;
+                    historico = salvo;
+                    if (chaveResumo().equals(prefs.getString("chave", null))) resumoIA = prefs.getString("texto", null);
+                    mostrarHoje();
+                    if (aba == 2) mostrarBiologia();
+                    if (aba == 3) diario.mostrar(paginas[3]);
+                });
+                fonte.completar(dados, Dia.DIAS_BASE + 5);
+            } else {
+                fonte = Dia.Fonte.buscar(dados, Dia.DIAS_BASE + 5);
+            }
             Dia novo = new Dia(this, fonte, java.time.LocalDate.now(Dia.FUSO)).calcular();
             java.util.TreeMap<java.time.LocalDate, org.json.JSONObject> h = Historico.atualizar(this, fonte, novo);
             Widget.atualizar(this, novo);
@@ -592,6 +614,7 @@ public class Health extends Activity {
                 carregando = false;
                 dia = novo;
                 historico = h;
+                diasCalculados.clear();
                 rede.execute(() -> Recordes.verificarNovos(this));
                 atualizarClima(false);
                 Manha.agendar(this);
@@ -604,9 +627,13 @@ public class Health extends Activity {
         });
     }
 
+    String chaveResumo() {
+        return java.time.LocalDate.now() + "|" + dia.recuperacao + "|" + dia.sono + "|" + (dia.esforco / 10) + (I18n.ingles ? "|en" : "") + "|v2";
+    }
+
     // O resumo da IA é guardado por dia; refaz quando as notas mudam ou ao atualizar
     void pedirResumo(boolean forcar) {
-        String chave = java.time.LocalDate.now() + "|" + dia.recuperacao + "|" + dia.sono + "|" + (dia.esforco / 10) + (I18n.ingles ? "|en" : "");
+        String chave = chaveResumo();
         if (!forcar && chave.equals(prefs.getString("chave", null))) {
             resumoIA = prefs.getString("texto", null);
             mostrarHoje();
@@ -634,30 +661,80 @@ public class Health extends Activity {
     // ---- Hoje ----
 
     // Cabeçalho do Hoje no estilo Bevel: "Hoje, 1 de novembro ⌄" à esquerda, botões redondos à direita
+    // ---- o dia que a tela inicial mostra: null = hoje ----
+
+    java.time.LocalDate diaVisto;
+    final java.util.Map<java.time.LocalDate, Dia> diasCalculados = new java.util.HashMap<>();
+
+    Dia diaTela() {
+        if (diaVisto == null || fonte == null) return dia;
+        return diasCalculados.computeIfAbsent(diaVisto, x -> new Dia(this, fonte, x).calcular());
+    }
+
+    boolean podeVoltarDia() {
+        if (fonte == null || dia == null) return false;
+        java.time.LocalDate v = diaVisto == null ? dia.alvo : diaVisto, lim = java.time.LocalDate.now(Dia.FUSO).minusDays(Dia.DIAS_BASE);
+        java.time.LocalDate pri = fonte.primeiroDia();
+        return v.isAfter(pri.isAfter(lim) ? pri : lim);
+    }
+
+    // Muda o dia em delta; volta a null ao chegar em hoje
+    void mudarDia(int delta) {
+        java.time.LocalDate hoje = java.time.LocalDate.now(Dia.FUSO), n = (diaVisto == null ? hoje : diaVisto).plusDays(delta);
+        diaVisto = n.isBefore(hoje) ? n : null;
+    }
+
+    String nomeDia(java.time.LocalDate x) {
+        java.time.LocalDate hoje = java.time.LocalDate.now(Dia.FUSO);
+        if (x.equals(hoje)) return I18n.t("Hoje");
+        if (x.equals(hoje.minusDays(1))) return I18n.t("Ontem");
+        return x.format(java.time.format.DateTimeFormatter.ofPattern(I18n.ingles ? "EEE, MMM d" : "EEE, d MMM", I18n.local));
+    }
+
+    // ‹ HOJE ›  usado na tela inicial e nas notas
+    View seletorDia(Runnable depois) {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER);
+        boolean ehHoje = diaVisto == null;
+        boolean volta = podeVoltarDia();
+        TextView a = texto("‹", 18, volta ? Tema.texto : Tema.trilho), b = texto("›", 18, ehHoje ? Tema.trilho : Tema.texto);
+        a.setGravity(Gravity.CENTER);
+        b.setGravity(Gravity.CENTER);
+        if (volta) a.setOnClickListener(v -> { mudarDia(-1); depois.run(); });
+        if (!ehHoje) b.setOnClickListener(v -> { mudarDia(1); depois.run(); });
+        l.addView(a, new LinearLayout.LayoutParams(36 * d, 28 * d));
+        TextView t = texto(nomeDia(diaVisto == null ? java.time.LocalDate.now(Dia.FUSO) : diaVisto).toUpperCase(I18n.local), 12, Tema.texto);
+        t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.1f);
+        t.setGravity(Gravity.CENTER);
+        l.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        l.addView(b, new LinearLayout.LayoutParams(36 * d, 28 * d));
+        return l;
+    }
+
     View cabecalho() {
         LinearLayout topo = new LinearLayout(this);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        topo.setPadding(2 * d, 6 * d, 0, 0);
-        java.time.LocalDate hoje = java.time.LocalDate.now(Dia.FUSO);
-        String data = I18n.ingles ? "Today, " + hoje.format(java.time.format.DateTimeFormatter.ofPattern("MMMM d", I18n.local))
-            : "Hoje, " + hoje.format(java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM", I18n.local));
-        TextView t = texto(data + "  ⌄", 21, Tema.texto);
-        t.setTypeface(Tema.fSemi);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setOnClickListener(v -> irPara(3));       // o dia em detalhe fica na linha do tempo do Diário
-        topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        topo.setPadding(0, 6 * d, 0, 0);
+        android.widget.ImageView ajustes = botaoIcone(R.drawable.ic_ajustes);
+        ajustes.setContentDescription(I18n.t("Ajustes"));
+        ajustes.setOnClickListener(v -> { if (telaAberta == null && detalheAberto == null) new Ajustes(this).abrir(); });
+        topo.addView(ajustes, new LinearLayout.LayoutParams(38 * d, 38 * d));
+        LinearLayout meio = new LinearLayout(this);
+        meio.setOrientation(LinearLayout.VERTICAL);
+        meio.setGravity(Gravity.CENTER);
+        TextView marca = texto("ORBE", 15, Tema.texto);
+        marca.setTypeface(Tema.fNormal);
+        marca.setLetterSpacing(0.3f);
+        marca.setGravity(Gravity.CENTER);
+        meio.addView(marca, new LinearLayout.LayoutParams(-1, -2));
+        meio.addView(seletorDia(this::mostrarHoje), new LinearLayout.LayoutParams(-1, -2));
+        topo.addView(meio, new LinearLayout.LayoutParams(0, -2, 1));
         android.widget.ImageView atualizar = botaoIcone(R.drawable.ic_atualizar);
         atualizar.setContentDescription(I18n.t("Atualizar"));
         atualizar.setOnClickListener(v -> { if (!carregando) carregar(true); });
         if (carregando) girar(atualizar);
         topo.addView(atualizar, new LinearLayout.LayoutParams(38 * d, 38 * d));
-        android.widget.ImageView ajustes = botaoIcone(R.drawable.ic_ajustes);
-        ajustes.setContentDescription(I18n.t("Ajustes"));
-        ajustes.setOnClickListener(v -> { if (telaAberta == null && detalheAberto == null) new Ajustes(this).abrir(); });
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(38 * d, 38 * d);
-        ap.leftMargin = 8 * d;
-        topo.addView(ajustes, ap);
         return topo;
     }
 
@@ -666,48 +743,159 @@ public class Health extends Activity {
         c.removeAllViews();
         c.addView(cabecalho());
         if (dia == null) return;
+        Dia v = diaTela();
+        boolean hojeNaTela = v == dia;
 
-        // pílulas: estado do dia (como o "Active · Until changed") e energia (no lugar do clima)
-        LinearLayout pilulas = new LinearLayout(this);
-        pilulas.addView(chipEstado(), new LinearLayout.LayoutParams(0, -2, 1.45f));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0, -1, 1);
-        ep.leftMargin = 8 * d;
-        pilulas.addView(pilulaClima(), ep);
-        c.addView(pilulas, margem(12));
-
-        // um cartão: os três anéis com divisórias e, embaixo, a mensagem da IA
-        LinearLayout caixa = cartao();
-        caixa.setPadding(8 * d, 18 * d, 8 * d, 16 * d);
+        // Sono, Recuperação e Esforço, nesta ordem
         LinearLayout aneis = new LinearLayout(this);
-        aneis.setOrientation(LinearLayout.HORIZONTAL);
-        aneis.addView(tocavel(colunaAnel("Esforço", Tema.ESFORCO, dia.esforco, null), "esforco"), new LinearLayout.LayoutParams(0, -2, 1));
-        aneis.addView(divisoria(), new LinearLayout.LayoutParams(Math.max(1, d / 2), -1));
-        aneis.addView(tocavel(colunaAnel("Recuperação", Tema.RECUPERACAO, dia.recuperacao, null), "recuperacao"), new LinearLayout.LayoutParams(0, -2, 1));
-        aneis.addView(divisoria(), new LinearLayout.LayoutParams(Math.max(1, d / 2), -1));
-        aneis.addView(tocavel(colunaAnel("Sono", Tema.SONO, dia.sono, null), "sono"), new LinearLayout.LayoutParams(0, -2, 1));
-        caixa.addView(aneis, new LinearLayout.LayoutParams(-1, -2));
-        View ia = mensagemIA();
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
-        ip.topMargin = 16 * d;
-        ip.leftMargin = 10 * d;
-        ip.rightMargin = 10 * d;
-        caixa.addView(ia, ip);
-        if (dia.diasDeDados < Dia.DIAS_CALIBRAR) {
+        aneis.addView(tocavel(anelInicio("Sono", Tema.SONO, v.sono, false), "sono"), new LinearLayout.LayoutParams(0, -2, 1));
+        aneis.addView(tocavel(anelInicio("Recuperação", Tema.corRecuperacao(v.recuperacao), v.recuperacao, false), "recuperacao"), new LinearLayout.LayoutParams(0, -2, 1));
+        aneis.addView(tocavel(anelInicio("Esforço", Tema.ESFORCO, v.esforco, true), "esforco"), new LinearLayout.LayoutParams(0, -2, 1));
+        c.addView(aneis, margem(16));
+
+        // Orientação do dia: resumo da IA e a meta de esforço
+        LinearLayout caixa = cartao();
+        if (hojeNaTela) caixa.addView(mensagemIA());
+        LinearLayout meta = new LinearLayout(this);
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        meta.setPadding(0, hojeNaTela ? 12 * d : 0, 0, 0);
+        meta.addView(Tela.nomeForte(this, "Meta de esforço"), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView mv = texto(Dia.e21(v.alvoMin) + " – " + Dia.e21(v.alvoMax), 18, Tema.ESFORCO);
+        mv.setTypeface(Tema.fNumeroM);
+        meta.addView(mv);
+        caixa.addView(meta);
+        if (hojeNaTela && dia.diasDeDados < Dia.DIAS_CALIBRAR) {
             TextView aviso = texto(I18n.t("Aprendendo você · ") + Math.min(dia.diasDeDados + 1, Dia.DIAS_CALIBRAR) + I18n.t(" de ") + Dia.DIAS_CALIBRAR
                 + I18n.t(" dias. Até lá as notas usam valores de referência junto com os seus."), 11, Tema.texto3);
-            aviso.setPadding(10 * d, 10 * d, 10 * d, 0);
+            aviso.setPadding(0, 10 * d, 0, 0);
             caixa.addView(aviso);
         }
-        c.addView(caixa, margem(10));
+        c.addView(caixa, margem(16));
 
         View pergunta = perguntaTreino();
-        if (pergunta != null) c.addView(pergunta, margem(12));
+        if (pergunta != null && hojeNaTela) c.addView(pergunta, margem(10));
 
-        c.addView(secao("Estresse e energia"), margem(24));
-        c.addView(tocavel(cartaoEstresse(), "energia"), margem(10));
+        // os dois monitores
+        LinearLayout mon = new LinearLayout(this);
+        mon.addView(monitorSaude(v), new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -1, 1);
+        mp.leftMargin = 10 * d;
+        mon.addView(monitorEstresse(v), mp);
+        c.addView(mon, margem(10));
+
+        if (!hojeNaTela) {
+            atividadesDe(c, v, I18n.t("Atividades"));
+            return;
+        }
+
+        // Meu dia
+        LinearLayout cab = new LinearLayout(this);
+        cab.setGravity(Gravity.CENTER_VERTICAL);
+        cab.setPadding(4 * d, 0, 0, 0);
+        TextView md = texto(I18n.t("Meu dia"), 18, Tema.texto);
+        md.setTypeface(Tema.fSemi);
+        cab.addView(md, new LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.ImageView add = botaoIcone(R.drawable.ic_mais);
+        add.setContentDescription(I18n.t("Registrar"));
+        add.setOnClickListener(x -> abrirMais());
+        cab.addView(add, new LinearLayout.LayoutParams(34 * d, 34 * d));
+        c.addView(cab, margem(22));
+        MeuDia mdia = new MeuDia(this);
+        if (Treinar.emAndamento(this))
+            c.addView(Tela.linhaDia(this, R.drawable.ic_pulso, I18n.t("Treino em andamento"), I18n.t("Toque para voltar"), () -> { if (telaAberta == null) new Treinar(this).abrir(); }), margem(10));
+        Object[] cl = Clima.atual(this);
+        c.addView(Tela.linhaDia(this, R.drawable.ic_nascer, I18n.t("Panorama do dia"), cl == null ? I18n.t("Como aproveitar hoje") : Math.round((Float) cl[0]) + "°C · " + I18n.t("Como aproveitar hoje"), () -> { if (telaAberta == null) mdia.panorama(); }), margem(10));
+        org.json.JSONArray marc = Diario.ler(this, "diario.json").get(java.time.LocalDate.now(Dia.FUSO));
+        java.util.List<String[]> perg = Diario.perguntas(this);
+        int resp = 0;
+        for (String[] x : perg) if (Diario.resposta(marc, x[0]) != 0) resp++;
+        c.addView(Tela.linhaDia(this, R.drawable.ic_livro, I18n.t("Diário"), resp + I18n.t(" de ") + perg.size() + I18n.t(" respondidas"), () -> { diario.modo = 0; diario.dia = java.time.LocalDate.now(Dia.FUSO); irPara(3); }), margem(8));
+        c.addView(Tela.linhaDia(this, R.drawable.ic_alvo, I18n.t("Plano da semana"), mdia.resumoPlano(), () -> { if (telaAberta == null) mdia.plano(); }), margem(8));
+        if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= 18)
+            c.addView(Tela.linhaDia(this, R.drawable.ic_lua, I18n.t("Resumo do dia"), I18n.t("Como foi e o que fazer esta noite"), () -> { if (telaAberta == null) mdia.reflexao(); }), margem(8));
+        c.addView(Tela.linhaDia(this, R.drawable.ic_cama, I18n.t("Planejador de sono"), (Planejador.passou(dia) ? I18n.t("Deite agora") : I18n.t("Deite às ") + dia.horaDeitar) + " · " + I18n.t("acorde às ") + dia.horaAcordarRef, () -> { if (telaAberta == null) new Planejador(this).abrir(); }), margem(8));
+        c.addView(Tela.linhaDia(this, R.drawable.ic_dados, I18n.t("Relatório de desempenho"), I18n.t("Sua semana e seu mês"), () -> { if (telaAberta == null) new Resumo(this).abrir(); }), margem(8));
+        Idade.Resultado ir = Idade.doApp(this);
+        c.addView(Tela.linhaDia(this, R.drawable.ic_orbe, I18n.t("Idade do corpo"), ir.pronto() ? Tela.dec(ir.idade) + I18n.t(" anos · ritmo ") + Tela.dec(ir.ritmo) + "x" : ir.dias + " / " + Idade.MINIMO_DIAS + I18n.t(" dias de dados"), () -> { if (telaAberta == null) Idade.abrir(this); }), margem(8));
+
+        atividadesDe(c, dia, I18n.t("Atividades de hoje"));
+
+        c.addView(secao(I18n.t("Energia")), margem(22));
         c.addView(tocavel(cartaoEnergia(), "energia"), margem(10));
-        c.addView(secao("Nutrição"), margem(24));
+        c.addView(secao(I18n.t("Nutrição")), margem(22));
         c.addView(cartaoNutricao(), margem(10));
+    }
+
+    void atividadesDe(LinearLayout c, Dia v, String titulo) {
+        if (!v.temSono && v.treinos.isEmpty()) return;
+        c.addView(secao(titulo), margem(22));
+        if (v.temSono) c.addView(tocavel(Tela.linhaDia(this, R.drawable.ic_cama, I18n.t("Sono"), horas(v.minDormindo) + " · " + Dia.hora(v.deitou) + " – " + Dia.hora(v.levantou), () -> { }), "sono"), margem(10));
+        for (Dia.Treino tr : v.treinos)
+            c.addView(Tela.linhaDia(this, tr.forca ? R.drawable.ic_halter : R.drawable.ic_pulso, tr.nome, horas(tr.minutos) + " · " + I18n.t("esforço ") + Dia.e21(tr.esforco), () -> { if (telaAberta == null) new Atividade(this).abrir(tr.id); }), margem(8));
+    }
+
+    // Anel da tela inicial com o nome embaixo, em maiúsculas
+    View anelInicio(String nome, int cor, int valor, boolean ehEsforco) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER_HORIZONTAL);
+        Anel a = new Anel(this, cor, 6);
+        if (ehEsforco) {
+            a.escala = 21;
+            a.casas = 1;
+            a.sufixo = "";
+            a.definir(valor < 0 ? -1 : valor * 0.21f);
+        } else a.definir(valor);
+        l.addView(a, new LinearLayout.LayoutParams(92 * d, 92 * d));
+        TextView t = texto(I18n.t(nome).toUpperCase(I18n.local) + " ›", 11, Tema.texto);
+        t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.06f);
+        t.setPadding(0, 8 * d, 0, 0);
+        t.setGravity(Gravity.CENTER);
+        l.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        return l;
+    }
+
+    View monitorCartao(String titulo, String valor, int cor, String sub) {
+        LinearLayout k = cartao();
+        k.setPadding(12 * d, 12 * d, 12 * d, 12 * d);
+        TextView t = texto(I18n.t(titulo).toUpperCase(I18n.local) + " ›", 10, Tema.texto2);
+        t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.06f);
+        k.addView(t);
+        TextView v = texto(valor, 15, cor);
+        v.setTypeface(Tema.fNumeroM);
+        v.setPadding(0, 10 * d, 0, 0);
+        k.addView(v);
+        k.addView(texto(sub, 12, Tema.texto3));
+        return k;
+    }
+
+    View monitorSaude(Dia dia) {
+        int ok = 0, total = 0;
+        // Só o lado ruim tira da faixa: HRV baixo, repouso ou respiração altos
+        Dia.Sinal[] sinais = {dia.hrv, dia.repouso, dia.respiracao, dia.pele};
+        for (int i = 0; i < sinais.length; i++) {
+            Dia.Sinal s = sinais[i];
+            if (!s.tem() || Double.isNaN(s.base)) continue;
+            total++;
+            double margem = i == 3 ? Math.max(0.5, Double.isNaN(s.desvio) ? 0 : s.desvio * 1.5) : Double.isNaN(s.desvio) ? Math.abs(s.base) * 0.15 : Math.max(s.desvio * 1.5, Math.abs(s.base) * 0.05);
+            double pior = i == 0 ? s.base - s.hoje : s.hoje - s.base;
+            if (pior <= margem) ok++;
+        }
+        boolean bem = total > 0 && ok == total;
+        View k = monitorCartao("Monitor de saúde", total == 0 ? "—" : I18n.t(bem ? "Dentro da faixa" : "Fora da faixa").toUpperCase(I18n.local), bem ? Tela.BOM : total == 0 ? Tema.texto2 : Tela.RUIM,
+            ok + "/" + total + I18n.t(" sinais"));
+        k.setOnClickListener(v -> { if (detalheAberto == null) new Detalhe(this).abrir("recuperacao"); });
+        return k;
+    }
+
+    View monitorEstresse(Dia dia) {
+        double v = dia.ehHoje ? dia.estresseAgora() : dia.estresse < 0 ? Double.NaN : dia.estresse * 3 / 100.0;
+        View k = monitorCartao("Monitor de estresse", Double.isNaN(v) ? "—" : Tela.dec(v) + " · " + Monitor.nivel(v).toUpperCase(I18n.local), Double.isNaN(v) ? Tema.texto2 : Monitor.corNivel(v),
+            dia.ehHoje ? I18n.t("Atualizado às ") + Dia.hora(java.time.Instant.now()) : I18n.t("Média do dia"));
+        k.setOnClickListener(x -> { if (telaAberta == null) new Monitor(this).abrir(); });
+        return k;
     }
 
     TextView secao(String s) {
@@ -794,14 +982,14 @@ public class Health extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String titulo = (h < 12 ? "☀️ " : h < 18 ? "🌤 " : "🌙 ") + I18n.t(h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite");
+        String titulo = I18n.t(h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite");
         String corpo;
-        if (ia.chave() == null) corpo = "A IA ainda não tem a chave. Conecte o celular no PC para eu colocar.";
+        if (ia.chave() == null) corpo = "A IA ainda não tem a chave. Coloque em Ajustes › Chave da API.";
         else if (resumoCarregando && resumoIA == null) corpo = "Analisando o seu dia…";
         else corpo = resumoIA == null ? "Toque em ↻ para gerar o resumo de hoje." : limparMarkdown(resumoIA).trim();
         if (resumoIA != null) {
             int nl = corpo.indexOf('\n');
-            if (nl > 0 && nl < 70) { titulo = corpo.substring(0, nl).trim(); corpo = corpo.substring(nl + 1).trim(); }
+            if (nl > 0 && nl < 70) { titulo = Tela.semEmoji(corpo.substring(0, nl).trim()); corpo = corpo.substring(nl + 1).trim(); }
         }
         TextView t = texto(titulo, 16, Tema.texto);
         t.setTypeface(Tema.fSemi);
@@ -873,8 +1061,10 @@ public class Health extends Activity {
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setPadding(16 * d, 14 * d, 16 * d, 14 * d);
-        TextView ic = texto("⚡", 18, Tema.RECUPERACAO);
-        c.addView(ic);
+        android.widget.ImageView ic = new android.widget.ImageView(this);
+        ic.setImageResource(R.drawable.ic_raio);
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(Tema.ENERGIA));
+        c.addView(ic, new LinearLayout.LayoutParams(22 * d, 22 * d));
         Tracos tr = new Tracos(this, dia.energia < 0 ? 0 : dia.energia / 100f);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, 22 * d, 1);
         tp.leftMargin = 10 * d;
@@ -950,7 +1140,7 @@ public class Health extends Activity {
         LinearLayout c = cartao();
         LinearLayout cab = new LinearLayout(this);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = texto(I18n.t("Tendências"), 17, Tema.texto);
+        TextView t = tituloCartao(I18n.t("Tendências"));
         t.setTypeface(medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         android.widget.ImageView seta = new android.widget.ImageView(this);
@@ -1080,62 +1270,80 @@ public class Health extends Activity {
     // Nutrição no Hoje (como o "Today's foods" do Bevel): nota do dia e pontinhos de proteína, carbo e gordura
     View cartaoNutricao() {
         LinearLayout c = cartao();
-        TextView t = texto(I18n.t("Alimentos de hoje"), 14, Tema.texto2);
-        t.setTypeface(medio);
-        c.addView(t);
         java.time.LocalDate hoje = java.time.LocalDate.now(Dia.FUSO);
         org.json.JSONArray r = Diario.ler(this, "refeicoes.json").get(hoje);
         double[] tot = Diario.totais(r);
         double[] meta = Comida.metas(this, dia != null ? dia.peso : Double.NaN);
-        LinearLayout lin = new LinearLayout(this);
-        lin.setGravity(Gravity.CENTER_VERTICAL);
         int nota = Comida.nota(tot, meta, Diario.kcalUltra(r));
-        Anel a = new Anel(this, 0xFFFFD45C, 5);
-        a.cor2 = Tema.ENERGIA;
-        a.sufixo = "";
-        a.definir(nota);
-        lin.addView(a, new LinearLayout.LayoutParams(60 * d, 60 * d));
-        String[] nomes = {I18n.t("Proteína"), I18n.t("Carbo"), I18n.t("Gordura")};
+
+        // calorias: três colunas iguais
+        LinearLayout topo = new LinearLayout(this);
+        topo.addView(colunaCaloria("Consumidas", Math.round(tot[0])), new LinearLayout.LayoutParams(0, -2, 1));
+        topo.addView(colunaCaloria("Meta", Math.round(meta[0])), new LinearLayout.LayoutParams(0, -2, 1));
+        topo.addView(colunaCaloria("Gastas", dia == null || Double.isNaN(dia.kcalGasto) ? -1 : Math.round(dia.kcalGasto)), new LinearLayout.LayoutParams(0, -2, 1));
+        c.addView(topo);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, 6 * d);
+        bp.topMargin = 12 * d;
+        c.addView(barraProgresso(Tema.ENERGIA, tot[0] / Math.max(1, meta[0])), bp);
+
+        // macros: nome, barra e valor sempre nas mesmas colunas
+        String[] nomes = {"Proteína", "Carbo", "Gordura"};
         int[] cores = {0xFFE5739B, Tema.AZUL, Tema.ESFORCO};
         for (int i = 0; i < 3; i++) {
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setPadding(i == 0 ? 14 * d : 8 * d, 0, 0, 0);
-            TextView n = texto(Math.round(tot[i + 1]) + I18n.t(" g"), 13, Tema.texto);
-            n.setTypeface(medio);
-            col.addView(n);
-            Pontos pt = new Pontos(this, cores[i], tot[i + 1] / Math.max(1, meta[i + 1]));
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, 16 * d);
-            pp.topMargin = 4 * d;
-            col.addView(pt, pp);
-            col.addView(texto(nomes[i], 11, Tema.texto3));
-            lin.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+            c.addView(linhaMacro(I18n.t(nomes[i]), cores[i], tot[i + 1], meta[i + 1], I18n.t(" g"), false), margem(i == 0 ? 16 : 10));
         }
-        c.addView(lin, margem(10));
-        TextView kc = texto(Math.round(tot[0]) + " / " + Math.round(meta[0]) + I18n.t(" kcal") + (nota < 0 ? "" : " · " + (nota >= 80 ? I18n.t("ótima") : nota >= 60 ? I18n.t("boa") : nota >= 40 ? I18n.t("regular") : I18n.t("fraca"))), 12, Tema.texto3);
-        kc.setPadding(0, 8 * d, 0, 0);
-        c.addView(kc);
-        c.setOnClickListener(v -> irPara(3));
+        if (nota >= 0) {
+            LinearLayout l = new LinearLayout(this);
+            l.setGravity(Gravity.CENTER_VERTICAL);
+            l.addView(Tela.nomeForte(this, "Nota da alimentação"), new LinearLayout.LayoutParams(0, -2, 1));
+            TextView v = texto(String.valueOf(nota), 16, Tema.ENERGIA);
+            v.setTypeface(Tema.fNumeroM);
+            l.addView(v);
+            c.addView(separador(), margem(12));
+            c.addView(l, margem(10));
+        }
+        c.setOnClickListener(v -> { diario.modo = 1; irPara(3); });
         return c;
     }
 
-    // Duas fileiras de pontinhos: os coloridos mostram quanto da meta já foi
-    static class Pontos extends View {
-        final int cor;
-        final double fr;
-        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        Pontos(android.content.Context c, int cor, double fr) { super(c); this.cor = cor; this.fr = fr; }
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            int colunas = 10, linhas = 2, total = colunas * linhas;
-            float w = getWidth(), h = getHeight(), passo = Math.min(w / colunas, h / linhas), r = passo * 0.28f;
-            int cheios = (int) Math.round(Math.min(1, fr) * total);
-            for (int i = 0; i < total; i++) {
-                int col = i / linhas, lin = i % linhas;
-                p.setColor(i < cheios ? cor : Tema.trilho);
-                c.drawCircle(col * passo + passo / 2, lin * passo + passo / 2, r, p);
-            }
-        }
+    // Nome, barra e valor sempre nas mesmas colunas
+    View linhaMacro(String nome, int cor, double valor, double meta, String unidade, boolean alerta) {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        TextView n = Tela.nomeForte(this, nome);
+        n.setTextSize(11);
+        n.setSingleLine(true);
+        l.addView(n, new LinearLayout.LayoutParams(84 * d, -2));
+        l.addView(barraProgresso(cor, valor / Math.max(1, meta)), new LinearLayout.LayoutParams(0, 6 * d, 1));
+        TextView v = texto(Math.round(valor) + " / " + Math.round(meta) + unidade, 14, alerta ? Tema.VERMELHO : Tema.texto);
+        v.setTypeface(Tema.fNumeroM);
+        v.setGravity(Gravity.END);
+        v.setSingleLine(true);
+        l.addView(v, new LinearLayout.LayoutParams(96 * d, -2));
+        return l;
+    }
+
+    View colunaCaloria(String nome, long valor) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        TextView n = Tela.nomeForte(this, nome);
+        n.setTextSize(11);
+        l.addView(n);
+        TextView v = texto(valor < 0 ? "—" : String.format(I18n.local, "%,d", valor), 24, Tema.texto);
+        v.setTypeface(Tema.fNumero);
+        v.setPadding(0, 2 * d, 0, 0);
+        l.addView(v);
+        return l;
+    }
+
+    View barraProgresso(int cor, double fr) {
+        FrameLayout tr = new FrameLayout(this);
+        tr.setBackground(fundoCor(Tema.trilho, 3));
+        View b = new View(this);
+        b.setBackground(fundoCor(cor, 3));
+        tr.addView(b, new FrameLayout.LayoutParams(0, -1));
+        tr.post(() -> { b.getLayoutParams().width = (int) (tr.getWidth() * Math.max(0, Math.min(1, fr))); b.requestLayout(); });
+        return tr;
     }
 
     static String faixa(int rec) {
@@ -1147,13 +1355,13 @@ public class Health extends Activity {
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String titulo = h < 12 ? I18n.t("Bom dia") : h < 18 ? I18n.t("Boa tarde") : I18n.t("Boa noite");
         String corpo;
-        if (ia.chave() == null) corpo = I18n.t("A IA ainda não tem a chave. Conecte o celular no PC para eu colocar.");
+        if (ia.chave() == null) corpo = I18n.t("A IA ainda não tem a chave. Coloque em Ajustes › Chave da API.");
         else if (resumoCarregando && resumoIA == null) corpo = I18n.t("Analisando o seu dia…");
         else corpo = resumoIA == null ? I18n.t("Toque em ↻ para gerar o resumo de hoje.") : limparMarkdown(resumoIA).trim();
         // a IA escreve o título (com emoji) na primeira linha
         if (resumoIA != null) {
             int nl = corpo.indexOf('\n');
-            if (nl > 0 && nl < 70) { titulo = corpo.substring(0, nl).trim(); corpo = corpo.substring(nl + 1).trim(); }
+            if (nl > 0 && nl < 70) { titulo = Tela.semEmoji(corpo.substring(0, nl).trim()); corpo = corpo.substring(nl + 1).trim(); }
         }
         TextView t = texto(titulo, 16, Tema.texto);
         t.setTypeface(Tema.fSemi);
@@ -1168,7 +1376,7 @@ public class Health extends Activity {
 
     View cartaoVitais() {
         LinearLayout c = cartao();
-        TextView t = texto(I18n.t("Sinais vitais"), 17, Tema.texto);
+        TextView t = tituloCartao(I18n.t("Sinais vitais"));
         t.setTypeface(medio);
         c.addView(t);
         c.addView(texto(I18n.t("Última noite, comparada com a sua média"), 12, Tema.texto3));
@@ -1210,7 +1418,7 @@ public class Health extends Activity {
     View cartaoSono() {
         LinearLayout c = cartao();
         if (!dia.temSono) {
-            TextView t0 = texto(I18n.t("Sono"), 17, Tema.texto);
+            TextView t0 = tituloCartao(I18n.t("Sono"));
             t0.setTypeface(medio);
             c.addView(t0);
             c.addView(texto(I18n.t("A noite ainda não chegou do app Health."), 13, Tema.texto3));
@@ -1219,7 +1427,7 @@ public class Health extends Activity {
         }
         LinearLayout cab = new LinearLayout(this);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = texto(I18n.t("Sono"), 17, Tema.texto);
+        TextView t = tituloCartao(I18n.t("Sono"));
         t.setTypeface(medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         cab.addView(texto(Dia.hora(dia.deitou) + " – " + Dia.hora(dia.levantou), 13, Tema.texto3));
@@ -1247,11 +1455,12 @@ public class Health extends Activity {
     }
 
     View estaNoite() {
-        TextView t = texto(I18n.t("🌙  Esta noite: deite às ") + dia.horaDeitar + I18n.t(" para dormir ") + horas(dia.necessidadeSonoMin)
+        TextView t = texto(I18n.t("Esta noite: deite às ") + Planejador.deitar(dia) + I18n.t(" para dormir ") + horas(dia.necessidadeSonoMin)
             + I18n.t(" e acordar às ") + dia.horaAcordarRef, 13, Tema.texto);
         t.setLineSpacing(0, 1.2f);
         t.setPadding(12 * d, 10 * d, 12 * d, 10 * d);
         t.setBackground(fundoCor(Tema.comAlfa(Tema.SONO, 0x26), 14));
+        t.setOnClickListener(v -> { if (telaAberta == null && detalheAberto == null) new Planejador(this).abrir(); });
         return t;
     }
 
@@ -1278,13 +1487,13 @@ public class Health extends Activity {
         LinearLayout lin = new LinearLayout(this);
         lin.addView(numero(I18n.t("Passos"), String.format(I18n.local, "%,d", dia.passos)), new LinearLayout.LayoutParams(0, -2, 1));
         lin.addView(numero(I18n.t("FC máx hoje"), dia.fcMax > 0 ? dia.fcMax + I18n.t(" bpm") : "—"), new LinearLayout.LayoutParams(0, -2, 1));
-        lin.addView(numero(I18n.t("Esforço"), dia.esforco + "%"), new LinearLayout.LayoutParams(0, -2, 1));
+        lin.addView(numero(I18n.t("Esforço"), Dia.e21(dia.esforco)), new LinearLayout.LayoutParams(0, -2, 1));
         c.addView(lin, margem(10));
         Forca.Carga cc = Forca.carga(historico, "carga");
         LinearLayout lc = new LinearLayout(this);
         lc.setGravity(Gravity.CENTER_VERTICAL);
         lc.setPadding(0, 10 * d, 0, 0);
-        lc.addView(texto(I18n.t("Carga: ") + cc.estado.toLowerCase(Locale.ROOT), 13, Tema.texto2), new LinearLayout.LayoutParams(0, -2, 1));
+        lc.addView(texto(I18n.t("Carga: ") + I18n.t(cc.estado).toLowerCase(I18n.local), 13, Tema.texto2), new LinearLayout.LayoutParams(0, -2, 1));
         TextView cardio = texto(I18n.t("Cardio  ›"), 13, Tema.texto);
         cardio.setTypeface(medio);
         cardio.setPadding(12 * d, 7 * d, 12 * d, 7 * d);
@@ -1349,7 +1558,10 @@ public class Health extends Activity {
         l.setGravity(Gravity.CENTER_VERTICAL);
         Anel a = new Anel(this, Tema.ESFORCO, 5);
         a.sufixo = "";
-        a.definir(tr.esforco);
+        a.escala = 21;
+        a.casas = 1;
+        a.sufixo = "";
+        a.definir(tr.esforco * 0.21f);
         l.addView(a, new LinearLayout.LayoutParams(46 * d, 46 * d));
         LinearLayout e = new LinearLayout(this);
         e.setOrientation(LinearLayout.VERTICAL);
@@ -1460,32 +1672,81 @@ public class Health extends Activity {
 
     // ---- Biologia (sinais, sono, tendências e o Health Connect) ----
 
+    double mediaHist(String chave, java.time.LocalDate ate) {
+        if (historico == null) return Double.NaN;
+        double t = 0;
+        int n = 0;
+        for (var e : historico.subMap(ate.minusDays(30), true, ate, false).entrySet()) {
+            double v = e.getValue().optDouble(chave, -1);
+            if (v > 0) { t += v; n++; }
+        }
+        return n == 0 ? Double.NaN : t / n;
+    }
+
     void mostrarBiologia() {
-        int g = ++geracaoBio;
         LinearLayout c = paginas[2];
         c.removeAllViews();
-        c.addView(tituloPagina(I18n.t("Biologia"), I18n.t("Sinais, sono e Health Connect")));
+        c.addView(tituloPagina(I18n.t("Biologia"), null));
         if (dia == null) {
             TextView esp = texto(I18n.t("Lendo seus dados…"), 15, Tema.texto2);
             esp.setPadding(0, 16 * d, 0, 0);
             c.addView(esp);
             return;
         }
-        c.addView(tocavel(cartaoVitais(), "recuperacao"), margem(16));
-        c.addView(tocavel(cartaoSono(), "sono"), margem(12));
+        // indicadores do dia contra os 30 dias anteriores; o toque abre as tendências
+        LinearLayout k = cartao();
+        k.setPadding(16 * d, 12 * d, 12 * d, 8 * d);
+        k.addView(tituloCartao(I18n.t("Principais indicadores")));
+        int sh = Detalhe.seta(dia.hrv.hoje, dia.hrv.base), sr = Detalhe.seta(dia.repouso.hoje, dia.repouso.base), sp = Detalhe.seta(dia.respiracao.hoje, dia.respiracao.base);
+        double mDorm = mediaHist("dorm", dia.alvo), mPassos = mediaHist("passos", dia.alvo);
+        int sd = dia.temSono ? Detalhe.seta(dia.minDormindo, mDorm) : 0, spa = Detalhe.seta(dia.passos, mPassos);
+        k.addView(Tela.indicador(this, "Variabilidade (HRV)", dia.hrv.tem() ? Math.round(dia.hrv.hoje) + " ms" : "—", sh, sh > 0));
+        k.addView(separador());
+        k.addView(Tela.indicador(this, "Batimentos em repouso", dia.repouso.tem() ? Math.round(dia.repouso.hoje) + " bpm" : "—", sr, sr < 0));
+        k.addView(separador());
+        k.addView(Tela.indicador(this, "Frequência respiratória", dia.respiracao.tem() ? Tela.dec(dia.respiracao.hoje) + " rpm" : "—", sp, sp < 0));
+        k.addView(separador());
+        k.addView(Tela.indicador(this, "Horas de sono", dia.temSono ? horas(dia.minDormindo) : "—", sd, sd > 0));
+        k.addView(separador());
+        k.addView(Tela.indicador(this, "Passos", String.format(I18n.local, "%,d", dia.passos), spa, spa > 0));
+        if (dia.pele.tem()) {
+            int sg = Detalhe.seta(dia.pele.hoje, dia.pele.base);
+            k.addView(separador());
+            k.addView(Tela.indicador(this, "Temperatura da pele", String.format(java.util.Locale.ROOT, "%+.1f °C", dia.pele.hoje), sg, sg < 0));
+        }
+        if (!Double.isNaN(dia.kcalGasto)) {
+            k.addView(separador());
+            k.addView(Tela.indicador(this, "Calorias gastas", String.format(I18n.local, "%,d kcal", Math.round(dia.kcalGasto)), 0, true));
+        }
+        if (!Double.isNaN(dia.peso)) {
+            k.addView(separador());
+            k.addView(Tela.indicador(this, "Peso", Tela.dec(dia.peso) + " kg", 0, true));
+        }
+        TextView leg = texto("▲▼  " + I18n.t("Hoje vs. 30 dias anteriores"), 11, Tema.texto3);
+        leg.setGravity(Gravity.CENTER);
+        leg.setPadding(0, 8 * d, 0, 4 * d);
+        k.addView(leg);
+        k.setOnClickListener(v -> { if (telaAberta == null && detalheAberto == null) new Tendencias(this).abrir(); });
+        c.addView(k, margem(14));
+        Idade.Resultado ir = Idade.doApp(this);
+        c.addView(Tela.linhaDia(this, R.drawable.ic_orbe, I18n.t("Idade do corpo"), ir.pronto() ? Tela.dec(ir.idade) + I18n.t(" anos · ritmo ") + Tela.dec(ir.ritmo) + "x" : ir.dias + " / " + Idade.MINIMO_DIAS + I18n.t(" dias de dados"), () -> { if (telaAberta == null) Idade.abrir(this); }), margem(10));
+        c.addView(tocavel(cartaoSono(), "sono"), margem(10));
         View tend = cartaoTendencias();
         tend.setOnClickListener(v -> { if (telaAberta == null && detalheAberto == null) new Tendencias(this).abrir(); });
-        c.addView(tend, margem(12));
-        TextView sec = texto(I18n.t("Health Connect"), 20, Tema.texto);
-        sec.setTypeface(medio);
-        c.addView(sec, margem(22));
+        c.addView(tend, margem(10));
+        c.addView(Tela.linhaDia(this, R.drawable.ic_pulso, I18n.t("Fontes de dados"), I18n.t("O que chega do Health Connect"), () -> { if (telaAberta == null) abrirFontes(); }), margem(10));
+    }
+
+    // A lista técnica do Health Connect fica à parte: só lê quando abrir
+    void abrirFontes() {
+        Tela tela = new Tela(this, I18n.t("Fontes de dados"));
+        LinearLayout c = tela.c;
         TextView lendo = texto(I18n.t("Lendo…"), 14, Tema.texto2);
         lendo.setPadding(0, 8 * d, 0, 0);
         c.addView(lendo);
         fila.execute(() -> {
             List<Dados.Resultado> l = dados.inventario();
             principal.post(() -> {
-                if (g != geracaoBio) return;
                 c.removeView(lendo);
                 List<Dados.Resultado> com = new ArrayList<>(), sem = new ArrayList<>();
                 for (Dados.Resultado r : l) (r.registros > 0 ? com : sem).add(r);
@@ -1537,15 +1798,16 @@ public class Health extends Activity {
     void mostrarFitness() {
         LinearLayout c = paginas[4];
         c.removeAllViews();
-        c.addView(tituloPagina(I18n.t("Fitness"), I18n.t("Treinos, cargas e gráficos")));
+        c.addView(tituloPagina(I18n.t("Fitness"), null));
         if (dia == null) {
             TextView esp = texto(I18n.t("Lendo seus dados…"), 15, Tema.texto2);
             esp.setPadding(0, 16 * d, 0, 0);
             c.addView(esp);
             return;
         }
+        c.addView(tocavel(faixaEsforco(), "esforco"), margem(14));
+        c.addView(tocavel(cartaoAtividade(), "esforco"), margem(10));
         new Fitness(this).montar(c);
-        c.addView(tocavel(cartaoAtividade(), "esforco"), margem(12));
     }
 
     // Depois de fixar/desafixar um gráfico no detalhe
@@ -1634,15 +1896,15 @@ public class Health extends Activity {
         else { situacao = I18n.t("Acima da faixa"); cor = Tema.ESFORCO; }
         LinearLayout lin = new LinearLayout(this);
         lin.setGravity(Gravity.BOTTOM);
-        TextView v = texto(dia.esforco < 0 ? "—" : dia.esforco + "%", 32, Tema.texto);
-        v.setTypeface(medio);
+        TextView v = texto(Dia.e21(dia.esforco), 40, Tema.texto);
+        v.setTypeface(Tema.fNumero);
         lin.addView(v, new LinearLayout.LayoutParams(0, -2, 1));
         TextView st = texto(situacao, 14, cor);
         st.setTypeface(medio);
         st.setPadding(0, 0, 0, 6 * d);
         lin.addView(st);
         c.addView(lin, margem(4));
-        c.addView(texto(I18n.t("Faixa de hoje: ") + dia.alvoMin + "–" + dia.alvoMax, 12, Tema.texto3));
+        c.addView(texto(I18n.t("Meta de esforço: ") + Dia.e21(dia.alvoMin) + " – " + Dia.e21(dia.alvoMax), 12, Tema.texto3));
         FrameLayout tr = new FrameLayout(this);
         tr.setBackground(fundoCor(Tema.trilho, 5));
         View banda = new View(this);
@@ -1671,6 +1933,13 @@ public class Health extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 10 * d);
         lp.topMargin = 12 * d;
         c.addView(tr, lp);
+        TextView recom = texto(Treinar.textoMeta(dia), 13, Tema.texto2);
+        recom.setLineSpacing(0, 1.2f);
+        recom.setPadding(0, 12 * d, 0, 0);
+        c.addView(recom);
+        TextView comecar = botao(I18n.t(Treinar.emAndamento(this) ? "Voltar ao treino" : "Acompanhar treino"));
+        comecar.setOnClickListener(x -> { if (telaAberta == null) new Treinar(this).abrir(); });
+        c.addView(comecar, margem(12));
         return c;
     }
 
@@ -1678,22 +1947,25 @@ public class Health extends Activity {
         LinearLayout tt = new LinearLayout(this);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setGravity(Gravity.CENTER_HORIZONTAL);
-        tt.setPadding(0, 4 * d, 0, 2 * d);
-        TextView t = texto(nome, 17, Tema.texto);
+        tt.setPadding(0, 10 * d, 0, 2 * d);
+        TextView t = texto(I18n.t(nome).toUpperCase(I18n.local), 13, Tema.texto);
         t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.14f);
         t.setGravity(Gravity.CENTER);
         tt.addView(t);
-        TextView s = texto(sub, 12, Tema.texto3);
-        s.setGravity(Gravity.CENTER);
-        s.setPadding(0, 1 * d, 0, 0);
-        tt.addView(s);
+        if (sub != null) {
+            TextView x = texto(sub, 12, Tema.texto3);
+            x.setGravity(Gravity.CENTER);
+            x.setPadding(0, 2 * d, 0, 0);
+            tt.addView(x);
+        }
         return tt;
     }
 
     void tituloComSeta(LinearLayout c, String nome) {
         LinearLayout cab = new LinearLayout(this);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = texto(nome, 17, Tema.texto);
+        TextView t = tituloCartao(nome);
         t.setTypeface(medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         android.widget.ImageView seta = new android.widget.ImageView(this);
@@ -1774,6 +2046,13 @@ public class Health extends Activity {
     @Override
     protected void onActivityResult(int pedido, int resultado, android.content.Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
+        if (pedido == VOZ) {
+            if (resultado == RESULT_OK && dados != null && diario.journal != null) {
+                java.util.ArrayList<String> r = dados.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) diario.journal.interpretar(r.get(0));
+            }
+            return;
+        }
         if (resultado != RESULT_OK) {
             fotoParaCodigo = false;
             if (pedido == FOTO && fotoUri != null) getContentResolver().delete(fotoUri, null, null);
@@ -1830,7 +2109,7 @@ public class Health extends Activity {
             String f = erro;
             principal.post(() -> {
                 diario.analisando = f == null ? null : I18n.t("Não consegui ler a foto (") + f + ")";
-                diario.mostrar(paginas[3]);
+                diario.mostrarDia();
                 if (f == null) pedirResumo(true);
             });
         });
@@ -1881,7 +2160,7 @@ public class Health extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(22 * d);
+        g.setCornerRadius(14 * d);
         g.setColor(Tema.cartao);
         if (Tema.escuro) g.setStroke(Math.max(1, d / 2), Tema.linha);
         c.setBackground(g);
@@ -1914,6 +2193,14 @@ public class Health extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, 13 * d, 0, 13 * d);
         t.setBackground(fundoCor(Tema.botao, 18));
+        return t;
+    }
+
+    // Título de cartão: maiúsculas pequenas e espaçadas
+    TextView tituloCartao(String s) {
+        TextView t = texto(I18n.t(s).toUpperCase(I18n.local), 13, Tema.texto);
+        t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.08f);
         return t;
     }
 

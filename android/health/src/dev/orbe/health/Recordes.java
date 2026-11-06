@@ -27,7 +27,7 @@ import java.util.TreeMap;
 // guardados, e força por exercício (1RM estimado, carga máxima, melhor série,
 // mais repetições). Recorde novo (últimos 3 dias, ainda não visto) ganha selo.
 class Recordes {
-    static final String[] MEDALHAS = {"🥇", "🥈", "🥉"};
+    static final String[] MEDALHAS = {"1", "2", "3"};
 
     // Uma marca: valor para ordenar, texto, quando (ms) e de onde veio
     static final class Marca {
@@ -56,7 +56,7 @@ class Recordes {
             dur.top.add(new Marca(o.optLong("min"), Health.horas(o.optLong("min")), q, nome));
             double r = Cardio.ritmo(o);
             if (!Double.isNaN(r)) ritmo.top.add(new Marca(-r, Cardio.ritmoTexto(r), q, nome));
-            if (o.optInt("esf") > 0) esf.top.add(new Marca(o.optInt("esf"), o.optInt("esf") + "%", q, nome));
+            if (o.optInt("esf") > 0) esf.top.add(new Marca(o.optInt("esf"), Dia.e21(o.optInt("esf")), q, nome));
         }
         List<Ranking> l = new ArrayList<>();
         for (Ranking k : new Ranking[]{dist, dur, ritmo, esf}) { ordenar(k); if (!k.top.isEmpty()) l.add(k); }
@@ -161,9 +161,9 @@ class Recordes {
         p.edit().putStringSet("avisados", avisados).apply();
         if (novos.isEmpty()) return;
         StringBuilder b = new StringBuilder();
-        for (Object[] r : novos) b.append(b.length() > 0 ? "\n" : "").append("🥇 ").append(((Marca) r[1]).texto).append(" · ")
+        for (Object[] r : novos) b.append(b.length() > 0 ? "\n" : "").append(((Marca) r[1]).texto).append(" · ")
             .append(r[2] != null ? r[2] + " · " : "").append(((Ranking) r[0]).nome);
-        String titulo = novos.size() == 1 ? I18n.t("🏅 Novo recorde!") : "🏅 " + novos.size() + I18n.t(" recordes novos!");
+        String titulo = novos.size() == 1 ? I18n.t("Novo recorde!") : novos.size() + I18n.t(" recordes novos!");
         Manha.avisar(c, 12, titulo, b.toString(), 4, false);
     }
 
@@ -187,7 +187,7 @@ class Recordes {
         LinearLayout k = h.cartao();
         LinearLayout topo = new LinearLayout(h);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto(I18n.t("Recordes"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Recordes"));
         t.setTypeface(Tema.fSemi);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         topo.addView(h.texto("›", 20, Tema.texto3));
@@ -212,7 +212,7 @@ class Recordes {
         Marca m = (Marca) r[1];
         LinearLayout lin = new LinearLayout(h);
         lin.setGravity(Gravity.CENTER_VERTICAL);
-        TextView md = h.texto("🥇", 20, Tema.texto);
+        TextView md = h.texto("1", 20, Tema.ENERGIA);
         md.setGravity(Gravity.CENTER);
         md.setBackground(h.fundoCor(Tema.comAlfa(Tema.ENERGIA, 0x26), 18));
         lin.addView(md, new LinearLayout.LayoutParams(36 * d, 36 * d));
@@ -261,7 +261,7 @@ class Recordes {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Recordes"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Recordes"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
@@ -357,7 +357,7 @@ class Recordes {
         TextView v = h.texto(m1.texto, 26, Tema.texto);
         v.setTypeface(Tema.fSemi);
         c.addView(v);
-        TextView md = h.texto("🥇", 34, Tema.texto);
+        TextView md = h.texto("1", 34, Tema.ENERGIA);
         md.setGravity(Gravity.CENTER);
         md.setBackground(h.fundoCor(Tema.comAlfa(Tema.ENERGIA, 0x22), 40));
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(80 * d, 80 * d);

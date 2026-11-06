@@ -113,6 +113,14 @@ class Musculacao {
         return reps == 1 ? kg : kg * (1 + Math.min(reps, 12) / 30.0);
     }
 
+    // Maior 1RM estimado do exercício nos treinos registrados (0 sem histórico)
+    static double melhor1rm(Context c, String exercicio) {
+        double m = 0;
+        List<double[]> l = progresso(c).get(exercicio);
+        if (l != null) for (double[] x : l) m = Math.max(m, x[1]);
+        return m;
+    }
+
     // Por exercício: lista de {data, melhor 1RM, carga máx, volume}
     static Map<String, List<double[]>> progresso(Context c) {
         Map<String, List<double[]>> m = new HashMap<>();
@@ -257,7 +265,7 @@ class Musculacao {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.texto(I18n.t("Força"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Força"));
         t.setTypeface(Tema.fSemi);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -282,7 +290,7 @@ class Musculacao {
         LinearLayout k = h.cartao();
         LinearLayout cab = new LinearLayout(h);
         cab.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = h.texto(I18n.t("Rotinas"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Rotinas"));
         t.setTypeface(h.medio);
         cab.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView nova = h.texto(I18n.t("+ Nova"), 12, Tema.texto2);
@@ -553,7 +561,7 @@ class Musculacao {
     // Séries por grupo: últimas 4 semanas (o recomendado para hipertrofia é ~10–20 séries por grupo/semana)
     View cartaoGrupos() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Séries por grupo"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Séries por grupo"));
         t.setTypeface(h.medio);
         k.addView(t);
         k.addView(h.texto(I18n.t("Esta semana e as 3 anteriores. Para ganhar músculo: ~10 a 20 séries por grupo na semana."), 12, Tema.texto3));
@@ -584,7 +592,7 @@ class Musculacao {
     // Exercícios já feitos: melhor 1RM estimado; tocar abre o progresso
     View cartaoExercicios() {
         LinearLayout k = h.cartao();
-        TextView t = h.texto(I18n.t("Progresso por exercício"), 17, Tema.texto);
+        TextView t = h.tituloCartao(I18n.t("Progresso por exercício"));
         t.setTypeface(h.medio);
         k.addView(t);
         Map<String, List<double[]>> p = progresso(h);
@@ -882,6 +890,12 @@ class Musculacao {
                 for (int i = 0; i < ult.length(); i++) ub.append(i > 0 ? ", " : "").append(Health.num(ult.optJSONObject(i).optDouble("kg"))).append("×").append(ult.optJSONObject(i).optInt("reps"));
             }
             tt.addView(h.texto(ub.toString(), 12, Tema.texto3));
+            double rm = melhor1rm(h, e.nome);
+            if (rm > 0 && !Exercicios.semCarga(e.nome)) {
+                TextView r1 = h.texto(I18n.t("1RM estimado: ") + Math.round(rm) + I18n.t(" kg"), 12, Tela.AZUL_LINK);
+                r1.setPadding(0, 2 * d, 0, 0);
+                tt.addView(r1);
+            }
             cab.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
             TextView menu = h.texto("⋯", 20, Tema.texto2);
             menu.setPadding(10 * d, 0, 4 * d, 0);
@@ -920,13 +934,29 @@ class Musculacao {
             if (s[2] == 1) l.setBackground(h.fundoCor(Tema.comAlfa(Tema.RECUPERACAO, 0x22), 10));
             TextView num = h.texto(String.valueOf(i + 1), 15, Tema.texto2);
             num.setGravity(Gravity.CENTER);
-            l.addView(num, new LinearLayout.LayoutParams(0, -2, 1));
+            // número da série e, embaixo, a intensidade contra o 1RM estimado
+            LinearLayout colNum = new LinearLayout(h);
+            colNum.setOrientation(LinearLayout.VERTICAL);
+            colNum.setGravity(Gravity.CENTER);
+            colNum.addView(num, new LinearLayout.LayoutParams(-1, -2));
+            TextView inten = h.texto("", 10, Tema.texto3);
+            inten.setGravity(Gravity.CENTER);
+            colNum.addView(inten, new LinearLayout.LayoutParams(-1, -2));
+            l.addView(colNum, new LinearLayout.LayoutParams(0, -2, 1));
+            double histRm = melhor1rm(h, e.nome);
+            Runnable pintaInt = () -> {
+                double base = Math.max(histRm, e1rm(s[0], (int) s[1]));
+                boolean mostra = s[0] > 0 && base > 0 && !Exercicios.semCarga(e.nome);
+                inten.setText(mostra ? Math.round(100 * s[0] / base) + "% 1RM" : "");
+                inten.setVisibility(mostra ? View.VISIBLE : View.GONE);
+            };
+            pintaInt.run();
             EditText kg = campo(s[0] > 0 ? Health.num(s[0]) : "", true);
             kg.setHint(Exercicios.semCarga(e.nome) ? "—" : "0");
-            kg.addTextChangedListener(observador(v -> s[0] = v));
+            kg.addTextChangedListener(observador(v -> { s[0] = v; pintaInt.run(); }));
             l.addView(kg, new LinearLayout.LayoutParams(0, -2, 1));
             EditText reps = campo(String.valueOf((int) s[1]), false);
-            reps.addTextChangedListener(observador(v -> s[1] = v));
+            reps.addTextChangedListener(observador(v -> { s[1] = v; pintaInt.run(); }));
             l.addView(reps, new LinearLayout.LayoutParams(0, -2, 1));
             TextView ok = h.texto("✓", 16, s[2] == 1 ? Tema.textoBotao : Tema.texto3);
             ok.setGravity(Gravity.CENTER);

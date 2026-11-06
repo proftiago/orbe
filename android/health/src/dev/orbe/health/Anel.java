@@ -16,6 +16,9 @@ class Anel extends View {
     int cor, cor2;          // cor2 != 0: arco em degradê (cor → cor2), como no Bevel
     boolean prato;          // disco suave dentro do anel
     String sufixo = "%";
+    float escala = 100;     // valor que completa o círculo (21 no esforço)
+    int casas = 0;
+    String legenda;         // texto dentro do anel, abaixo do número
     final float espessura;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF o = new RectF();
@@ -51,12 +54,12 @@ class Anel extends View {
             p.setShader(null);
         }
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeCap(Paint.Cap.BUTT);
         p.setStrokeWidth(espessura);
         p.setColor(Tema.trilho);
         c.drawArc(o, 0, 360, false, p);
         if (mostrado > 0.3f) {
-            float var = 360f * Math.min(100, mostrado) / 100f;
+            float var = 360f * Math.min(escala, mostrado) / escala;
             if (cor2 != 0) {
                 p.setColor(0xFF000000);
                 android.graphics.SweepGradient g = new android.graphics.SweepGradient(cx, cy, new int[]{cor, cor2, cor2}, new float[]{0, Math.max(0.05f, var / 360f), 1});
@@ -71,18 +74,27 @@ class Anel extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(Tema.texto);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Tema.fMedio);
-        String t = valor < 0 ? "—" : String.valueOf(Math.round(mostrado));
-        float tam = r * 0.5f;
+        p.setTypeface(Tema.fNumero);
+        String t = valor < 0 ? "—" : casas > 0 ? Tela.dec(mostrado) : String.valueOf(Math.round(mostrado));
+        float tam = r * 0.62f;
         p.setTextSize(tam);
         float larg = p.measureText(t);
-        float base = cy + tam * 0.35f;
-        c.drawText(t, cx - (valor < 0 ? 0 : tam * 0.14f), base, p);
+        float base = cy + tam * (legenda != null ? 0.12f : 0.34f);
+        c.drawText(t, cx - (valor < 0 || sufixo.isEmpty() ? 0 : tam * 0.14f), base, p);
         if (valor >= 0) {
-            p.setTextSize(tam * 0.55f);
+            p.setTextSize(tam * 0.42f);
             p.setColor(Tema.texto2);
             p.setTextAlign(Paint.Align.LEFT);
             c.drawText(sufixo, cx - tam * 0.14f + larg / 2f + 2, base, p);
+        }
+        if (legenda != null) {
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Tema.fSemi);
+            p.setColor(Tema.texto);
+            p.setTextSize(tam * 0.2f);
+            p.setLetterSpacing(0.1f);
+            c.drawText(legenda, cx, base + tam * 0.48f, p);
+            p.setLetterSpacing(0);
         }
     }
 }
