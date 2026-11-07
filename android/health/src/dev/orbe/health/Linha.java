@@ -198,14 +198,14 @@ class Linha {
         prox.setOnClickListener(v -> { if (dia.isBefore(hoje.plusDays(7))) { dia = dia.plusDays(1); selecionadas.clear(); refazer.run(); } });
         ant.setContentDescription(I18n.t("Dia anterior"));
         prox.setContentDescription(I18n.t("Próximo dia"));
-        topo.addView(ant, new LinearLayout.LayoutParams(36 * d, 36 * d));
+        topo.addView(ant, new LinearLayout.LayoutParams(46 * d, 46 * d));
         String[] dn = {I18n.t("segunda"), I18n.t("terça"), I18n.t("quarta"), I18n.t("quinta"), I18n.t("sexta"), I18n.t("sábado"), I18n.t("domingo")};
         TextView t = h.texto(dia.equals(hoje) ? I18n.t("Hoje") : dia.equals(hoje.minusDays(1)) ? I18n.t("Ontem") : dia.equals(hoje.plusDays(1)) ? I18n.t("Amanhã")
-            : Fitness.cap(dn[dia.getDayOfWeek().getValue() - 1]) + ", " + dia.getDayOfMonth() + "/" + dia.getMonthValue(), 17, Tema.texto);
+            : Fitness.cap(dn[dia.getDayOfWeek().getValue() - 1]) + ", " + dia.getDayOfMonth() + "/" + dia.getMonthValue(), 22, Tema.texto);
         t.setTypeface(Tema.fSemi);
         t.setGravity(Gravity.CENTER);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        topo.addView(prox, new LinearLayout.LayoutParams(36 * d, 36 * d));
+        topo.addView(prox, new LinearLayout.LayoutParams(46 * d, 46 * d));
         k.addView(topo);
         if (dia.isAfter(hoje)) {
             TextView pl = h.texto(I18n.t("Planejando: o que você registrar aqui fica como planejado e não conta nos totais até você marcar que comeu."), 12, Tema.texto3);
@@ -330,7 +330,7 @@ class Linha {
     }
 
     TextView seta(String s) {
-        TextView t = h.texto(s, 22, Tema.texto);
+        TextView t = h.texto(s, 30, Tema.texto);
         t.setGravity(Gravity.CENTER);
         return t;
     }
@@ -517,10 +517,11 @@ class Linha {
     void mudarHorario(int[] idx) {
         JSONArray a = Diario.ler(h, "refeicoes.json").get(dia);
         int m = a != null && idx.length > 0 && idx[0] < a.length() ? minuto(a.optJSONObject(idx[0]).optString("hora")) : 12 * 60;
-        new android.app.TimePickerDialog(h, (tp, hh, mm) -> {
-            String nova = String.format(Locale.ROOT, "%02d:%02d", hh, mm);
-            alterar(idx, r -> r.put("hora", nova));
-        }, m / 60, m % 60, true).show();
+        Regua r = Regua.horario(h, m, 5);
+        Regua.dialogo(h, I18n.t("Horário"), null, new Regua[]{r}, () -> {
+            String nova = Regua.hhmm(r.valor);
+            alterar(idx, x -> x.put("hora", nova));
+        });
     }
 
     void apagar(int[] idx) {

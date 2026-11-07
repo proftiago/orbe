@@ -63,6 +63,7 @@ class Diario {
         {"respiracao", "🌬️", I18n.t("Respiração"), I18n.t("Fez exercício de respiração?"), I18n.t("Mente e rotina")},
         {"amigos", "🫂", I18n.t("Amigos ou família"), I18n.t("Passou tempo com amigos ou família?"), I18n.t("Mente e rotina")},
         {"viagem", "✈️", I18n.t("Viagem"), I18n.t("Viajou?"), I18n.t("Mente e rotina")},
+        {"videogame", "🎮", I18n.t("Videogame"), I18n.t("Jogou videogame?"), I18n.t("Mente e rotina")},
     };
     static final String PADRAO_ATIVOS = "cafe_tarde;alcool;agua;janta_tarde;tela;treino;estresse;aulas;cochilo;sol";
     // Só para os efeitos: o humor do dia vira "bom" (4–5) ou "ruim" (1–2)
@@ -143,7 +144,7 @@ class Diario {
         int atual = resposta(a, id);
         for (int i = 0; i < a.length(); i++) {
             String x = a.optString(i);
-            if (!id.equals(x) && !x.equals("nao:" + id)) novo.put(x);
+            if (!id.equals(x) && !x.equals("nao:" + id) && !x.startsWith("det:" + id + ":")) novo.put(x);
         }
         if (atual != valor) novo.put(valor > 0 ? id : "nao:" + id);
         m.put(d, novo);
@@ -152,6 +153,50 @@ class Diario {
 
     static void definirResposta(Context c, LocalDate d, String id, int valor) {
         if (resposta(ler(c, "diario.json").get(d), id) != valor) responder(c, d, id, valor);
+    }
+
+    // ---- quanto e até que horas ----
+
+    // {id, pergunta da quantidade (null = só o horário), unidade, pergunta do horário}
+    static final String[][] DETALHES = {
+        {"cafe_tarde", "Quantos copos?", "copos", "Último café"},
+        {"cafeina", "Quantas porções?", "porções", "Última porção"},
+        {"alcool", "Quantas doses?", "doses", "Última dose"},
+        {"videogame", "Por quantas horas?", "h", "Parou de jogar"},
+        {"janta_tarde", null, null, "Hora da refeição"},
+    };
+
+    static String nomeDe(Context c, String id) {
+        for (String[] x : todos(c)) if (x[0].equals(id)) return x[2];
+        return id;
+    }
+
+    static String[] detalheDe(String id) {
+        for (String[] x : DETALHES) if (x[0].equals(id)) return x;
+        return null;
+    }
+
+    // Guardado como "det:<id>:<quantidade>|<HH:mm>" na lista do dia (quantidade vazia = só horário)
+    static String lerDetalhe(JSONArray a, String id) {
+        if (a != null) for (int i = 0; i < a.length(); i++)
+            if (a.optString(i).startsWith("det:" + id + ":")) return a.optString(i).substring(5 + id.length());
+        return null;
+    }
+
+    static void salvarDetalhe(Context c, LocalDate d, String id, String valor) {
+        TreeMap<LocalDate, JSONArray> m = ler(c, "diario.json");
+        JSONArray a = m.getOrDefault(d, new JSONArray()), novo = new JSONArray();
+        for (int i = 0; i < a.length(); i++) if (!a.optString(i).startsWith("det:" + id + ":")) novo.put(a.optString(i));
+        novo.put("det:" + id + ":" + valor);
+        m.put(d, novo);
+        salvar(c, "diario.json", m);
+    }
+
+    static String textoDetalhe(String id, String valor) {
+        String[] x = detalheDe(id), p = valor.split("\\|", -1);
+        if (x == null || p.length < 2) return "";
+        String q = p[0].isEmpty() ? "" : p[0] + " " + I18n.t(x[2]) + " · ";
+        return q + I18n.t(x[3]) + ": " + p[1];
     }
 
     // ---- quais hábitos o diário pergunta ----
@@ -276,6 +321,9 @@ class Diario {
             JSONArray nomes = new JSONArray();
             for (String[] x : todos(c)) if (marcado(h, x[0])) nomes.put(x[2]);
             resumo.put("diario_hoje", nomes);
+            JSONObject det = new JSONObject();
+            for (String[] x : DETALHES) { String v = lerDetalhe(h, x[0]); if (v != null) det.put(x[0], textoDetalhe(x[0], v)); }
+            if (det.length() > 0) resumo.put("diario_detalhes", det);
             int hu = humor(h);
             if (hu > 0) resumo.put("humor_hoje", HUMORES[hu - 1]);
             JSONArray pe = new JSONArray();

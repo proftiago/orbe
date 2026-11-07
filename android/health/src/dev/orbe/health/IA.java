@@ -207,6 +207,35 @@ class IA {
         return texto(chamar(conversa(), sistema(), msgs, 800, null));
     }
 
+    // A perspectiva do dia: o que o corpo está dizendo e o que fazer hoje
+    JSONObject perspectiva(JSONObject dados) throws Exception {
+        JSONObject txt = new JSONObject().put("type", "string");
+        JSONObject item = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("tema").put("titulo").put("texto"))
+            .put("properties", new JSONObject()
+                .put("tema", new JSONObject().put("type", "string").put("enum", new JSONArray().put("sistema_nervoso").put("sono").put("estresse_carga")))
+                .put("titulo", txt).put("texto", txt));
+        JSONObject rec = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("titulo").put("texto"))
+            .put("properties", new JSONObject().put("titulo", txt).put("texto", txt));
+        JSONObject esquema = new JSONObject().put("type", "object").put("additionalProperties", false)
+            .put("required", new JSONArray().put("saudacao").put("titulo").put("foco").put("insights").put("recomendacoes").put("perguntas"))
+            .put("properties", new JSONObject()
+                .put("saudacao", txt).put("titulo", txt).put("foco", txt)
+                .put("insights", new JSONObject().put("type", "array").put("items", item))
+                .put("recomendacoes", new JSONObject().put("type", "array").put("items", rec))
+                .put("perguntas", new JSONObject().put("type", "array").put("items", txt)));
+        JSONArray msgs = new JSONArray().put(msg("user", "dados = " + dados + "\n\nEscreva a perspectiva de hoje, para a pessoa ler ao acordar e usar no dia. Interprete: diga o que os números significam e o que muda hoje, em vez de só repetir os números.\n"
+            + "- saudacao: uma frase curta de bom dia, citando o dia da semana.\n"
+            + "- titulo: até 6 palavras, resume o dia.\n"
+            + "- foco: a coisa mais importante de hoje, em uma frase de até 25 palavras, com um número.\n"
+            + "- insights: exatamente 3, nesta ordem: sistema_nervoso (HRV, repouso e recuperação contra a média), sono (duração, regularidade do horário e dívida; não suponha que a pessoa dorme à noite, use os horários dos dados), estresse_carga (estresse e esforço dos últimos dias em 'ultimos_14_dias'). Cada um com título de até 5 palavras e texto de até 45 palavras, citando os números e dizendo o que isso significa para hoje. Se o estresse alto coincidir com treino, diga que pode ser o treino.\n"
+            + "- recomendacoes: de 2 a 4 ações específicas para hoje, cada uma com título curto no imperativo e texto de até 25 palavras dizendo quando e por quê: o treino ou a atividade, considerando a agenda; a hora de deitar, usando 'hoje' nos dados; e um hábito, se 'efeitos_do_diario' mostrar algo útil. Para atividades, use 'atividades_sugeridas' e nunca passe dos minutos indicados; se 'chega_a_meta' for false, diga que chega perto da meta, sem prometer que alcança.\n"
+            + "- perguntas: 2 perguntas curtas, em primeira pessoa, que a pessoa poderia fazer ao coach para se aprofundar.\n"
+            + "Sem emoji e sem markdown."));
+        return new JSONObject(texto(chamar(conversa(), sistema(), msgs, 1800, formato(esquema))));
+    }
+
     // Uma frase para a notificação da manhã
     String frase(JSONObject dados) throws Exception {
         JSONArray msgs = new JSONArray();

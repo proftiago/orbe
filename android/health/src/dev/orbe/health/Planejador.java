@@ -1,10 +1,10 @@
 package dev.orbe.health;
 
-import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.AlarmClock;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -21,7 +21,8 @@ import java.util.TreeMap;
 class Planejador {
     static final int[] ALVOS = {100, 85, 70};
     static final String[] NOMES = {"Ótimo", "Bom", "Mínimo"};
-    static final int PEGAR_NO_SONO = 15;
+    static final String[] MODOS = {"Hora exata", "Meta de sono", "Dias verdes"};
+    static final int MIN_DIAS_VERDES = 5;
 
     final Health h;
     final int d;
@@ -32,13 +33,22 @@ class Planejador {
     static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("planejador", Context.MODE_PRIVATE); }
     static int alvo(Context c) { return prefs(c).getInt("alvo", 100); }
     static String acordar(Context c) { return prefs(c).getString("acordar", null); }
+    static int modoAlarme(Context c) { return prefs(c).getInt("modo_alarme", 0); }
+
+    // Quanto você costuma dormir antes de um dia de recuperação verde: {mediana em minutos, quantos dias}
+    static long[] sonoVerde(TreeMap<LocalDate, JSONObject> hist) {
+        java.util.List<Double> l = new java.util.ArrayList<>();
+        if (hist != null) for (JSONObject o : hist.values())
+            if (o.optInt("rec", -1) >= 67 && o.optDouble("dorm", 0) > 0) l.add(o.optDouble("dorm"));
+        return new long[]{l.isEmpty() ? 0 : Math.round(Dia.mediana(l)), l.size()};
+    }
 
     // Hora de deitar para mostrar nas outras telas: "agora" se a ideal já passou
     static boolean passou(Dia dia) {
         LocalTime acorda = LocalTime.parse(dia.horaAcordarRef);
         LocalDateTime agora = LocalDateTime.now(Dia.FUSO), hora = agora.toLocalDate().atTime(acorda);
         if (!hora.isAfter(agora)) hora = hora.plusDays(1);
-        return hora.minusMinutes(dia.necessidadeSonoMin + PEGAR_NO_SONO).isBefore(agora);
+        return hora.minusMinutes(dia.necessidadeSonoMin + dia.sonoAcordadoMin).isBefore(agora);
     }
 
     static String deitar(Dia dia) { return passou(dia) ? I18n.t("agora") : dia.horaDeitar; }
@@ -64,7 +74,7 @@ class Planejador {
         LocalDateTime agora = LocalDateTime.now(Dia.FUSO), hora = agora.toLocalDate().atTime(acorda);
         if (!hora.isAfter(agora)) hora = hora.plusDays(1);
         long necessidade = dia.necessidadeSonoMin;
-        LocalDateTime deitar = hora.minusMinutes(necessidade + PEGAR_NO_SONO);
+        LocalDateTime deitar = hora.minusMinutes(necessidade + dia.sonoAcordadoMin);
         boolean passou = deitar.isBefore(agora);
 
         // resultado
@@ -74,7 +84,7 @@ class Planejador {
         TextView v = h.texto(passou ? agora.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) : dia.horaDeitar, 56, Tema.texto);
         v.setTypeface(Tema.fNumero);
         k.addView(v);
-        long possivel = java.time.Duration.between(agora, hora).toMinutes() - PEGAR_NO_SONO;
+        long possivel = java.time.Duration.between(agora, hora).toMinutes() - dia.sonoAcordadoMin;
         String sub = passou
             ? I18n.t("O horário ideal já passou. Deitando agora, você dorme ") + Health.horas(Math.max(0, possivel)) + I18n.t(" até ") + dia.horaAcordarRef + "."
             : I18n.t("Para dormir ") + Health.horas(necessidade) + I18n.t(" e acordar às ") + dia.horaAcordarRef + ".";
@@ -88,7 +98,7 @@ class Planejador {
         m.addView(h.tituloCartao(I18n.t("Quanto dormir")));
         LinearLayout chips = new LinearLayout(h);
         int atual = alvo(h);
-        long cheia = dia.sonoBase + dia.sonoExtraEsforco + dia.sonoExtraDivida;
+        long cheia = dia.sonoCheio();
         for (int i = 0; i < ALVOS.length; i++) {
             final int a = ALVOS[i];
             LinearLayout b = new LinearLayout(h);
@@ -116,10 +126,13 @@ class Planejador {
         LinearLayout w = h.cartao();
         w.setPadding(16 * d, 4 * d, 14 * d, 4 * d);
         android.view.View linha = Tela.indicador(h, "Acordar às", dia.horaAcordarRef + "  ›", 0, true);
-        linha.setOnClickListener(x -> new TimePickerDialog(h, (tp, hh, mm) -> {
-            prefs(h).edit().putString("acordar", String.format(java.util.Locale.ROOT, "%02d:%02d", hh, mm)).apply();
-            aplicar();
-        }, acorda.getHour(), acorda.getMinute(), true).show());
+        linha.setOnClickListener(x -> {
+            Regua r = Regua.horario(h, Regua.minutos(acorda), 5);
+            Regua.dialogo(h, I18n.t("Acordar às"), null, new Regua[]{r}, () -> {
+                prefs(h).edit().putString("acordar", Regua.hhmm(r.valor)).apply();
+                aplicar();
+            });
+        });
         w.addView(linha);
         corpo.addView(w, h.margem(10));
         if (acordar(h) != null) {
@@ -138,6 +151,20 @@ class Planejador {
         q.addView(Tela.indicador(h, "Pelo esforço de hoje", "+" + Health.horas(dia.sonoExtraEsforco), 0, true));
         q.addView(h.separador());
         q.addView(Tela.indicador(h, "Pela última noite", "+" + Health.horas(dia.sonoExtraDivida), 0, true));
+        if (dia.sonoCochilos > 0) {
+            q.addView(h.separador());
+            q.addView(Tela.indicador(h, "Cochilos de hoje", "−" + Health.horas(dia.sonoCochilos), 0, true));
+        }
+        if (alvo(h) != 100) {
+            q.addView(h.separador());
+            q.addView(Tela.indicador(h, "Meta escolhida", alvo(h) + "%", 0, true));
+        }
+        q.addView(h.separador());
+        q.addView(Tela.indicador(h, "Sono necessário", Health.horas(necessidade), 0, true));
+        q.addView(h.separador());
+        q.addView(Tela.indicador(h, "Tempo acordado na cama", "+" + Health.horas(dia.sonoAcordadoMin), 0, true));
+        q.addView(h.separador());
+        q.addView(Tela.indicador(h, "Tempo na cama", Health.horas(necessidade + dia.sonoAcordadoMin), 0, true));
         corpo.addView(q, h.margem(10));
 
         // últimos 7 dias
@@ -163,19 +190,68 @@ class Planejador {
         r.addView(Tela.indicador(h, "Variação do horário", Double.isNaN(dia.regularidadeMin) ? "—" : "± " + Health.horas(Math.round(dia.regularidadeMin)), 0, true));
         corpo.addView(r, h.margem(10));
 
-        TextView alarme = h.botao(I18n.t("Criar alarme para ") + dia.horaAcordarRef);
-        alarme.setOnClickListener(x -> {
-            Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
-                .putExtra(AlarmClock.EXTRA_HOUR, acorda.getHour())
-                .putExtra(AlarmClock.EXTRA_MINUTES, acorda.getMinute())
-                .putExtra(AlarmClock.EXTRA_MESSAGE, I18n.t("Hora de acordar"));
-            try { h.startActivity(i); }
-            catch (Exception e) { Toast.makeText(h, I18n.t("Não encontrei um app de relógio."), Toast.LENGTH_LONG).show(); }
-        });
-        corpo.addView(alarme, h.margem(14));
-        TextView nota = h.texto(I18n.t("O alarme abre o relógio do celular; o Fitbit Air não vibra para acordar por este app."), 12, Tema.texto3);
+        corpo.addView(cartaoAlarme(dia, hora), h.margem(10));
+    }
+
+    // Alarme: hora exata, ou "vou dormir agora" para completar o sono, sem passar da hora escolhida
+    View cartaoAlarme(Dia dia, LocalDateTime limite) {
+        LinearLayout k = h.cartao();
+        k.addView(h.tituloCartao(I18n.t("Alarme")));
+        int modo = modoAlarme(h);
+        LinearLayout chips = new LinearLayout(h);
+        for (int i = 0; i < MODOS.length; i++) {
+            final int m = i;
+            TextView b = h.texto(I18n.t(MODOS[i]), 13, i == modo ? Tema.textoBotao : Tema.texto);
+            b.setTypeface(Tema.fSemi);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, 11 * d, 0, 11 * d);
+            b.setBackground(h.fundoCor(i == modo ? Tema.botao : Tema.trilho, 12));
+            b.setOnClickListener(x -> { prefs(h).edit().putInt("modo_alarme", m).apply(); preencher(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) p.leftMargin = 6 * d;
+            chips.addView(b, p);
+        }
+        k.addView(chips, h.margem(10));
+
+        long[] verde = sonoVerde(h.historico);
+        boolean semDados = modo == 2 && verde[1] < MIN_DIAS_VERDES;
+        long sono = modo == 1 ? dia.necessidadeSonoMin : verde[0];
+        String lim = dia.horaAcordarRef, sub;
+        if (modo == 0) sub = I18n.t("Toca às ") + lim + ".";
+        else if (semDados) sub = I18n.t("Preciso de ") + MIN_DIAS_VERDES + I18n.t(" dias verdes no histórico. Você tem ") + verde[1] + ".";
+        else if (modo == 1) sub = I18n.t("Quando for deitar, toque no botão. O alarme fica para completar ") + Health.horas(sono) + I18n.t(" de sono, sem passar de ") + lim + ".";
+        else sub = I18n.t("Nos seus ") + verde[1] + I18n.t(" dias verdes, você dormiu cerca de ") + Health.horas(sono) + I18n.t(". Quando for deitar, toque no botão. O alarme fica para completar esse sono, sem passar de ") + lim + ".";
+        TextView st = h.texto(sub, 13, Tema.texto2);
+        st.setLineSpacing(0, 1.2f);
+        st.setPadding(2 * d, 10 * d, 2 * d, 0);
+        k.addView(st);
+
+        if (!semDados) {
+            LocalTime previsto = modo == 0 ? limite.toLocalTime() : horaAlarme(dia, sono, limite);
+            String hhmm = previsto.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            TextView alarme = h.botao(modo == 0 ? I18n.t("Criar alarme para ") + hhmm : I18n.t("Vou dormir agora · ") + hhmm);
+            alarme.setOnClickListener(x -> criarAlarme(modo == 0 ? limite.toLocalTime() : horaAlarme(dia, sono, limite)));
+            k.addView(alarme, h.margem(12));
+        }
+        TextView nota = h.texto(I18n.t("O alarme abre o relógio do celular. Os dados do sono só chegam depois que você acorda e o Fitbit sincroniza, então o app não consegue acordar você no instante em que a recuperação fica verde: \"Dias verdes\" usa o sono que costuma vir antes deles."), 12, Tema.texto3);
         nota.setLineSpacing(0, 1.2f);
-        nota.setPadding(4 * d, 10 * d, 4 * d, 0);
-        corpo.addView(nota);
+        nota.setPadding(2 * d, 10 * d, 2 * d, 0);
+        k.addView(nota);
+        return k;
+    }
+
+    // Agora + o tempo acordado de costume + o sono desejado, sem passar do limite
+    static LocalTime horaAlarme(Dia dia, long sono, LocalDateTime limite) {
+        LocalDateTime t = LocalDateTime.now(Dia.FUSO).plusMinutes(sono + dia.sonoAcordadoMin);
+        return (t.isAfter(limite) ? limite : t).toLocalTime();
+    }
+
+    void criarAlarme(LocalTime t) {
+        Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, t.getHour())
+            .putExtra(AlarmClock.EXTRA_MINUTES, t.getMinute())
+            .putExtra(AlarmClock.EXTRA_MESSAGE, I18n.t("Hora de acordar"));
+        try { h.startActivity(i); }
+        catch (Exception e) { Toast.makeText(h, I18n.t("Não encontrei um app de relógio."), Toast.LENGTH_LONG).show(); }
     }
 }

@@ -16,6 +16,9 @@ class Curva extends View {
     double min = 0, max = 100;
     int cor;
     int agora = -1;           // bloco de agora (marca com um ponto)
+    // Faixas destacadas, como os treinos: {bloco inicial, bloco final} e o nome de cada uma
+    final java.util.List<int[]> marcas = new java.util.ArrayList<>();
+    final java.util.List<String> nomesMarcas = new java.util.ArrayList<>();
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path linha = new Path(), area = new Path();
 
@@ -48,6 +51,19 @@ class Curva extends View {
             c.drawText(t, Math.max(10 * d, Math.min(w - 10 * d, x)), h - 2 * d, p);
         }
         if (n == 0) return;
+        float fimRotulo = -1;
+        for (int i = 0; i < marcas.size(); i++) {
+            float x1 = w * marcas.get(i)[0] / n, x2 = w * (marcas.get(i)[1] + 1) / n;
+            p.setColor(Tema.comAlfa(Tema.texto, 0x1C));
+            c.drawRect(x1, topo, x2, base, p);
+            p.setColor(Tema.texto);
+            p.setTextSize(10 * d);
+            p.setTextAlign(Paint.Align.LEFT);
+            String nome = nomesMarcas.get(i);
+            float largura = p.measureText(nome), xt = Math.max(0, Math.min(x1, w - largura));
+            // rótulos de treinos muito próximos não se sobrepõem
+            if (xt >= fimRotulo) { c.drawText(nome, xt, topo + 9 * d, p); fimRotulo = xt + largura + 4 * d; }
+        }
         p.setShader(new LinearGradient(0, topo, 0, base, Tema.comAlfa(cor, 0x55), Tema.comAlfa(cor, 0), Shader.TileMode.CLAMP));
         boolean aberto = false;
         float px = 0, py = 0, ix = 0;

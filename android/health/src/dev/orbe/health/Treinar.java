@@ -56,17 +56,16 @@ class Treinar {
         String[] nomes = new String[TIPOS.length];
         for (int i = 0; i < nomes.length; i++) nomes[i] = I18n.t(TIPOS[i]);
         new AlertDialog.Builder(h).setTitle(I18n.t("Qual treino?")).setItems(nomes, (dl, i) -> {
-            int[] opcoes = {15, 20, 30, 45, 60, 90};
             int sugerido = m[0] == 0 ? 30 : Math.min(120, Math.max(10, m[0]));
-            String[] rot = new String[opcoes.length + 2];
-            rot[0] = I18n.t("Recomendado: ") + Health.horas(sugerido);
-            for (int k = 0; k < opcoes.length; k++) rot[k + 1] = Health.horas(opcoes[k]);
-            rot[rot.length - 1] = I18n.t("Sem meta");
-            new AlertDialog.Builder(h).setTitle(I18n.t("Meta de tempo")).setItems(rot, (d2, k) -> {
-                int alvo = k == 0 ? sugerido : k <= opcoes.length ? opcoes[k - 1] : 0;
-                prefs(h).edit().clear().putLong("inicio", System.currentTimeMillis()).putString("nome", nomes[i]).putInt("alvo", alvo).apply();
+            Regua r = new Regua(h, 5, 180, 5, sugerido, v -> Health.horas(v));
+            Runnable comecar = () -> {
+                prefs(h).edit().clear().putLong("inicio", System.currentTimeMillis()).putString("nome", nomes[i]).putInt("alvo", r.valor).apply();
                 telaAoVivo();
-            }).show();
+            };
+            Regua.dialogo(h, I18n.t("Meta de tempo"), new String[]{I18n.t("Recomendado: ") + Health.horas(sugerido)}, new Regua[]{r}, comecar, I18n.t("Sem meta"), () -> {
+                prefs(h).edit().clear().putLong("inicio", System.currentTimeMillis()).putString("nome", nomes[i]).putInt("alvo", 0).apply();
+                telaAoVivo();
+            });
         }).show();
     }
 

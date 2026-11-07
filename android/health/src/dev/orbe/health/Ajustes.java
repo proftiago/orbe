@@ -37,6 +37,8 @@ class Ajustes {
     static boolean lembreteDiario(Context c) { return p(c).getBoolean("lembrete", true); }
     static int horaLembrete(Context c) { return p(c).getInt("lembrete_hora", 21); }
     static boolean perguntaTreino(Context c) { return p(c).getBoolean("pos_treino", true); }
+    static boolean avisoEsforco(Context c) { return p(c).getBoolean("aviso_esforco", true); }
+    static boolean alertaSaude(Context c) { return p(c).getBoolean("alerta_saude", true); }
     static int tema(Context c) { return p(c).getInt("tema", 0); }                 // 0 sistema, 1 claro, 2 escuro
     static float lente(Context c) { return new float[]{0.55f, 1f, 1.5f}[p(c).getInt("lente", 1)]; }
     static boolean manchas(Context c) { return p(c).getBoolean("manchas", true); }
@@ -106,11 +108,15 @@ class Ajustes {
         // Metas
         LinearLayout metas = secao(c, I18n.t("METAS"));
         int sono = sonoMetaMin(h);
-        linha(metas, I18n.t("Sono por noite"), Health.horas(sono), v -> escolher(I18n.t("Sono por noite"), new String[]{"7h", "7h30", "8h", "8h30", "9h"},
-            new int[]{420, 450, 480, 510, 540}, sono, x -> { pr.edit().putInt("sono_meta", x).apply(); recalcular(); }));
+        linha(metas, I18n.t("Sono por noite"), Health.horas(sono), v -> {
+            Regua r = new Regua(h, 360, 600, 15, sono, x -> Health.horas(x));
+            Regua.dialogo(h, I18n.t("Sono por noite"), null, new Regua[]{r}, () -> { pr.edit().putInt("sono_meta", r.valor).apply(); recalcular(); });
+        });
         int cardio = cardioMetaMin(h);
-        linha(metas, I18n.t("Cardio por semana (zona 2+)"), cardio + I18n.t(" min"), v -> escolher(I18n.t("Cardio por semana"), new String[]{I18n.t("90 min"), I18n.t("150 min (OMS)"), I18n.t("200 min"), I18n.t("300 min")},
-            new int[]{90, 150, 200, 300}, cardio, x -> { pr.edit().putInt("cardio_meta", x).apply(); montar(); }));
+        linha(metas, I18n.t("Cardio por semana (zona 2+)"), cardio + I18n.t(" min"), v -> {
+            Regua r = new Regua(h, 30, 420, 10, cardio, x -> x + I18n.t(" min"));
+            Regua.dialogo(h, I18n.t("Cardio por semana"), new String[]{I18n.t("A OMS recomenda 150 min")}, new Regua[]{r}, () -> { pr.edit().putInt("cardio_meta", r.valor).apply(); montar(); });
+        });
         linha(metas, I18n.t("Alimentação (calorias e macros)"), Comida.metasDefinidas(h) ? "personalizadas" : I18n.t("pelo seu peso"), v -> h.comida.editarMetas());
 
         // Notificações
@@ -119,10 +125,14 @@ class Ajustes {
         chave(not, "Lembrete do diário", "Se você não marcou nada no dia", lembreteDiario(h), x -> { pr.edit().putBoolean("lembrete", x).apply(); montar(); });
         if (lembreteDiario(h)) {
             int hr = horaLembrete(h);
-            linha(not, I18n.t("Horário do lembrete"), hr + "h", v -> escolher(I18n.t("Horário do lembrete"), new String[]{"19h", "20h", "21h", "22h"},
-                new int[]{19, 20, 21, 22}, hr, x -> { pr.edit().putInt("lembrete_hora", x).apply(); montar(); }));
+            linha(not, I18n.t("Horário do lembrete"), hr + "h", v -> {
+                Regua r = new Regua(h, 17, 23, 1, hr, x -> x + "h");
+                Regua.dialogo(h, I18n.t("Horário do lembrete"), null, new Regua[]{r}, () -> { pr.edit().putInt("lembrete_hora", r.valor).apply(); montar(); });
+            });
         }
         chave(not, "\"Como foi o treino?\"", "Pergunta depois de cada treino", perguntaTreino(h), x -> pr.edit().putBoolean("pos_treino", x).apply());
+        chave(not, "Esforço alto", "Hora de deitar quando você passa da meta", avisoEsforco(h), x -> pr.edit().putBoolean("aviso_esforco", x).apply());
+        chave(not, "Alerta de saúde", "Quando a VFC fica muito abaixo do seu normal", alertaSaude(h), x -> pr.edit().putBoolean("alerta_saude", x).apply());
 
         // Aparência
         // IA
@@ -293,7 +303,7 @@ class Ajustes {
     }
 
     static final String[] ARQUIVOS = {"historico.json", "diario.json", "refeicoes.json", "favoritos.json", "forca.json", "musculacao.json",
-        "treinos.json", "percebido.json", "planos.json", "memoria.txt", "journal_meus.json", "metas_semana.json", "reflexoes.json", "treinos_acompanhados.json"};
+        "treinos.json", "percebido.json", "planos.json", "memoria.txt", "journal_meus.json", "metas_semana.json", "reflexoes.json", "treinos_acompanhados.json", "perspectivas.json"};
 
     void exportar() {
         try {

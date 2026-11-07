@@ -505,19 +505,34 @@ class Dia {
     }
 
     // Quanto dormir esta noite e a que horas deitar
-    long sonoBase, sonoExtraEsforco, sonoExtraDivida;
+    long sonoBase, sonoExtraEsforco, sonoExtraDivida, sonoCochilos;
+    long sonoAcordadoMin = 15;                                  // quanto costuma ficar acordado na cama
+
+    // A necessidade cheia, antes da escolha de Ótimo / Bom / Mínimo
+    long sonoCheio() { return Math.max(60, sonoBase + sonoExtraEsforco + sonoExtraDivida - sonoCochilos); }
 
     void calcularSonoHoje() {
         sonoBase = Ajustes.sonoMetaMin(ctx);                    // meta dos Ajustes (8 h)
         sonoExtraEsforco = esforco >= 60 ? 30 : esforco >= 40 ? 15 : 0;
         sonoExtraDivida = temSono && minDormindo < 420 ? Math.min(45, (420 - minDormindo) / 2) : 0;   // devendo sono
-        long base = (sonoBase + sonoExtraEsforco + sonoExtraDivida) * Planejador.alvo(ctx) / 100;
+        sonoCochilos = 0;
+        List<Double> acordado = new ArrayList<>();
+        Instant quinzeDias = fim.minus(Duration.ofDays(14));
+        for (SleepSessionRecord s : f.sonos) {
+            long m = dormindo(s);
+            // cochilo = sono curto depois de levantar da noite principal
+            if (temSono && m > 0 && m <= 180 && !s.getStartTime().isBefore(levantou) && s.getEndTime().isBefore(fim)) sonoCochilos += m;
+            if (m > 120 && m < 16 * 60 && s.getEndTime().isAfter(quinzeDias) && s.getEndTime().isBefore(fim))
+                acordado.add((double) Math.max(0, Duration.between(s.getStartTime(), s.getEndTime()).toMinutes() - m));
+        }
+        sonoAcordadoMin = acordado.isEmpty() ? 15 : Math.max(5, Math.min(60, Math.round(mediana(acordado))));
+        long base = sonoCheio() * Planejador.alvo(ctx) / 100;
         necessidadeSonoMin = base;
         // o horário escolhido no planejador; sem ele, o de hoje (ou 06:45 se não houver noite registrada)
         String escolhido = Planejador.acordar(ctx);
         java.time.LocalTime acorda = escolhido != null ? java.time.LocalTime.parse(escolhido) : temSono ? levantou.atZone(FUSO).toLocalTime() : java.time.LocalTime.of(6, 45);
         horaAcordarRef = acorda.format(DateTimeFormatter.ofPattern("HH:mm"));
-        long naCama = base + 15;                                // tempo para pegar no sono
+        long naCama = base + sonoAcordadoMin;                   // o sono mais o tempo que costuma passar acordado
         horaDeitar = acorda.minusMinutes(naCama).format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 

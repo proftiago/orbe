@@ -85,19 +85,32 @@ public class Manha extends JobService {
             }
         }
 
+        // Esforço acima da meta: avisa a hora de deitar enquanto ainda dá tempo (uma vez por dia)
+        if (Ajustes.avisoEsforco(c) && d.esforco > d.alvoMax && !hoje.toString().equals(p.getString("aviso_esforco", "")) && !Planejador.passou(d)) {
+            avisar(c, 14, I18n.t("Esforço alto hoje: ") + Dia.e21(d.esforco),
+                I18n.t("Seu corpo pede mais recuperação. Deite às ") + d.horaDeitar + I18n.t(" e durma ") + Health.horas(d.necessidadeSonoMin) + I18n.t(" para acordar às ") + d.horaAcordarRef + ".", 0, false);
+            p.edit().putString("aviso_esforco", hoje.toString()).apply();
+        }
+
+        // VFC muito abaixo do seu normal: alerta uma vez por dia
+        if (Ajustes.alertaSaude(c) && Saude.vfcBaixa(d) && !hoje.toString().equals(p.getString("aviso_vfc", ""))) {
+            avisar(c, 15, I18n.t("VFC muito baixa hoje"), Saude.textoAlerta(d), 0, false);
+            p.edit().putString("aviso_vfc", hoje.toString()).apply();
+        }
+
         // a noite já chegou e acordou hoje: hora do resumo
         if (janela && d.temSono && Dia.dia(d.levantou).equals(hoje)) {
             String frase = null;
             IA ia = new IA(c);
             if (ia.chave() != null && Ajustes.iaAtiva(c)) {
                 try {
-                    org.json.JSONObject r = d.resumo();
-                    Diario.complementar(c, r);
-                    frase = ia.frase(r);
+                    org.json.JSONObject per = Perspectiva.deHoje(c);
+                    if (per == null) per = Perspectiva.gerar(c, ia, d, Historico.ler(c));
+                    frase = Perspectiva.paraAviso(per);
                 } catch (Exception ignored) {
                 }
             }
-            if (frase == null || frase.isEmpty()) frase = I18n.t("Faixa ideal de esforço hoje: ") + d.alvoMin + "–" + d.alvoMax + "%. Deite às " + d.horaDeitar + ".";
+            if (frase == null || frase.isEmpty()) frase = I18n.t("Meta de esforço hoje: ") + Dia.e21(d.alvoMin) + "–" + Dia.e21(d.alvoMax) + I18n.t(". Deite às ") + d.horaDeitar + ".";
             notificar(c, d, Health.limparMarkdown(frase));
             p.edit().putString("enviado", hoje.toString()).apply();
         }
@@ -128,7 +141,8 @@ public class Manha extends JobService {
         ch.setDescription(I18n.t("As notas do dia e um conselho da IA quando você acorda"));
         nm.createNotificationChannel(ch);
         String titulo = I18n.t("Bom dia · Recuperação ") + (d.recuperacao < 0 ? "—" : d.recuperacao + "%") + I18n.t(" · Sono ") + (d.sono < 0 ? "—" : d.sono + "%");
-        Intent abrir = new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent abrir = new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra("aba", 0).putExtra("panorama", true);
         Notification n = new Notification.Builder(c, CANAL)
             .setSmallIcon(R.drawable.notificacao)
             .setColor(Tema.RECUPERACAO)
@@ -136,7 +150,7 @@ public class Manha extends JobService {
             .setContentText(frase)
             .setStyle(new Notification.BigTextStyle().bigText(frase))
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(c, 1, abrir, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(PendingIntent.getActivity(c, 1, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
             // botão para marcar o diário de ontem (o que aconteceu antes desta noite)
             .addAction(new Notification.Action.Builder(null, I18n.t("Marcar o diário de ontem"), PendingIntent.getActivity(c, 2,
                 new Intent(c, Health.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)

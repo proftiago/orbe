@@ -208,17 +208,17 @@ class Resumo {
         LinearLayout nav = new LinearLayout(h);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(0, 10 * d, 0, 0);
-        TextView ant = h.texto("‹", 22, Tema.texto), prox = h.texto("›", 22, desloc < 0 ? Tema.texto : Tema.trilho);
+        TextView ant = h.texto("‹", 30, Tema.texto), prox = h.texto("›", 30, desloc < 0 ? Tema.texto : Tema.trilho);
         ant.setGravity(Gravity.CENTER);
         prox.setGravity(Gravity.CENTER);
         ant.setOnClickListener(v -> { desloc--; preencher(); });
         prox.setOnClickListener(v -> { if (desloc < 0) { desloc++; preencher(); } });
-        nav.addView(ant, new LinearLayout.LayoutParams(40 * d, 40 * d));
-        TextView np = h.texto(nomePeriodo(p), 15, Tema.texto);
+        nav.addView(ant, new LinearLayout.LayoutParams(46 * d, 46 * d));
+        TextView np = h.texto(nomePeriodo(p), 19, Tema.texto);
         np.setTypeface(Tema.fSemi);
         np.setGravity(Gravity.CENTER);
         nav.addView(np, new LinearLayout.LayoutParams(0, -2, 1));
-        nav.addView(prox, new LinearLayout.LayoutParams(40 * d, 40 * d));
+        nav.addView(prox, new LinearLayout.LayoutParams(46 * d, 46 * d));
         corpo.addView(nav);
 
         double[] v = numeros(p[0], p[1]), va = numeros(pa[0], pa[1]);

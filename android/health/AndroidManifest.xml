@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.orbe.health" android:versionCode="32" android:versionName="2.9">
+    package="dev.orbe.health" android:versionCode="34" android:versionName="2.11">
     <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="36" />
 
     <!-- Leitura do Health Connect (o Fitbit Air chega pelo app Google Health) -->

@@ -43,6 +43,12 @@ class Monitor {
         double[] tres = new double[dia.estresseBloco == null ? 0 : dia.estresseBloco.length];
         for (int i = 0; i < tres.length; i++) tres[i] = dia.estresseBloco[i] * 3 / 100;
         cv.definir(tres, 0, 3, dia.ehHoje ? dia.bloco(java.time.Instant.now()) : -1);
+        // os treinos ficam marcados na curva: batimento alto ali é exercício, não estresse
+        if (tres.length > 0) for (Dia.Treino tr : dia.treinos) {
+            java.time.Instant ti = java.time.Instant.ofEpochMilli(tr.id);
+            int a = Math.max(0, dia.bloco(ti)), b = Math.min(tres.length - 1, dia.bloco(ti.plus(java.time.Duration.ofMinutes(tr.minutos))));
+            if (a <= b) { cv.marcas.add(new int[]{a, b}); cv.nomesMarcas.add(tr.nome); }
+        }
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 150 * d);
         cp.topMargin = 10 * d;
         k.addView(cv, cp);

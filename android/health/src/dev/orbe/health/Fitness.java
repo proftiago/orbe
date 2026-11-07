@@ -269,7 +269,7 @@ class Fitness {
         topo.setGravity(Gravity.CENTER_VERTICAL);
         LocalDate ref = mes ? escolhido.withDayOfMonth(1) : semana;
         TextView tit = h.texto(mes ? cap(meses[ref.getMonthValue() - 1]) + " " + ref.getYear()
-            : (semana.equals(hoje.minusDays(hoje.getDayOfWeek().getValue() - 1)) ? I18n.t("Esta semana") : I18n.t("Semana de ") + semana.getDayOfMonth() + "/" + semana.getMonthValue()), 17, Tema.texto);
+            : (semana.equals(hoje.minusDays(hoje.getDayOfWeek().getValue() - 1)) ? I18n.t("Esta semana") : I18n.t("Semana de ") + semana.getDayOfMonth() + "/" + semana.getMonthValue()), 21, Tema.texto);
         tit.setTypeface(h.medio);
         topo.addView(tit, new LinearLayout.LayoutParams(0, -2, 1));
         TextView ant = seta("‹"), prox = seta("›");
@@ -277,8 +277,8 @@ class Fitness {
         prox.setContentDescription(mes ? I18n.t("Próximo mês") : I18n.t("Próxima semana"));
         ant.setOnClickListener(v -> { if (mes) escolhido = escolhido.withDayOfMonth(1).minusMonths(1); else semana = semana.minusWeeks(1); pintarCalendario(); });
         prox.setOnClickListener(v -> { if (mes) escolhido = escolhido.withDayOfMonth(1).plusMonths(1); else semana = semana.plusWeeks(1); pintarCalendario(); });
-        topo.addView(ant, new LinearLayout.LayoutParams(36 * d, 36 * d));
-        topo.addView(prox, new LinearLayout.LayoutParams(36 * d, 36 * d));
+        topo.addView(ant, new LinearLayout.LayoutParams(44 * d, 44 * d));
+        topo.addView(prox, new LinearLayout.LayoutParams(44 * d, 44 * d));
         TextView modo = h.texto(mes ? I18n.t("Semana") : I18n.t("Mês"), 12, Tema.texto2);
         modo.setTypeface(h.medio);
         modo.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
@@ -438,7 +438,7 @@ class Fitness {
     }
 
     TextView seta(String s) {
-        TextView t = h.texto(s, 22, Tema.texto);
+        TextView t = h.texto(s, 30, Tema.texto);
         t.setGravity(Gravity.CENTER);
         return t;
     }
@@ -449,7 +449,7 @@ class Fitness {
         cel.setGravity(Gravity.CENTER_HORIZONTAL);
         cel.setPadding(0, 4 * d, 0, 4 * d);
         boolean sel = dd.equals(escolhido);
-        TextView num = h.texto(String.valueOf(dd.getDayOfMonth()), 14, apagada ? Tema.texto3 : dd.isAfter(hoje) ? Tema.texto2 : Tema.texto);
+        TextView num = h.texto(String.valueOf(dd.getDayOfMonth()), 17, apagada ? Tema.texto3 : dd.isAfter(hoje) ? Tema.texto2 : Tema.texto);
         num.setGravity(Gravity.CENTER);
         num.setTypeface(dd.equals(hoje) || sel ? h.negrito : h.leve);
         if (sel) {

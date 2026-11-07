@@ -46,19 +46,19 @@ class Journal {
         LocalDate hoje = LocalDate.now(Dia.FUSO);
         LinearLayout nav = new LinearLayout(h);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.addView(seta("‹", diario.dia.isAfter(hoje.minusDays(30)), () -> { diario.dia = diario.dia.minusDays(1); h.diario.mostrar(c); }), new LinearLayout.LayoutParams(40 * d, 40 * d));
+        nav.addView(seta("‹", diario.dia.isAfter(hoje.minusDays(30)), () -> { diario.dia = diario.dia.minusDays(1); h.diario.mostrar(c); }), new LinearLayout.LayoutParams(48 * d, 48 * d));
         LinearLayout meio = new LinearLayout(h);
         meio.setOrientation(LinearLayout.VERTICAL);
         meio.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView nomeDia = h.texto(nomeDoDia(hoje), 16, Tema.texto);
+        TextView nomeDia = h.texto(nomeDoDia(hoje), 24, Tema.texto);
         nomeDia.setTypeface(Tema.fSemi);
         nomeDia.setGravity(Gravity.CENTER);
         meio.addView(nomeDia);
-        TextView progresso = h.texto("", 12, Tema.texto3);
+        TextView progresso = h.texto("", 14, Tema.texto3);
         progresso.setGravity(Gravity.CENTER);
         meio.addView(progresso);
         nav.addView(meio, new LinearLayout.LayoutParams(0, -2, 1));
-        nav.addView(seta("›", diario.dia.isBefore(hoje), () -> { diario.dia = diario.dia.plusDays(1); h.diario.mostrar(c); }), new LinearLayout.LayoutParams(40 * d, 40 * d));
+        nav.addView(seta("›", diario.dia.isBefore(hoje), () -> { diario.dia = diario.dia.plusDays(1); h.diario.mostrar(c); }), new LinearLayout.LayoutParams(48 * d, 48 * d));
         c.addView(nav, h.margem(12));
 
         List<String[]> perguntas = Diario.perguntas(h);
@@ -89,6 +89,7 @@ class Journal {
             for (String[] x : g.getValue()) {
                 if (k.getChildCount() > 0) k.addView(h.separador());
                 k.addView(linhaPergunta(x, Diario.resposta(respostas, x[0]), contar));
+                if (Diario.detalheDe(x[0]) != null) k.addView(linhaDetalhe(x[0], respostas));
             }
             c.addView(k);
         }
@@ -196,11 +197,11 @@ class Journal {
     }
 
     TextView seta(String s, boolean ativa, Runnable ao) {
-        TextView t = h.texto(s, 22, ativa ? Tema.texto : Tema.trilho);
+        TextView t = h.texto(s, 30, ativa ? Tema.texto : Tema.trilho);
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
         if (ativa) {
-            t.setBackground(h.fundoCor(Tema.trilho, 20));
+            t.setBackground(h.fundoCor(Tema.trilho, 24));
             t.setOnClickListener(v -> ao.run());
         }
         return t;
@@ -226,6 +227,11 @@ class Journal {
             atual[0] = atual[0] == novo ? 0 : novo;
             pintar.run();
             contar.run();
+            if (Diario.detalheDe(x[0]) != null) {
+                View dt = ((View) l.getParent()).findViewWithTag("det:" + x[0]);
+                if (dt instanceof TextView) { dt.setVisibility(View.GONE); ((TextView) dt).setText(""); }
+                if (atual[0] == 1) perguntarDetalhe(x[0], dt instanceof TextView ? (TextView) dt : null);
+            }
         };
         nao.setOnClickListener(ao);
         sim.setOnClickListener(ao);
@@ -236,6 +242,42 @@ class Journal {
         ps.leftMargin = 6 * d;
         l.addView(sim, ps);
         return l;
+    }
+
+    // Linha "4 porções · Última porção: 16:00" embaixo da pergunta; tocar edita
+    View linhaDetalhe(String id, JSONArray respostas) {
+        String v = Diario.lerDetalhe(respostas, id);
+        TextView t = h.texto(v == null ? "" : Diario.textoDetalhe(id, v), 12, Tela.AZUL_LINK);
+        t.setTag("det:" + id);
+        t.setPadding(0, 0, 0, 10 * d);
+        t.setVisibility(v == null ? View.GONE : View.VISIBLE);
+        t.setOnClickListener(x -> perguntarDetalhe(id, t));
+        return t;
+    }
+
+    // Uma janela só, com a régua da quantidade (se houver) e a do horário
+    void perguntarDetalhe(String id, TextView linha) {
+        String[] x = Diario.detalheDe(id);
+        boolean meias = "videogame".equals(id);        // horas de meia em meia
+        String atual = Diario.lerDetalhe(Diario.ler(h, "diario.json").get(diario.dia), id);
+        String[] partes = atual == null ? new String[]{"", ""} : atual.split("\\|", -1);
+        int qtd = 1;
+        try { if (!partes[0].isEmpty()) qtd = (int) Math.round(Double.parseDouble(partes[0]) * (meias ? 2 : 1)); else if (meias) qtd = 2; } catch (Exception ignored) { }
+        int hora = Regua.minutos(java.time.LocalTime.now());
+        try { if (partes.length > 1 && !partes[1].isEmpty()) hora = Regua.minutos(java.time.LocalTime.parse(partes[1])); } catch (Exception ignored) { }
+        Regua rh = Regua.horario(h, hora, 15);
+        Regua rq = x[1] == null ? null : new Regua(h, 1, meias ? 16 : 10, 1, qtd, v -> quantidade(v, meias) + (meias ? "h" : ""));
+        Regua[] reguas = rq == null ? new Regua[]{rh} : new Regua[]{rq, rh};
+        String[] rotulos = rq == null ? new String[]{I18n.t(x[3])} : new String[]{I18n.t(x[1]), I18n.t(x[3])};
+        Regua.dialogo(h, Diario.nomeDe(h, id), rotulos, reguas, () -> {
+            String valor = (rq == null ? "" : quantidade(rq.valor, meias)) + "|" + Regua.hhmm(rh.valor);
+            Diario.salvarDetalhe(h, diario.dia, id, valor);
+            if (linha != null) { linha.setText(Diario.textoDetalhe(id, valor)); linha.setVisibility(View.VISIBLE); }
+        });
+    }
+
+    static String quantidade(int v, boolean meias) {
+        return !meias ? String.valueOf(v) : v % 2 == 0 ? String.valueOf(v / 2) : String.format(Locale.ROOT, "%.1f", v / 2.0);
     }
 
     TextView pilula(String s) {

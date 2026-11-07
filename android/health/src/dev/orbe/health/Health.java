@@ -153,9 +153,9 @@ public class Health extends Activity {
             Dia d = new Dia(this, f, java.time.LocalDate.now(Dia.FUSO)).calcular();
             String frase;
             try {
-                org.json.JSONObject r = d.resumo();
-                Diario.complementar(this, r);
-                frase = ia.frase(r);
+                org.json.JSONObject per = Perspectiva.deHoje(this);
+                if (per == null) per = Perspectiva.gerar(this, ia, d, Historico.ler(this));
+                frase = Perspectiva.paraAviso(per);
             } catch (Exception e) {
                 frase = I18n.t("Teste sem IA: ") + e.getMessage();
             }
@@ -532,7 +532,12 @@ public class Health extends Activity {
         if (i == null || !i.hasExtra("aba")) return;
         int k = i.getIntExtra("aba", 0);
         if (i.getBooleanExtra("ontem", false)) diario.dia = java.time.LocalDate.now(Dia.FUSO).minusDays(1);
-        raiz.post(() -> irPara(k));
+        boolean pan = i.getBooleanExtra("panorama", false);
+        i.removeExtra("panorama");
+        raiz.post(() -> {
+            irPara(k);
+            if (pan) { abrirPanorama = true; talvezAbrirPanorama(); }
+        });
     }
 
     @Override
@@ -623,6 +628,41 @@ public class Health extends Activity {
                 if (aba == 3) diario.mostrar(paginas[3]);     // o Diário usa o peso (metas) e o dia (linha do tempo)
                 if (aba == 4) mostrarFitness();
                 pedirResumo(forcarIA);
+                pedirPerspectiva(false);
+                talvezAbrirPanorama();
+            });
+        });
+    }
+
+    // ---- a perspectiva do dia ----
+    boolean perspectivaGerando, abrirPanorama;
+    String erroPerspectiva;
+    Runnable aoPerspectiva;        // redesenha o panorama, se estiver aberto
+
+    void talvezAbrirPanorama() {
+        if (!abrirPanorama || dia == null || telaAberta != null) return;
+        abrirPanorama = false;
+        new MeuDia(this).panorama();
+    }
+
+    void pedirPerspectiva(boolean forcar) {
+        if (perspectivaGerando || dia == null || ia.chave() == null || !Perspectiva.pronta(dia)) return;
+        if (!forcar && (Perspectiva.deHoje(this) != null || erroPerspectiva != null)) return;
+        perspectivaGerando = true;
+        erroPerspectiva = null;
+        if (aoPerspectiva != null) aoPerspectiva.run();
+        Dia d0 = dia;
+        java.util.TreeMap<java.time.LocalDate, org.json.JSONObject> hist = historico;
+        rede.execute(() -> {
+            String erro = null;
+            try { Perspectiva.gerar(this, ia, d0, hist); }
+            catch (Exception e) { erro = String.valueOf(e.getMessage()); android.util.Log.w("OrbeHealth", "perspectiva: " + erro); }
+            String fe = erro;
+            principal.post(() -> {
+                perspectivaGerando = false;
+                erroPerspectiva = fe;
+                if (aoPerspectiva != null) aoPerspectiva.run();
+                mostrarHoje();
             });
         });
     }
@@ -688,6 +728,7 @@ public class Health extends Activity {
         java.time.LocalDate hoje = java.time.LocalDate.now(Dia.FUSO);
         if (x.equals(hoje)) return I18n.t("Hoje");
         if (x.equals(hoje.minusDays(1))) return I18n.t("Ontem");
+        if (x.equals(hoje.plusDays(1))) return I18n.t("Amanhã");
         return x.format(java.time.format.DateTimeFormatter.ofPattern(I18n.ingles ? "EEE, MMM d" : "EEE, d MMM", I18n.local));
     }
 
@@ -697,18 +738,18 @@ public class Health extends Activity {
         l.setGravity(Gravity.CENTER);
         boolean ehHoje = diaVisto == null;
         boolean volta = podeVoltarDia();
-        TextView a = texto("‹", 18, volta ? Tema.texto : Tema.trilho), b = texto("›", 18, ehHoje ? Tema.trilho : Tema.texto);
+        TextView a = texto("‹", 32, volta ? Tema.texto : Tema.trilho), b = texto("›", 32, ehHoje ? Tema.trilho : Tema.texto);
         a.setGravity(Gravity.CENTER);
         b.setGravity(Gravity.CENTER);
         if (volta) a.setOnClickListener(v -> { mudarDia(-1); depois.run(); });
         if (!ehHoje) b.setOnClickListener(v -> { mudarDia(1); depois.run(); });
-        l.addView(a, new LinearLayout.LayoutParams(36 * d, 28 * d));
-        TextView t = texto(nomeDia(diaVisto == null ? java.time.LocalDate.now(Dia.FUSO) : diaVisto).toUpperCase(I18n.local), 12, Tema.texto);
+        l.addView(a, new LinearLayout.LayoutParams(52 * d, 44 * d));
+        TextView t = texto(nomeDia(diaVisto == null ? java.time.LocalDate.now(Dia.FUSO) : diaVisto).toUpperCase(I18n.local), 20, Tema.texto);
         t.setTypeface(Tema.fSemi);
-        t.setLetterSpacing(0.1f);
+        t.setLetterSpacing(0.08f);
         t.setGravity(Gravity.CENTER);
         l.addView(t, new LinearLayout.LayoutParams(-2, -2));
-        l.addView(b, new LinearLayout.LayoutParams(36 * d, 28 * d));
+        l.addView(b, new LinearLayout.LayoutParams(52 * d, 44 * d));
         return l;
     }
 
@@ -723,9 +764,9 @@ public class Health extends Activity {
         LinearLayout meio = new LinearLayout(this);
         meio.setOrientation(LinearLayout.VERTICAL);
         meio.setGravity(Gravity.CENTER);
-        TextView marca = texto("ORBE", 15, Tema.texto);
-        marca.setTypeface(Tema.fNormal);
-        marca.setLetterSpacing(0.3f);
+        TextView marca = texto("ORBE", 26, Tema.texto);
+        marca.setTypeface(Tema.fMedio);
+        marca.setLetterSpacing(0.26f);
         marca.setGravity(Gravity.CENTER);
         meio.addView(marca, new LinearLayout.LayoutParams(-1, -2));
         meio.addView(seletorDia(this::mostrarHoje), new LinearLayout.LayoutParams(-1, -2));
@@ -804,7 +845,11 @@ public class Health extends Activity {
         if (Treinar.emAndamento(this))
             c.addView(Tela.linhaDia(this, R.drawable.ic_pulso, I18n.t("Treino em andamento"), I18n.t("Toque para voltar"), () -> { if (telaAberta == null) new Treinar(this).abrir(); }), margem(10));
         Object[] cl = Clima.atual(this);
-        c.addView(Tela.linhaDia(this, R.drawable.ic_nascer, I18n.t("Panorama do dia"), cl == null ? I18n.t("Como aproveitar hoje") : Math.round((Float) cl[0]) + "°C · " + I18n.t("Como aproveitar hoje"), () -> { if (telaAberta == null) mdia.panorama(); }), margem(10));
+        org.json.JSONObject per = Perspectiva.deHoje(this);
+        String subPanorama = per != null ? per.optString("foco") : perspectivaGerando ? I18n.t("Preparando a sua perspectiva de hoje…") : cl == null ? I18n.t("Como aproveitar hoje") : Math.round((Float) cl[0]) + "°C · " + I18n.t("Como aproveitar hoje");
+        c.addView(Tela.linhaDia(this, R.drawable.ic_nascer, I18n.t("Panorama do dia"), subPanorama, () -> { if (telaAberta == null) mdia.panorama(); }), margem(10));
+        if (!mdia.calibrado())
+            c.addView(Tela.linhaDia(this, R.drawable.ic_orbe, I18n.t("Aprendendo você"), mdia.resumoCalibracao(), () -> { if (telaAberta == null) mdia.calibracao(); }), margem(8));
         org.json.JSONArray marc = Diario.ler(this, "diario.json").get(java.time.LocalDate.now(Dia.FUSO));
         java.util.List<String[]> perg = Diario.perguntas(this);
         int resp = 0;
@@ -872,21 +917,11 @@ public class Health extends Activity {
     }
 
     View monitorSaude(Dia dia) {
-        int ok = 0, total = 0;
-        // Só o lado ruim tira da faixa: HRV baixo, repouso ou respiração altos
-        Dia.Sinal[] sinais = {dia.hrv, dia.repouso, dia.respiracao, dia.pele};
-        for (int i = 0; i < sinais.length; i++) {
-            Dia.Sinal s = sinais[i];
-            if (!s.tem() || Double.isNaN(s.base)) continue;
-            total++;
-            double margem = i == 3 ? Math.max(0.5, Double.isNaN(s.desvio) ? 0 : s.desvio * 1.5) : Double.isNaN(s.desvio) ? Math.abs(s.base) * 0.15 : Math.max(s.desvio * 1.5, Math.abs(s.base) * 0.05);
-            double pior = i == 0 ? s.base - s.hoje : s.hoje - s.base;
-            if (pior <= margem) ok++;
-        }
-        boolean bem = total > 0 && ok == total;
-        View k = monitorCartao("Monitor de saúde", total == 0 ? "—" : I18n.t(bem ? "Dentro da faixa" : "Fora da faixa").toUpperCase(I18n.local), bem ? Tela.BOM : total == 0 ? Tema.texto2 : Tela.RUIM,
-            ok + "/" + total + I18n.t(" sinais"));
-        k.setOnClickListener(v -> { if (detalheAberto == null) new Detalhe(this).abrir("recuperacao"); });
+        int[] c = Saude.contar(dia);
+        boolean bem = c[1] > 0 && c[0] == c[1], alerta = Saude.vfcBaixa(dia);
+        View k = monitorCartao("Monitor de saúde", c[1] == 0 ? "—" : I18n.t(bem ? "Dentro da faixa" : "Fora da faixa").toUpperCase(I18n.local), bem ? Tela.BOM : c[1] == 0 ? Tema.texto2 : Tela.RUIM,
+            alerta ? I18n.t("VFC muito baixa") : c[0] + "/" + c[1] + I18n.t(" sinais"));
+        k.setOnClickListener(v -> { if (telaAberta == null) new Saude(this, dia).abrir(); });
         return k;
     }
 
@@ -1954,7 +1989,7 @@ public class Health extends Activity {
         t.setGravity(Gravity.CENTER);
         tt.addView(t);
         if (sub != null) {
-            TextView x = texto(sub, 12, Tema.texto3);
+            TextView x = texto(sub, 15, Tema.texto2);
             x.setGravity(Gravity.CENTER);
             x.setPadding(0, 2 * d, 0, 0);
             tt.addView(x);
