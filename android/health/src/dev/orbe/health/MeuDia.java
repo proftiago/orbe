@@ -39,6 +39,7 @@ class MeuDia {
         redesenhar[0] = () -> preencherPanorama(corpo, t);
         h.aoPerspectiva = redesenhar[0];
         t.aoFechar = () -> h.aoPerspectiva = null;
+        h.erroPerspectiva = null;      // abrir o panorama tenta de novo, caso a última tentativa tenha falhado
         redesenhar[0].run();
         h.pedirPerspectiva(false);
     }
@@ -209,7 +210,7 @@ class MeuDia {
             LinearLayout tx = new LinearLayout(h);
             tx.setOrientation(LinearLayout.VERTICAL);
             tx.addView(h.texto(nome + " · " + Health.horas(x.minutos), 15, Tema.texto));
-            if (!x.chega) tx.addView(h.texto(I18n.t("Leva o esforço a ") + Dia.e21(x.esforcoFinal) + I18n.t(", perto da meta"), 12, Tema.texto3));
+            if (!x.chega) tx.addView(h.texto(I18n.t("Leva o esforço a ") + Dia.e21(x.esforcoFinal) + I18n.t(" (meta: ") + Dia.e21(dia.alvoMin) + ")", 12, Tema.texto3));
             linha.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
             String item = nome + " " + Health.horas(x.minutos);
             TextView b = h.texto(I18n.t(comprometido(nome) ? "Combinado" : "Vou fazer"), 13, comprometido(nome) ? Tela.BOM : Tela.AZUL_LINK);

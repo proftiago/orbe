@@ -71,6 +71,7 @@ public class Health extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         I18n.iniciar(this);
+        Programas.migrar(this);
         Tema.iniciar(this);
         d = Math.round(getResources().getDisplayMetrics().density);
         leve = Tema.fNormal;
@@ -668,7 +669,7 @@ public class Health extends Activity {
     }
 
     String chaveResumo() {
-        return java.time.LocalDate.now() + "|" + dia.recuperacao + "|" + dia.sono + "|" + (dia.esforco / 10) + (I18n.ingles ? "|en" : "") + "|v2";
+        return java.time.LocalDate.now() + "|" + dia.recuperacao + "|" + dia.sono + "|" + dia.necessidadeSonoMin + (I18n.ingles ? "|en" : "") + "|v5";
     }
 
     // O resumo da IA é guardado por dia; refaz quando as notas mudam ou ao atualizar
@@ -823,6 +824,8 @@ public class Health extends Activity {
         mp.leftMargin = 10 * d;
         mon.addView(monitorEstresse(v), mp);
         c.addView(mon, margem(10));
+        c.addView(new Passos(this, v).cartao(), margem(10));
+        new Painel(this, v).montar(c);
 
         if (!hojeNaTela) {
             atividadesDe(c, v, I18n.t("Atividades"));
@@ -844,6 +847,8 @@ public class Health extends Activity {
         MeuDia mdia = new MeuDia(this);
         if (Treinar.emAndamento(this))
             c.addView(Tela.linhaDia(this, R.drawable.ic_pulso, I18n.t("Treino em andamento"), I18n.t("Toque para voltar"), () -> { if (telaAberta == null) new Treinar(this).abrir(); }), margem(10));
+        View treinoHoje = Programas.linhaHoje(this);
+        c.addView(treinoHoje, margem(10));
         Object[] cl = Clima.atual(this);
         org.json.JSONObject per = Perspectiva.deHoje(this);
         String subPanorama = per != null ? per.optString("foco") : perspectivaGerando ? I18n.t("Preparando a sua perspectiva de hoje…") : cl == null ? I18n.t("Como aproveitar hoje") : Math.round((Float) cl[0]) + "°C · " + I18n.t("Como aproveitar hoje");
@@ -1978,14 +1983,25 @@ public class Health extends Activity {
         return c;
     }
 
+    // Título do topo das telas internas que têm o botão de voltar ao lado
+    TextView tituloTopo(String nome) {
+        TextView t = tituloCartao(nome);
+        t.setTextSize(20);
+        t.setTypeface(Tema.fSemi);
+        t.setLetterSpacing(0.06f);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
     LinearLayout tituloPagina(String nome, String sub) {
         LinearLayout tt = new LinearLayout(this);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setGravity(Gravity.CENTER_HORIZONTAL);
         tt.setPadding(0, 10 * d, 0, 2 * d);
-        TextView t = texto(I18n.t(nome).toUpperCase(I18n.local), 13, Tema.texto);
+        TextView t = texto(I18n.t(nome).toUpperCase(I18n.local), 22, Tema.texto);
         t.setTypeface(Tema.fSemi);
-        t.setLetterSpacing(0.14f);
+        t.setLetterSpacing(0.1f);
         t.setGravity(Gravity.CENTER);
         tt.addView(t);
         if (sub != null) {

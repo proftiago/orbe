@@ -335,6 +335,8 @@ class Diario {
             }
             resumo.put("esforco_percebido_treinos", pe);
             resumo.put("musculacao_7_dias", Musculacao.paraIA(c));
+            JSONObject programa = Programas.paraIA(c);
+            if (programa != null) resumo.put("programa_de_musculacao", programa);
             JSONObject plano = Plano.paraIA(c);
             if (plano != null) resumo.put("plano_de_treino", plano);
             JSONArray r = ler(c, "refeicoes.json").get(hoje);

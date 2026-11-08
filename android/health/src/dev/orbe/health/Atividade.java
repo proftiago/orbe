@@ -50,8 +50,7 @@ class Atividade {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView tt = h.tituloCartao(nome);
-        tt.setTypeface(Tema.fSemi);
+        TextView tt = h.tituloTopo(nome);
         tt.setPadding(14 * d, 0, 0, 0);
         tt.setSingleLine(true);
         tt.setEllipsize(android.text.TextUtils.TruncateAt.END);

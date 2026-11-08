@@ -198,17 +198,32 @@ class IA {
         }
     }
 
+    // Tira o que muda a toda hora (esforço, estresse, passos, calorias): estes textos ficam guardados
+    // e o número ficaria velho perto do anel, que está sempre atualizado. Os treinos já feitos ficam.
+    static JSONObject semValoresDoMomento(JSONObject d) {
+        d.remove("alimentacao_hoje");     // as refeições entram ao longo do dia
+        JSONObject n = d.optJSONObject("notas_0a100");
+        if (n != null) for (String k : new String[]{"esforco_0_a_21", "estresse_medio_0_a_3", "estresse_agora_0_a_3", "calorias_gastas_ate_agora", "energia"}) n.remove(k);
+        JSONObject a = d.optJSONObject("atividade_hoje");
+        if (a != null) for (String k : new String[]{"passos", "fc_max_hoje", "min_estresse_alto", "min_zonas_1a5"}) a.remove(k);
+        return d;
+    }
+
+    static final String SEM_MOMENTO = " Este texto fica guardado durante o dia: não cite o esforço, o estresse, os passos nem as calorias de agora, e não diga o que a pessoa comeu ou deixou de registrar. Fale da meta de esforço do dia, sem dizer quanto já foi feito.";
+
     // Resumo do dia (3 parágrafos curtos)
     String resumo(JSONObject dados) throws Exception {
+        semValoresDoMomento(dados);
         JSONArray msgs = new JSONArray();
         msgs.put(msg("user", "dados = " + dados + "\n\nEscreva o resumo de hoje assim: na PRIMEIRA linha, um título curto (até 6 palavras) que começa "
             + "resume o dia, sem emoji (ex.: \"Sono forte, treino leve\"); depois, em UM parágrafo de até 70 palavras: como o corpo acordou "
-            + "(recuperação e sono), o que fazer hoje (esforço ideal, treino ou descanso, considerando a agenda) e uma coisa para esta noite. Sem markdown."));
+            + "(recuperação e sono), o que fazer hoje (esforço ideal, treino ou descanso, considerando a agenda) e uma coisa para esta noite. Sem markdown." + SEM_MOMENTO));
         return texto(chamar(conversa(), sistema(), msgs, 800, null));
     }
 
     // A perspectiva do dia: o que o corpo está dizendo e o que fazer hoje
     JSONObject perspectiva(JSONObject dados) throws Exception {
+        semValoresDoMomento(dados);
         JSONObject txt = new JSONObject().put("type", "string");
         JSONObject item = new JSONObject().put("type", "object").put("additionalProperties", false)
             .put("required", new JSONArray().put("tema").put("titulo").put("texto"))
@@ -229,10 +244,10 @@ class IA {
             + "- saudacao: uma frase curta de bom dia, citando o dia da semana.\n"
             + "- titulo: até 6 palavras, resume o dia.\n"
             + "- foco: a coisa mais importante de hoje, em uma frase de até 25 palavras, com um número.\n"
-            + "- insights: exatamente 3, nesta ordem: sistema_nervoso (HRV, repouso e recuperação contra a média), sono (duração, regularidade do horário e dívida; não suponha que a pessoa dorme à noite, use os horários dos dados), estresse_carga (estresse e esforço dos últimos dias em 'ultimos_14_dias'). Cada um com título de até 5 palavras e texto de até 45 palavras, citando os números e dizendo o que isso significa para hoje. Se o estresse alto coincidir com treino, diga que pode ser o treino.\n"
-            + "- recomendacoes: de 2 a 4 ações específicas para hoje, cada uma com título curto no imperativo e texto de até 25 palavras dizendo quando e por quê: o treino ou a atividade, considerando a agenda; a hora de deitar, usando 'hoje' nos dados; e um hábito, se 'efeitos_do_diario' mostrar algo útil. Para atividades, use 'atividades_sugeridas' e nunca passe dos minutos indicados; se 'chega_a_meta' for false, diga que chega perto da meta, sem prometer que alcança.\n"
+            + "- insights: exatamente 3, nesta ordem: sistema_nervoso (HRV, repouso e recuperação contra a média), sono (duração, regularidade do horário e dívida; não suponha que a pessoa dorme à noite, use os horários dos dados), estresse_carga (estresse e esforço dos dias anteriores em 'ultimos_14_dias', que não traz o dia de hoje). Cada um com título de até 5 palavras e texto de até 45 palavras, citando os números e dizendo o que isso significa para hoje. Se o estresse alto coincidir com treino, diga que pode ser o treino.\n"
+            + "- recomendacoes: de 2 a 4 ações específicas para hoje, cada uma com título curto no imperativo e texto de até 25 palavras dizendo quando e por quê: o treino ou a atividade, considerando a agenda; a hora de deitar, usando 'sono_esta_noite' nos dados; e um hábito, se 'efeitos_do_diario' mostrar algo útil. Para atividades, use 'atividades_sugeridas' e nunca passe dos minutos indicados; se 'chega_a_meta' for false, diga até onde ela leva o esforço e que sozinha não alcança a meta.\n"
             + "- perguntas: 2 perguntas curtas, em primeira pessoa, que a pessoa poderia fazer ao coach para se aprofundar.\n"
-            + "Sem emoji e sem markdown."));
+            + "Sem emoji e sem markdown." + SEM_MOMENTO));
         return new JSONObject(texto(chamar(conversa(), sistema(), msgs, 1800, formato(esquema))));
     }
 

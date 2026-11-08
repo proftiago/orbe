@@ -85,8 +85,7 @@ class Ajustes {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.tituloCartao(I18n.t("Ajustes"));
-        t.setTypeface(Tema.fSemi);
+        TextView t = h.tituloTopo(I18n.t("Ajustes"));
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
         c.addView(topo);

@@ -58,8 +58,7 @@ class Tendencias {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.tituloCartao(I18n.t("Tendências"));
-        t.setTypeface(Tema.fSemi);
+        TextView t = h.tituloTopo(I18n.t("Tendências"));
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView c30 = chip(I18n.t("30 dias")), c90 = chip(I18n.t("90 dias"));

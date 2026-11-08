@@ -16,6 +16,8 @@ class Barras extends View {
     int cor;
     java.util.function.DoubleToIntFunction corValor;   // cor de cada barra pelo próprio valor
     String unidade = "";
+    int destaque = -1;      // barra na cor cheia (-1 = a última)
+    double linha = Double.NaN;   // linha de referência, como uma meta
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF r = new RectF();
 
@@ -42,7 +44,7 @@ class Barras extends View {
         for (int i = 0; i < n; i++) {
             float cx = passo * i + passo / 2f;
             double v = valores[i];
-            boolean ultimo = i == n - 1;
+            boolean ultimo = i == (destaque >= 0 ? destaque : n - 1);
             if (Double.isNaN(v)) {
                 p.setColor(Tema.trilho);
                 r.set(cx - larg / 2, base - 4 * d, cx + larg / 2, base);
@@ -59,11 +61,17 @@ class Barras extends View {
                 }
             }
             c.drawRoundRect(r, Math.min(6 * d, larg / 2), Math.min(6 * d, larg / 2), p);
-            if (i % cadaRotulo == 0 || ultimo) {
+            if (i % cadaRotulo == 0 || i == n - 1) {
                 p.setTextSize(10 * d);
                 p.setColor(ultimo ? Tema.texto : Tema.texto3);
-                c.drawText(rotulos[i], cx, h - 3 * d, p);
+                float meio = p.measureText(rotulos[i]) / 2;     // nas pontas, o rótulo não sai do gráfico
+                c.drawText(rotulos[i], Math.max(meio, Math.min(w - meio, cx)), h - 3 * d, p);
             }
+        }
+        if (!Double.isNaN(linha)) {
+            float y = (float) (base - (base - topo) * Math.min(1, linha / max));
+            p.setColor(Tema.texto2);
+            c.drawRect(0, y - 0.5f * d, w, y + 0.5f * d, p);
         }
     }
 }

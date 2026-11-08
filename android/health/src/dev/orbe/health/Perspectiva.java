@@ -76,8 +76,8 @@ class Perspectiva {
     static JSONArray compacto(TreeMap<LocalDate, JSONObject> hist) {
         JSONArray a = new JSONArray();
         if (hist == null) return a;
-        LocalDate ini = LocalDate.now(Dia.FUSO).minusDays(14);
-        for (Map.Entry<LocalDate, JSONObject> e : hist.tailMap(ini).entrySet()) {
+        LocalDate hoje = LocalDate.now(Dia.FUSO), ini = hoje.minusDays(14);
+        for (Map.Entry<LocalDate, JSONObject> e : hist.subMap(ini, true, hoje, false).entrySet()) {
             JSONObject o = e.getValue(), n = new JSONObject();
             try {
                 n.put("dia", e.getKey().toString());

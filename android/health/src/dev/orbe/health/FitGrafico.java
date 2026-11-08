@@ -67,8 +67,7 @@ class FitGrafico {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.tituloCartao((String) inf[1]);
-        t.setTypeface(Tema.fSemi);
+        TextView t = h.tituloTopo((String) inf[1]);
         t.setPadding(14 * d, 0, 8 * d, 0);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);

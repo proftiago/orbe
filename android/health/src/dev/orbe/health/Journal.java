@@ -265,6 +265,7 @@ class Journal {
         try { if (!partes[0].isEmpty()) qtd = (int) Math.round(Double.parseDouble(partes[0]) * (meias ? 2 : 1)); else if (meias) qtd = 2; } catch (Exception ignored) { }
         int hora = Regua.minutos(java.time.LocalTime.now());
         try { if (partes.length > 1 && !partes[1].isEmpty()) hora = Regua.minutos(java.time.LocalTime.parse(partes[1])); } catch (Exception ignored) { }
+        if (atual == null && "cafe_tarde".equals(id) && hora < 14 * 60) hora = 14 * 60;    // a pergunta é sobre depois das 14h
         Regua rh = Regua.horario(h, hora, 15);
         Regua rq = x[1] == null ? null : new Regua(h, 1, meias ? 16 : 10, 1, qtd, v -> quantidade(v, meias) + (meias ? "h" : ""));
         Regua[] reguas = rq == null ? new Regua[]{rh} : new Regua[]{rq, rh};
@@ -452,8 +453,7 @@ class Journal {
         voltar.setContentDescription(I18n.t("Voltar"));
         voltar.setOnClickListener(v -> h.telaAberta.run());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.tituloCartao(titulo);
-        t.setTypeface(Tema.fSemi);
+        TextView t = h.tituloTopo(titulo);
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t);
         c.addView(topo);

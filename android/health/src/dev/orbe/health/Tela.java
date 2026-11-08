@@ -52,16 +52,20 @@ class Tela {
 
     static View topo(Health h, String titulo, Runnable voltar) {
         FrameLayout f = new FrameLayout(h);
-        TextView t = h.texto(titulo.toUpperCase(I18n.local), 13, Tema.texto);
+        TextView t = h.texto(titulo.toUpperCase(I18n.local), 20, Tema.texto);
         t.setTypeface(Tema.fSemi);
-        t.setLetterSpacing(0.14f);
+        t.setLetterSpacing(0.08f);
         t.setGravity(Gravity.CENTER);
-        f.addView(t, new FrameLayout.LayoutParams(-1, 44 * h.d));
+        t.setMaxLines(1);
+        // títulos longos encolhem para caber entre o botão de voltar e a borda
+        t.setAutoSizeTextTypeUniformWithConfiguration(13, 20, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        t.setPadding(46 * h.d, 0, 46 * h.d, 0);
+        f.addView(t, new FrameLayout.LayoutParams(-1, 52 * h.d));
         android.widget.ImageView b = h.botaoIcone(R.drawable.ic_voltar);
         b.setBackground(null);
         b.setContentDescription(I18n.t("Voltar"));
         b.setOnClickListener(v -> voltar.run());
-        f.addView(b, new FrameLayout.LayoutParams(44 * h.d, 44 * h.d));
+        f.addView(b, new FrameLayout.LayoutParams(44 * h.d, 44 * h.d, Gravity.CENTER_VERTICAL));
         return f;
     }
 

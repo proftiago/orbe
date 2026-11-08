@@ -265,8 +265,7 @@ class Musculacao {
         android.widget.ImageView voltar = h.botaoIcone(R.drawable.ic_voltar);
         voltar.setOnClickListener(v -> fechar());
         topo.addView(voltar, new LinearLayout.LayoutParams(44 * d, 44 * d));
-        TextView t = h.tituloCartao(I18n.t("Força"));
-        t.setTypeface(Tema.fSemi);
+        TextView t = h.tituloTopo(I18n.t("Força"));
         t.setPadding(14 * d, 0, 0, 0);
         topo.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView anilhas = h.texto(I18n.t("Anilhas"), 12, Tema.texto2);
@@ -280,6 +279,7 @@ class Musculacao {
         TextView livre = h.botao(I18n.t("Começar treino livre"));
         livre.setOnClickListener(v -> new Sessao(null).abrir());
         c.addView(livre, h.margem(16));
+        c.addView(Programas.cartaoForca(h), h.margem(12));
         c.addView(cartaoRotinas(), h.margem(12));
         c.addView(cartaoCalendario(), h.margem(12));
         c.addView(cartaoGrupos(), h.margem(12));
@@ -721,11 +721,15 @@ class Musculacao {
         TextView tempo, tDescanso;
         final Handler tique = new Handler(Looper.getMainLooper());
         int descanso, descansoTotal = DESCANSO_PADRAO;
+        String cardio = "";
+        Exercicio ultimoMarcado;
+        Runnable telaAnterior;       // para voltar à tela que abriu o treino (programa, por exemplo)      // o −15/+15 do descanso mexe no descanso deste exercício
 
         class Exercicio {
             String nome;
             final List<double[]> series = new ArrayList<>();   // {kg, reps, feito 0/1}
             String alvoReps = "8-12";
+            int descanso = DESCANSO_PADRAO;
         }
 
         Sessao(JSONObject rotina) {
@@ -735,7 +739,9 @@ class Musculacao {
                 if (ex != null) for (int i = 0; i < ex.length(); i++) {
                     JSONObject e = ex.optJSONObject(i);
                     adicionar(e.optString("nome"), e.optInt("series", 3), e.optString("reps", "8-12"));
+                    exercicios.get(exercicios.size() - 1).descanso = e.optInt("descanso", DESCANSO_PADRAO);
                 }
+                cardio = rotina.optString("cardio", "");
             }
         }
 
@@ -808,7 +814,11 @@ class Musculacao {
                 int dv = Integer.parseInt(b[1]);
                 x.setOnClickListener(v -> {
                     if (dv == 0) descanso = 0;
-                    else { descanso = Math.max(0, descanso + dv); descansoTotal = Math.max(15, descansoTotal + dv); }
+                    else {
+                        descanso = Math.max(0, descanso + dv);
+                        descansoTotal = Math.max(15, descansoTotal + dv);
+                        if (ultimoMarcado != null) ultimoMarcado.descanso = descansoTotal;
+                    }
                     mostrarDescanso();
                 });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
@@ -842,6 +852,7 @@ class Musculacao {
             h.raiz.addView(tela, new FrameLayout.LayoutParams(-1, -1));
             h.faixa.bringToFront();
             h.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            telaAnterior = h.telaAberta;
             h.telaAberta = this::cancelar;
             tique.post(this::passo);
         }
@@ -872,6 +883,14 @@ class Musculacao {
         void pintar() {
             lista.removeAllViews();
             for (Exercicio e : exercicios) lista.addView(cartao(e), h.margem(12));
+            if (!cardio.isEmpty()) {
+                LinearLayout k = h.cartao();
+                k.addView(Tela.nomeForte(h, "Cardio no fim"));
+                TextView t = h.texto(cardio, 15, Tema.texto);
+                t.setPadding(0, 6 * d, 0, 0);
+                k.addView(t);
+                lista.addView(k, h.margem(12));
+            }
         }
 
         View cartao(Exercicio e) {
@@ -885,6 +904,7 @@ class Musculacao {
             tt.addView(n);
             JSONArray ult = ultimo(h, e.nome);
             StringBuilder ub = new StringBuilder(Exercicios.grupoDe(e.nome) + I18n.t(" · alvo ") + e.alvoReps + I18n.t(" reps"));
+            if (e.descanso != DESCANSO_PADRAO) ub.append(I18n.t(" · descanso ")).append(e.descanso).append(" s");
             if (ult != null && ult.length() > 0) {
                 ub.append(I18n.t(" · última vez: "));
                 for (int i = 0; i < ult.length(); i++) ub.append(i > 0 ? ", " : "").append(Health.num(ult.optJSONObject(i).optDouble("kg"))).append("×").append(ult.optJSONObject(i).optInt("reps"));
@@ -966,6 +986,8 @@ class Musculacao {
                 s[2] = s[2] == 1 ? 0 : 1;
                 if (s[2] == 1) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+                    ultimoMarcado = e;
+                    descansoTotal = e.descanso;
                     descanso = descansoTotal;
                     mostrarDescanso();
                 }
@@ -1019,7 +1041,7 @@ class Musculacao {
             h.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (tela != null) h.raiz.removeView(tela);
             tela = null;
-            h.telaAberta = rol != null && rol.getParent() != null ? Musculacao.this::fechar : null;
+            h.telaAberta = rol != null && rol.getParent() != null ? Musculacao.this::fechar : telaAnterior;
         }
 
         // Salva só as séries marcadas com ✓

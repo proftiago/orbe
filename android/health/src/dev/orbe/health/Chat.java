@@ -99,7 +99,7 @@ class Chat {
         LinearLayout tt = new LinearLayout(h);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(14 * d, 0, 0, 0);
-        TextView t = h.texto(I18n.t("Orbe Intelligence"), 18, Tema.texto);
+        TextView t = h.texto(I18n.t("Orbe Intelligence"), 20, Tema.texto);
         t.setTypeface(h.medio);
         tt.addView(t);
         tt.addView(h.texto(I18n.t("A conversa fica salva na aba Coach"), 12, Tema.texto3));

@@ -62,6 +62,16 @@ final class Exercicios {
         "Burpee|Pernas|Peso corporal", "Thruster com halteres|Pernas|Halteres", "Clean com kettlebell|Glúteos|Kettlebell",
         "Arranco com halter|Ombros|Halteres", "Turkish get-up|Core|Kettlebell", "Polichinelo|Pernas|Peso corporal",
         "Pular corda|Pernas|Peso corporal", "Remo ergômetro|Costas|Máquina",
+        // Variações com o nome usado nas academias (plano FST-7)
+        "Rosca Scott unilateral|Braços|Halteres", "Rosca direta com barra W|Braços|Barra", "Tríceps testa na polia com barra V|Braços|Polia",
+        "Tríceps na paralela (máquina)|Braços|Máquina", "Tríceps coice com corda na polia|Braços|Polia", "Agachamento hack|Pernas|Máquina",
+        "Leg press 45°|Pernas|Máquina", "Abdominal elevação de pernas na paralela|Core|Peso corporal", "Abdominal ajoelhado no crossover|Core|Polia",
+        "Crucifixo reto na máquina|Peito|Máquina", "Supino reto sentado na máquina|Peito|Máquina", "Crucifixo declinado no crossover|Peito|Polia",
+        "Puxada supinada fechada|Costas|Polia", "Remada curvada pronada com barra|Costas|Barra", "Remada baixa com triângulo|Costas|Polia",
+        "Desenvolvimento sentado no smith|Ombros|Máquina", "Elevação frontal com rotação|Ombros|Halteres", "Elevação lateral sentado|Ombros|Halteres",
+        // Séries de velocidade do PHAT (nome próprio para não misturar a carga com as séries de força)
+        "Remada curvada com barra (velocidade)|Costas|Barra", "Agachamento livre (velocidade)|Pernas|Barra", "Supino reto com halteres (velocidade)|Peito|Halteres",
+        "Remada apoiada no banco inclinado|Costas|Halteres",
     };
 
     static String nome(String e) { return e.split("\\|")[0]; }
