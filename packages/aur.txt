@@ -1,9 +1,11 @@
 google-chrome
 howdy-next
 hunspell-pt-br
+hype
 mactahoe-icon-theme-git
 otf-geist
 pamtester
 python-pywalfox
+signed
 timeshift-autosnap
 tsui

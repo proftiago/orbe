@@ -1,0 +1,20 @@
+#!/bin/sh
+# Console do Claude (SUPER + '): terminal que desce do topo, em qualquer
+# workspace. Fechar o atalho só esconde: a conversa continua aberta.
+classe="orbe-console"
+# A sessão do Hyprland não tem ~/.local/bin no PATH, onde o claude fica
+export PATH="$HOME/.local/bin:$PATH"
+cmd="${ORBE_CONSOLE_CMD:-claude}"
+
+existe() {
+    hyprctl clients -j | python3 -c 'import json,sys
+sys.exit(0 if any(c.get("class")==sys.argv[1] for c in json.load(sys.stdin)) else 1)' "$classe"
+}
+
+if ! existe; then
+    cd "$HOME" || exit 1
+    setsid -f kitty --class "$classe" -e sh -c "$cmd" >/dev/null 2>&1
+    i=0
+    until existe || [ "$i" -ge 40 ]; do sleep 0.05; i=$((i + 1)); done
+fi
+exec hyprctl dispatch 'hl.dsp.workspace.toggle_special("console")' >/dev/null

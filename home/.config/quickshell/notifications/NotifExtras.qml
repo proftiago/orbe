@@ -15,13 +15,36 @@ ColumnLayout {
 
     readonly property var buttons: (notif?.actions ?? []).filter(a => a.identifier !== "default" && a.text)
     readonly property bool canReply: notif?.hasInlineReply ?? false
-    visible: buttons.length > 0 || canReply
+    // Código de verificação e link que vieram no texto da notificação
+    readonly property string fullText: ((notif?.summary ?? "") + " " + (notif?.body ?? "")).replace(/&amp;/g, "&")
+    readonly property string code: {
+        const antes = fullText.match(/(?:c[oó]digo|code|otp|pin|token|verifica\w*)\D{0,30}?(\d{3}[- ]\d{3}|\d{4,8})(?!\d)/i)
+        const depois = fullText.match(/(?:^|\D)(\d{4,8})(?!\d)\D{0,30}(?:c[oó]digo|code|otp)/i)
+        return ((antes ? antes[1] : depois ? depois[1] : "")).replace(/[- ]/g, "")
+    }
+    readonly property string link: {
+        const m = fullText.match(/https?:\/\/[^\s<>"')\]]+/i)
+        return m ? m[0].replace(/[.,;:!?]+$/, "") : ""
+    }
+    visible: buttons.length > 0 || canReply || code !== "" || link !== ""
 
     // Botões: ações do app + "Responder"
     Flow {
         Layout.fillWidth: true
         visible: !root.replying
         spacing: 6
+        Pill {
+            visible: root.code !== ""
+            glyph: "󰆏"
+            text: I18n.t("Copiar") + " " + root.code
+            onClicked: { Quickshell.execDetached(["wl-copy", root.code]); root.acted() }
+        }
+        Pill {
+            visible: root.link !== ""
+            glyph: "󰌹"
+            text: I18n.t("Abrir link")
+            onClicked: { Quickshell.execDetached(["xdg-open", root.link]); root.acted() }
+        }
         Repeater {
             model: root.buttons
             Pill {

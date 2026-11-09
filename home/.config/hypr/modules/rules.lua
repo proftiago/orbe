@@ -103,3 +103,13 @@ hl.layer_rule({
     blur = true,
     ignore_alpha = 0.3,
 })
+
+-- Console do Claude (orbe-console): vive num workspace especial próprio
+hl.window_rule({
+    name      = "orbe-console",
+    match     = { class = "^orbe-console$" },
+    float     = true,
+    size      = "(monitor_w*0.8) (monitor_h*0.6)",
+    move      = "(monitor_w*0.1) (monitor_h*0.04)",
+    workspace = "special:console silent",
+})

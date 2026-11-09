@@ -4,9 +4,10 @@
 -- (HDMI, DisplayPort/USB-C) fica em cima, centralizado horizontalmente.
 -- É recalculado sempre que um monitor é plugado ou desplugado.
 --
--- Workspaces (1 a 5):
---   só notebook -> todos no notebook
---   com externo -> 1 no notebook, 2 a 5 no externo
+-- Workspaces: cada tela tem os seus (Super+1 a 5 valem para a tela em foco)
+--   notebook -> ids 1 a 5
+--   externo  -> ids 6 a 10
+--   sem externo, as janelas de 6 a 10 voltam para 1 a 5 no notebook
 --
 -- Duplicar (apresentar): o externo mostra o mesmo que o notebook. Alterna com
 -- ORBE_DISPLAY("mirror" | "extend") (botão "Tela externa" do menu rápido,
@@ -28,29 +29,63 @@ local wsRules = {}
 local focusTimer -- guardado para o timer não ser coletado pelo GC antes de disparar
 
 -- Fixa cada workspace no monitor certo e move os que já existem
+local function moveWindow(w, ws)
+    hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = ws, follow = false }))
+end
+
 local function assignWorkspaces(laptop, external)
     for _, r in ipairs(wsRules) do r:set_enabled(false) end
     wsRules = {}
-    if not external then return end -- sem externo o Hyprland já junta tudo no notebook
+    if not external then
+        -- As janelas do externo voltam para o número equivalente do notebook
+        for _, w in ipairs(hl.get_windows()) do
+            local id = w.workspace and w.workspace.id
+            if id and id > WORKSPACES and id <= 2 * WORKSPACES then moveWindow(w, id - WORKSPACES) end
+        end
+        return
+    end
 
-    for i = 1, WORKSPACES do
-        local target = (i == 1) and laptop.name or external.name
-        table.insert(wsRules, hl.workspace_rule({ workspace = tostring(i), monitor = target, default = (i <= 2) }))
+    -- Quem estava no externo com número do notebook passa para o número certo,
+    -- e cada tela continua mostrando o que já mostrava
+    local showLaptop, showExternal = 1, WORKSPACES + 1
+    local la = laptop.active_workspace and laptop.active_workspace.id
+    local ea = external.active_workspace and external.active_workspace.id
+    if la and la >= 1 and la <= WORKSPACES then showLaptop = la end
+    if ea and ea >= 1 and ea <= WORKSPACES then showExternal = ea + WORKSPACES
+    elseif ea and ea > WORKSPACES and ea <= 2 * WORKSPACES then showExternal = ea end
+    for _, w in ipairs(hl.get_windows()) do
+        local id = w.workspace and w.workspace.id
+        if id and id >= 1 and id <= WORKSPACES and w.workspace.monitor and w.workspace.monitor.name == external.name then
+            moveWindow(w, id + WORKSPACES)
+        end
+    end
+
+    for i = 1, 2 * WORKSPACES do
+        local target = (i <= WORKSPACES) and laptop.name or external.name
+        table.insert(wsRules, hl.workspace_rule({ workspace = tostring(i), monitor = target, default = (i == 1 or i == WORKSPACES + 1) }))
     end
     for _, ws in ipairs(hl.get_workspaces()) do
         -- ws.id pode ser nil enquanto um monitor recém-plugado ainda está sendo criado
-        if ws.id and not ws.special and ws.id >= 1 and ws.id <= WORKSPACES then
-            local target = (ws.id == 1) and laptop.name or external.name
+        if ws.id and not ws.special and ws.id >= 1 and ws.id <= 2 * WORKSPACES then
+            local target = (ws.id <= WORKSPACES) and laptop.name or external.name
             if not ws.monitor or ws.monitor.name ~= target then
                 hl.dispatch(hl.dsp.workspace.move({ workspace = ws.id, monitor = target }))
             end
         end
     end
-    -- Cada tela mostra seu workspace inicial (após as mudanças acima serem aplicadas)
+    -- Cada tela mostra seu workspace (após as mudanças acima serem aplicadas)
     focusTimer = hl.timer(function()
-        hl.dispatch(hl.dsp.focus({ workspace = 2 }))
-        hl.dispatch(hl.dsp.focus({ workspace = 1 }))
+        hl.dispatch(hl.dsp.focus({ workspace = showExternal }))
+        hl.dispatch(hl.dsp.focus({ workspace = showLaptop }))
     end, { timeout = 150, type = "oneshot" })
+end
+
+-- Workspace real do número n na tela em foco (Super+n)
+function ORBE_WS(n)
+    local m = hl.get_active_monitor()
+    local mons = hl.get_monitors()
+    if m and #mons > 1 and not ORBE_MIRROR and not m.name:match(LAPTOP) then return n + WORKSPACES end
+    return n
 end
 
 ORBE_MIRROR = false

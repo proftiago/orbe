@@ -1,16 +1,22 @@
 #!/bin/sh
 # Ditado pelo microfone (SUPER + G).
-# A primeira vez começa a gravar. A mesma tecla de novo transcreve em
-# português e cola o texto na janela em foco. O texto também fica na
-# área de transferência.
+# Segurar a tecla: grava enquanto estiver apertada e cola ao soltar.
+# Toque curto: começa a gravar, e outro toque transcreve e cola.
+# O texto sai em português e também fica na área de transferência.
+# Palavras que o modelo deve acertar: ~/.config/orbe/ditado-vocabulario.txt
 #   orbe-dictate          alterna gravar / transcrever
+#   orbe-dictate press    tecla apertada
+#   orbe-dictate release  tecla solta
 #   orbe-dictate stop     para e transcreve, se estiver gravando
 runtime="${XDG_RUNTIME_DIR:-/tmp}/orbe-dictate"
 mkdir -p "$runtime"
 pidfile="$runtime/rec.pid"
 wav="$runtime/audio.wav"
 busy="$runtime/busy"
+heldfile="$runtime/held"
 model="${ORBE_WHISPER_MODEL:-$HOME/.local/share/whisper/ggml-small-q5_1.bin}"
+vocab="${XDG_CONFIG_HOME:-$HOME/.config}/orbe/ditado-vocabulario.txt"
+hold_ms=450   # segurou mais que isso: solta e cola
 
 say() {
     summary=$1
@@ -34,7 +40,7 @@ start_rec() {
     # setsid: a gravação continua depois que este script termina
     setsid pw-record --rate 16000 --channels 1 --format s16 "$wav" >/dev/null 2>&1 &
     echo $! > "$pidfile"
-    say "Ouvindo… Super+G de novo para colar"
+    say "Ouvindo…"
 }
 
 stop_rec() {
@@ -51,9 +57,38 @@ stop_rec() {
     wait "$pid" 2>/dev/null || true
 }
 
+# Dica para o modelo: o vocabulário do usuário + os alunos do Orbe Aulas
+vocab_prompt() {
+    python3 - "$vocab" "$HOME/Documents/.orbe-aulas.json" <<'PY'
+import json, sys
+words = []
+try:
+    for line in open(sys.argv[1], encoding="utf-8"):
+        line = line.split("#", 1)[0].strip()
+        if line: words.append(line)
+except OSError:
+    pass
+try:
+    alunos = json.load(open(sys.argv[2], encoding="utf-8")).get("students") or []
+    for a in (alunos.values() if isinstance(alunos, dict) else alunos):
+        nome = (a.get("name") or a.get("nome") or "") if isinstance(a, dict) else str(a)
+        if nome.strip(): words.append(nome.strip())
+except (OSError, ValueError, AttributeError):
+    pass
+vistos, saida = set(), []
+for w in words:
+    if w.lower() not in vistos:
+        vistos.add(w.lower()); saida.append(w)
+print(", ".join(saida)[:600])
+PY
+}
+
 transcribe() {
-    whisper-cli -m "$model" -f "$wav" -l pt -nt -np -sns 2>"$runtime/whisper.err" \
-        || whisper-cli -ng -m "$model" -f "$wav" -l pt -nt -np -sns 2>>"$runtime/whisper.err"
+    hint=$(vocab_prompt 2>/dev/null)
+    set -- -m "$model" -f "$wav" -l pt -nt -np -sns
+    [ -n "$hint" ] && set -- "$@" --prompt "$hint"
+    whisper-cli "$@" 2>"$runtime/whisper.err" \
+        || whisper-cli -ng "$@" 2>>"$runtime/whisper.err"
 }
 
 wav_seconds() {
@@ -140,6 +175,31 @@ finish() {
 if [ "${1:-}" = "stop" ]; then
     recording || exit 0
     finish
+    exit 0
+fi
+
+# Apertou: se já gravava (toque anterior), encerra; senão começa e marca a hora
+if [ "${1:-}" = "press" ]; then
+    rm -f "$heldfile"
+    [ -f "$busy" ] && { say "Ainda transcrevendo…"; exit 0; }
+    if recording; then
+        finish
+    else
+        date +%s%3N > "$heldfile"
+        start_rec
+    fi
+    exit 0
+fi
+
+# Soltou: só encerra se esta tecla começou a gravação e ficou apertada
+if [ "${1:-}" = "release" ]; then
+    [ -f "$heldfile" ] || exit 0
+    inicio=$(cat "$heldfile" 2>/dev/null)
+    rm -f "$heldfile"
+    [ -n "$inicio" ] || exit 0
+    if recording && [ $(($(date +%s%3N) - inicio)) -ge "$hold_ms" ]; then
+        finish
+    fi
     exit 0
 fi
 

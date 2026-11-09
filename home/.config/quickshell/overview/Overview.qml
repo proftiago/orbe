@@ -48,7 +48,7 @@ Scope {
                 const ids = d.w.filter(w => w.id > 0 && w.monitorID === m.id).map(w => w.id).sort((a, b) => a - b)
                 // Uma área vazia no fim para mandar janelas (ou ir para uma nova)
                 const all = d.w.filter(w => w.id > 0).map(w => w.id)
-                let next = 1
+                let next = d.m.length > 1 && !m.name.startsWith("eDP") ? 6 : 1
                 while (all.includes(next)) next++
                 root.spaces = ids.concat([next])
                 root.shown = true

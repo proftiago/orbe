@@ -15,11 +15,10 @@ PanelWindow {
 
     readonly property var monitor: Hyprland.monitorFor(screen)
 
-    // Mesma divisão do hypr/modules/monitors.lua: com monitor externo, o 1 fica
-    // no notebook e 2–5 no externo; só com o notebook, 1–5 nele
+    // Mesma divisão do hypr/modules/monitors.lua: notebook 1–5, externo 6–10
     readonly property bool isLaptop: screen.name.startsWith("eDP")
-    readonly property var ids: Quickshell.screens.length > 1
-        ? (isLaptop ? [1] : [2, 3, 4, 5])
+    readonly property var ids: Quickshell.screens.length > 1 && !isLaptop
+        ? [6, 7, 8, 9, 10]
         : [1, 2, 3, 4, 5]
 
     anchors { bottom: true; left: true }

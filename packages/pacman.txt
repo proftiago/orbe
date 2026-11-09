@@ -190,6 +190,7 @@ plocate
 plymouth
 polkit-gnome
 poppler-glib
+poppler-qt6
 power-profiles-daemon
 pv
 python
@@ -211,6 +212,7 @@ python-reportlab
 python-requests
 python-ytmusicapi
 qbittorrent
+qpdf
 qt5-wayland
 qt6-5compat
 qt6-imageformats

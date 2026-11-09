@@ -24,7 +24,9 @@ hl.bind(mod .. " + B",        hl.dsp.exec_cmd("qs ipc call quadro toggle"))   --
 hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   -- Orbe Gravador: gravar a aula
 
 -- Ditado
-hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate"))   -- ditar pelo microfone (de novo para colar)
+hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate press"))   -- ditar: segure para falar, ou toque para começar e toque para colar
+hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate release"), { release = true, ignore_mods = true })
+hl.bind(mod .. " + apostrophe", hl.dsp.exec_cmd(scripts .. "orbe-console"))   -- console do Claude (desce do topo)
 
 -- Aula
 hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)
@@ -66,9 +68,33 @@ hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
 
 -- Workspaces 1-5
 for i = 1, 5 do
-    hl.bind(mod .. " + " .. i,         hl.dsp.focus({ workspace = i }))
-    hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+    hl.bind(mod .. " + " .. i,         function() hl.dispatch(hl.dsp.focus({ workspace = ORBE_WS(i) })) end)
+    hl.bind(mod .. " + SHIFT + " .. i, function() hl.dispatch(hl.dsp.window.move({ workspace = ORBE_WS(i) })) end)
 end
+
+-- Mandar a janela para a outra tela, no workspace que ela está mostrando
+local function toOtherMonitor()
+    local cur = hl.get_active_monitor()
+    for _, m in ipairs(hl.get_monitors()) do
+        if cur and m.name ~= cur.name and m.active_workspace then
+            hl.dispatch(hl.dsp.window.move({ workspace = m.active_workspace.id }))
+            return
+        end
+    end
+end
+hl.bind(mod .. " + SHIFT + up",   toOtherMonitor)
+hl.bind(mod .. " + SHIFT + down", toOtherMonitor)
+
+-- Layout do workspace atual: lado a lado (dwindle) ou em rolagem (scrolling)
+local layoutRules = {}
+hl.bind(mod .. " + SHIFT + L", function()
+    local ws = hl.get_active_workspace()
+    if not ws or not ws.id or ws.special then return end
+    local nextLayout = (ws.tiled_layout == "scrolling") and "dwindle" or "scrolling"
+    if layoutRules[ws.id] then layoutRules[ws.id]:set_enabled(false) end
+    layoutRules[ws.id] = hl.workspace_rule({ workspace = tostring(ws.id), layout = nextLayout })
+    hl.dispatch(hl.dsp.exec_cmd("notify-send -a Orbe -t 1500 Layout " .. (nextLayout == "scrolling" and "Rolagem" or "'Lado a lado'")))
+end)
 
 -- Scratchpad
 hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"))

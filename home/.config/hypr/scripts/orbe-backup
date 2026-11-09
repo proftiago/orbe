@@ -53,7 +53,7 @@ if [ -f "$HOME/.config/orbe/config.json" ]; then
         "$HOME/.config/orbe/config.json" > "$H/.config/orbe/config.json"
 fi
 # Tamanho da interface e wallpaper de cada monitor
-for f in ui.json wallpapers.json snippets.json webcam.json files-backup.json; do
+for f in ditado-vocabulario.txt ui.json wallpapers.json snippets.json webcam.json files-backup.json; do
     if [ -f "$HOME/.config/orbe/$f" ]; then mkdir -p "$H/.config/orbe"; cp -p "$HOME/.config/orbe/$f" "$H/.config/orbe/"; fi
 done
 

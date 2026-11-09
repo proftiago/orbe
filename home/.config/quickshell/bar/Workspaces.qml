@@ -17,7 +17,7 @@ Pill {
         model: 5
         Rectangle {
             required property int index
-            readonly property int wsId: index + 1
+            readonly property int wsId: index + 1 + (Quickshell.screens.length > 1 && !root.screen.name.startsWith("eDP") ? 5 : 0)
             readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
             readonly property bool focused: root.monitor?.activeWorkspace?.id === wsId
             readonly property bool occupied: ws !== undefined && ws.toplevels.values.length > 0

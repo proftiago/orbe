@@ -5,6 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=notify
+TimeoutStartSec=120
 ExecStartPre=/usr/bin/mkdir -p "%h/Google Drive"
 # Cache local (até 5 GB): arquivos abrem rápido e salvam em segundo plano
 ExecStart=/usr/bin/rclone mount gdrive: "%h/Google Drive" \

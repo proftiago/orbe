@@ -1,0 +1,9 @@
+# Uma palavra ou expressão por linha. O que vier depois de # é ignorado.
+# Acrescente aqui nomes de alunos e termos que o ditado costuma errar.
+Fast Fluent
+Orbe
+workbook
+speaking
+listening
+homework
+feedback
