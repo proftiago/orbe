@@ -1,0 +1,510 @@
+// Orbe Conversas: barra lateral com os serviços (ícone do site, bolinha com as
+// não lidas, nome ao passar o mouse) e o serviço escolhido ao lado. Todos ficam
+// abertos por baixo (notificações e contadores continuam chegando), cada um com
+// a sua sessão. Clique direito num serviço: recarregar, silenciar, renomear,
+// mover, remover, ligar/desligar o som. "♪" embaixo: som de todos os serviços.
+// "+": adicionar do catálogo ou qualquer site.
+// Atalhos: Ctrl+1…9 escolhe · Ctrl+Tab próximo · Ctrl+R recarrega · Ctrl+N adiciona
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import QtWebEngine
+
+Window {
+    id: win
+    width: 1180
+    height: 780
+    minimumWidth: 640
+    minimumHeight: 420
+    visible: !startHidden
+    title: backend.pt ? "Orbe Conversas" : "Orbe Messages"
+    readonly property var t: backend.theme
+    color: t.bg
+
+    property int current: 0
+    readonly property var services: backend.services
+    property var unread: ({})          // id -> número
+    property string menuFor: ""        // serviço com o menu aberto
+    property real menuY: 0
+    property bool adding: false
+    property string renaming: ""
+    property string confirmRemove: ""
+
+    function tr(pt, en) { return backend.pt ? pt : en }
+
+    // ---- Para onde vai uma janela nova ----
+    // Login (Google, Microsoft…) e popups de "entrar com…": janelinha dentro do app,
+    // na mesma sessão. Mesmo site do serviço: no próprio serviço. O resto: navegador.
+    readonly property var authHosts: ["accounts.google.com", "accounts.youtube.com", "login.microsoftonline.com", "login.live.com",
+        "login.microsoft.com", "appleid.apple.com", "www.facebook.com", "m.facebook.com", "github.com", "auth.openai.com", "slack.com", "discord.com"]
+    function hostOf(u) { const m = String(u).match(/^[a-z]+:\/\/([^/:?#]+)/i); return m ? m[1].toLowerCase() : "" }
+    function baseOf(h) { const p = h.split("."); return p.slice(-2).join(".") }
+    function route(r, view, prof, serviceUrl) {
+        // Fotos e arquivos abertos pelo WhatsApp/Telegram vêm como blob:/data:, que só existem
+        // dentro desta sessão (o navegador de fora não abre): mostra numa janela do próprio app
+        if (/^(blob|data|filesystem):/i.test(r.requestedUrl.toString())) { openPopup(r, prof); return }
+        const h = hostOf(r.requestedUrl)
+        const dialog = r.destination === WebEngineNewWindowRequest.InNewDialog
+        if (dialog || authHosts.includes(h)) { openPopup(r, prof); return }
+        if (h && baseOf(h) === baseOf(hostOf(serviceUrl))) { view.url = r.requestedUrl; return }
+        backend.openExternal(r.requestedUrl.toString())
+    }
+    function openPopup(r, prof) {
+        const w = popupComp.createObject(win, { prof: prof })
+        r.openIn(w.view)
+    }
+    Component {
+        id: popupComp
+        Window {
+            id: pw
+            property var prof
+            property alias view: pv
+            width: 520; height: 680
+            visible: true
+            title: pv.title || win.title
+            color: win.t.bg
+            WebEngineView {
+                id: pv
+                anchors.fill: parent
+                profile: pw.prof
+                onWindowCloseRequested: pw.destroy()
+                onNewWindowRequested: r => win.openPopup(r, pw.prof)
+                onPermissionRequested: p => p.grant()
+            }
+            onClosing: pw.destroy()
+        }
+    }
+    function selectService(id) { const i = services.findIndex(s => s.id === id); if (i >= 0) current = i }
+    property var views: ({})           // id -> WebEngineView (cada página se registra)
+    property var profiles: ({})        // id -> sessão (aberta uma vez só; o Qt não deixa abrir de novo)
+    // Páginas num modelo estável: mudar a lista (renomear, silenciar, remover) só
+    // acrescenta/tira a página daquele serviço; as outras continuam abertas
+    ListModel { id: pageModel }
+    function syncPages() {
+        const ids = services.map(s => s.id)
+        for (let i = pageModel.count - 1; i >= 0; i--)
+            if (!ids.includes(pageModel.get(i).sid)) pageModel.remove(i)
+        for (const id of ids) {
+            let found = false
+            for (let i = 0; i < pageModel.count; i++) if (pageModel.get(i).sid === id) { found = true; break }
+            if (!found) pageModel.append({ sid: id })
+        }
+    }
+    onServicesChanged: syncPages()
+    Component.onCompleted: syncPages()
+    // Toca som? (o geral e o do serviço; "silent" só tira o som, a notificação continua)
+    function soundFor(svc) { return backend.soundOn && !(svc?.silent ?? false) }
+    function svcById(id) { return services.find(s => s.id === id) ?? null }
+    function viewAt(i) { return services[i] ? views[services[i].id] ?? null : null }
+
+    // Fechar só esconde: as notificações continuam (sair pela bandeja)
+    onClosing: close => { close.accepted = false; win.visible = false }
+
+    Shortcut { sequences: ["Ctrl+Tab"]; onActivated: win.current = (win.current + 1) % Math.max(1, win.services.length) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; onActivated: win.current = (win.current - 1 + win.services.length) % Math.max(1, win.services.length) }
+    Shortcut { sequences: ["Ctrl+R", "F5"]; onActivated: win.viewAt(win.current)?.reload() }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.adding = true }
+    Shortcut { sequence: "Escape"; enabled: win.adding || win.menuFor !== "" || win.renaming !== ""; onActivated: { win.adding = false; win.menuFor = ""; win.renaming = "" } }
+    Repeater {
+        model: 9
+        Item { Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: if (index < win.services.length) win.current = index } }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ---- Barra lateral ----
+        Rectangle {
+            id: rail
+            z: 10
+            Layout.fillHeight: true
+            Layout.preferredWidth: 54
+            color: win.t.s0
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.topMargin: 10; anchors.bottomMargin: 10
+                spacing: 6
+                Repeater {
+                    model: win.services
+                    Item {
+                        id: svc
+                        required property var modelData
+                        required property int index
+                        readonly property var view: win.views[modelData.id] ?? null
+                        readonly property int count: win.unread[modelData.id] ?? 0
+                        readonly property bool active: win.current === index
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: 38; implicitHeight: 38
+
+                        // Indicador do serviço aberto
+                        Rectangle {
+                            x: -8; anchors.verticalCenter: parent.verticalCenter
+                            width: 3; height: svc.active ? 20 : svcArea.containsMouse ? 10 : 0
+                            radius: 2; color: win.t.accent
+                            Behavior on height { NumberAnimation { duration: 160 } }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 11
+                            color: svc.active ? win.t.s3 : svcArea.containsMouse ? win.t.s2 : "transparent"
+                            opacity: svc.modelData.muted ? 0.55 : 1
+                            Image {
+                                id: fav
+                                anchors.centerIn: parent
+                                width: 22; height: 22
+                                sourceSize: Qt.size(44, 44)
+                                source: svc.view && svc.view.icon.toString() !== "" ? svc.view.icon : ""
+                                smooth: true
+                                visible: status === Image.Ready
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !fav.visible
+                                text: svc.modelData.name.charAt(0).toUpperCase()
+                                color: win.t.fg
+                                font.pixelSize: 15; font.bold: true
+                            }
+                        }
+                        // Não lidas
+                        Rectangle {
+                            visible: svc.count > 0
+                            anchors.right: parent.right; anchors.top: parent.top
+                            anchors.rightMargin: -4; anchors.topMargin: -3
+                            height: 16; width: Math.max(16, badge.implicitWidth + 8); radius: 8
+                            color: svc.modelData.muted ? win.t.s5 : win.t.red
+                            border.width: 2; border.color: win.t.s0
+                            Text { id: badge; anchors.centerIn: parent; text: svc.count > 99 ? "99+" : svc.count; color: "#ffffff"; font.pixelSize: 10; font.bold: true }
+                        }
+                        MouseArea {
+                            id: svcArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: m => {
+                                if (m.button === Qt.RightButton) { menu.sid = svc.modelData.id; win.menuFor = svc.modelData.id; win.menuY = svc.mapToItem(win.contentItem, 0, 0).y }
+                                else win.current = svc.index
+                            }
+                        }
+                        // Nome ao passar o mouse
+                        Rectangle {
+                            visible: opacity > 0
+                            opacity: svcArea.containsMouse && win.menuFor === "" ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            x: parent.width + 12; anchors.verticalCenter: parent.verticalCenter
+                            width: tipRow.implicitWidth + 18; height: 26; radius: 8
+                            color: win.t.s2; border.color: win.t.s4
+                            Row {
+                                id: tipRow
+                                anchors.centerIn: parent
+                                spacing: 8
+                                Text { text: svc.modelData.name; color: win.t.fg; font.pixelSize: 12 }
+                                Text { visible: !win.soundFor(svc.modelData) && !svc.modelData.muted; text: win.tr("sem som", "no sound"); color: win.t.fgFaint; font.pixelSize: 11 }
+                                Text { visible: svc.index < 9; text: "Ctrl+" + (svc.index + 1); color: win.t.fgFaint; font.pixelSize: 11 }
+                            }
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+                // Som das notificações (todos os serviços)
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: 38; implicitHeight: 38; radius: 11
+                    color: soundArea.containsMouse ? win.t.s2 : "transparent"
+                    Text { anchors.centerIn: parent; text: "♪"; color: backend.soundOn ? win.t.fgDim : win.t.fgFaint; font.pixelSize: 18 }
+                    Rectangle {   // risco: som desligado
+                        visible: !backend.soundOn
+                        anchors.centerIn: parent
+                        width: 22; height: 2; radius: 1; rotation: -45
+                        color: win.t.red
+                    }
+                    MouseArea { id: soundArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: backend.setSoundOn(!backend.soundOn) }
+                    Rectangle {
+                        visible: opacity > 0
+                        opacity: soundArea.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        x: parent.width + 12; anchors.verticalCenter: parent.verticalCenter
+                        width: soundTip.implicitWidth + 18; height: 26; radius: 8
+                        color: win.t.s2; border.color: win.t.s4
+                        Text {
+                            id: soundTip
+                            anchors.centerIn: parent
+                            text: backend.soundOn ? win.tr("Som das notificações: ligado", "Notification sounds: on")
+                                                  : win.tr("Som das notificações: desligado", "Notification sounds: off")
+                            color: win.t.fg; font.pixelSize: 12
+                        }
+                    }
+                }
+                // Adicionar
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: 38; implicitHeight: 38; radius: 11
+                    color: addArea.containsMouse ? win.t.s2 : "transparent"
+                    border.color: win.t.s4; border.width: 1
+                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 20 }
+                    MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.adding = true }
+                }
+            }
+        }
+
+        // ---- Serviços (todos vivos; só o escolhido aparece) ----
+        Item {
+            id: stack
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Repeater {
+                model: pageModel
+                Item {
+                    id: page
+                    required property string sid
+                    // Dados atuais do serviço (nome, silenciado…); o endereço só vale na criação
+                    readonly property var modelData: win.svcById(sid) ?? ({ id: sid, name: "", url: "about:blank" })
+                    property var view: loader.item
+                    anchors.fill: parent
+                    visible: (win.services[win.current]?.id ?? "") === sid
+
+                    // Sessão própria e permanente de cada serviço (~/.local/share/orbe-conversas)
+                    WebEngineProfilePrototype {
+                        id: proto
+                        storageName: "svc-" + page.sid
+                        persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies
+                        httpCacheType: WebEngineProfile.DiskHttpCache
+                        persistentPermissionsPolicy: WebEngineProfile.StoreOnDisk
+                    }
+                    // A página só nasce depois que a sessão existe (senão o Qt trava)
+                    property var prof: null
+                    Component.onCompleted: {
+                        let p = win.profiles[sid]
+                        if (p) { prof = p; return }
+                        p = proto.instance()
+                        if (!p) return
+                        win.profiles[sid] = p
+                        p.httpUserAgent = backend.userAgent
+                        // Se apresenta como Google Chrome também nas "client hints"
+                        // (sem isso o motor diz "QtWebEngine" e o Google recusa o login)
+                        p.clientHints.fullVersionList = { "Google Chrome": "140.0.7339.80", "Chromium": "140.0.7339.80", "Not=A?Brand": "24.0.0.0" }
+                        p.downloadPath = backend.downloadDir
+                        prof = p
+                    }
+                    Connections {
+                        target: page.prof
+                        function onPresentNotification(n) {
+                            if (!page.modelData.muted)
+                                backend.notify(page.modelData.id, page.modelData.name, n.title, n.message, win.soundFor(page.modelData))
+                            n.show()
+                        }
+                        function onDownloadRequested(d) {
+                            d.downloadDirectory = backend.downloadDir
+                            d.accept()
+                            d.isFinishedChanged.connect(() => {
+                                if (d.isFinished && d.state === WebEngineDownloadRequest.DownloadCompleted)
+                                    backend.downloaded(d.downloadFileName, d.downloadDirectory)
+                            })
+                        }
+                    }
+                    Loader {
+                        id: loader
+                        anchors.fill: parent
+                        active: page.prof !== null
+                        onLoaded: { const v = Object.assign({}, win.views); v[page.sid] = item; win.views = v }
+                        sourceComponent: WebEngineView {
+                        id: web
+                        profile: page.prof
+                        Component.onCompleted: url = win.svcById(page.sid)?.url ?? "about:blank"   // uma vez só
+                        backgroundColor: win.t.bg
+                        settings.focusOnNavigationEnabled: false
+                        settings.playbackRequiresUserGesture: false
+                        // Sem som: cala o "plim" do próprio site enquanto ele está em segundo
+                        // plano; aberto na tela, áudios e chamadas tocam normalmente
+                        audioMuted: !win.soundFor(page.modelData) && !(win.visible && win.active && page.visible)
+                        // Não lidas pelo título ("(3) WhatsApp", "Telegram (3)", "Caixa de entrada (12)")
+                        onTitleChanged: {
+                            const m = title.match(/\((\d+)\)/) || title.match(/^(\d+)\s/)
+                            const n = m ? parseInt(m[1]) : 0
+                            const u = Object.assign({}, win.unread); u[page.modelData.id] = n; win.unread = u
+                            backend.setUnread(page.modelData.id, n)
+                        }
+                        // Notificações, microfone e câmera (chamadas): libera
+                        onPermissionRequested: p => p.grant()
+                        // Links para fora abrem no navegador padrão
+                        onNewWindowRequested: r => win.route(r, web, page.prof, page.modelData.url)
+                        onContextMenuRequested: r => { r.accepted = false }
+                    }
+                    }
+                    // O Google recusou o login aqui dentro: oferece abrir como app do Chrome
+                    readonly property bool googleRejected: (page.view?.url.toString() ?? "").indexOf("accounts.google.com/v3/signin/rejected") >= 0
+                    Rectangle {
+                        visible: page.googleRejected
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom; anchors.bottomMargin: 24
+                        width: Math.min(parent.width - 40, rejRow.implicitWidth + 32); height: 56; radius: 28
+                        color: win.t.s2; border.color: win.t.s4
+                        z: 5
+                        Row {
+                            id: rejRow
+                            anchors.centerIn: parent
+                            spacing: 14
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: win.tr("O Google não deixou entrar por aqui.", "Google won't allow signing in here.")
+                                color: win.t.fg; font.pixelSize: 13
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: rejText.implicitWidth + 28; height: 36; radius: 18
+                                color: win.t.accent
+                                Text { id: rejText; anchors.centerIn: parent; text: win.tr("Abrir como app do Chrome", "Open as a Chrome app"); color: Qt.colorEqual(win.t.accent, "#ffffff") ? "#000000" : "#ffffff"; font.pixelSize: 13; font.bold: true }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.chromeApp(page.modelData.url) }
+                            }
+                        }
+                    }
+                    // Carregando
+                    Rectangle {
+                        anchors.top: parent.top
+                        height: 2
+                        width: parent.width * (page.view?.loadProgress ?? 0) / 100
+                        visible: page.view?.loading ?? false
+                        color: win.t.accent
+                    }
+                }
+            }
+            // Nenhum serviço
+            Column {
+                anchors.centerIn: parent
+                visible: win.services.length === 0
+                spacing: 12
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.tr("Nenhum serviço ainda", "No services yet"); color: win.t.fg; font.pixelSize: 18; font.bold: true }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.tr("Clique no + para adicionar", "Click + to add one"); color: win.t.fgDim; font.pixelSize: 13 }
+            }
+        }
+    }
+
+    // ---- Menu do serviço (clique direito) ----
+    MouseArea { anchors.fill: parent; visible: win.menuFor !== ""; z: 40; onClicked: win.menuFor = "" }
+    Rectangle {
+        id: menu
+        property string sid: ""
+        readonly property int idx: win.services.findIndex(s => s.id === sid)
+        readonly property var svc: idx >= 0 ? win.services[idx] : null
+        visible: win.menuFor !== "" && svc !== null
+        z: 41
+        x: rail.width + 8
+        y: Math.max(8, Math.min(win.menuY, win.height - height - 8))
+        width: 230
+        height: menuCol.implicitHeight + 12
+        radius: 14
+        color: win.t.s1; border.color: win.t.s4
+        Column {
+            id: menuCol
+            x: 6; y: 6
+            width: parent.width - 12
+            MenuItem { label: win.tr("Recarregar", "Reload"); onPicked: win.viewAt(menu.idx)?.reload() }
+            MenuItem { label: menu.svc?.muted ? win.tr("Ativar notificações", "Unmute notifications") : win.tr("Silenciar notificações", "Mute notifications"); onPicked: backend.setMuted(menu.svc.id, !menu.svc.muted) }
+            MenuItem { label: menu.svc?.silent ? win.tr("Ativar som", "Turn sound on") : win.tr("Desativar som", "Turn sound off"); enabled: !(menu.svc?.muted ?? false); onPicked: backend.setSilent(menu.svc.id, !menu.svc.silent) }
+            MenuItem { label: win.tr("Renomear", "Rename"); onPicked: { win.renaming = menu.svc.id; renameInput.text = menu.svc.name; renameInput.forceActiveFocus(); renameInput.selectAll() } }
+            MenuItem { label: win.tr("Mover para cima", "Move up"); enabled: menu.idx > 0; onPicked: { backend.move(menu.idx, menu.idx - 1); win.current = menu.idx - 1 } }
+            MenuItem { label: win.tr("Mover para baixo", "Move down"); enabled: menu.idx < win.services.length - 1; onPicked: { backend.move(menu.idx, menu.idx + 1); win.current = menu.idx + 1 } }
+            MenuItem { label: win.tr("Remover…", "Remove…"); danger: true; onPicked: win.confirmRemove = menu.svc.id }
+        }
+    }
+    component MenuItem: Rectangle {
+        id: mi
+        property string label
+        property bool danger: false
+        signal picked()
+        width: parent.width; height: 34; radius: 9
+        opacity: enabled ? 1 : 0.4
+        color: miArea.containsMouse && enabled ? win.t.s3 : "transparent"
+        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.label; color: mi.danger ? win.t.red : win.t.fg; font.pixelSize: 13 }
+        MouseArea { id: miArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (!mi.enabled) return; mi.picked(); win.menuFor = "" } }
+    }
+
+    // ---- Diálogos (renomear, remover, adicionar) ----
+    Rectangle {
+        anchors.fill: parent
+        z: 50
+        visible: win.renaming !== "" || win.confirmRemove !== "" || win.adding
+        color: Qt.rgba(0, 0, 0, 0.55)
+        MouseArea { anchors.fill: parent; onClicked: { win.renaming = ""; win.confirmRemove = ""; win.adding = false } }
+
+        // Renomear
+        Dialog {
+            visible: win.renaming !== ""
+            width: 360
+            Text { text: win.tr("Renomear", "Rename"); color: win.t.fg; font.pixelSize: 16; font.bold: true }
+            Field { id: renameField; TextInput { id: renameInput; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 14; verticalAlignment: TextInput.AlignVCenter; onAccepted: { backend.renameService(win.renaming, text); win.renaming = "" } } }
+            Row {
+                anchors.right: parent.right; spacing: 8
+                Btn { label: win.tr("Cancelar", "Cancel"); onPicked: win.renaming = "" }
+                Btn { label: "OK"; primary: true; onPicked: { backend.renameService(win.renaming, renameInput.text); win.renaming = "" } }
+            }
+        }
+        // Remover
+        Dialog {
+            visible: win.confirmRemove !== ""
+            width: 380
+            Text { text: win.tr("Remover este serviço?", "Remove this service?"); color: win.t.fg; font.pixelSize: 16; font.bold: true }
+            Text { width: parent.width; wrapMode: Text.WordWrap; text: win.tr("Ele sai da barra lateral. Você pode adicionar de novo depois (vai pedir o login de novo).", "It leaves the sidebar. You can add it again later (you'll need to log in again)."); color: win.t.fgDim; font.pixelSize: 13 }
+            Row {
+                anchors.right: parent.right; spacing: 8
+                Btn { label: win.tr("Cancelar", "Cancel"); onPicked: win.confirmRemove = "" }
+                Btn { label: win.tr("Remover", "Remove"); danger: true; onPicked: { backend.removeService(win.confirmRemove); win.confirmRemove = ""; win.current = 0 } }
+            }
+        }
+        // Adicionar
+        Dialog {
+            visible: win.adding
+            width: Math.min(640, win.width - 80)
+            Text { text: win.tr("Adicionar serviço", "Add a service"); color: win.t.fg; font.pixelSize: 18; font.bold: true }
+            Flow {
+                width: parent.width
+                spacing: 8
+                Repeater {
+                    model: backend.catalog
+                    Rectangle {
+                        required property var modelData
+                        width: catText.implicitWidth + 28; height: 36; radius: 18
+                        color: catArea.containsMouse ? win.t.s4 : win.t.s2
+                        Text { id: catText; anchors.centerIn: parent; text: parent.modelData.name; color: win.t.fg; font.pixelSize: 13 }
+                        MouseArea {
+                            id: catArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { backend.addService(parent.modelData.name, parent.modelData.url); win.adding = false; win.current = win.services.length - 1 }
+                        }
+                    }
+                }
+            }
+            Text { text: win.tr("Outro site", "Another site"); color: win.t.fgDim; font.pixelSize: 12; topPadding: 6 }
+            Row {
+                width: parent.width; spacing: 8
+                Field { width: 150; TextInput { id: nameIn; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 13; verticalAlignment: TextInput.AlignVCenter; Text { visible: !parent.text; text: win.tr("Nome", "Name"); color: win.t.fgFaint; font: parent.font; anchors.verticalCenter: parent.verticalCenter } } }
+                Field { width: parent.width - 150 - 8 - 110 - 8; TextInput { id: urlIn; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 13; verticalAlignment: TextInput.AlignVCenter; onAccepted: addBtn.picked(); Text { visible: !parent.text; text: "site.com"; color: win.t.fgFaint; font: parent.font; anchors.verticalCenter: parent.verticalCenter } } }
+                Btn { id: addBtn; width: 110; label: win.tr("Adicionar", "Add"); primary: true; onPicked: { if (!urlIn.text) return; backend.addService(nameIn.text || urlIn.text.replace(/^https?:\/\//, "").split("/")[0], urlIn.text); nameIn.text = ""; urlIn.text = ""; win.adding = false; win.current = win.services.length - 1 } }
+            }
+        }
+    }
+    component Dialog: Rectangle {
+        default property alias content: col.data
+        anchors.centerIn: parent
+        height: col.implicitHeight + 40
+        radius: 22
+        color: win.t.s1; border.color: win.t.s4
+        MouseArea { anchors.fill: parent }
+        Column { id: col; x: 20; y: 20; width: parent.width - 40; spacing: 14 }
+    }
+    component Field: Rectangle {
+        width: parent.width; height: 40; radius: 12
+        color: win.t.s2; border.color: win.t.s4
+    }
+    component Btn: Rectangle {
+        id: b
+        property string label
+        property bool primary: false
+        property bool danger: false
+        signal picked()
+        width: bt.implicitWidth + 30; height: 38; radius: 19
+        color: b.danger ? win.t.red : b.primary ? win.t.accent : (bArea.containsMouse ? win.t.s4 : win.t.s3)
+        Text { id: bt; anchors.centerIn: parent; text: b.label; color: b.primary || b.danger ? (Qt.colorEqual(win.t.accent, "#ffffff") && b.primary ? "#000000" : "#ffffff") : win.t.fg; font.pixelSize: 13; font.bold: true }
+        MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.picked() }
+    }
+}

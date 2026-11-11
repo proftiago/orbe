@@ -1,5 +1,6 @@
-// Orbe Conversas: barra lateral com os serviços (ícone do site, bolinha com as
-// não lidas, nome ao passar o mouse) e o serviço escolhido ao lado. Todos ficam
+// Orbe Conversas: abas no topo com os serviços (ícone do site, nome e bolinha com
+// as não lidas) e o serviço escolhido embaixo. Arraste uma aba para mudar a ordem;
+// duplo clique no nome para renomear. Todos ficam
 // abertos por baixo (notificações e contadores continuam chegando), cada um com
 // a sua sessão. Clique direito num serviço: recarregar, silenciar, renomear,
 // mover, remover, ligar/desligar o som. "♪" embaixo: som de todos os serviços.
@@ -17,7 +18,12 @@ Window {
     minimumWidth: 640
     minimumHeight: 420
     visible: !startHidden
-    title: backend.pt ? "Orbe Conversas" : "Orbe Messages"
+    readonly property int totalUnread: {
+        let n = 0
+        for (const sv of services) if (!sv.muted) n += unread[sv.id] ?? 0
+        return n
+    }
+    title: (totalUnread > 0 ? "(" + totalUnread + ") " : "") + (backend.pt ? "Orbe Conversas" : "Orbe Messages")
     readonly property var t: backend.theme
     color: t.bg
 
@@ -25,10 +31,13 @@ Window {
     readonly property var services: backend.services
     property var unread: ({})          // id -> número
     property string menuFor: ""        // serviço com o menu aberto
+    property real menuX: 0
     property real menuY: 0
     property bool adding: false
-    property string renaming: ""
+    property string editingTab: ""     // aba com o nome sendo editado
     property string confirmRemove: ""
+    property string tipText: ""        // dica da aba sob o mouse
+    property real tipX: 0
 
     function tr(pt, en) { return backend.pt ? pt : en }
 
@@ -74,6 +83,28 @@ Window {
             onClosing: pw.destroy()
         }
     }
+    // Cor da aba: a escolhida pelo usuário ou a da marca do site
+    readonly property var tabPalette: ["#25D366", "#2AABEE", "#7C5CFF", "#FF5C8A", "#FF9F0A", "#FFD60A", "#64D2FF", "#BF5AF2", "#FF453A", "#8E8E93"]
+    function brandColor(svc) {
+        if (svc?.color) return svc.color
+        const h = hostOf(svc?.url ?? "")
+        const map = [["whatsapp", "#25D366"], ["telegram", "#2AABEE"], ["mail.google", "#EA4335"], ["calendar.google", "#4285F4"],
+            ["classroom", "#1E8E3E"], ["meet.google", "#00A884"], ["drive.google", "#FBBC04"], ["instagram", "#E1306C"],
+            ["messenger", "#0084FF"], ["discord", "#5865F2"], ["slack", "#E01E5A"], ["teams", "#6264A7"], ["outlook", "#0078D4"],
+            ["linkedin", "#0A66C2"], ["chatgpt", "#10A37F"], ["claude", "#D97757"], ["notion", "#9B9B9B"], ["trello", "#0079BF"],
+            ["spotify", "#1DB954"], ["youtube", "#FF0033"]]
+        for (const [k, c] of map) if (h.indexOf(k) >= 0) return c
+        return t.accent
+    }
+    function tint(c, a) { const q = Qt.color(c); return Qt.rgba(q.r, q.g, q.b, a) }
+    function startRename(id) { win.menuFor = ""; win.editingTab = id }
+    // Arrastou a aba: muda a ordem e continua no mesmo serviço que estava aberto
+    function moveService(from, to) {
+        const keep = services[current]?.id ?? ""
+        backend.move(from, to)
+        if (keep) selectService(keep)
+    }
+    onCurrentChanged: Qt.callLater(() => bar.ensureVisible(current))
     function selectService(id) { const i = services.findIndex(s => s.id === id); if (i >= 0) current = i }
     property var views: ({})           // id -> WebEngineView (cada página se registra)
     property var profiles: ({})        // id -> sessão (aberta uma vez só; o Qt não deixa abrir de novo)
@@ -102,121 +133,320 @@ Window {
 
     Shortcut { sequences: ["Ctrl+Tab"]; onActivated: win.current = (win.current + 1) % Math.max(1, win.services.length) }
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab"]; onActivated: win.current = (win.current - 1 + win.services.length) % Math.max(1, win.services.length) }
+    // Zoom das páginas: Ctrl + / Ctrl − / Ctrl 0 (100%)
+    function zoomBy(d) { backend.setZoom(Math.round((backend.zoom + d) * 10) / 10) }
+    Shortcut { sequences: ["Ctrl+=", "Ctrl++", "Ctrl+Shift+="]; onActivated: win.zoomBy(0.1) }
+    Shortcut { sequences: ["Ctrl+-"]; onActivated: win.zoomBy(-0.1) }
+    Shortcut { sequences: ["Ctrl+0"]; onActivated: backend.setZoom(1.0) }
     Shortcut { sequences: ["Ctrl+R", "F5"]; onActivated: win.viewAt(win.current)?.reload() }
     Shortcut { sequence: "Ctrl+N"; onActivated: win.adding = true }
-    Shortcut { sequence: "Escape"; enabled: win.adding || win.menuFor !== "" || win.renaming !== ""; onActivated: { win.adding = false; win.menuFor = ""; win.renaming = "" } }
+    Shortcut { sequence: "Escape"; enabled: win.adding || win.menuFor !== "" || win.editingTab !== ""; onActivated: { win.adding = false; win.menuFor = ""; win.editingTab = "" } }
     Repeater {
         model: 9
         Item { Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: if (index < win.services.length) win.current = index } }
     }
 
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        // ---- Barra lateral ----
+        // ---- Abas no topo (arrastar reorganiza · duplo clique renomeia) ----
         Rectangle {
-            id: rail
+            id: bar
+            objectName: "bar"
             z: 10
-            Layout.fillHeight: true
-            Layout.preferredWidth: 54
-            color: win.t.s0
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.topMargin: 10; anchors.bottomMargin: 10
-                spacing: 6
-                Repeater {
-                    model: win.services
-                    Item {
-                        id: svc
-                        required property var modelData
-                        required property int index
-                        readonly property var view: win.views[modelData.id] ?? null
-                        readonly property int count: win.unread[modelData.id] ?? 0
-                        readonly property bool active: win.current === index
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: 38; implicitHeight: 38
+            Layout.fillWidth: true
+            Layout.preferredHeight: 52
+            gradient: Gradient {
+                GradientStop { position: 0; color: win.t.s1 }
+                GradientStop { position: 1; color: win.t.s0 }
+            }
+            property int dragFrom: -1      // aba sendo arrastada
+            property int dropIdx: -1       // onde ela vai cair
+            // Posição de destino: quantas outras abas ficam à esquerda do centro da arrastada
+            function dropIndexAt(cx, from) {
+                let n = 0
+                for (let i = 0; i < tabsRep.count; i++) {
+                    if (i === from) continue
+                    const it = tabsRep.itemAt(i)
+                    if (it && it.x + it.width / 2 < cx) n++
+                }
+                return n
+            }
+            // Onde desenhar a linha de "vai cair aqui"
+            function indicatorX() {
+                const others = []
+                for (let i = 0; i < tabsRep.count; i++) if (i !== dragFrom && tabsRep.itemAt(i)) others.push(tabsRep.itemAt(i))
+                if (others.length === 0) return 0
+                if (dropIdx < others.length) return others[dropIdx].x - 3
+                const l = others[others.length - 1]
+                return l.x + l.width + 1
+            }
+            function ensureVisible(i) {
+                const it = tabsRep.itemAt(i)
+                if (!it) return
+                if (it.x < tabsFlick.contentX) tabsFlick.contentX = it.x
+                else if (it.x + it.width > tabsFlick.contentX + tabsFlick.width) tabsFlick.contentX = it.x + it.width - tabsFlick.width
+            }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.s2 }
 
-                        // Indicador do serviço aberto
-                        Rectangle {
-                            x: -8; anchors.verticalCenter: parent.verticalCenter
-                            width: 3; height: svc.active ? 20 : svcArea.containsMouse ? 10 : 0
-                            radius: 2; color: win.t.accent
-                            Behavior on height { NumberAnimation { duration: 160 } }
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 11
-                            color: svc.active ? win.t.s3 : svcArea.containsMouse ? win.t.s2 : "transparent"
-                            opacity: svc.modelData.muted ? 0.55 : 1
-                            Image {
-                                id: fav
-                                anchors.centerIn: parent
-                                width: 22; height: 22
-                                sourceSize: Qt.size(44, 44)
-                                source: svc.view && svc.view.icon.toString() !== "" ? svc.view.icon : ""
-                                smooth: true
-                                visible: status === Image.Ready
+            Flickable {
+                id: tabsFlick
+                anchors.left: parent.left; anchors.leftMargin: 8
+                anchors.right: tools.left; anchors.rightMargin: 8
+                anchors.top: parent.top; anchors.bottom: parent.bottom
+                contentWidth: tabRow.width; contentHeight: height
+                clip: true
+                interactive: false
+                // Muitas abas: a rodinha do mouse rola para os lados
+                WheelHandler {
+                    onWheel: e => {
+                        const d = e.angleDelta.y !== 0 ? e.angleDelta.y : e.angleDelta.x
+                        tabsFlick.contentX = Math.max(0, Math.min(Math.max(0, tabsFlick.contentWidth - tabsFlick.width), tabsFlick.contentX - d))
+                    }
+                }
+                Row {
+                    id: tabRow
+                    height: parent.height
+                    spacing: 6
+                    Repeater {
+                        id: tabsRep
+                        objectName: "tabsRep"
+                        model: win.services
+                        Item {
+                            id: tab
+                            required property var modelData
+                            required property int index
+                            readonly property var view: win.views[modelData.id] ?? null
+                            readonly property int count: win.unread[modelData.id] ?? 0
+                            readonly property bool active: win.current === index
+                            readonly property bool editing: win.editingTab === modelData.id
+                            property bool dragged: false
+                            property int lastCount: 0
+                            onCountChanged: { if (count > lastCount) badgePop.restart(); lastCount = count }
+                            Timer {
+                                id: tipTimer
+                                interval: 650
+                                onTriggered: {
+                                    const p = tab.mapToItem(win.contentItem, tab.width / 2, 0)
+                                    let txt = tab.modelData.name
+                                    if (tab.count > 0) txt += "  ·  " + tab.count + win.tr(tab.count === 1 ? " não lida" : " não lidas", " unread")
+                                    if (tab.modelData.muted) txt += "  ·  " + win.tr("silenciado", "muted")
+                                    win.tipText = txt; win.tipX = p.x
+                                }
                             }
-                            Text {
-                                anchors.centerIn: parent
-                                visible: !fav.visible
-                                text: svc.modelData.name.charAt(0).toUpperCase()
-                                color: win.t.fg
-                                font.pixelSize: 15; font.bold: true
+                            readonly property color tone: win.brandColor(modelData)
+                            // Enquanto outra aba é arrastada, esta desliza para abrir espaço
+                            readonly property real shift: {
+                                const f = bar.dragFrom, d = bar.dropIdx
+                                if (f < 0 || d < 0 || index === f) return 0
+                                const w = (tabsRep.itemAt(f)?.width ?? 0) + tabRow.spacing
+                                const j = index < f ? index : index - 1
+                                if (index < f && j >= d) return w
+                                if (index > f && j < d) return -w
+                                return 0
                             }
-                        }
-                        // Não lidas
-                        Rectangle {
-                            visible: svc.count > 0
-                            anchors.right: parent.right; anchors.top: parent.top
-                            anchors.rightMargin: -4; anchors.topMargin: -3
-                            height: 16; width: Math.max(16, badge.implicitWidth + 8); radius: 8
-                            color: svc.modelData.muted ? win.t.s5 : win.t.red
-                            border.width: 2; border.color: win.t.s0
-                            Text { id: badge; anchors.centerIn: parent; text: svc.count > 99 ? "99+" : svc.count; color: "#ffffff"; font.pixelSize: 10; font.bold: true }
-                        }
-                        MouseArea {
-                            id: svcArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: m => {
-                                if (m.button === Qt.RightButton) { menu.sid = svc.modelData.id; win.menuFor = svc.modelData.id; win.menuY = svc.mapToItem(win.contentItem, 0, 0).y }
-                                else win.current = svc.index
+                            width: Math.min(230, Math.max(112, tabContent.implicitWidth + 28))
+                            height: tabRow.height
+                            z: tabArea.drag.active ? 5 : 0
+
+                            // Sombra da aba sendo arrastada
+                            Rectangle {
+                                visible: tabArea.drag.active
+                                x: chip.x + 2; y: chip.y + 4
+                                width: chip.width; height: chip.height; radius: chip.radius
+                                color: Qt.rgba(0, 0, 0, 0.45)
                             }
-                        }
-                        // Nome ao passar o mouse
-                        Rectangle {
-                            visible: opacity > 0
-                            opacity: svcArea.containsMouse && win.menuFor === "" ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
-                            x: parent.width + 12; anchors.verticalCenter: parent.verticalCenter
-                            width: tipRow.implicitWidth + 18; height: 26; radius: 8
-                            color: win.t.s2; border.color: win.t.s4
-                            Row {
-                                id: tipRow
-                                anchors.centerIn: parent
-                                spacing: 8
-                                Text { text: svc.modelData.name; color: win.t.fg; font.pixelSize: 12 }
-                                Text { visible: !win.soundFor(svc.modelData) && !svc.modelData.muted; text: win.tr("sem som", "no sound"); color: win.t.fgFaint; font.pixelSize: 11 }
-                                Text { visible: svc.index < 9; text: "Ctrl+" + (svc.index + 1); color: win.t.fgFaint; font.pixelSize: 11 }
+                            Rectangle {
+                                id: chip
+                                y: 8
+                                width: parent.width; height: parent.height - 16
+                                radius: height / 2
+                                transform: Translate { x: tab.shift; Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
+                                color: tabArea.drag.active ? win.t.s3
+                                     : tab.active ? win.tint(tab.tone, 0.17)
+                                     : tabArea.containsMouse ? win.t.s2 : "transparent"
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                                border.width: tab.active || tabArea.drag.active ? 1 : 0
+                                border.color: tabArea.drag.active ? win.t.s5 : win.tint(tab.tone, 0.42)
+                                opacity: tab.modelData.muted && !tab.active ? 0.5 : 1
+                                scale: tabArea.drag.active ? 1.05 : tabArea.pressed ? 0.97 : 1
+                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                                Row {
+                                    id: tabContent
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: 6
+                                    spacing: 8
+                                    // Ícone num círculo com a cor da aba
+                                    Rectangle {
+                                        width: 24; height: 24; radius: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: win.tint(tab.tone, tab.active ? 0.30 : 0.16)
+                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                    Item {
+                                        width: 15; height: 15
+                                        anchors.centerIn: parent
+                                        Image {
+                                            id: fav
+                                            anchors.fill: parent
+                                            sourceSize: Qt.size(32, 32)
+                                            source: tab.view && tab.view.icon.toString() !== "" ? tab.view.icon : ""
+                                            smooth: true
+                                            visible: status === Image.Ready
+                                        }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: !fav.visible
+                                            text: tab.modelData.name.charAt(0).toUpperCase()
+                                            color: tab.tone; font.pixelSize: 12; font.bold: true
+                                        }
+                                    }
+                                    }
+                                    Text {
+                                        visible: !tab.editing
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(implicitWidth, 130)
+                                        elide: Text.ElideRight
+                                        text: tab.modelData.name
+                                        color: tab.active ? win.t.fg : win.t.fgSoft
+                                        font.pixelSize: 13; font.weight: tab.active ? Font.DemiBold : Font.Medium
+                                    }
+                                    // Renomear direto na aba
+                                    Rectangle {
+                                        visible: tab.editing
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 130; height: 24; radius: 6
+                                        color: win.t.s1; border.color: win.t.accent
+                                        TextInput {
+                                            id: nameEdit
+                                            anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: win.t.fg; font.pixelSize: 13
+                                            selectByMouse: true
+                                            clip: true
+                                            onAccepted: tab.commitName()
+                                            onEditingFinished: tab.commitName()
+                                            Keys.onEscapePressed: win.editingTab = ""
+                                        }
+                                    }
+                                    // Não lidas
+                                    Rectangle {
+                                        id: badgeBox
+                                        visible: tab.count > 0 && !tab.editing
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: 18; width: Math.max(18, badge.implicitWidth + 9); radius: 9
+                                        color: tab.modelData.muted ? win.t.s5 : win.t.red
+                                        border.width: 2; border.color: tab.active ? "transparent" : win.t.s0
+                                        Text { id: badge; anchors.centerIn: parent; text: tab.count > 99 ? "99+" : tab.count; color: "#ffffff"; font.pixelSize: 10; font.bold: true }
+                                        SequentialAnimation {
+                                            id: badgePop
+                                            NumberAnimation { target: badgeBox; property: "scale"; to: 1.35; duration: 120; easing.type: Easing.OutQuad }
+                                            NumberAnimation { target: badgeBox; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                                        }
+                                    }
+                                    Text {
+                                        visible: !win.soundFor(tab.modelData) && !tab.modelData.muted && !tab.editing && backend.soundOn
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "🔇"; font.pixelSize: 10; color: win.t.fgFaint
+                                    }
+                                }
+                                MouseArea {
+                                    id: tabArea
+                                    anchors.fill: parent
+                                    enabled: !tab.editing
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                    drag.target: pressedButtons & Qt.LeftButton ? chip : undefined
+                                    drag.axis: Drag.XAxis
+                                    drag.threshold: 8
+                                    onPressed: { tab.dragged = false; tipTimer.stop(); win.tipText = "" }
+                                    onContainsMouseChanged: {
+                                        if (containsMouse && !drag.active) tipTimer.restart()
+                                        else { tipTimer.stop(); win.tipText = "" }
+                                    }
+                                    onPositionChanged: {
+                                        if (!drag.active) return
+                                        tab.dragged = true
+                                        bar.dragFrom = tab.index
+                                        bar.dropIdx = bar.dropIndexAt(chip.mapToItem(tabRow, chip.width / 2, 0).x, tab.index)
+                                    }
+                                    onReleased: {
+                                        if (bar.dragFrom !== tab.index) { chip.x = 0; return }
+                                        const from = tab.index, to = bar.dropIdx
+                                        chip.x = 0
+                                        bar.dragFrom = -1; bar.dropIdx = -1
+                                        if (to >= 0 && to !== from) Qt.callLater(win.moveService, from, to)
+                                    }
+                                    onClicked: m => {
+                                        if (tab.dragged) return
+                                        if (m.button === Qt.RightButton) {
+                                            menu.sid = tab.modelData.id; win.menuFor = tab.modelData.id
+                                            const p = tab.mapToItem(win.contentItem, 0, tab.height)
+                                            win.menuX = p.x; win.menuY = p.y
+                                        } else win.current = tab.index
+                                    }
+                                    onDoubleClicked: m => { if (m.button === Qt.LeftButton) win.startRename(tab.modelData.id) }
+                                }
                             }
+                            function commitName() {
+                                if (win.editingTab !== modelData.id) return
+                                const n = nameEdit.text.trim()
+                                win.editingTab = ""
+                                if (n && n !== modelData.name) backend.renameService(modelData.id, n)
+                            }
+                            onEditingChanged: if (editing) { nameEdit.text = modelData.name; nameEdit.forceActiveFocus(); nameEdit.selectAll() }
                         }
                     }
                 }
-                Item { Layout.fillHeight: true }
-                // Som das notificações (todos os serviços)
+                // Indicador da aba ativa: desliza até a aba escolhida, na cor dela
                 Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 38; implicitHeight: 38; radius: 11
+                    id: activeLine
+                    readonly property var it: { win.services; tabRow.width; return tabsRep.itemAt(win.current) }
+                    visible: it !== null && bar.dragFrom < 0
+                    x: it ? it.x + 16 : 0
+                    width: it ? Math.max(12, it.width - 32) : 0
+                    y: tabRow.height - 5; height: 3; radius: 1.5
+                    color: win.brandColor(win.services[win.current])
+                    Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 260 } }
+                }
+            }
+
+            // Som de todos + adicionar
+            Row {
+                id: tools
+                anchors.right: parent.right; anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                // Zoom: −  80%  +
+                Rectangle {
+                    width: zoomRow.implicitWidth + 8; height: 34; radius: 17
+                    color: win.t.s2
+                    Row {
+                        id: zoomRow
+                        anchors.centerIn: parent
+                        ZoomBtn { label: "−"; onPicked: win.zoomBy(-0.1); enabled: backend.zoom > 0.5 }
+                        Text {
+                            width: 40; height: 30
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            text: Math.round(backend.zoom * 100) + "%"
+                            color: win.t.fgSoft; font.pixelSize: 12; font.weight: Font.Medium
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.setZoom(backend.zoom === 1.0 ? 0.8 : 1.0) }
+                        }
+                        ZoomBtn { label: "+"; onPicked: win.zoomBy(0.1); enabled: backend.zoom < 1.5 }
+                    }
+                }
+                Rectangle {
+                    width: 34; height: 34; radius: 17
                     color: soundArea.containsMouse ? win.t.s2 : "transparent"
-                    Text { anchors.centerIn: parent; text: "♪"; color: backend.soundOn ? win.t.fgDim : win.t.fgFaint; font.pixelSize: 18 }
+                    Text { anchors.centerIn: parent; text: "♪"; color: backend.soundOn ? win.t.fgDim : win.t.fgFaint; font.pixelSize: 17 }
                     Rectangle {   // risco: som desligado
                         visible: !backend.soundOn
                         anchors.centerIn: parent
-                        width: 22; height: 2; radius: 1; rotation: -45
+                        width: 20; height: 2; radius: 1; rotation: -45
                         color: win.t.red
                     }
                     MouseArea { id: soundArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: backend.setSoundOn(!backend.soundOn) }
@@ -224,7 +454,7 @@ Window {
                         visible: opacity > 0
                         opacity: soundArea.containsMouse ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
-                        x: parent.width + 12; anchors.verticalCenter: parent.verticalCenter
+                        anchors.right: parent.right; y: parent.height + 8
                         width: soundTip.implicitWidth + 18; height: 26; radius: 8
                         color: win.t.s2; border.color: win.t.s4
                         Text {
@@ -236,13 +466,10 @@ Window {
                         }
                     }
                 }
-                // Adicionar
                 Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 38; implicitHeight: 38; radius: 11
-                    color: addArea.containsMouse ? win.t.s2 : "transparent"
-                    border.color: win.t.s4; border.width: 1
-                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 20 }
+                    width: 34; height: 34; radius: 17
+                    color: addArea.containsMouse ? win.t.s3 : win.t.s2
+                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 19 }
                     MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.adding = true }
                 }
             }
@@ -263,6 +490,8 @@ Window {
                     property var view: loader.item
                     anchors.fill: parent
                     visible: (win.services[win.current]?.id ?? "") === sid
+                    onVisibleChanged: if (visible) pageFade.restart()
+                    NumberAnimation { id: pageFade; target: page; property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
 
                     // Sessão própria e permanente de cada serviço (~/.local/share/orbe-conversas)
                     WebEngineProfilePrototype {
@@ -313,6 +542,9 @@ Window {
                         profile: page.prof
                         Component.onCompleted: url = win.svcById(page.sid)?.url ?? "about:blank"   // uma vez só
                         backgroundColor: win.t.bg
+                        zoomFactor: backend.zoom
+                        // O site às vezes volta ao 100% ao navegar: reaplica
+                        onLoadingChanged: if (zoomFactor !== backend.zoom) zoomFactor = backend.zoom
                         settings.focusOnNavigationEnabled: false
                         settings.playbackRequiresUserGesture: false
                         // Sem som: cala o "plim" do próprio site enquanto ele está em segundo
@@ -359,13 +591,14 @@ Window {
                             }
                         }
                     }
-                    // Carregando
+                    // Carregando, na cor do serviço
                     Rectangle {
                         anchors.top: parent.top
-                        height: 2
+                        height: 3; radius: 1.5
                         width: parent.width * (page.view?.loadProgress ?? 0) / 100
+                        Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                         visible: page.view?.loading ?? false
-                        color: win.t.accent
+                        color: win.brandColor(page.modelData)
                     }
                 }
             }
@@ -373,11 +606,33 @@ Window {
             Column {
                 anchors.centerIn: parent
                 visible: win.services.length === 0
-                spacing: 12
+                spacing: 14
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 76; height: 76; radius: 38
+                    color: emptyArea.containsMouse ? win.t.s3 : win.t.s2
+                    border.color: win.t.s4
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Text { anchors.centerIn: parent; text: "+"; color: win.t.fg; font.pixelSize: 34; font.weight: Font.Light }
+                    MouseArea { id: emptyArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.adding = true }
+                }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.tr("Nenhum serviço ainda", "No services yet"); color: win.t.fg; font.pixelSize: 18; font.bold: true }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.tr("Clique no + para adicionar", "Click + to add one"); color: win.t.fgDim; font.pixelSize: 13 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.tr("Adicione o WhatsApp, o Telegram ou qualquer site", "Add WhatsApp, Telegram or any site"); color: win.t.fgDim; font.pixelSize: 13 }
             }
         }
+    }
+
+    // ---- Dica da aba (nome inteiro, não lidas) ----
+    Rectangle {
+        z: 30
+        opacity: win.tipText !== "" && win.menuFor === "" && !win.adding && win.confirmRemove === "" && win.editingTab === "" ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        x: Math.max(8, Math.min(win.tipX - width / 2, win.width - width - 8))
+        y: bar.height + 6
+        width: tipLabel.implicitWidth + 22; height: 28; radius: 9
+        color: win.t.s2; border.color: win.t.s4
+        Text { id: tipLabel; anchors.centerIn: parent; text: win.tipText; color: win.t.fg; font.pixelSize: 12 }
     }
 
     // ---- Menu do serviço (clique direito) ----
@@ -389,24 +644,100 @@ Window {
         readonly property var svc: idx >= 0 ? win.services[idx] : null
         visible: win.menuFor !== "" && svc !== null
         z: 41
-        x: rail.width + 8
-        y: Math.max(8, Math.min(win.menuY, win.height - height - 8))
-        width: 230
+        x: Math.max(8, Math.min(win.menuX, win.width - width - 8))
+        y: Math.max(8, Math.min(win.menuY + 4, win.height - height - 8))
+        width: 240
         height: menuCol.implicitHeight + 12
         radius: 14
         color: win.t.s1; border.color: win.t.s4
+        transformOrigin: Item.TopLeft
+        onVisibleChanged: if (visible) menuOpen.restart()
+        ParallelAnimation {
+            id: menuOpen
+            NumberAnimation { target: menu; property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutCubic }
+            NumberAnimation { target: menu; property: "scale"; from: 0.94; to: 1; duration: 170; easing.type: Easing.OutCubic }
+        }
+        // sombra
+        Rectangle { z: -1; anchors.fill: parent; anchors.topMargin: 6; anchors.leftMargin: 2; anchors.rightMargin: -2; anchors.bottomMargin: -8; radius: 16; color: Qt.rgba(0, 0, 0, 0.35) }
         Column {
             id: menuCol
             x: 6; y: 6
             width: parent.width - 12
+            // Cabeçalho: ícone e nome do serviço
+            Item {
+                width: parent.width; height: 46
+                Row {
+                    x: 10; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+                    Rectangle {
+                        width: 26; height: 26; radius: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: win.tint(win.brandColor(menu.svc), 0.25)
+                        Image {
+                            id: menuFav
+                            anchors.centerIn: parent; width: 15; height: 15
+                            sourceSize: Qt.size(32, 32)
+                            source: menu.svc && win.views[menu.svc.id] ? win.views[menu.svc.id].icon : ""
+                            visible: status === Image.Ready
+                        }
+                        Text { anchors.centerIn: parent; visible: !menuFav.visible; text: (menu.svc?.name ?? "?").charAt(0).toUpperCase(); color: win.brandColor(menu.svc); font.pixelSize: 12; font.bold: true }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text { text: menu.svc?.name ?? ""; color: win.t.fg; font.pixelSize: 13; font.weight: Font.DemiBold; width: 170; elide: Text.ElideRight }
+                        Text { text: win.hostOf(menu.svc?.url ?? ""); color: win.t.fgFaint; font.pixelSize: 11; width: 170; elide: Text.ElideRight }
+                    }
+                }
+            }
+            Sep {}
             MenuItem { label: win.tr("Recarregar", "Reload"); onPicked: win.viewAt(menu.idx)?.reload() }
             MenuItem { label: menu.svc?.muted ? win.tr("Ativar notificações", "Unmute notifications") : win.tr("Silenciar notificações", "Mute notifications"); onPicked: backend.setMuted(menu.svc.id, !menu.svc.muted) }
             MenuItem { label: menu.svc?.silent ? win.tr("Ativar som", "Turn sound on") : win.tr("Desativar som", "Turn sound off"); enabled: !(menu.svc?.muted ?? false); onPicked: backend.setSilent(menu.svc.id, !menu.svc.silent) }
-            MenuItem { label: win.tr("Renomear", "Rename"); onPicked: { win.renaming = menu.svc.id; renameInput.text = menu.svc.name; renameInput.forceActiveFocus(); renameInput.selectAll() } }
-            MenuItem { label: win.tr("Mover para cima", "Move up"); enabled: menu.idx > 0; onPicked: { backend.move(menu.idx, menu.idx - 1); win.current = menu.idx - 1 } }
-            MenuItem { label: win.tr("Mover para baixo", "Move down"); enabled: menu.idx < win.services.length - 1; onPicked: { backend.move(menu.idx, menu.idx + 1); win.current = menu.idx + 1 } }
+            Sep {}
+            // Cor da aba
+            Item {
+                width: parent.width; height: 40
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Repeater {
+                        model: win.tabPalette
+                        Rectangle {
+                            required property string modelData
+                            readonly property bool chosen: (menu.svc?.color ?? "") === modelData
+                            width: 16; height: 16; radius: 8
+                            color: modelData
+                            border.width: chosen ? 2 : 0; border.color: win.t.fg
+                            scale: swArea.containsMouse ? 1.2 : 1
+                            Behavior on scale { NumberAnimation { duration: 90 } }
+                            MouseArea { id: swArea; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { backend.setColor(menu.svc.id, parent.modelData); win.menuFor = "" } }
+                        }
+                    }
+                }
+            }
+            MenuItem { visible: !!menu.svc?.color; label: win.tr("Cor automática", "Automatic color"); onPicked: backend.setColor(menu.svc.id, "") }
+            Sep {}
+            MenuItem { label: win.tr("Renomear", "Rename"); onPicked: Qt.callLater(win.startRename, menu.svc.id) }
+            MenuItem { label: win.tr("Mover para a esquerda", "Move left"); enabled: menu.idx > 0; onPicked: { backend.move(menu.idx, menu.idx - 1); win.current = menu.idx - 1 } }
+            MenuItem { label: win.tr("Mover para a direita", "Move right"); enabled: menu.idx < win.services.length - 1; onPicked: { backend.move(menu.idx, menu.idx + 1); win.current = menu.idx + 1 } }
+            Sep {}
             MenuItem { label: win.tr("Remover…", "Remove…"); danger: true; onPicked: win.confirmRemove = menu.svc.id }
         }
+    }
+    component Sep: Item {
+        width: parent.width; height: 9
+        Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.t.s3 }
+    }
+    component ZoomBtn: Rectangle {
+        id: zb
+        property string label
+        signal picked()
+        width: 30; height: 30; radius: 15
+        opacity: enabled ? 1 : 0.35
+        color: zbArea.containsMouse && enabled ? win.t.s4 : "transparent"
+        Text { anchors.centerIn: parent; text: zb.label; color: win.t.fg; font.pixelSize: 16 }
+        MouseArea { id: zbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (zb.enabled) zb.picked() }
     }
     component MenuItem: Rectangle {
         id: mi
@@ -424,28 +755,19 @@ Window {
     Rectangle {
         anchors.fill: parent
         z: 50
-        visible: win.renaming !== "" || win.confirmRemove !== "" || win.adding
+        readonly property bool shown: win.confirmRemove !== "" || win.adding
+        opacity: shown ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         color: Qt.rgba(0, 0, 0, 0.55)
-        MouseArea { anchors.fill: parent; onClicked: { win.renaming = ""; win.confirmRemove = ""; win.adding = false } }
+        MouseArea { anchors.fill: parent; onClicked: { win.confirmRemove = ""; win.adding = false } }
 
-        // Renomear
-        Dialog {
-            visible: win.renaming !== ""
-            width: 360
-            Text { text: win.tr("Renomear", "Rename"); color: win.t.fg; font.pixelSize: 16; font.bold: true }
-            Field { id: renameField; TextInput { id: renameInput; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 14; verticalAlignment: TextInput.AlignVCenter; onAccepted: { backend.renameService(win.renaming, text); win.renaming = "" } } }
-            Row {
-                anchors.right: parent.right; spacing: 8
-                Btn { label: win.tr("Cancelar", "Cancel"); onPicked: win.renaming = "" }
-                Btn { label: "OK"; primary: true; onPicked: { backend.renameService(win.renaming, renameInput.text); win.renaming = "" } }
-            }
-        }
         // Remover
         Dialog {
             visible: win.confirmRemove !== ""
             width: 380
             Text { text: win.tr("Remover este serviço?", "Remove this service?"); color: win.t.fg; font.pixelSize: 16; font.bold: true }
-            Text { width: parent.width; wrapMode: Text.WordWrap; text: win.tr("Ele sai da barra lateral. Você pode adicionar de novo depois (vai pedir o login de novo).", "It leaves the sidebar. You can add it again later (you'll need to log in again)."); color: win.t.fgDim; font.pixelSize: 13 }
+            Text { width: parent.width; wrapMode: Text.WordWrap; text: win.tr("Ele sai das abas. Você pode adicionar de novo depois (vai pedir o login de novo).", "It leaves the tabs. You can add it again later (you'll need to log in again)."); color: win.t.fgDim; font.pixelSize: 13 }
             Row {
                 anchors.right: parent.right; spacing: 8
                 Btn { label: win.tr("Cancelar", "Cancel"); onPicked: win.confirmRemove = "" }
@@ -464,9 +786,18 @@ Window {
                     model: backend.catalog
                     Rectangle {
                         required property var modelData
-                        width: catText.implicitWidth + 28; height: 36; radius: 18
-                        color: catArea.containsMouse ? win.t.s4 : win.t.s2
-                        Text { id: catText; anchors.centerIn: parent; text: parent.modelData.name; color: win.t.fg; font.pixelSize: 13 }
+                        readonly property color tone: win.brandColor({ url: modelData.url })
+                        width: catRow.implicitWidth + 30; height: 36; radius: 18
+                        color: catArea.containsMouse ? win.tint(tone, 0.22) : win.t.s2
+                        border.color: catArea.containsMouse ? win.tint(tone, 0.55) : "transparent"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Row {
+                            id: catRow
+                            anchors.centerIn: parent
+                            spacing: 8
+                            Rectangle { width: 8; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: parent.parent.tone }
+                            Text { id: catText; text: parent.parent.modelData.name; color: win.t.fg; font.pixelSize: 13 }
+                        }
                         MouseArea {
                             id: catArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { backend.addService(parent.modelData.name, parent.modelData.url); win.adding = false; win.current = win.services.length - 1 }
@@ -484,8 +815,15 @@ Window {
         }
     }
     component Dialog: Rectangle {
+        id: dlg
         default property alias content: col.data
         anchors.centerIn: parent
+        onVisibleChanged: if (visible) dlgOpen.restart()
+        ParallelAnimation {
+            id: dlgOpen
+            NumberAnimation { target: dlg; property: "scale"; from: 0.95; to: 1; duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation { target: dlg; property: "opacity"; from: 0; to: 1; duration: 160 }
+        }
         height: col.implicitHeight + 40
         radius: 22
         color: win.t.s1; border.color: win.t.s4

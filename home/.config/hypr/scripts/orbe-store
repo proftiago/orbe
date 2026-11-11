@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Motor da Orbe Loja: busca apps no repositório do sistema (pacman), no AUR
-e no Flathub, mostra os destaques e os instalados, e instala/remove num
+no Flathub e no AppImageHub, mostra os destaques e os instalados, e instala/remove num
 terminal (para você ver o que acontece e confirmar a senha se precisar).
 
     orbe-store home                JSON da página inicial (banners, seções, populares)
@@ -13,7 +13,8 @@ terminal (para você ver o que acontece e confirmar a senha se precisar).
     orbe-store installed           JSON com os apps instalados por você
     orbe-store install FONTE ID    abre o terminal instalando
     orbe-store remove FONTE ID     abre o terminal removendo
-FONTE: repo | aur | flatpak
+    orbe-store appimage-update     confere e atualiza os AppImages instalados
+FONTE: repo | aur | flatpak | appimage
 """
 import concurrent.futures
 import json
@@ -246,9 +247,13 @@ def flatpak_icon(app):
 
 
 def search(q):
-    with concurrent.futures.ThreadPoolExecutor(3) as ex:
-        fr, fa, ff = ex.submit(search_repo, q), ex.submit(search_aur, q), ex.submit(search_flatpak, q)
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        fr, fa, ff, fi = ex.submit(search_repo, q), ex.submit(search_aur, q), ex.submit(search_flatpak, q), ex.submit(search_appimage, q)
         repo, aur, flat = fr.result(), fa.result(), ff.result()
+        try:
+            apps_ai = fi.result()
+        except Exception:  # noqa: BLE001 — sem internet: sem AppImage
+            apps_ai = []
     # Sem repetidos (o mesmo pacote em dois repositórios, o mesmo app em dois ramos)
     def uniq(items):
         seen, out = set(), []
@@ -270,11 +275,15 @@ def search(q):
         n = it["name"].lower()
         return (0 if n == ql else 1 if n.startswith(ql) else 2 if ql in n else 3,
                 1 if re.match(r"^(lib|python-|perl-|ruby-|haskell-|ocaml-|r-|go-|rust-|nodejs-|lua)", n) else 0,
-                {"flatpak": 0, "repo": 1, "aur": 2}[it["source"]])
-    return sorted(repo + flat + aur, key=rank)[:80]
+                {"flatpak": 0, "repo": 1, "aur": 2, "appimage": 3}[it["source"]])
+    # link do GitHub colado na busca: o resultado dele vem primeiro
+    first = [a for a in apps_ai if "@" in a["id"]]
+    return first + sorted(repo + flat + aur + [a for a in apps_ai if "@" not in a["id"]], key=rank)[:80]
 
 
 def info(source, ident, name=""):
+    if source == "appimage":
+        return info_appimage(ident, name)
     hint = next((icon for cat in FEATURED for (src, i, n, icon, d) in cat[1] if i == ident), "")
     if source in ("repo", "aur"):
         txt = run("pacman", "-Si", ident) if source == "repo" else run("yay", "-Si", "--aur", ident)
@@ -336,6 +345,8 @@ def ranking():
 
 
 def status(source, ident):
+    if source == "appimage":
+        return {"installed": ident in ai_manifest()}
     inst_repo, inst_flat = installed_sets()
     return {"installed": ident in (inst_flat if source == "flatpak" else inst_repo)}
 
@@ -408,8 +419,304 @@ def installed():
         f = line.split("\t")
         if len(f) == 2:
             out.append({"source": "flatpak", "id": f[1], "name": f[0], "icon": flatpak_icon(f[1]) or f[1], "installed": True, "desc": ""})
+    for ident, e in ai_manifest().items():
+        out.append({"source": "appimage", "id": ident, "name": e.get("name", ident), "icon": e.get("icon") or "",
+                    "installed": True, "desc": e.get("tag", "")})
     out.sort(key=lambda a: a["name"].lower())
     return out
+
+
+# ---------------------------------------------------------------- AppImage
+# Catálogo: AppImageHub (appimage.github.io). Também aceita um link ou "dono/projeto"
+# do GitHub, para apps que só publicam AppImage nas releases (ex.: YARC).
+# Os apps ficam em ~/.local/share/orbe/appimages, sem senha, com atalho no menu.
+AI_DIR = os.path.expanduser("~/.local/share/orbe/appimages")
+AI_MANIFEST = os.path.join(AI_DIR, "instalados.json")
+AI_APPS = os.path.expanduser("~/.local/share/applications")
+AI_ICONS = os.path.expanduser("~/.local/share/icons/orbe-appimage")
+AIH = "https://appimage.github.io"
+
+
+def ai_feed():
+    return cached("aih-feed", 86400, lambda: http_json(AIH + "/feed.json", timeout=40).get("items", [])) or []
+
+
+def ai_manifest():
+    try:
+        return json.load(open(AI_MANIFEST))
+    except (OSError, ValueError):
+        return {}
+
+
+def ai_save(m):
+    os.makedirs(AI_DIR, exist_ok=True)
+    with open(AI_MANIFEST + ".tmp", "w") as f:
+        json.dump(m, f, ensure_ascii=False, indent=1)
+    os.replace(AI_MANIFEST + ".tmp", AI_MANIFEST)
+
+
+def ai_slug(name):
+    return re.sub(r"[^A-Za-z0-9._+-]", "", (name or "").replace(" ", "-"))[:60]
+
+
+def ai_github_ref(text):
+    """'https://github.com/dono/projeto…' ou 'dono/projeto' → 'dono/projeto'."""
+    m = re.match(r"^\s*(?:https?://)?(?:www\.)?github\.com/([\w.-]+)/([\w.-]+)", text or "") or \
+        re.match(r"^\s*([\w.-]+)/([\w.-]+)\s*$", text or "")
+    if not m:
+        return ""
+    repo = re.sub(r"\.git$", "", m.group(2))
+    return f"{m.group(1)}/{repo}"
+
+
+def ai_entry(ident):
+    """Dados do catálogo para um id: nome do AppImageHub, ou 'dono@projeto' do GitHub."""
+    if "@" in ident:
+        owner, repo = ident.split("@", 1)
+        return {"name": repo, "repo": f"{owner}/{repo}", "hub": None}
+    for it in ai_feed():
+        if ai_slug(it.get("name")) == ident:
+            gh = next((l["url"] for l in it.get("links") or [] if l.get("type") == "GitHub"), "")
+            return {"name": it.get("name") or ident, "repo": gh, "hub": it}
+    return {"name": ident, "repo": "", "hub": None}
+
+
+def ai_pick_asset(assets):
+    good = []
+    for a in assets or []:
+        n = a.get("name", "").lower()
+        if not n.endswith(".appimage") or re.search(r"arm|aarch64|i[36]86|riscv|ppc|s390", n):
+            continue
+        good.append((0 if re.search(r"x86_64|amd64|x64", n) else 1, a))
+    return min(good, key=lambda t: t[0])[1] if good else None
+
+
+def ai_release(repo, fresh=False):
+    """Última versão com AppImage para x86_64: {tag, url, name, size, digest}."""
+    if not repo:
+        return None
+    def fetch():
+        rels = http_json(f"https://api.github.com/repos/{repo}/releases?per_page=8", timeout=20)
+        for r in rels:
+            if r.get("draft"):
+                continue
+            a = ai_pick_asset(r.get("assets"))
+            if a:
+                return {"tag": r.get("tag_name", ""), "url": a["browser_download_url"], "name": a["name"],
+                        "size": a.get("size", 0), "digest": a.get("digest") or "", "pre": bool(r.get("prerelease"))}
+        return {}
+    return (fetch() if fresh else cached("aih-rel-" + repo, 6 * 3600, fetch)) or None
+
+
+def ai_icon_url(it):
+    i = (it.get("icons") or [""])[0] if it else ""
+    return i if (not i or i.startswith("http")) else f"{AIH}/database/{i}"
+
+
+def ai_plain(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or "")).strip()
+
+
+def search_appimage(q):
+    inst = ai_manifest()
+    out = []
+    ref = ai_github_ref(q)
+    if ref:
+        ident = ref.replace("/", "@", 1)
+        out.append({"source": "appimage", "id": ident, "name": ref.split("/")[1], "desc": _("AppImage das releases de") + " github.com/" + ref,
+                    "icon": "", "installed": ident in inst})
+    ql = q.lower()
+    for it in ai_feed():
+        name = it.get("name") or ""
+        if not any(l.get("type") == "GitHub" for l in it.get("links") or []):
+            continue                                   # sem GitHub não dá para baixar sozinho
+        desc = ai_plain(it.get("description"))
+        if ql in name.lower() or (len(ql) > 3 and ql in desc.lower()):
+            ident = ai_slug(name)
+            out.append({"source": "appimage", "id": ident, "name": name, "desc": desc[:160],
+                        "icon": inst.get(ident, {}).get("icon") or ai_icon_url(it), "installed": ident in inst})
+    return out[:25]
+
+
+def info_appimage(ident, name=""):
+    e = ai_entry(ident)
+    it = e["hub"] or {}
+    rel = ai_release(e["repo"]) if e["repo"] else None
+    out = {"name": name or e["name"], "summary": "", "version": (rel or {}).get("tag", ""),
+           "url": f"https://github.com/{e['repo']}" if e["repo"] else "",
+           "size": f"{rel['size'] / 1048576:.1f} MiB" if rel and rel.get("size") else "",
+           "license": it.get("license") or "", "dev": ", ".join(a.get("name", "") for a in it.get("authors") or []),
+           "fid": "", "rating": 0, "ratingCount": 0}
+    desc = it.get("description") or ""
+    out["summary"] = ai_plain(desc).split(". ")[0][:140]
+    out["descHtml"] = clean_html(desc if desc.startswith("<") else f"<p>{desc}</p>") if desc else ""
+    out["screens"] = out["shotsBig"] = [s if s.startswith("http") else f"{AIH}/database/{s}" for s in it.get("screenshots") or []]
+    if not it and e["repo"]:                           # só GitHub: descrição do projeto
+        g = cached("aih-gh-" + e["repo"], 86400, lambda: http_json(f"https://api.github.com/repos/{e['repo']}", timeout=20)) or {}
+        out["summary"] = g.get("description") or ""
+        out["license"] = (g.get("license") or {}).get("spdx_id") or ""
+        out["dev"] = (g.get("owner") or {}).get("login") or ""
+    if not rel:
+        out["summary"] = (out["summary"] + " · " if out["summary"] else "") + _("Sem AppImage para este computador nas últimas versões.")
+    return out
+
+
+def ai_squash_offset(path):
+    """Onde começa o sistema de arquivos dentro do AppImage (sem executar o arquivo)."""
+    with open(path, "rb") as f:
+        h = f.read(64)
+        if h[:4] != b"\x7fELF" or h[4] != 2:
+            return -1
+        shoff = int.from_bytes(h[0x28:0x30], "little")
+        shentsize = int.from_bytes(h[0x3A:0x3C], "little")
+        shnum = int.from_bytes(h[0x3C:0x3E], "little")
+        off = shoff + shentsize * shnum
+        f.seek(off)
+        return off if f.read(4) == b"hsqs" else -1
+
+
+def ai_extract_meta(path, ident, tmp):
+    """Tira o .desktop e o ícone de dentro do AppImage com o unsquashfs."""
+    off = ai_squash_offset(path)
+    if off < 0:
+        return {}, ""
+    listing = run("unsquashfs", "-o", str(off), "-lc", path, timeout=60).splitlines()
+    files = [l.split("squashfs-root/", 1)[1] for l in listing if "squashfs-root/" in l]
+    desk = next((f for f in files if "/" not in f and f.endswith(".desktop")), "")
+    wanted = [f for f in files if "/" not in f and (f.endswith((".desktop", ".png", ".svg")) or f == ".DirIcon")]
+    icons = [f for f in files if f.startswith("usr/share/icons/hicolor/") and "/apps/" in f]
+    def size_of(f):
+        m = re.search(r"/(\d+)x\d+/", f)
+        return 10000 if "/scalable/" in f else int(m.group(1)) if m else 0
+    if icons:
+        wanted.append(max(icons, key=size_of))
+    if not wanted:
+        return {}, ""
+    subprocess.run(["unsquashfs", "-q", "-n", "-o", str(off), "-d", tmp, "-f", path, *wanted],
+                   capture_output=True, timeout=120)
+    d = {}
+    if desk and os.path.isfile(os.path.join(tmp, desk)):
+        section = ""
+        for line in open(os.path.join(tmp, desk), errors="replace"):
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+            elif section == "[Desktop Entry]" and "=" in line:
+                k, v = line.split("=", 1)
+                d.setdefault(k, v)
+    iname = d.get("Icon", "")
+    imgs = [f for f in wanted if f.endswith((".png", ".svg"))]
+    cand = [f for f in imgs if iname and os.path.splitext(os.path.basename(f))[0] == iname]
+    cand += [f for f in imgs if f.startswith("usr/share/icons/")] + [".DirIcon"] + imgs
+    for c in cand:
+        p = os.path.realpath(os.path.join(tmp, c))
+        if p.startswith(os.path.realpath(tmp)) and os.path.isfile(p) and os.path.getsize(p) > 0:
+            with open(p, "rb") as f:
+                head = f.read(4096)
+            ext = ".png" if head.startswith(b"\x89PNG") else ".svg" if (b"<svg" in head or head.lstrip().startswith(b"<")) else ".png"
+            os.makedirs(AI_ICONS, exist_ok=True)
+            dest = os.path.join(AI_ICONS, ident + ext)
+            for old in (".png", ".svg"):
+                try:
+                    os.remove(os.path.join(AI_ICONS, ident + old))
+                except OSError:
+                    pass
+            with open(p, "rb") as src, open(dest, "wb") as out:
+                out.write(src.read())
+            return d, dest
+    return d, ""
+
+
+def ai_install(ident, quiet=False):
+    import hashlib, shutil, tempfile
+    e = ai_entry(ident)
+    say = (lambda *a: None) if quiet else print
+    rel = ai_release(e["repo"], fresh=True)
+    if not rel:
+        sys.exit(_("Não achei um AppImage para este computador nas releases de") + f" github.com/{e['repo'] or '?'}")
+    say(f"{e['name']} {rel['tag']} · {rel['name']} · {rel['size'] / 1048576:.0f} MiB")
+    os.makedirs(AI_DIR, exist_ok=True)
+    part = os.path.join(AI_DIR, f".{ident}.part")
+    h = hashlib.sha256()
+    req = urllib.request.Request(rel["url"], headers={"User-Agent": "orbe-store"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+        total, got, last = int(r.headers.get("Content-Length") or rel["size"] or 0), 0, -1
+        while True:
+            b = r.read(1 << 16)
+            if not b:
+                break
+            f.write(b); h.update(b); got += len(b)
+            pct = got * 100 // total if total else 0
+            if not quiet and pct != last and pct % 5 == 0:
+                print(f"\r  {_('Baixando')} {pct}%", end="", flush=True); last = pct
+    say("")
+    if rel.get("digest", "").startswith("sha256:"):
+        if h.hexdigest() != rel["digest"].split(":", 1)[1]:
+            os.remove(part)
+            sys.exit(_("O arquivo baixado não confere com o publicado (sha256). Nada foi instalado."))
+        say("  " + _("Arquivo conferido (sha256)."))
+    else:
+        say("  " + _("A release não publica sha256; o arquivo não pôde ser conferido."))
+    path = os.path.join(AI_DIR, ident + ".AppImage")
+    os.chmod(part, 0o755)
+    os.replace(part, path)
+    with tempfile.TemporaryDirectory() as tmp:
+        d, icon = ai_extract_meta(path, ident, os.path.join(tmp, "x"))
+    name = d.get("Name") or e["name"]
+    execline = d.get("Exec", "")
+    args = " ".join(t for t in execline.split()[1:] if t.startswith("%"))[:20] or "%U"
+    desk = os.path.join(AI_APPS, f"orbe-appimage-{ident}.desktop")
+    os.makedirs(AI_APPS, exist_ok=True)
+    lines = ["[Desktop Entry]", "Type=Application", f"Name={name}", f'Exec="{path}" {args}',
+             f"Icon={icon or 'application-x-executable'}", f"X-Orbe-AppImage={ident}"]
+    for k in ("Comment", "GenericName", "Categories", "StartupWMClass", "Keywords", "Terminal"):
+        if d.get(k):
+            lines.append(f"{k}={d[k]}")
+    with open(desk, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    run("update-desktop-database", AI_APPS)
+    m = ai_manifest()
+    m[ident] = {"name": name, "repo": e["repo"], "tag": rel["tag"], "file": path, "desktop": desk, "icon": icon,
+                "sha256": h.hexdigest(), "installed": int(time.time())}
+    ai_save(m)
+    say(_("Instalado:") + f" {name} ({rel['tag']}). " + _("Já está no menu de apps."))
+
+
+def ai_remove(ident):
+    m = ai_manifest()
+    e = m.pop(ident, None)
+    if not e:
+        sys.exit(_("Este AppImage não está instalado."))
+    for p in (e.get("file"), e.get("desktop"), e.get("icon")):
+        try:
+            if p:
+                os.remove(p)
+        except OSError:
+            pass
+    run("update-desktop-database", AI_APPS)
+    ai_save(m)
+    print(_("Removido:") + f" {e.get('name', ident)}. " + _("As configurações do app na sua pasta pessoal foram mantidas."))
+
+
+def ai_update_all():
+    m = ai_manifest()
+    if not m:
+        return
+    print(_("AppImages:"))
+    for ident, e in sorted(m.items()):
+        try:
+            rel = ai_release(e.get("repo"), fresh=True)
+        except Exception as ex:  # noqa: BLE001
+            print(f"  {e.get('name', ident)}: " + _("sem conexão para conferir") + f" ({ex.__class__.__name__})")
+            continue
+        if not rel or rel["tag"] == e.get("tag"):
+            print(f"  {e.get('name', ident)} {e.get('tag', '')}: " + _("em dia"))
+            continue
+        print(f"  {e.get('name', ident)}: {e.get('tag')} → {rel['tag']}")
+        try:
+            ai_install(ident, quiet=True)
+        except SystemExit as ex:
+            print(f"    {ex}")
 
 
 def terminal(title, script):
@@ -426,10 +733,14 @@ def act(kind, source, ident):
                # sem o Flatpak: instala e liga o Flathub; os apps ficam na sua conta (sem senha)
                "flatpak": "command -v flatpak >/dev/null || sudo pacman -S --needed --noconfirm flatpak; "
                           "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && "
-                          f"flatpak install --user -y flathub {ident}"}[source]
+                          f"flatpak install --user -y flathub {ident}",
+               # AppImage: precisa da libfuse2 para abrir; o app fica na sua conta (sem senha)
+               "appimage": "pacman -Q fuse2 >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm fuse2; "
+                           f"{sys.executable} {os.path.abspath(__file__)} appimage-install {ident}"}[source]
         terminal(_("Instalando") + " " + ident, cmd)
     else:
-        cmd = {"repo": f"sudo pacman -Rns {ident}", "aur": f"yay -Rns {ident}", "flatpak": f"flatpak uninstall -y {ident}"}[source]
+        cmd = {"repo": f"sudo pacman -Rns {ident}", "aur": f"yay -Rns {ident}", "flatpak": f"flatpak uninstall -y {ident}",
+               "appimage": f"{sys.executable} {os.path.abspath(__file__)} appimage-remove {ident}"}[source]
         terminal(_("Removendo") + " " + ident, cmd)
 
 
@@ -451,6 +762,15 @@ def main():
         out = info(a[0], a[1], " ".join(a[2:]))
     elif cmd == "installed":
         out = installed()
+    elif cmd == "appimage-install" and len(a) == 1 and re.match(r"^[A-Za-z0-9@._+-]+$", a[0]):
+        ai_install(a[0])
+        return
+    elif cmd == "appimage-remove" and len(a) == 1:
+        ai_remove(a[0])
+        return
+    elif cmd == "appimage-update":
+        ai_update_all()
+        return
     elif cmd in ("install", "remove") and len(a) == 2:
         act(cmd, a[0], a[1])
         return

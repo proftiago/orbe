@@ -25,7 +25,7 @@ hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   
 
 -- Ditado
 hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate press"))   -- ditar: segure para falar, ou toque para começar e toque para colar
-hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate release"), { release = true, ignore_mods = true })
+hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate release"), { release = true })   -- só com Super: sem isso o "g" comum some ao digitar
 hl.bind(mod .. " + apostrophe", hl.dsp.exec_cmd(scripts .. "orbe-console"))   -- console do Claude (desce do topo)
 
 -- Aula

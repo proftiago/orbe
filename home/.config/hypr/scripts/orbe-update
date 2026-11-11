@@ -83,6 +83,7 @@ printf '\n'
 yay -Syu --noconfirm --answerclean None --answerdiff None --answeredit None
 s=$?
 command -v flatpak >/dev/null && flatpak update -y --noninteractive
+"$(dirname "$0")/orbe-store" appimage-update   # AppImages instalados pela Loja
 [ $s -eq 0 ] && date +%s > "$STATE"
 echo
 if [ $s -eq 0 ]; then

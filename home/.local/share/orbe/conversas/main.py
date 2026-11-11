@@ -151,6 +151,25 @@ class Backend(QObject):
         os.replace(tmp, PREFS)
         self.soundChanged.emit()
 
+    # ---------- Zoom das páginas (todos os serviços) ----------
+    zoomChanged = pyqtSignal()
+
+    @pyqtProperty(float, notify=zoomChanged)
+    def zoom(self):
+        return float(self._prefs.get("zoom", 0.8))
+
+    @pyqtSlot(float)
+    def setZoom(self, z):
+        z = round(max(0.5, min(1.5, z)), 2)
+        if z == self.zoom:
+            return
+        self._prefs["zoom"] = z
+        os.makedirs(os.path.dirname(PREFS), exist_ok=True)
+        tmp = PREFS + ".tmp"
+        json.dump(self._prefs, open(tmp, "w"), indent=1)
+        os.replace(tmp, PREFS)
+        self.zoomChanged.emit()
+
     @pyqtProperty("QVariantList", notify=servicesChanged)
     def services(self):
         return self._services
@@ -205,6 +224,17 @@ class Backend(QObject):
         for s in self._services:
             if s["id"] == sid:
                 s["silent"] = silent
+        self._save()
+
+    @pyqtSlot(str, str)
+    def setColor(self, sid, color):
+        """Cor da aba ("" = a cor da marca do site)."""
+        for s in self._services:
+            if s["id"] == sid:
+                if color:
+                    s["color"] = color
+                else:
+                    s.pop("color", None)
         self._save()
 
     @pyqtSlot(int, int)

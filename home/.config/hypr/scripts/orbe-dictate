@@ -18,6 +18,10 @@ model="${ORBE_WHISPER_MODEL:-$HOME/.local/share/whisper/ggml-small-q5_1.bin}"
 vocab="${XDG_CONFIG_HOME:-$HOME/.config}/orbe/ditado-vocabulario.txt"
 hold_ms=450   # segurou mais que isso: solta e cola
 
+# registro curto para diagnosticar (fica só na memória, some ao reiniciar)
+dlog() { printf '%s %s\n' "$(date +%T.%3N)" "$*" >> "$runtime/log"; }
+dlog "chamado: ${1:-toggle} gravando=$( [ -f "$pidfile" ] && echo sim || echo nao ) held=$( [ -f "$heldfile" ] && cat "$heldfile" || echo - )"
+
 say() {
     summary=$1
     payload=$(printf '%s' "$summary" | python3 -c 'import json,sys; print(json.dumps({"app":"Ditado","summary":sys.stdin.read()}))')
@@ -165,6 +169,7 @@ finish() {
         say "Não ouvi nada"
         exit 0
     fi
+    dlog "texto: ${#text} caracteres; janela antes de colar: $(hyprctl activewindow -j 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin).get("class",""))' 2>/dev/null)"
     if paste_text "$text"; then
         say "Colado"
     else
@@ -197,6 +202,7 @@ if [ "${1:-}" = "release" ]; then
     inicio=$(cat "$heldfile" 2>/dev/null)
     rm -f "$heldfile"
     [ -n "$inicio" ] || exit 0
+    dlog "soltou depois de $(($(date +%s%3N) - inicio)) ms"
     if recording && [ $(($(date +%s%3N) - inicio)) -ge "$hold_ms" ]; then
         finish
     fi

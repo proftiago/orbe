@@ -1,7 +1,7 @@
 // Orbe Loja (no estilo da Deepin Store): menu lateral com início, mais populares,
 // categorias, meus apps e atualizações; início com banners, seções do Orbe e os
 // mais instalados; página de cada app com capturas, estrelas e descrição. Busca no
-// repositório do sistema, no AUR e no Flathub. Instalar e remover abrem um terminal
+// repositório do sistema, no AUR, no Flathub e em AppImage (AppImageHub ou link do GitHub). Instalar e remover abrem um terminal
 // (você vê o que acontece e confirma a senha); quando termina, o botão vira "Abrir".
 // Motor: hypr/scripts/orbe-store (dados do Flathub e estrelas do ODRS, com cache).
 //   qs ipc call store toggle | search TEXTO | go PÁGINA ARG | app FONTE ID NOME
@@ -169,10 +169,11 @@ Scope {
         const e = DesktopEntries.applications.values.find(x => x.id === a.icon || x.id.toLowerCase().includes(a.id.toLowerCase()))
         if (e) ShellState.launch(e.command, e.workingDirectory)
         else if (a.source === "flatpak") ShellState.launch(["flatpak", "run", a.id])
+        else if (a.source === "appimage") ShellState.launch(["gtk-launch", "orbe-appimage-" + a.id])
     }
 
     // ---------------------------------------------------------------- formatação
-    function sourceLabel(s) { return ({ repo: I18n.t("Repositório do sistema"), aur: "AUR", flatpak: "Flathub" })[s] ?? (s || "") }
+    function sourceLabel(s) { return ({ repo: I18n.t("Repositório do sistema"), aur: "AUR", flatpak: "Flathub", appimage: "AppImage" })[s] ?? (s || "") }
     function iconOf(a) {
         if (!a) return ""
         const i = a.icon || ""
@@ -415,7 +416,7 @@ Scope {
                 Text {
                     text: root.page === "ranking" ? I18n.t("Os apps mais instalados no Flathub no último mês")
                         : root.page === "installed" ? root.list.length + " " + I18n.t("apps instalados por você")
-                        : I18n.t("No repositório do sistema, no AUR e no Flathub")
+                        : I18n.t("No repositório do sistema, no AUR, no Flathub e em AppImage")
                     color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13
                 }
                 Rectangle {
