@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Orbe Manu (Claude Code numa janela, com rosto de pontos de luz): ~/.local/share/orbe/manu
+d="$HOME/.local/share/orbe/manu"
+exec "$d/.venv/bin/python" "$d/main.py" "$@"
