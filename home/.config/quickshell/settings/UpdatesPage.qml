@@ -48,7 +48,69 @@ ColumnLayout {
                 }
             }
             PillButton { icon: "󰑐"; label: I18n.t("Procurar"); enabled: !page.loading && !Updates.updating; onActivated: page.reload() }
-            PillButton { visible: page.info.pending.length > 0; primary: true; label: I18n.t("Atualizar"); busy: Updates.updating; onActivated: Updates.run() }
+            PillButton { visible: page.info.pending.length > 0 && !Updates.updating; primary: true; label: I18n.t("Atualizar"); onActivated: Updates.run() }
+        }
+
+        // ---- Progresso (atualização em segundo plano, sem terminal) ----
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            spacing: 8
+            visible: Updates.updating || Updates.lastCode >= 0
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 8; radius: 4
+                color: Qt.rgba(ShellState.fg.r, ShellState.fg.g, ShellState.fg.b, 0.10)
+                Rectangle {
+                    height: parent.height; radius: parent.radius
+                    width: parent.width * Math.max(0.02, Updates.progress / 100)
+                    color: Updates.lastCode > 0 ? ShellState.red : Updates.lastCode === 0 ? ShellState.green : ShellState.accent
+                    Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: Updates.updating ? Updates.stage
+                        : Updates.lastCode === 0 ? (Updates.needsRestart ? I18n.t("Atualizado. Reinicie o computador quando puder.") : I18n.t("Atualizado."))
+                        : Updates.lastCode === 126 ? I18n.t("Cancelado: a senha não foi confirmada. Nada foi mudado.")
+                        : Updates.stage || I18n.t("A atualização parou com erro.")
+                    color: Updates.lastCode > 0 ? ShellState.red : ShellState.textDim
+                    font.family: ShellState.uiFont; font.pixelSize: 12
+                }
+                Text {
+                    visible: Updates.updating
+                    text: Updates.progress + "%"
+                    color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                }
+                Text {
+                    text: I18n.t("Ver detalhes")
+                    color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Updates.showLog() }
+                }
+                Text {
+                    visible: Updates.lastCode > 0 && Updates.lastCode !== 126
+                    text: I18n.t("Tentar no terminal")
+                    color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Updates.runTerminal() }
+                }
+            }
+            // Notícias do Arch desde a última atualização (o terminal mostrava antes de perguntar)
+            Repeater {
+                model: Updates.news
+                Text {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "⚠ " + I18n.t("Notícia do Arch:") + " " + modelData.title
+                    color: ShellState.orange; font.family: ShellState.uiFont; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally(modelData.link) }
+                }
+            }
         }
     }
 

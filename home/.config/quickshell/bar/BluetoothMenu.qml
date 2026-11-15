@@ -2,6 +2,7 @@
 // aparelhos, pareia e conecta. Enquanto aberto, a busca fica ligada e um
 // `bluetoothctl` fica rodando como agente de pareamento (o BlueZ precisa de um
 // para aceitar o pareamento; funciona com fones, caixas, mouses e teclados).
+// Aparelho salvo: ⋯ (ou clique direito) mostra Esquecer / Conectar.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -135,7 +136,12 @@ Rectangle {
             width: parent.width; height: 48
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: row.activated()
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: e => {
+                if (e.button === Qt.RightButton && (row.dev.paired || row.dev.bonded))
+                    root.expanded = root.expanded === row.dev.address ? "" : row.dev.address
+                else row.activated()
+            }
         }
         Image {
             id: devIcon
@@ -169,9 +175,20 @@ Rectangle {
             id: tail
             anchors.right: parent.right; anchors.rightMargin: 14
             y: 0; height: 48
-            text: row.dev.connected ? "󰄬" : ""
-            color: ShellState.green
+            width: 24
+            // Conectado: ✓. Salvo e desconectado: ⋯ abre Esquecer/Conectar
+            text: row.dev.connected ? "󰄬" : row.dev.paired || row.dev.bonded ? "󰇘" : ""
+            color: row.dev.connected ? ShellState.green : moreArea.containsMouse ? ShellState.fg : ShellState.textDim
             font.pixelSize: 15
+            MouseArea {
+                id: moreArea
+                anchors.fill: parent
+                anchors.margins: -6
+                enabled: !row.dev.connected && (row.dev.paired || row.dev.bonded)
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.expanded = root.expanded === row.dev.address ? "" : row.dev.address
+            }
         }
         // Ações do aparelho salvo
         Row {

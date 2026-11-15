@@ -1852,7 +1852,7 @@
  "Mostrar mais": "Show more",
  "Música e vídeo": "Music & video",
  "No repositório do sistema, no AUR e no Flathub": "In the system repository, the AUR and Flathub",
-  "No repositório do sistema, no AUR, no Flathub e em AppImage": "In the system repository, the AUR, Flathub and AppImage",
+ "No repositório do sistema, no AUR, no Flathub e em AppImage": "In the system repository, the AUR, Flathub and AppImage",
  "Novidades": "New apps",
  "Os apps mais instalados no Flathub no último mês": "The most installed apps on Flathub last month",
  "Programação": "Development",
@@ -2080,5 +2080,13 @@
  "A barra fica sempre ligada": "The bar always stays on",
  "Não encontrado": "Not found",
  "Sem rede": "No network",
- "O teste de velocidade não respondeu": "The speed test did not answer"
+ "O teste de velocidade não respondeu": "The speed test did not answer",
+ "Começando…": "Starting…",
+ "Detalhes da atualização": "Update details",
+ "Atualizado.": "Updated.",
+ "Atualizado. Reinicie o computador quando puder.": "Updated. Restart the computer when you can.",
+ "Cancelado: a senha não foi confirmada. Nada foi mudado.": "Cancelled: the password wasn't confirmed. Nothing was changed.",
+ "A atualização parou com erro.": "The update stopped with an error.",
+ "Tentar no terminal": "Try in the terminal",
+ "Notícia do Arch:": "Arch news:"
 }

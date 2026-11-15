@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Parte de root da atualização em segundo plano (chamada pelo orbe-update-bg via
+# pkexec: a senha é pedida na janelinha do sistema, não num terminal).
+#   1. ponto de restauração (Timeshift)  2. pacman -Syu
+# Fala com o orbe-update-bg por linhas "@etapa ..." no meio da saída do pacman.
+set -uo pipefail
+export LC_ALL=C          # saída do pacman em inglês: é o que o orbe-update-bg lê
+
+if command -v timeshift >/dev/null; then
+    echo "@etapa snapshot"
+    if ! timeshift --create --scripted --comments "{timeshift-autosnap} {created before upgrade}" --tags O; then
+        echo "@erro snapshot"
+        exit 3
+    fi
+fi
+
+echo "@etapa sistema"
+# --noprogressbar: uma linha por pacote "(3/45) upgrading foo", fácil de contar
+pacman -Syu --noconfirm --noprogressbar

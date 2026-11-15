@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Atualização do Orbe sem terminal (botão Atualizar de Configurações › Atualizações).
+
+Faz o mesmo que o orbe-update, sem perguntas:
+  ponto de restauração + sistema (pkexec orbe-update-root: a senha vai na janelinha
+  do sistema) → AUR (yay; se houver, pede a senha mais uma vez) → Flatpak → AppImages.
+
+Para o Quickshell, imprime só linhas curtas:
+  @p <0-100> <texto>      progresso
+  @noticia <título>|<link>  notícia do Arch desde a última atualização (avisa, não para)
+  @fim <código> [reiniciar]  0 = deu certo
+A saída completa vai para ~/.cache/orbe/update.log ("Ver detalhes" na página).
+Teste sem mexer no sistema: ORBE_UPDATE_FAKE=1 orbe-update-bg
+"""
+import os, re, subprocess, sys, time, shutil, email.utils, urllib.request
+import xml.etree.ElementTree as ET
+
+HOME = os.path.expanduser("~")
+LIB = os.path.dirname(os.path.realpath(__file__))
+LOG = os.path.join(HOME, ".cache/orbe/update.log")
+STATE = os.path.join(HOME, ".local/state/orbe/last-update")
+FAKE = os.environ.get("ORBE_UPDATE_FAKE") == "1"
+PT = (open(os.path.join(HOME, ".config/orbe/lang")).read().strip() if os.path.exists(os.path.join(HOME, ".config/orbe/lang"))
+      else os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("pt")
+IMPORTANTE = re.compile(r"^(linux\S*|mesa|vulkan-\S*|nvidia\S*|hyprland|hyprutils|aquamarine|quickshell\S*|qt6-\S*|systemd|glibc"
+                        r"|pipewire|wireplumber|limine|mkinitcpio|greetd|pam|howdy\S*|cachyos-\S*)$")
+
+os.makedirs(os.path.dirname(LOG), exist_ok=True)
+os.makedirs(os.path.dirname(STATE), exist_ok=True)
+log = open(LOG, "w", buffering=1)
+
+
+def t(pt, en):
+    return pt if PT else en
+
+
+def emit(s):
+    print(s, flush=True)
+
+
+_max = [0]
+
+
+def prog(p, txt, voltar=False):
+    """A barra só anda para a frente (voltar=True zera, para cancelado/erro)."""
+    p = int(max(0, min(100, p)))
+    _max[0] = p if voltar else max(_max[0], p)
+    emit(f"@p {_max[0]} {txt}")
+
+
+def sh(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=90).stdout
+    except Exception:
+        return ""
+
+
+def correr(cmd, linha):
+    """Roda cmd e passa cada linha da saída (stdout+stderr) para linha(); devolve o código."""
+    log.write("$ " + " ".join(cmd) + "\n")
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                         env={**os.environ, "LC_ALL": "C"})
+    for l in p.stdout:
+        log.write(l)
+        linha(l.rstrip("\n"))
+    return p.wait()
+
+
+def fim(code, reiniciar=False):
+    log.write(f"\n# fim: {code}\n")
+    emit(f"@fim {code}" + (" reiniciar" if reiniciar else ""))
+    sys.exit(0)
+
+
+# ---- 0. o que vai mudar ----
+prog(1, t("Procurando atualizações…", "Looking for updates…"))
+if FAKE:
+    repo, aur, flat = ["linux 6.1-1 -> 6.2-1", "mesa 1 -> 2", "foo 1 -> 2"], ["bar-git 1 -> 2"], 0
+else:
+    repo = [l for l in sh(["checkupdates"]).splitlines() if l.strip()]
+    aur = [l for l in sh(["yay", "-Qua"]).splitlines() if l.strip()] if shutil.which("yay") else []
+    flat = len([l for l in sh(["flatpak", "remote-ls", "--updates", "--columns=application"]).splitlines() if l.strip()]) \
+        if shutil.which("flatpak") else 0
+reiniciar = any(IMPORTANTE.match(l.split()[0]) for l in repo)
+if not repo and not aur and not flat:
+    open(STATE, "w").write(str(int(time.time())))
+    prog(100, t("Tudo em dia", "All up to date"))
+    fim(0)
+
+# ---- notícias do Arch desde a última vez (o terminal mostrava; aqui só avisa) ----
+try:
+    last = int(open(STATE).read().strip())
+except Exception:
+    last = int(time.time()) - 30 * 86400
+try:
+    xml = urllib.request.urlopen("https://archlinux.org/feeds/news/", timeout=8).read()
+    for it in ET.fromstring(xml).iter("item"):
+        if email.utils.parsedate_to_datetime(it.findtext("pubDate")).timestamp() > last:
+            emit(f"@noticia {it.findtext('title')}|{it.findtext('link')}")
+except Exception:
+    pass
+
+# Fatias da barra: ponto de restauração 0–10, sistema 10–85 (baixar 10–40, instalar 40–85),
+# AUR 85–95, Flatpak/AppImage 95–100. Sem AUR/Flatpak, o sistema estica até 98.
+tem_extra = bool(aur or flat)
+FIM_SIS = 85 if tem_extra else 98
+
+# ---- 1+2. ponto de restauração + sistema (root, uma senha) ----
+code = 0
+if repo:
+    st = {"total": max(1, len(repo)), "baixados": 0, "etapa": ""}
+
+    def ler_root(l):
+        if l.startswith("@etapa snapshot"):
+            prog(3, t("Criando ponto de restauração…", "Creating a restore point…"))
+        elif l.startswith("@etapa sistema"):
+            prog(10, t("Atualizando o sistema…", "Updating the system…"))
+        m = re.match(r"^Packages \((\d+)\)", l)
+        if m:
+            st["total"] = int(m.group(1))
+        if re.search(r" downloading\.\.\.$|^downloading ", l):
+            st["baixados"] += 1
+            prog(10 + 30 * min(1, st["baixados"] / st["total"]), t("Baixando", "Downloading") + f" {st['baixados']}/{st['total']}")
+        m = re.match(r"^\(\s*(\d+)/(\d+)\) (upgrading|installing|reinstalling|downgrading|removing) (\S+)", l)
+        if m:
+            i, n, nome = int(m.group(1)), int(m.group(2)), m.group(4)
+            prog(40 + (FIM_SIS - 40) * i / n, t("Instalando", "Installing") + f" {nome} ({i}/{n})")
+        elif l.startswith(":: Running post-transaction hooks"):
+            prog(FIM_SIS - 1, t("Finalizando…", "Finishing…"))
+
+    if FAKE:
+        fake = ["@etapa snapshot", "@etapa sistema", "Packages (3) linux mesa foo",
+                " linux downloading...", " mesa downloading...", " foo downloading...",
+                "(1/3) upgrading linux", "(2/3) upgrading mesa", "(3/3) upgrading foo",
+                ":: Running post-transaction hooks..."]
+        for l in fake:
+            log.write(l + "\n"); ler_root(l); time.sleep(0.4)
+    else:
+        prog(2, t("Esperando a senha…", "Waiting for the password…"))
+        code = correr(["pkexec", os.path.join(LIB, "orbe-update-root")], ler_root)
+    if code in (126, 127):          # janela da senha fechada / senha recusada
+        prog(0, voltar=True, txt=t("Cancelado: a senha não foi confirmada", "Cancelled: password not confirmed"))
+        fim(126)
+    if code == 3:
+        prog(0, voltar=True, txt=t("Não deu para criar o ponto de restauração. Nada foi atualizado.",
+                  "Could not create a restore point. Nothing was updated."))
+        fim(3)
+    if code != 0:
+        prog(FIM_SIS, t("A atualização do sistema parou com erro", "The system update stopped with an error"))
+        fim(code, reiniciar)
+
+# ---- 3. AUR ----
+if aur:
+    prog(FIM_SIS, t("Atualizando programas do AUR…", "Updating AUR programs…"))
+    n = len(aur)
+    feitos = [0]
+
+    def ler_aur(l):
+        if re.match(r"^==> Making package: ", l):
+            feitos[0] += 1
+            nome = l.split(": ", 1)[1].split()[0]
+            prog(85 + 10 * (feitos[0] - 1) / n, t("Compilando", "Building") + f" {nome} ({feitos[0]}/{n})")
+
+    if FAKE:
+        for l in ["==> Making package: bar-git 2-1"]:
+            log.write(l + "\n"); ler_aur(l); time.sleep(0.4)
+        c = 0
+    else:
+        # --sudo pkexec: para instalar o pacote compilado, a mesma janelinha de senha
+        c = correr(["yay", "-Sua", "--noconfirm", "--sudo", "pkexec",
+                    "--answerclean", "None", "--answerdiff", "None", "--answeredit", "None"], ler_aur)
+    if c != 0:
+        code = c
+
+# ---- 4. Flatpak + AppImages ----
+if flat and not FAKE:
+    prog(95, t("Atualizando apps Flatpak…", "Updating Flatpak apps…"))
+    correr(["flatpak", "update", "-y", "--noninteractive"], lambda l: None)
+if not FAKE and os.path.exists(os.path.join(LIB, "orbe-store")):
+    correr([os.path.join(LIB, "orbe-store"), "appimage-update"], lambda l: None)
+
+if code == 0:
+    open(STATE, "w").write(str(int(time.time())))
+    prog(100, t("Atualizado", "Updated"))
+else:
+    prog(100, t("Terminou, mas um programa do AUR deu erro", "Finished, but an AUR program failed"))
+fim(code, reiniciar)

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Reconecta sozinho mouse/teclado Bluetooth que "esqueceu" o pareamento.
+
+Mouses baratos (ex.: "BT5.2 Mouse") ganham um ENDEREÇO NOVO quando voltam ao
+modo de pareamento; o Linux continua esperando o endereço antigo e o mouse não
+volta sozinho. Este vigia percebe isso e pareia de novo:
+
+  - existe um mouse/teclado salvo (pareado) e DESCONECTADO;
+  - aparece por perto, em modo de pareamento, um aparelho com o MESMO nome,
+    serviço de mouse/teclado (HID), não pareado, e bem perto (sinal forte);
+  → pareia, marca como confiável, conecta e esquece o registro antigo.
+
+Para não gastar bateria, só procura com o notebook na tomada (na mesa) e por
+alguns segundos a cada minuto. Log: journalctl --user -u orbe-bt-repair
+"""
+import time
+import dbus, dbus.service, dbus.mainloop.glib
+from gi.repository import GLib
+
+RSSI_MIN = -62          # bem perto (na mesa); evita pegar o mouse do vizinho
+INTERVALO = 60          # segundos entre verificações
+BUSCA = 10              # segundos de busca quando algo está perdido
+HID = "00001812-0000-1000-8000-00805f9b34fb"   # HID sobre BLE
+HID_CL = "00001124-0000-1000-8000-00805f9b34fb"  # HID clássico
+AGENT_PATH = "/orbe/btrepair/agent"
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus = dbus.SystemBus()
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+class Agent(dbus.service.Object):
+    """Agente "sem tela e sem teclado": aceita o pareamento Just Works."""
+    @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
+    def Release(self): pass
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="")
+    def RequestAuthorization(self, dev): pass
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="ou", out_signature="")
+    def RequestConfirmation(self, dev, passkey): pass
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
+    def AuthorizeService(self, dev, uuid): pass
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
+    def Cancel(self): pass
+
+
+Agent(bus, AGENT_PATH)
+try:
+    mgr = dbus.Interface(bus.get_object("org.bluez", "/org/bluez"), "org.bluez.AgentManager1")
+    mgr.RegisterAgent(AGENT_PATH, "NoInputNoOutput")
+except Exception as e:
+    log("agente:", e)
+
+
+def objetos():
+    om = dbus.Interface(bus.get_object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager")
+    return om.GetManagedObjects()
+
+
+def na_tomada():
+    try:
+        return open("/sys/class/power_supply/ADP0/online").read().strip() == "1"
+    except Exception:
+        return True
+
+
+def eh_hid(d):
+    uuids = [str(u).lower() for u in d.get("UUIDs", [])]
+    icon = str(d.get("Icon", ""))
+    return HID in uuids or HID_CL in uuids or icon.startswith("input-")
+
+
+busy = [False]
+
+
+def perdidos(objs):
+    """Nomes de mouses/teclados salvos que estão desconectados (e nenhum outro de mesmo nome conectado)."""
+    devs = [(p, i["org.bluez.Device1"]) for p, i in objs.items() if "org.bluez.Device1" in i]
+    conectados = {str(d.get("Name", "")) for _, d in devs if d.get("Connected")}
+    return {str(d.get("Name", "")): p for p, d in devs
+            if d.get("Paired") and not d.get("Connected") and eh_hid(d)
+            and d.get("Name") and str(d.get("Name")) not in conectados}
+
+
+def adaptador(objs):
+    for p, i in objs.items():
+        a = i.get("org.bluez.Adapter1")
+        if a and a.get("Powered"):
+            return p
+    return None
+
+
+def verificar():
+    if busy[0]:
+        return True
+    try:
+        objs = objetos()
+        ad = adaptador(objs)
+        if not ad or not na_tomada():
+            return True
+        alvo = perdidos(objs)
+        if not alvo:
+            return True
+        busy[0] = True
+        a = dbus.Interface(bus.get_object("org.bluez", ad), "org.bluez.Adapter1")
+        try:
+            a.SetDiscoveryFilter({"Transport": "auto", "DuplicateData": dbus.Boolean(True)})
+        except Exception:
+            pass
+        comecei = False
+        try:
+            a.StartDiscovery(); comecei = True
+        except Exception:
+            pass   # já tem alguém procurando (ex.: menu do Bluetooth aberto)
+        GLib.timeout_add_seconds(BUSCA, lambda: procurar(a, comecei, alvo) and False)
+    except Exception as e:
+        log("erro:", e); busy[0] = False
+    return True
+
+
+def procurar(a, comecei, alvo):
+    try:
+        objs = objetos()
+        cand = None
+        for p, i in objs.items():
+            d = i.get("org.bluez.Device1")
+            if not d or d.get("Paired") or str(d.get("Name", "")) not in alvo:
+                continue
+            rssi = int(d.get("RSSI", -127))
+            if rssi >= RSSI_MIN and (eh_hid(d) or not d.get("UUIDs")) and (cand is None or rssi > cand[1]):
+                cand = (p, rssi, str(d["Name"]))
+        if cand:
+            p, rssi, nome = cand
+            log(f"'{nome}' voltou com endereço novo ({p.rsplit('/', 1)[1]}, sinal {rssi}); pareando…")
+            dev = bus.get_object("org.bluez", p)
+            dbus.Interface(dev, "org.bluez.Device1").Pair(
+                reply_handler=lambda: (pareado(dev, p, alvo[nome], nome), fim(a, comecei)),
+                error_handler=lambda e: (log("pareamento falhou:", e), fim(a, comecei)),
+                timeout=40)
+            return False
+    except Exception as e:
+        log("erro:", e)
+    fim(a, comecei)
+    return False
+
+
+def pareado(dev, p, antigo, nome):
+    try:
+        props = dbus.Interface(dev, "org.freedesktop.DBus.Properties")
+        props.Set("org.bluez.Device1", "Trusted", dbus.Boolean(True))
+        dbus.Interface(dev, "org.bluez.Device1").Connect(
+            reply_handler=lambda: log("conectado"), error_handler=lambda e: log("conectar:", e), timeout=30)
+        ad = antigo.rsplit("/", 1)[0]
+        dbus.Interface(bus.get_object("org.bluez", ad), "org.bluez.Adapter1").RemoveDevice(antigo)
+        log(f"'{nome}' pareado de novo; registro antigo esquecido")
+    except Exception as e:
+        log("depois de parear:", e)
+
+
+def fim(a, comecei):
+    if comecei:
+        try:
+            a.StopDiscovery()
+        except Exception:
+            pass
+    busy[0] = False
+
+
+log("vigiando mouses/teclados Bluetooth")
+GLib.timeout_add_seconds(5, lambda: verificar() and False)
+GLib.timeout_add_seconds(INTERVALO, verificar)
+GLib.MainLoop().run()

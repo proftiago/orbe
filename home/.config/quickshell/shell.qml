@@ -72,6 +72,10 @@ ShellRoot {
         model: Quickshell.screens
         WorkspaceDots {}
     }
+    Variants {
+        model: Quickshell.screens
+        EdgeScroll {}
+    }
     Osd {}
     Notifications {}
     SettingsApp {}
