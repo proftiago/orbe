@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Text
+Name[pt_BR]=Orbe Texto
+GenericName=Word Processor
+GenericName[pt_BR]=Editor de Documentos
+Comment=Write documents, tests and worksheets; opens and saves Word files
+Comment[pt_BR]=Escreva documentos, provas e apostilas; abre e salva arquivos do Word
+Exec=/home/tiago/.config/hypr/scripts/orbe-texto %F
+Icon=orbe-texto
+Terminal=false
+Categories=Office;WordProcessor;
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;text/markdown;
+Keywords=orbe;texto;word;documento;docx;prova;apostila;office;
+StartupWMClass=orbe-texto
+StartupNotify=false

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Recorder
+Name[pt_BR]=Orbe Gravador
+GenericName=Lesson recorder
+GenericName[pt_BR]=Gravador de aulas
+Comment=Record the screen with mic, computer sound and camera, per student
+Comment[pt_BR]=Grave a tela com microfone, som e câmera, por aluno
+Exec=qs ipc call gravador toggle
+Icon=orbe-gravador
+Terminal=false
+Categories=AudioVideo;Recorder;Education;
+Keywords=orbe;gravar;gravador;aula;video;recorder;tela;camera;
+StartupNotify=false

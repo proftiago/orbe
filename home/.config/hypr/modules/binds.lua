@@ -13,15 +13,10 @@ hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs ipc call island system"))  
 hl.bind(mod .. " + K",        hl.dsp.exec_cmd("qs ipc call keybinds toggle"))   -- guia de atalhos
 hl.bind(mod .. " + Tab",      hl.dsp.exec_cmd("qs ipc call overview toggle"))   -- visão geral das áreas de trabalho
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("qs ipc call dock toggle"))   -- mostrar/esconder a barra de apps
-hl.bind(mod .. " + N",        hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- notas
-hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notes quick"))   -- nota rápida pela ilha
 hl.bind(mod .. " + C",        hl.dsp.exec_cmd("qs ipc call calc toggle"))   -- calculadora
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd(scripts .. "orbe-caderno capturar"))   -- Caderno: captura rápida (tarefa, nota)
 hl.bind(mod .. " + T",        hl.dsp.exec_cmd("qs ipc call island themes"))   -- temas na ilha (o seletor grande abre pelo botão do painel)
 hl.bind(mod .. " + M",        hl.dsp.exec_cmd(scripts .. "orbe-conversas"))   -- Orbe Conversas (WhatsApp, Telegram…)
-hl.bind(mod .. " + A",        hl.dsp.exec_cmd("qs ipc call aulas toggle"))   -- Orbe Aulas: alunos e cobrança
-hl.bind(mod .. " + B",        hl.dsp.exec_cmd("qs ipc call quadro toggle"))   -- Orbe Quadro: quadro branco
-hl.bind(mod .. " + R",        hl.dsp.exec_cmd("qs ipc call gravador toggle"))   -- Orbe Gravador: gravar a aula
 
 -- Ditado
 hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate press"))   -- ditar: segure para falar, ou toque para começar e toque para colar
@@ -29,7 +24,6 @@ hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate release")
 hl.bind(mod .. " + apostrophe", hl.dsp.exec_cmd(scripts .. "orbe-console"))   -- console do Claude (desce do topo)
 
 -- Aula
-hl.bind(mod .. " + D",     hl.dsp.exec_cmd("qs ipc call annotate toggle"))   -- caneta na tela (de novo: parar de desenhar)
 hl.bind(mod .. " + Z",     hl.dsp.exec_cmd("qs ipc call zoom toggle"))   -- lupa
 hl.bind(mod .. " + equal", hl.dsp.exec_cmd("qs ipc call zoom zoomIn"), { repeating = true })   -- aproximar a lupa
 hl.bind(mod .. " + minus", hl.dsp.exec_cmd("qs ipc call zoom zoomOut"), { repeating = true })   -- afastar a lupa

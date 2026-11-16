@@ -18,7 +18,7 @@ Singleton {
         if (!external && m) return
         mirror = m
         Quickshell.execDetached(["hyprctl", "dispatch",
-            `(function() ORBE_DISPLAY("${m ? "mirror" : "extend"}") return hl.dsp.exec_cmd("true") end)()`])
+            `(function() ORBE_DISPLAY("${m ? "mirror" : "only"}") return hl.dsp.exec_cmd("true") end)()`])
         Island.show("display", { name: external, mirror: m }, 3000)
     }
     function toggle() { set(!mirror) }
@@ -57,5 +57,8 @@ Singleton {
         function toggle(): void { root.toggle() }
         function mirror(): void { root.set(true) }
         function extend(): void { root.set(false) }
+        // as duas telas ligadas (notebook + externo)
+        function both(): void { Quickshell.execDetached(["hyprctl", "dispatch", `(function() ORBE_DISPLAY("extend") return hl.dsp.exec_cmd("true") end)()`]) }
+        function only(): void { root.set(false) }
     }
 }

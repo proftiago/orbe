@@ -103,7 +103,7 @@ Scope {
             Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Nada tocando"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                implicitWidth: ytText.implicitWidth + 32; implicitHeight: 40; radius: 20
+                implicitWidth: ytText.implicitWidth + 32; implicitHeight: 32; radius: 9
                 color: ytArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
                 Text { id: ytText; anchors.centerIn: parent; text: I18n.t("Buscar no YouTube Music"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
                 MouseArea { id: ytArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.ytOpen = true; ytPanel.focusSearch() } }
@@ -140,7 +140,7 @@ Scope {
                         Rectangle {
                             required property var modelData
                             readonly property bool sel: modelData === root.p
-                            width: plText.implicitWidth + 24; height: 28; radius: 14
+                            width: plText.implicitWidth + 24; height: 28; radius: 8
                             color: sel ? Qt.rgba(1, 1, 1, 0.9) : plArea.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
                             Text { id: plText; anchors.centerIn: parent; text: parent.modelData.identity || "Player"; color: parent.sel ? "#000000" : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: parent.sel }
                             MouseArea { id: plArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.chosen = parent.modelData }
@@ -353,7 +353,7 @@ Scope {
             anchors.top: parent.top; anchors.right: parent.right
             anchors.margins: 16
             z: 20
-            width: ytBtnT.implicitWidth + 26; height: 32; radius: 16
+            width: ytBtnT.implicitWidth + 26; height: 28; radius: 8
             color: ytBtnA.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
             Text { id: ytBtnT; anchors.centerIn: parent; text: "󰗃  YouTube Music"; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
             MouseArea { id: ytBtnA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.ytOpen = true; ytPanel.focusSearch() } }

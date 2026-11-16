@@ -6,10 +6,17 @@ import QtQuick.Layouts
 import Quickshell
 import "../services"
 
+// Visual do macOS Tahoe: painel flutuante, itens de 30 px, seleção em
+// cápsula cinza translúcida, títulos de grupo pequenos (Favoritos, Locais…).
 Rectangle {
     id: bar
     property var fm
-    color: ShellState.bg
+    radius: ShellState.rLg
+    color: Qt.alpha(ShellState.fg, ShellState.light ? 0.035 : 0.045)
+    border.width: 1
+    border.color: Qt.alpha(ShellState.fg, 0.07)
+    readonly property color selColor: Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12)
+    readonly property color hoverColor: Qt.alpha(ShellState.fg, 0.05)
 
     readonly property var favItems: fm.favorites.map(p => ({ name: p.split("/").filter(x => x).pop() || "/", path: p, icon: "folder", fav: true }))
 
@@ -23,24 +30,24 @@ Rectangle {
         signal clicked()
         signal rightClicked()
         width: parent ? parent.width : 0
-        height: 40; radius: 20
-        color: sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent"
+        height: 30; radius: 8
+        color: sel ? bar.selColor : plArea.containsMouse ? bar.hoverColor : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
         Image {
             id: plIcon
-            x: 14; anchors.verticalCenter: parent.verticalCenter
-            width: 20; height: 20
+            x: 8; anchors.verticalCenter: parent.verticalCenter
+            width: 18; height: 18
             source: ShellState.icon(pl.icon, "folder")
             sourceSize: Qt.size(40, 40)
         }
         Text {
-            anchors.left: plIcon.right; anchors.leftMargin: 12
+            anchors.left: plIcon.right; anchors.leftMargin: 9
             anchors.right: parent.right; anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: pl.label
-            color: pl.sel ? ShellState.onAccent : ShellState.fg
-            font.family: bar.fm.font; font.pixelSize: 13; font.bold: pl.sel
+            color: ShellState.fg
+            font.family: bar.fm.font; font.pixelSize: 13; font.weight: pl.sel ? Font.Medium : Font.Normal
         }
         MouseArea {
             id: plArea
@@ -58,10 +65,10 @@ Rectangle {
         DropArea {
             anchors.fill: parent
             keys: ["files"]
-            onEntered: pl.color = ShellState.s4
-            onExited: pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent")
+            onEntered: pl.color = Qt.alpha(ShellState.accent, 0.3)
+            onExited: pl.color = Qt.binding(() => pl.sel ? bar.selColor : plArea.containsMouse ? bar.hoverColor : "transparent")
             onDropped: d => {
-                pl.color = Qt.binding(() => pl.sel ? ShellState.accent : plArea.containsMouse ? ShellState.s1 : "transparent")
+                pl.color = Qt.binding(() => pl.sel ? bar.selColor : plArea.containsMouse ? bar.hoverColor : "transparent")
                 if (!pl.target.startsWith("/")) { if (pl.target.startsWith("trash")) bar.fm.trashSel(); return }
                 bar.fm.request((d.modifiers & Qt.ControlModifier) ? "copy" : "move", { sources: bar.fm.selectedList.map(e => e.path), dest: pl.target })
             }
@@ -69,14 +76,14 @@ Rectangle {
     }
 
     component Header: Text {
-        leftPadding: 16; topPadding: 16; bottomPadding: 6
+        leftPadding: 8; topPadding: 14; bottomPadding: 4
         color: ShellState.textFaint
-        font.family: bar.fm.font; font.pixelSize: 11; font.bold: true
+        font.family: bar.fm.font; font.pixelSize: 11; font.weight: Font.DemiBold
     }
 
     Flickable {
         anchors.fill: parent
-        anchors.margins: 12
+        anchors.margins: 10
         contentHeight: col.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -84,13 +91,7 @@ Rectangle {
         Column {
             id: col
             width: parent.width
-            spacing: 2
-
-            Text {
-                leftPadding: 10; topPadding: 6; bottomPadding: 10
-                text: I18n.t("Arquivos")
-                color: ShellState.fg; font.family: bar.fm.font; font.pixelSize: 22; font.bold: true
-            }
+            spacing: 1
 
             Place { label: I18n.t("Início"); icon: "user-home"; target: bar.fm.home; onClicked: bar.fm.navigate(target) }
             Repeater {
@@ -110,7 +111,7 @@ Rectangle {
                 onClicked: Privacy.vaultOpen ? bar.fm.navigate(target) : Privacy.openVault()
             }
 
-            Header { visible: bar.favItems.length > 0; text: I18n.t("FAVORITOS") }
+            Header { visible: bar.favItems.length > 0; text: I18n.t("Favoritos") }
             Repeater {
                 model: bar.favItems
                 Place {
@@ -122,7 +123,7 @@ Rectangle {
             }
 
             // Etiquetas coloridas: clique mostra todos os arquivos daquela cor
-            Header { text: I18n.t("ETIQUETAS") }
+            Header { text: I18n.t("Etiquetas") }
             Repeater {
                 model: bar.fm.tagNames
                 Rectangle {
@@ -131,26 +132,26 @@ Rectangle {
                     readonly property string target: "tag:" + modelData
                     readonly property bool sel: bar.fm.path === target && !bar.fm.searching
                     width: col.width
-                    height: 34; radius: 17
-                    color: sel ? ShellState.accent : tgArea.containsMouse ? ShellState.s1 : "transparent"
+                    height: 30; radius: 8
+                    color: sel ? bar.selColor : tgArea.containsMouse ? bar.hoverColor : "transparent"
                     Rectangle {
-                        x: 18; anchors.verticalCenter: parent.verticalCenter
-                        width: 12; height: 12; radius: 6
+                        x: 11; anchors.verticalCenter: parent.verticalCenter
+                        width: 11; height: 11; radius: 5.5
                         color: tagPalette.palette[tg.modelData]
                     }
                     Text {
-                        x: 46; anchors.verticalCenter: parent.verticalCenter
+                        x: 35; anchors.verticalCenter: parent.verticalCenter
                         text: I18n.t(({ red: "Vermelho", orange: "Laranja", yellow: "Amarelo", green: "Verde",
                                         blue: "Azul", purple: "Roxo", gray: "Cinza" })[tg.modelData])
-                        color: tg.sel ? ShellState.onAccent : ShellState.fg
-                        font.family: bar.fm.font; font.pixelSize: 13; font.bold: tg.sel
+                        color: ShellState.fg
+                        font.family: bar.fm.font; font.pixelSize: 13; font.weight: tg.sel ? Font.Medium : Font.Normal
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         visible: (bar.fm.tagCounts[tg.modelData] ?? 0) > 0
                         text: bar.fm.tagCounts[tg.modelData] ?? ""
-                        color: tg.sel ? ShellState.onAccent : ShellState.textFaint
+                        color: ShellState.textFaint
                         font.family: bar.fm.font; font.pixelSize: 11
                     }
                     MouseArea {
@@ -164,17 +165,17 @@ Rectangle {
             }
             TagDots { id: tagPalette; visible: false }
 
-            Header { text: I18n.t("LOCAIS") }
+            Header { text: I18n.t("Locais") }
             Place { label: I18n.t("Lixeira"); icon: "user-trash"; target: "trash:///"; sel: bar.fm.listing.trash; onClicked: bar.fm.navigate(target) }
             Place { label: I18n.t("Computador"); icon: "drive-harddisk"; target: "/"; onClicked: bar.fm.navigate(target) }
 
-            Header { visible: bar.fm.volumes.length > 0; text: I18n.t("DISPOSITIVOS") }
+            Header { visible: bar.fm.volumes.length > 0; text: I18n.t("Dispositivos") }
             Repeater {
                 model: bar.fm.volumes
                 Item {
                     id: vol
                     required property var modelData
-                    width: col.width; height: 40
+                    width: col.width; height: 30
                     Place {
                         anchors.fill: parent
                         label: vol.modelData.name
@@ -186,7 +187,7 @@ Rectangle {
                     Rectangle {
                         visible: vol.modelData.mounted && vol.modelData.canEject
                         anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                        width: 28; height: 28; radius: 14
+                        width: 24; height: 24; radius: 6
                         color: ejArea.containsMouse ? ShellState.s4 : "transparent"
                         Text { anchors.centerIn: parent; text: "󰇪"; color: ShellState.fg; font.family: bar.fm.iconFont; font.pixelSize: 15 }
                         MouseArea { id: ejArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.fm.ejectVolume(vol.modelData) }

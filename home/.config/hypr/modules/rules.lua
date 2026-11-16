@@ -99,7 +99,7 @@ hl.window_rule({
 -- flutuantes do shell (nos outros estilos os painéis são opacos e o blur não aparece)
 hl.layer_rule({
     name  = "blur-orbe-panels",
-    match = { namespace = "^(quickshell|notifications|orbe-keybinds|screenshot-preview)$" },
+    match = { namespace = "^(quickshell|notifications|orbe-keybinds|screenshot-preview|orbe-dock)$" },
     blur = true,
     ignore_alpha = 0.3,
 })
@@ -112,4 +112,11 @@ hl.window_rule({
     size      = "(monitor_w*0.8) (monitor_h*0.6)",
     move      = "(monitor_w*0.1) (monitor_h*0.04)",
     workspace = "special:console silent",
+})
+
+-- Máquina virtual do Windows: a janela (virt-viewer) abre sempre na workspace 5
+hl.window_rule({
+    name  = "windows-vm-ws5",
+    match = { class = "^(virt-viewer|remote-viewer)$" },
+    workspace = "5",
 })

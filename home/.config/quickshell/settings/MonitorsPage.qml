@@ -99,8 +99,9 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 170
-        radius: ShellState.rXl
+        radius: ShellState.rMd
         color: ShellState.s1
+        border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
 
         Item {
             id: map
@@ -226,8 +227,9 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: page.sel !== null
         implicitHeight: selCol.implicitHeight + 28
-        radius: ShellState.rXl
+        radius: ShellState.rMd
         color: ShellState.s1
+        border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
         ColumnLayout {
             id: selCol
             x: 20; y: 14

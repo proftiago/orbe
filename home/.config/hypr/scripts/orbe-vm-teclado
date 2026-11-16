@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Passa o teclado Redragon K673 (USB 2e3c:c365) para a VM windows11 e devolve.
+# Uso: orbe-vm-teclado ligar | desligar | estado
+# Enquanto está na VM, o Linux não recebe as teclas dele (use o do notebook).
+set -euo pipefail
+VM=windows11
+XML='<hostdev mode="subsystem" type="usb" managed="yes"><source><vendor id="0x2e3c"/><product id="0xc365"/></source></hostdev>'
+f=$(mktemp); trap 'rm -f "$f"' EXIT; echo "$XML" > "$f"
+na_vm() { virsh -c qemu:///system dumpxml "$VM" | grep -q "0xc365"; }
+case "${1:-estado}" in
+  ligar)    na_vm && echo "já está na VM" || { virsh -c qemu:///system attach-device "$VM" "$f" --live; echo "teclado na VM"; } ;;
+  desligar) rm -f "${XDG_RUNTIME_DIR}/orbe-vm-teclado.on"; sleep 1.5
+            na_vm && { virsh -c qemu:///system detach-device "$VM" "$f" --live; echo "teclado de volta no Linux"; } || echo "já está no Linux" ;;
+  vigiar)
+    # O app da Redragon reinicia o teclado ao trocar de modo (ex.: 8000 Hz) e
+    # ele volta para o Linux. Enquanto este vigia roda, devolve para a VM.
+    # Para parar: orbe-vm-teclado desligar (ou Ctrl+C).
+    touch "${XDG_RUNTIME_DIR}/orbe-vm-teclado.on"
+    while [ -e "${XDG_RUNTIME_DIR}/orbe-vm-teclado.on" ]; do
+      if grep -qs "2E3C:C365" /sys/bus/hid/drivers/hid-generic/*/uevent 2>/dev/null || ls /sys/bus/hid/drivers/hid-generic 2>/dev/null | grep -qi "2E3C:C365"; then
+        virsh -c qemu:///system detach-device "$VM" "$f" --live >/dev/null 2>&1 || true
+        sleep 0.5
+        virsh -c qemu:///system attach-device "$VM" "$f" --live >/dev/null 2>&1 && echo "$(date +%T) devolvido para a VM"
+        sleep 2
+      fi
+      sleep 1
+    done ;;
+  *)        na_vm && echo "na VM" || echo "no Linux" ;;
+esac

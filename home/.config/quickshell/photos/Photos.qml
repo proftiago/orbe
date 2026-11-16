@@ -172,30 +172,24 @@ Scope {
             anchors.fill: parent
             spacing: 0
 
-            // ---- Lateral ----
-            ColumnLayout {
+            // ---- Lateral (estilo macOS) ----
+            MacSidebar {
                 visible: !win.narrow
-                Layout.preferredWidth: 230
-                Layout.maximumWidth: 230
-                Layout.fillWidth: false
-                Layout.fillHeight: true
-                Layout.margins: 16
-                spacing: 4
-                Text { text: I18n.t("Fotos"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true; bottomPadding: 10; leftPadding: 4 }
+                Layout.preferredWidth: 224
                 Nav { v: "all"; glyph: "󰉏"; label: I18n.t("Todas"); count: root.photos.length }
                 Nav { v: "favs"; glyph: "󰋑"; label: I18n.t("Favoritas"); count: root.photos.filter(p => p.fav).length }
                 Nav { v: "albums"; glyph: "󰉋"; label: I18n.t("Álbuns"); count: root.albums.length }
                 Nav { visible: root.driveAvailable; v: "drive"; glyph: "󰊶"; label: "Google Drive"; count: root.drivePhotos.length }
-                Text { visible: root.albums.length > 0; text: I18n.t("Álbuns"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11; topPadding: 14; bottomPadding: 4; leftPadding: 8 }
+                MacSection { visible: root.albums.length > 0; text: I18n.t("Álbuns") }
                 ListView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    spacing: 1
                     model: root.albums
                     delegate: Nav { required property var modelData; width: ListView.view.width; v: "album:" + modelData.name; glyph: "󰉋"; label: modelData.name; count: modelData.count }
                 }
             }
-            Rectangle { visible: !win.narrow; Layout.fillHeight: true; implicitWidth: 1; color: ShellState.s1 }
 
             // ---- Grade ----
             ColumnLayout {
@@ -235,7 +229,7 @@ Scope {
                         Rectangle {
                             required property string modelData
                             readonly property bool sel: root.view === modelData
-                            width: cT.implicitWidth + 22; height: 28; radius: 14
+                            width: cT.implicitWidth + 22; height: 28; radius: 8
                             color: sel ? ShellState.accent : ShellState.s1
                             Text { id: cT; anchors.centerIn: parent; text: ({ all: I18n.t("Todas"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Drive" })[parent.modelData]; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = parent.modelData; if (root.view === "drive") root.loadDrive() } }
@@ -508,7 +502,7 @@ Scope {
             visible: root.toast !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 84
-            width: tT.implicitWidth + 32; height: 36; radius: 18
+            width: tT.implicitWidth + 32; height: 28; radius: 8
             color: ShellState.s2; z: 30
             Text { id: tT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
@@ -568,27 +562,20 @@ Scope {
         Rectangle { anchors.fill: parent; color: "#ffffff"; opacity: thA.containsMouse ? 0.08 : 0 }
         MouseArea { id: thA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.current = th.idx }
     }
-    component Nav: Rectangle {
-        id: nv
+    component Nav: MacNavRow {
         property string v
-        property string glyph
-        property string label
         property int count: 0
-        readonly property bool sel: root.view === v
-        Layout.fillWidth: true
-        implicitHeight: 40; radius: 20
-        color: sel ? ShellState.accent : nvA.containsMouse ? ShellState.s1 : "transparent"
-        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: nv.glyph; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-        Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; elide: Text.ElideRight; text: nv.label; color: nv.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.sel }
-        Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; visible: nv.count > 0; text: nv.count; color: nv.sel ? ShellState.onAccent : ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
-        MouseArea { id: nvA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = nv.v; if (nv.v === "drive") root.loadDrive() } }
+        glyphColor: "#0a84ff"
+        selected: root.view === v
+        badge: count > 0 ? String(count) : ""
+        onClicked: { root.view = v; if (v === "drive") root.loadDrive() }
     }
     component IconBtn: Rectangle {
         id: ib
         property string glyph
         property bool active: false
         signal clicked()
-        implicitWidth: 38; implicitHeight: 38; radius: 19
+        implicitWidth: 38; implicitHeight: 32; radius: 9
         width: 38; height: 38
         color: active ? ShellState.accent : ibA.containsMouse ? ShellState.s4 : "transparent"
         Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
@@ -611,7 +598,7 @@ Scope {
         property bool primary: false
         signal clicked()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        width: bT.implicitWidth + 26; height: 36; radius: 18
+        width: bT.implicitWidth + 26; height: 28; radius: 8
         color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? ShellState.s4 : ShellState.s2)
         Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
         MouseArea { id: bA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }

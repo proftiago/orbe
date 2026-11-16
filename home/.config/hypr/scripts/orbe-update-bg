@@ -30,6 +30,9 @@ os.makedirs(os.path.dirname(STATE), exist_ok=True)
 log = open(LOG, "w", buffering=1)
 
 
+# sudo já liberado sem senha para este usuário? (sudo -n não pergunta nada)
+SEM_SENHA = subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0
+
 def t(pt, en):
     return pt if PT else en
 
@@ -136,8 +139,12 @@ if repo:
         for l in fake:
             log.write(l + "\n"); ler_root(l); time.sleep(0.4)
     else:
-        prog(2, t("Esperando a senha…", "Waiting for the password…"))
-        code = correr(["pkexec", os.path.join(LIB, "orbe-update-root")], ler_root)
+        # sudo sem senha (configurado no sistema) evita a janelinha; senão, pkexec
+        if SEM_SENHA:
+            code = correr(["sudo", "-n", os.path.join(LIB, "orbe-update-root")], ler_root)
+        else:
+            prog(2, t("Esperando a senha…", "Waiting for the password…"))
+            code = correr(["pkexec", os.path.join(LIB, "orbe-update-root")], ler_root)
     if code in (126, 127):          # janela da senha fechada / senha recusada
         prog(0, voltar=True, txt=t("Cancelado: a senha não foi confirmada", "Cancelled: password not confirmed"))
         fim(126)
@@ -167,7 +174,7 @@ if aur:
         c = 0
     else:
         # --sudo pkexec: para instalar o pacote compilado, a mesma janelinha de senha
-        c = correr(["yay", "-Sua", "--noconfirm", "--sudo", "pkexec",
+        c = correr(["yay", "-Sua", "--noconfirm", "--sudo", "sudo" if SEM_SENHA else "pkexec",
                     "--answerclean", "None", "--answerdiff", "None", "--answeredit", "None"], ler_aur)
     if c != 0:
         code = c

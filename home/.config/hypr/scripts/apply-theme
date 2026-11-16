@@ -21,6 +21,15 @@ CACHE = os.path.join(HOME, ".cache", "apply-theme.last")
 ICON_THEME = "MacTahoe-accent"
 
 
+def chosen_icons():
+    """Tema de ícones escolhido em Configurações › Aparência (padrão: MacTahoe na cor de destaque)."""
+    try:
+        import json
+        return json.load(open(os.path.join(HOME, ".config/hypr/modules/settings.json"))).get("icons", {}).get("theme") or ICON_THEME
+    except Exception:
+        return ICON_THEME
+
+
 def run(*cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
@@ -126,7 +135,7 @@ def write_qt6ct():
         f.write("[Appearance]\n"
                 f"color_scheme_path={d}/colors/matugen.conf\n"
                 "custom_palette=true\n"
-                f"icon_theme={ICON_THEME}\n"
+                f"icon_theme={chosen_icons()}\n"
                 "standard_dialogs=default\n"
                 "style=Fusion\n\n"
                 "[Fonts]\n"
@@ -227,7 +236,7 @@ def main():
     write_icon_theme(variant, hexc)
     write_app_icons("#" + hexc)
     for ini in ("gtk-3.0", "gtk-4.0"):
-        set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", ICON_THEME)
+        set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", chosen_icons())
     write_qt6ct()
 
     # GTK 3 relê o tema (e o gtk.css) quando o nome muda: troca e volta
@@ -235,7 +244,7 @@ def main():
     gset("gtk-theme", "Adwaita")
     gset("gtk-theme", gtk)
     gset("icon-theme", "Adwaita")
-    gset("icon-theme", ICON_THEME)
+    gset("icon-theme", chosen_icons())
     # kitty relê a configuração (colors.conf) com SIGUSR1
     run("pkill", "-USR1", "-x", "kitty")
     # Navegador Zen: o Pywalfox aplica a paleta (~/.cache/wal/colors.json) na hora

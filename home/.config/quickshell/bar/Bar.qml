@@ -131,6 +131,14 @@ PanelWindow {
 
     property bool open: false         // calendário
     property bool launcherOpen: false // lançador de apps
+    // Super+Espaço segue o estilo escolhido em Aparência › Launcher
+    function toggleLauncher() {
+        const st = ShellState.launcherStyle
+        if (st === "vicinae") Quickshell.execDetached(["sh", "-c", "vicinae toggle || { systemctl --user start vicinae.service; sleep 1; vicinae open; }"])
+        else if (st === "launchpad") { launcherOpen = false; LaunchpadState.toggle(bar.screen) }
+        else if (st === "spotlight") { launcherOpen = false; LaunchpadState.toggleSpot(bar.screen) }
+        else launcherOpen = !launcherOpen
+    }
     property bool styleOpen: false    // estilo e cores
     property bool webappOpen: false   // criador de web apps
     property bool powerOpen: false    // menu de energia
@@ -283,7 +291,7 @@ PanelWindow {
     QtObject {
         id: islandApi
         function toggle(): void { bar.open = !bar.open }
-        function launcher(): void { bar.launcherOpen = !bar.launcherOpen }
+        function launcher(): void { bar.toggleLauncher() }
         // Abre a busca já com um texto (ex.: qs ipc call island search ":email")
         function search(text: string): void {
             bar.pendingSearch = text
@@ -431,7 +439,7 @@ PanelWindow {
             x: 6
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
-            BarButton { glyph: "󰀻"; onClicked: { bar.dropX = -1; bar.launcherOpen = true } }
+            BarButton { glyph: "󰀻"; onClicked: { bar.dropX = -1; bar.toggleLauncher() } }
             Row {
                 id: wsRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -775,6 +783,7 @@ PanelWindow {
                     sourceComponent: Component {
                         Launcher {
                             grand: bar.unified
+                            look: ShellState.launcherStyle === "spotlight" ? "spotlight" : "classic"
                             onCloseRequested: bar.launcherOpen = false
                             onWebAppRequested: url => bar.openWebApp(url)
                             // Ações da busca que abrem outro painel da ilha
@@ -1184,7 +1193,6 @@ PanelWindow {
         case "sharing":   break
         case "recovered": break
         case "reminder":  break
-        case "noteSaved": Quickshell.execDetached(["qs", "ipc", "call", "notes", "openPath", a.path, "-1"]); break
         case "display":   if (a.connected) Display.set(true); break
         case "doctor":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "doctor"]); break
         case "rain":      open = true; break

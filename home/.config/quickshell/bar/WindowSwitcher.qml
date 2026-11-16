@@ -67,7 +67,7 @@ Item {
     }
     function iconFor(cls) {
         const e = DesktopEntries.heuristicLookup(cls)
-        return Quickshell.iconPath(e?.icon ?? cls.toLowerCase(), true)
+        return ShellState.icon(e?.icon ?? cls.toLowerCase(), true)
     }
 
     Text {

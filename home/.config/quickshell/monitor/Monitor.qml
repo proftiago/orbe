@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../common"
 
 Scope {
     id: root
@@ -98,8 +99,7 @@ Scope {
                 spacing: 10
                 Text { text: I18n.t("Monitor"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
                 Item { implicitWidth: 8 }
-                Tab { text: I18n.t("Visão geral"); selected: root.tab === "overview"; onClicked: root.tab = "overview" }
-                Tab { text: I18n.t("Apps"); selected: root.tab === "apps"; onClicked: root.tab = "apps" }
+                MacSegmented { model: [["overview", I18n.t("Visão geral")], ["apps", I18n.t("Apps")]]; value: root.tab; onPicked: v => root.tab = v }
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: win.wide
@@ -178,9 +178,9 @@ Scope {
                     spacing: 8
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 38; radius: 19
-                        color: ShellState.s1
-                        Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                        implicitHeight: 30; radius: 8
+                        color: Qt.alpha(ShellState.fg, 0.07)
+                        Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                         TextInput {
                             id: search
                             anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
@@ -191,9 +191,7 @@ Scope {
                             Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text; text: I18n.t("Buscar app"); color: ShellState.textFaint; font: search.font }
                         }
                     }
-                    Tab { text: "CPU"; selected: root.sortBy === "cpu"; onClicked: root.sortBy = "cpu" }
-                    Tab { text: I18n.t("Memória"); selected: root.sortBy === "mem"; onClicked: root.sortBy = "mem" }
-                    Tab { text: I18n.t("Nome"); selected: root.sortBy === "name"; onClicked: root.sortBy = "name" }
+                    MacSegmented { model: [["cpu", "CPU"], ["mem", I18n.t("Memória")], ["name", I18n.t("Nome")]]; value: root.sortBy; onPicked: v => root.sortBy = v }
                 }
 
                 ListView {
@@ -284,8 +282,9 @@ Scope {
         Layout.fillWidth: true
         // Os cartões dividem a altura da janela (mínimo 170)
         implicitHeight: Math.max(170, (flick.height - 28) / (win.wide ? 3 : 2))
-        radius: ShellState.rXl
-        color: ShellState.s0
+        radius: ShellState.rMd
+        color: ShellState.s1
+        border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
 
         ColumnLayout {
             anchors.fill: parent
@@ -365,8 +364,8 @@ Scope {
         property string text
         property bool selected: false
         signal clicked()
-        implicitWidth: tbText.implicitWidth + 28; implicitHeight: 32; radius: 16
-        color: selected ? ShellState.accent : tbArea.containsMouse ? ShellState.s3 : ShellState.s1
+        implicitWidth: tbText.implicitWidth + 28; implicitHeight: 28; radius: 8
+        color: selected ? ShellState.accent : tbArea.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
         Text { id: tbText; anchors.centerIn: parent; text: tb.text; color: tb.selected ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: tb.selected }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
     }

@@ -9,6 +9,7 @@
 --   externo  -> ids 6 a 10
 --   sem externo, as janelas de 6 a 10 voltam para 1 a 5 no notebook
 --
+-- Com monitor externo, por padrão SÓ ELE fica ligado (ORBE_DISPLAY_MODE).
 -- Duplicar (apresentar): o externo mostra o mesmo que o notebook. Alterna com
 -- ORBE_DISPLAY("mirror" | "extend") (botão "Tela externa" do menu rápido,
 -- SUPER + SHIFT + P); volta a estender sozinho quando o monitor sai.
@@ -18,6 +19,17 @@ local LAPTOP = os.getenv("HYPR_LAPTOP_OUTPUT") or "^eDP" -- padrão Lua do nome 
 -- Regras base: resolução preferida de cada tela
 hl.monitor({ output = "eDP-1", mode = "preferred", position = "0x0", scale = 1 })
 hl.monitor({ output = "",      mode = "preferred", position = "auto", scale = "auto" })
+
+-- Monitores usados de ponta-cabeça (girados 180°): trecho do nome/modelo -> giro
+-- 0 = normal, 1 = 90°, 2 = 180°, 3 = 270°
+local ROTATE = { ["P2719H"] = 2 }   -- Dell de ponta-cabeça (borda e botão para cima); {} desfaz
+local function rot(m)
+    local id = (m.description or "") .. " " .. (m.model or "")
+    for k, v in pairs(ROTATE) do
+        if id:find(k, 1, true) then return v end
+    end
+    return 0
+end
 
 -- Tamanho lógico (já considerando a escala)
 local function logical(m)
@@ -89,12 +101,17 @@ function ORBE_WS(n)
 end
 
 ORBE_MIRROR = false
+-- Modo com monitor externo: "only" (padrão: só o externo, a tela do notebook
+-- desliga), "extend" (as duas telas) ou "mirror" (duplicar, para apresentar).
+-- Volta a "only" sempre que o externo sai.
+ORBE_DISPLAY_MODE = "only"
 local mirrorOut = nil   -- o externo que está duplicando (pode sumir da lista de monitores)
 local rearrangeTimer
 
 local function arrange()
     local laptop, external
-    for _, m in ipairs(hl.get_monitors()) do
+    -- "all": inclui a tela do notebook mesmo desligada
+    for _, m in ipairs(hl.get_monitors({ all = true })) do
         if m.name:match(LAPTOP) then
             laptop = laptop or m
         else
@@ -102,6 +119,23 @@ local function arrange()
         end
     end
     if not laptop then return end
+
+    -- Sem externo: a tela do notebook sempre volta a ligar
+    if not external then ORBE_DISPLAY_MODE = "only"; ORBE_MIRROR = false end
+
+    -- Só o externo: configura o externo e desliga a tela do notebook
+    if external and ORBE_DISPLAY_MODE == "only" and not ORBE_MIRROR then
+        local saved = (HYPR_SETTINGS and HYPR_SETTINGS.monitors) or {}
+        local s = saved[external.name]
+        if s then
+            hl.monitor({ output = external.name, mode = s.mode, position = "0x0", scale = s.scale, transform = rot(external) })
+        else
+            hl.monitor({ output = external.name, mode = "preferred", position = "0x0", scale = external.scale, transform = rot(external) })
+        end
+        hl.monitor({ output = laptop.name, disabled = true })
+        assignWorkspaces(external, nil)   -- janelas de 6–10 voltam para 1–5
+        return
+    end
 
     -- Duplicar: o externo espelha o notebook; tudo fica no notebook
     if ORBE_MIRROR and (external or mirrorOut) then
@@ -114,7 +148,7 @@ local function arrange()
     if mirrorOut then
         local out = mirrorOut
         mirrorOut = nil
-        hl.monitor({ output = out, mode = "preferred", position = "0x0", scale = 1, mirror = "none" })
+        hl.monitor({ output = out, mode = "preferred", position = "0x0", scale = 1, mirror = "none", transform = rot({ description = out }) })
         rearrangeTimer = hl.timer(arrange, { timeout = 400, type = "oneshot" })
         return
     end
@@ -126,7 +160,7 @@ local function arrange()
         for _, m in ipairs(hl.get_monitors()) do
             local s = saved[m.name]
             if s then
-                hl.monitor({ output = m.name, mode = s.mode, position = s.position, scale = s.scale })
+                hl.monitor({ output = m.name, mode = s.mode, position = s.position, scale = s.scale, transform = rot(m) })
             end
         end
         assignWorkspaces(laptop, external)
@@ -143,7 +177,7 @@ local function arrange()
     local lw     = logical(laptop)
 
     -- Externo no topo (0,0); notebook logo abaixo, centralizado
-    hl.monitor({ output = external.name, mode = "preferred", position = "0x0", scale = external.scale })
+    hl.monitor({ output = external.name, mode = "preferred", position = "0x0", scale = external.scale, transform = rot(external) })
     hl.monitor({ output = laptop.name,   mode = "preferred",
                  position = math.floor((ew - lw) / 2) .. "x" .. eh, scale = laptop.scale })
     assignWorkspaces(laptop, external)
@@ -151,13 +185,54 @@ end
 
 function ORBE_DISPLAY(mode)
     ORBE_MIRROR = (mode == "mirror")
-    arrange()
+    ORBE_DISPLAY_MODE = (mode == "mirror" or mode == "extend") and mode or "only"
+    -- ao sair do "só o externo", liga a tela do notebook antes de arrumar
+    for _, m in ipairs(hl.get_monitors({ all = true })) do
+        if m.name:match(LAPTOP) and ORBE_DISPLAY_MODE ~= "only" then
+            hl.monitor({ output = m.name, mode = "preferred", position = "auto", scale = 1 })
+        end
+    end
+    rearrangeTimer = hl.timer(arrange, { timeout = 400, type = "oneshot" })
 end
 
 hl.on("hyprland.start",  arrange)
 hl.on("monitor.added",   arrange)
 hl.on("monitor.removed", function()
-    ORBE_MIRROR = false   -- tirou o monitor: volta a estender da próxima vez
-    mirrorOut = nil
+    -- (desligar a tela do notebook no modo "só o externo" também dispara este
+    -- evento; só zera o modo quando o externo saiu de verdade)
+    local ext = false
+    for _, m in ipairs(hl.get_monitors({ all = true })) do
+        if not m.name:match(LAPTOP) then ext = true end
+    end
+    if not ext then
+        ORBE_MIRROR = false   -- tirou o monitor: volta ao padrão da próxima vez
+        ORBE_DISPLAY_MODE = "only"
+        mirrorOut = nil
+    end
     arrange()
 end)
+
+-- Reaplica o giro depois do settings.lua (que é carregado por último e
+-- redefine as telas salvas sem o giro). Chamado no fim do hyprland.lua.
+function ORBE_ROTATE_APPLY()
+    local saved = (HYPR_SETTINGS and HYPR_SETTINGS.monitors) or {}
+    -- o settings.lua religa a tela do notebook: no "só o externo", desliga de novo
+    local laptopName, hasExternal = nil, false
+    for _, m in ipairs(hl.get_monitors({ all = true })) do
+        if m.name:match(LAPTOP) then laptopName = m.name else hasExternal = true end
+    end
+    if laptopName and hasExternal and ORBE_DISPLAY_MODE == "only" and not ORBE_MIRROR then
+        hl.monitor({ output = laptopName, disabled = true })
+    end
+    for _, m in ipairs(hl.get_monitors()) do
+        local r = rot(m)
+        if r ~= 0 and not ORBE_MIRROR then
+            local s = saved[m.name]
+            if s then
+                hl.monitor({ output = m.name, mode = s.mode, position = s.position, scale = s.scale, transform = r })
+            else
+                hl.monitor({ output = m.name, mode = "preferred", position = "auto", scale = m.scale, transform = r })
+            end
+        end
+    end
+end

@@ -337,17 +337,18 @@ Scope {
         Layout.fillHeight: true
         Layout.minimumHeight: 38
         radius: Math.min(width, height) / 2
-        color: kind === "eq" ? ShellState.accent
-             : kind === "op" ? Qt.alpha(ShellState.accent, ma.containsMouse ? 0.30 : 0.18)
-             : kind === "fn" ? (ma.containsMouse ? ShellState.s4 : ShellState.s3)
-             : (ma.containsMouse ? ShellState.s3 : ShellState.s1)
+        // cores da Calculadora do macOS: operações em laranja, funções em
+        // cinza claro, números em cinza escuro
+        color: kind === "eq" || kind === "op" ? (ma.pressed ? "#fcc78d" : ma.containsMouse ? "#ffb340" : "#ff9f0a")
+             : kind === "fn" ? (ma.pressed ? "#8e8e93" : ma.containsMouse ? "#6e6e72" : (ShellState.light ? "#d4d4d2" : "#5c5c5f"))
+             : (ma.pressed ? "#636366" : ma.containsMouse ? (ShellState.light ? "#e6e6e8" : "#3a3a3c") : (ShellState.light ? "#f2f2f4" : "#2a2a2c"))
         scale: ma.pressed ? 0.94 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
             anchors.centerIn: parent
             text: k.label
-            color: k.kind === "eq" ? ShellState.onAccent : k.kind === "op" ? ShellState.accent : ShellState.fg
+            color: k.kind === "eq" || k.kind === "op" ? "#ffffff" : ShellState.light && k.kind === "fn" ? "#000000" : ShellState.fg
             font.family: ShellState.uiFont
             // Os sinais ÷ × − + são pequenos na fonte: um pouco maiores
             font.pixelSize: (k.kind === "op" || k.kind === "eq" ? 1.3 : 1) * (k.small ? Math.min(19, k.height * 0.38) : Math.min(28, k.height * 0.42))

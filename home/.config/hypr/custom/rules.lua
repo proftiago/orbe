@@ -18,3 +18,4 @@ hl.window_rule({ match = { class = "^(hyprgrok-session)$" }, center = true })
 
 -- END HYPRGROK
 
+

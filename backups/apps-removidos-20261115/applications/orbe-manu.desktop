@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Manu
+GenericName=Assistente (Claude)
+Comment=Converse com a Manu, sua assistente com o Claude Code (planeta de holograma)
+Exec=/home/tiago/.config/hypr/scripts/orbe-manu
+Icon=orbe-manu
+Terminal=false
+Categories=Utility;
+StartupWMClass=orbe-manu
+Keywords=claude;manu;assistente;ia;jarvis;

@@ -73,14 +73,14 @@ ColumnLayout {
                     IconBtn { glyph: "󰆴"; danger: true; tip: I18n.t("Apagar"); onActivated: Hooks.remove(rr.modelData.id) }
                     // Liga/desliga
                     Rectangle {
-                        implicitWidth: 48; implicitHeight: 28; radius: 14
+                        implicitWidth: 42; implicitHeight: 24; radius: 12
                         color: rr.modelData.on ? ShellState.accent : ShellState.s4
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Rectangle {
-                            width: 22; height: 22; radius: 11
+                            width: 20; height: 20; radius: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            x: rr.modelData.on ? parent.width - width - 3 : 3
-                            color: rr.modelData.on ? ShellState.onAccent : ShellState.textDim
+                            x: rr.modelData.on ? parent.width - width - 2 : 2
+                            color: rr.modelData.on ? ShellState.onAccent : "#ffffff"
                             Behavior on x { NumberAnimation { duration: 160 } }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Hooks.toggle(rr.modelData.id) }

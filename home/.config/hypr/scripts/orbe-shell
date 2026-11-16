@@ -44,6 +44,10 @@ while :; do
     unset QT_SCALE_FACTOR
     if [ -n "$scale" ] && [ "$scale" != "1" ] && [ "$scale" != "1.0" ]; then export QT_SCALE_FACTOR="$scale"; fi
 
+    # Ícones escolhidos em Configurações › Aparência (padrão: MacTahoe na cor de destaque)
+    icons=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.config/hypr/modules/settings.json"))).get("icons", {}).get("theme", ""))' 2>/dev/null)
+    export QS_ICON_THEME="${icons:-MacTahoe-accent}"
+
     qs 9>&- &
     pid=$!
     unset QT_SCALE_FACTOR

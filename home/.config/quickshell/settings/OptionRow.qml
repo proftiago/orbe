@@ -37,7 +37,7 @@ Item {
                 Layout.fillWidth: true
                 text: row.opt.label
                 color: ShellState.fg
-                font.family: row.app.font; font.pixelSize: 14
+                font.family: row.app.font; font.pixelSize: 13
                 elide: Text.ElideRight
             }
             Text {
@@ -63,15 +63,15 @@ Item {
             // Interruptor (sim/não)
             Rectangle {
                 visible: row.opt.type === "bool"
-                implicitWidth: 48; implicitHeight: 28
-                radius: 14
+                implicitWidth: 42; implicitHeight: 24
+                radius: 12
                 color: row.opt.value ? ShellState.accent : ShellState.s4
                 Behavior on color { ColorAnimation { duration: 150 } }
                 Rectangle {
-                    width: 22; height: 22; radius: 11
+                    width: 20; height: 20; radius: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    x: row.opt.value ? parent.width - width - 3 : 3
-                    color: row.opt.value ? ShellState.onAccent : ShellState.textDim
+                    x: row.opt.value ? parent.width - width - 2 : 2
+                    color: row.opt.value ? ShellState.onAccent : "#ffffff"
                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
                 }
                 MouseArea {
@@ -94,7 +94,7 @@ Item {
             }
         }
 
-        // Controle deslizante estilo Material 3: trilho grosso + marcador vertical
+        // Controle deslizante estilo macOS
         Item {
             id: slider
             visible: row.numeric
@@ -105,25 +105,20 @@ Item {
             readonly property real step: row.opt.step ?? 1
             readonly property real frac: Math.max(0, Math.min(1, ((row.opt.value ?? 0) - min) / (max - min)))
 
-            Rectangle {   // parte ativa
+            Rectangle {   // trilho (estilo macOS: fino, com a parte ativa na cor de destaque)
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, slider.frac * slider.width - 6)
-                height: 16; radius: 8
-                color: ShellState.accent
+                width: parent.width; height: 4; radius: 2
+                color: Qt.alpha(ShellState.fg, 0.14)
+                Rectangle { width: slider.frac * parent.width; height: parent.height; radius: 2; color: ShellState.accent }
             }
-            Rectangle {   // parte inativa
+            Rectangle {   // bolinha
                 anchors.verticalCenter: parent.verticalCenter
-                x: slider.frac * slider.width + 6
-                width: Math.max(0, slider.width - x)
-                height: 16; radius: 8
-                color: ShellState.s4
-            }
-            Rectangle {   // marcador
-                anchors.verticalCenter: parent.verticalCenter
-                x: slider.frac * slider.width - width / 2
-                width: 4; height: drag.pressed ? 32 : 28; radius: 2
-                color: ShellState.accent
-                Behavior on height { NumberAnimation { duration: 100 } }
+                x: slider.frac * (slider.width - width)
+                width: 20; height: 20; radius: 10
+                color: "#ffffff"
+                border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.12)
+                scale: drag.pressed ? 1.1 : 1
+                Behavior on scale { NumberAnimation { duration: 100 } }
             }
             MouseArea {
                 id: drag
@@ -160,15 +155,15 @@ Item {
                 Rectangle {
                     required property var modelData
                     readonly property bool sel: String(row.opt.value) === String(modelData[0])
-                    width: chipText.implicitWidth + 28; height: 34; radius: 17
-                    color: sel ? ShellState.accent : chipArea.containsMouse ? ShellState.s3 : ShellState.s2
+                    width: chipText.implicitWidth + 24; height: 28; radius: 7
+                    color: sel ? ShellState.accent : chipArea.containsMouse ? Qt.alpha(ShellState.fg, 0.09) : Qt.alpha(ShellState.fg, 0.07)
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
                         id: chipText
                         anchors.centerIn: parent
                         text: parent.modelData[1]
                         color: parent.sel ? ShellState.onAccent : ShellState.fg
-                        font.family: row.app.font; font.pixelSize: 12; font.bold: parent.sel
+                        font.family: row.app.font; font.pixelSize: 12; font.weight: parent.sel ? Font.DemiBold : Font.Normal
                     }
                     MouseArea {
                         id: chipArea

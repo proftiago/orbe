@@ -44,7 +44,7 @@ Rectangle {
                 Rectangle {
                     required property var modelData
                     readonly property bool sel: panel.tab === modelData[0]
-                    width: tabT.implicitWidth + 24; height: 30; radius: 15
+                    width: tabT.implicitWidth + 24; height: 28; radius: 8
                     color: sel ? "#ffffff" : tabA.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.08)
                     Text { id: tabT; anchors.centerIn: parent; text: parent.modelData[1]; color: parent.sel ? "#000000" : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.sel }
                     MouseArea { id: tabA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { panel.tab = parent.modelData[0]; if (panel.tab === "downloads") YtMusic.refreshDownloads() } }
@@ -56,7 +56,7 @@ Rectangle {
         Rectangle {
             visible: panel.tab === "search" && !YtMusic.detail
             Layout.fillWidth: true
-            implicitHeight: 40; radius: 20
+            implicitHeight: 32; radius: 9
             color: Qt.rgba(1, 1, 1, 0.1)
             border.width: searchIn.activeFocus ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.4)
             Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: YtMusic.searching ? "󰔟" : "󰍉"; color: Qt.rgba(1, 1, 1, 0.6); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }

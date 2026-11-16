@@ -246,6 +246,7 @@ sof-firmware
 sshfs
 steam
 sudo
+swtpm
 sysfsutils
 tailscale
 tesseract
@@ -270,6 +271,8 @@ usb_modeswitch
 usbutils
 uv
 vim
+virt-manager
+virt-viewer
 vlc-plugins-all
 vpl-gpu-rt
 vulkan-intel

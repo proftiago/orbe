@@ -27,12 +27,12 @@ ColumnLayout {
     component Switch_: Rectangle {
         property bool on: false
         signal toggled()
-        implicitWidth: 48; implicitHeight: 28; radius: 14
+        implicitWidth: 42; implicitHeight: 24; radius: 12
         color: on ? ShellState.accent : ShellState.s4
         Behavior on color { ColorAnimation { duration: 150 } }
         Rectangle {
-            width: 22; height: 22; radius: 11; y: 3
-            x: parent.on ? parent.width - width - 3 : 3
+            width: 20; height: 20; radius: 10; y: 2
+            x: parent.on ? parent.width - width - 2 : 2
             color: parent.on ? ShellState.onAccent : ShellState.fg
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         }

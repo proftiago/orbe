@@ -22,7 +22,11 @@
   "exclude": [
     "/home/tiago/**",
     "/var/cache/pacman/pkg/**",
-    "/root/**"
+    "/root/**",
+    "/srv/jogos/**",
+    "/srv/vms/**",
+    "/var/cache/rclone-tiago/**",
+    "/var/lib/docker/**"
   ],
   "exclude-apps": []
 }

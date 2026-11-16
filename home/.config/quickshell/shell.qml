@@ -12,35 +12,27 @@ import "files"
 import "lock"
 import "screenshot"
 import "keybinds"
-import "annotate"
 import "welcome"
 import "privacy"
-import "notes"
 import "monitor"
 import "music"
 import "store"
 import "reader"
-import "agenda"
 import "overview"
 import "dock"
-import "aulas"
-import "quadro"
-import "gravador"
 import "today"
 import "scan"
 import "viewer"
 import "calc"
 import "mixer"
-import "apuracao"
 import "theme"
-import "tasks"
 import "photos"
 import "services"
 import "common"
 
 ShellRoot {
     // Serviços que precisam rodar desde o início (luz noturna, atualizações, gravação)
-    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders, LockLook, Futebol, WifiWatch, Hooks, Usb]
+    readonly property var _services: [Night, Updates, Laptop, Recorder, Focus, Info, WallDay, Devices, Music, Health, ScreenTime, GameMode, ScreenShare, Zoom, Privacy, Snippets, Noise, Display, Reminders, LockLook, Futebol, WifiWatch, Hooks, Usb, DockState]
 
     Variants {
         model: Quickshell.screens
@@ -68,6 +60,8 @@ ShellRoot {
         function switcher(step: int): void { Bars.focused()?.api.switcher(step) }
         function switcherDone(commit: int): void { Bars.focused()?.api.switcherDone(commit) }
     }
+    LaunchpadWindow {}
+    SpotlightWindow {}
     Variants {
         model: Quickshell.screens
         WorkspaceDots {}
@@ -84,11 +78,8 @@ ShellRoot {
     ShotPreview {}
     ShotEditor {}
     Keybinds {}
-    Annotate {}
     Welcome {}
     VaultDialog {}
-    Notes {}
-    Agenda {}
     Overview {}
     ThemePicker {}
     Dock {}
@@ -101,14 +92,9 @@ ShellRoot {
     AppSlot { id: storeApp; Store {} }
     AppSlot { id: readerApp; Reader {} }
     AppSlot { id: photosApp; Photos {} }
-    AppSlot { id: tasksApp; Tasks {} }
-    AppSlot { id: aulasApp; Aulas {} }
-    AppSlot { id: quadroApp; Quadro {} }
-    AppSlot { id: gravadorApp; Gravador {} }
     AppSlot { id: scanApp; Scan {} }
     AppSlot { id: calcApp; Calc {} }
     AppSlot { id: mixerApp; Mixer {} }
-    AppSlot { id: apuracaoApp; Apuracao {} }
     AppSlot { id: viewerApp; Viewer {} }
     IpcHandler {
         target: "monitor"
@@ -153,12 +139,6 @@ ShellRoot {
         function close(): void { viewerApp.get().ipc.close() }
     }
     IpcHandler {
-        target: "apuracao"
-        function toggle(): void { apuracaoApp.get().ipc.toggle() }
-        function open(cargo: string, uf: string): void { apuracaoApp.get().ipc.open(cargo, uf) }
-        function state(): string { return apuracaoApp.get().ipc.state() }
-    }
-    IpcHandler {
         target: "mixer"
         function toggle(): void { mixerApp.get().ipc.toggle() }
         function open(tab: string): void { mixerApp.get().ipc.open(tab) }
@@ -177,25 +157,5 @@ ShellRoot {
         function scanPage(): void { scanApp.get().ipc.scanPage() }
         function state(): string { return scanApp.get().ipc.state() }
         function saveAs(name: string): void { scanApp.get().ipc.saveAs(name) }
-    }
-    IpcHandler { target: "gravador"; function toggle(): void { gravadorApp.get().ipc.toggle() } }
-    IpcHandler {
-        target: "quadro"
-        function toggle(): void { quadroApp.get().ipc.toggle() }
-        function demo(): void { quadroApp.get().ipc.demo() }
-        function exportPdf(): void { quadroApp.get().ipc.exportPdf() }
-    }
-    IpcHandler {
-        target: "aulas"
-        function toggle(): void { aulasApp.get().ipc.toggle() }
-        function summary(): string { return aulasApp.get().ipc.summary() }
-        function auloes(): void { aulasApp.get().ipc.auloes() }
-    }
-    IpcHandler {
-        target: "tasks"
-        function toggle(): void { tasksApp.get().ipc.toggle() }
-        function add(text: string): void { tasksApp.get().ipc.add(text) }
-        function list(): string { return tasksApp.get().ipc.list() }
-        function view(v: string): void { tasksApp.get().ipc.view(v) }
     }
 }

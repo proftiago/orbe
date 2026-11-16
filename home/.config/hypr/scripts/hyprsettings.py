@@ -18,6 +18,8 @@ Comandos (saída em JSON):
   monitor-auto                   apaga os ajustes de tela (volta ao automático)
   cursors                        temas de cursor instalados
   cursor-set TEMA TAMANHO        troca o cursor (ao vivo e salvo)
+  icons                          temas de ícones instalados (com prévia)
+  icon-set TEMA                  troca os ícones (apps na hora; barra/menu ao reiniciar a interface)
   layouts | variants LAYOUT      layouts/variações de teclado
   binds                          atalhos do binds.lua
   bind-set LINHA TEXTO COMBO     troca a combinação da linha (TEXTO = a linha
@@ -202,6 +204,7 @@ def load():
     d.setdefault("options", {})
     d.setdefault("monitors", {})
     d.setdefault("cursor", {})
+    d.setdefault("icons", {})
     return d
 
 
@@ -260,6 +263,8 @@ def save(d):
         lines += ["", f'hl.env("XCURSOR_THEME", {json.dumps(c["theme"])})',
                   f'hl.env("XCURSOR_SIZE", "{int(c.get("size", 24))}")',
                   f'hl.env("HYPRCURSOR_SIZE", "{int(c.get("size", 24))}")']
+    if d.get("icons", {}).get("theme"):
+        lines += ["", f'hl.env("QS_ICON_THEME", {json.dumps(d["icons"]["theme"])})']
     lines.append("")
     with open(LUA + ".tmp", "w") as f:
         f.write("\n".join(lines))
@@ -393,6 +398,125 @@ def cursor_set(theme, size):
     d = load()
     d["cursor"] = {"theme": theme, "size": size}
     save(d)
+
+
+# ---------------------------------------------------------------------------
+# Ícones
+# ---------------------------------------------------------------------------
+ICON_AUTO = "MacTahoe-accent"   # gerado pelo apply-theme na cor de destaque
+ICON_BASES = (os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"), "/usr/share/icons")
+ICON_HIDE = {"default", "hicolor", "locolor", "orbe-appimage", "AdwaitaLegacy"}
+ICON_PREVIEW = [["folder", "Places"], ["user-home", "Places"],
+                ["org.gnome.Nautilus", "Applications", "system-file-manager"],
+                ["firefox", "Applications", "web-browser"],
+                ["utilities-terminal", "Applications", "kitty"],
+                ["preferences-system", "Applications", "org.gnome.Settings"]]
+
+
+def _icon_index(name):
+    for base in ICON_BASES:
+        p = os.path.join(base, name, "index.theme")
+        if os.path.isfile(p):
+            return os.path.dirname(p)
+    return None
+
+
+def _ini(path):
+    sec, out_ = None, {}
+    try:
+        for line in open(path, errors="replace"):
+            line = line.strip()
+            if line.startswith("["):
+                sec = line[1:-1]; out_.setdefault(sec, {})
+            elif "=" in line and sec:
+                k, _sp, v = line.partition("="); out_[sec][k.strip()] = v.strip()
+    except OSError:
+        pass
+    return out_
+
+
+def _find_icon(theme, names, context, depth=0, seen=None):
+    seen = seen if seen is not None else set()
+    if depth > 4 or theme in seen:
+        return None
+    seen.add(theme)
+    root = _icon_index(theme)
+    if not root:
+        return None
+    ini = _ini(os.path.join(root, "index.theme"))
+    dirs = [d for d in ini.get("Icon Theme", {}).get("Directories", "").split(",") if d]
+    def rank(d):
+        info = ini.get(d, {})
+        size = int(info.get("Size", "0") or 0)
+        scal = info.get("Type", "") == "Scalable"
+        return (0 if scal else 1, abs(size - 48))
+    cand = sorted([d for d in dirs if ini.get(d, {}).get("Context", "") == context
+                   and "symbolic" not in d], key=rank)
+    for name in names:
+        for d in cand:
+            for ext in (".svg", ".png"):
+                f = os.path.join(root, d, name + ext)
+                if os.path.exists(f):
+                    return os.path.realpath(f)
+    for parent in ini.get("Icon Theme", {}).get("Inherits", "").split(","):
+        if parent.strip() and parent.strip() != "hicolor":
+            r = _find_icon(parent.strip(), names, context, depth + 1, seen)
+            if r:
+                return r
+    return None
+
+
+def icons():
+    found = {}
+    for base in ICON_BASES:
+        for idx in glob.glob(os.path.join(base, "*", "index.theme")):
+            name = os.path.basename(os.path.dirname(idx))
+            if name in ICON_HIDE or name in found:
+                continue
+            # MacTahoe colorido: a opção "Automático" já escolhe a cor do destaque
+            if re.match(r"MacTahoe-(blue|green|grey|nord|orange|purple|red|yellow)", name):
+                continue
+            ini = _ini(idx).get("Icon Theme", {})
+            dirs = [d for d in ini.get("Directories", "").split(",") if d]
+            if not dirs and name != ICON_AUTO:
+                continue   # só cursor
+            found[name] = ini.get("Name", name)
+    names = sorted(found, key=lambda n: (n != ICON_AUTO, n.lower()))
+    out_ = []
+    for n in names:
+        prev = [_find_icon(n, e[:1] + e[2:], e[1]) for e in ICON_PREVIEW]
+        label = (_("Automático (cor de destaque)") if PT else "Automatic (accent color)") if n == ICON_AUTO else found[n]
+        out_.append({"id": n, "name": label, "preview": [p for p in prev if p][:5]})
+    cur = load()["icons"].get("theme") or ICON_AUTO
+    return {"themes": out_, "current": cur}
+
+
+def icon_set(theme):
+    if not _icon_index(theme):
+        raise SystemExit(json.dumps({"error": "tema não encontrado"}))
+    for gtk in ("gtk-3.0", "gtk-4.0"):
+        p = os.path.expanduser(f"~/.config/{gtk}/settings.ini")
+        if os.path.isfile(p):
+            s = open(p).read()
+            if re.search(r"(?m)^gtk-icon-theme-name=", s):
+                s = re.sub(r"(?m)^gtk-icon-theme-name=.*$", f"gtk-icon-theme-name={theme}", s)
+            else:
+                s = s.replace("[Settings]", f"[Settings]\ngtk-icon-theme-name={theme}", 1)
+            open(p, "w").write(s)
+    q = os.path.expanduser("~/.config/qt6ct/qt6ct.conf")
+    if os.path.isfile(q):
+        s = open(q).read()
+        s = re.sub(r"(?m)^icon_theme=.*$", f"icon_theme={theme}", s)
+        open(q, "w").write(s)
+    # GTK relê os ícones quando o nome muda
+    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "Adwaita"], capture_output=True)
+    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", theme], capture_output=True)
+    d = load()
+    d["icons"] = {"theme": theme}
+    save(d)
+    # Apps fora do pacote ganham o formato do tema novo
+    subprocess.run(["python3", "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-uniform-icons")],
+                   capture_output=True)
 
 
 def layouts():
@@ -1200,6 +1324,10 @@ if __name__ == "__main__":
         out(cursors())
     elif cmd == "cursor-set" and len(a) == 2:
         cursor_set(a[0], a[1]); out({"ok": True})
+    elif cmd == "icons":
+        out(icons())
+    elif cmd == "icon-set" and len(a) == 1:
+        icon_set(a[0]); out({"ok": True})
     elif cmd == "layouts":
         out(layouts())
     elif cmd == "variants" and len(a) == 1:

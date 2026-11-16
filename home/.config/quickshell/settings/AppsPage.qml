@@ -77,8 +77,9 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: col.implicitHeight
-        radius: ShellState.rXl
+        radius: ShellState.rMd
         color: ShellState.s1
+        border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
         clip: true
         Column {
             id: col

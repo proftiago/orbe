@@ -1,0 +1,222 @@
+// Dock do monitor externo: barra vertical no lado esquerdo, sempre visível
+// (as janelas ficam ao lado dela). Só aparece em telas que não são a do
+// notebook; com o externo desplugado, some. Os apps vêm de Configurações ›
+// Aparência › Dock (services/DockState.qml). Pontinho = app aberto. Clique
+// abre (ou vai até a janela; de novo, passa para a próxima). Botão direito:
+// nova janela, tirar da dock, fechar, editar a dock. Some com app em tela cheia.
+//   qs ipc call dock toggle   (liga/desliga)
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Widgets
+import "../services"
+import "../bar"
+
+Scope {
+    id: root
+
+    property var clients: []
+
+    IpcHandler {
+        target: "dock"
+        function toggle(): void { ShellState.setDock(!ShellState.dock) }
+    }
+
+    // Janelas abertas (atualiza com os eventos do Hyprland)
+    Process {
+        id: lister
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { root.clients = JSON.parse(text).filter(c => c.mapped && c.workspace.id > 0) } catch (e) {} } }
+    }
+    function refresh() { if (!lister.running) lister.running = true }
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) { if (["openwindow", "closewindow", "movewindow", "activewindowv2", "windowtitlev2"].includes(e.name)) refreshLater.restart() }
+    }
+    Timer { id: refreshLater; interval: 250; onTriggered: root.refresh() }
+
+    // Um item da barra: { id, name, icon, entry, wins: [janelas] }
+    function entryOf(id) { return DesktopEntries.byId(id.replace(/\.desktop$/, "")) }
+    // As janelas que são deste app (os do Orbe são reconhecidos pelo título)
+    function winsOf(id, entry) {
+        const name = (entry?.name ?? "").toLowerCase()
+        if (id === "files.desktop" || id === "hypr-settings.desktop" || id.startsWith("orbe-"))
+            return clients.filter(c => c.class === "org.quickshell" && c.title.toLowerCase() === name)
+        const wm = (entry?.startupClass || id.replace(/\.desktop$/, "")).toLowerCase()
+        return clients.filter(c => c.class.toLowerCase() === wm || c.initialClass.toLowerCase() === wm)
+    }
+    readonly property var items: {
+        DesktopEntries.applications.values.length   // recalcula quando a lista de apps carrega
+        const out = []
+        for (const id of DockState.pinned) {
+            const e = entryOf(id)
+            if (e) out.push({ id: id, name: e.name, icon: e.icon, entry: e, wins: winsOf(id, e), pinned: true })
+        }
+        return out
+    }
+    // Clique: abre; se já aberto, vai até a janela (e alterna entre as dele)
+    function activate(it) {
+        if (!it.wins.length) { launch(it); return }
+        const sorted = it.wins.slice().sort((a, b) => a.focusHistoryID - b.focusHistoryID)
+        const focusedIdx = sorted.findIndex(w => w.focusHistoryID === 0)
+        const w = focusedIdx === 0 && sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0]
+        Hyprland.dispatch(`hl.dsp.focus({ window = "address:${w.address}" })`)
+    }
+    function launch(it) { if (it.entry) ShellState.launch(it.entry.command, it.entry.workingDirectory) }
+    function closeAll(it) { for (const w of it.wins) Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${w.address}" })`) }
+
+    Variants {
+        // só telas que não são a do notebook
+        model: ShellState.dock ? Quickshell.screens.filter(s => !/^eDP/.test(s.name)) : []
+        Scope {
+            id: perScreen
+            required property var modelData
+            readonly property var hmon: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
+            readonly property bool fullscreen: hmon?.activeWorkspace?.hasFullscreen ?? false
+            property var hoveredCell: null
+            Component.onCompleted: root.refresh()
+
+            PanelWindow {
+                id: dockWin
+                screen: perScreen.modelData
+                visible: !perScreen.fullscreen
+                anchors { left: true }
+                implicitWidth: bar.width + 14
+                implicitHeight: bar.height + 20
+                exclusiveZone: bar.width + 8      // as janelas ficam ao lado
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "orbe-dock"
+                color: "transparent"
+
+                Rectangle {
+                    id: bar
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 64; height: col.implicitHeight + 16
+                    radius: ShellState.rXl
+                    color: ShellState.panel
+                    border.width: 1; border.color: "#14ffffff"
+                    GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
+
+                    Column {
+                        id: col
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Repeater {
+                            model: root.items
+                            Item {
+                                id: cell
+                                required property var modelData
+                                width: 52; height: 52
+                                Image {
+                                    id: ic
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: 5 + (iArea.containsMouse ? 3 : 0)
+                                    Behavior on x { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
+                                    width: 42; height: 42
+                                    source: ShellState.icon(cell.modelData.icon || "application-x-executable", "application-x-executable")
+                                    sourceSize: Qt.size(84, 84)
+                                    scale: iArea.pressed ? 0.9 : 1
+                                    Behavior on scale { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.005 } }
+                                }
+                                // Pontinho à esquerda: aberto (2+ janelas: dois)
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: -4
+                                    spacing: 3
+                                    Repeater {
+                                        model: Math.min(2, cell.modelData.wins.length)
+                                        Rectangle { width: 4; height: 4; radius: 2; color: cell.modelData.wins.some(w => w.focusHistoryID === 0) ? ShellState.accent : "#c7c7c7" }
+                                    }
+                                }
+                                MouseArea {
+                                    id: iArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onContainsMouseChanged: perScreen.hoveredCell = containsMouse ? cell : (perScreen.hoveredCell === cell ? null : perScreen.hoveredCell)
+                                    onClicked: m => {
+                                        if (m.button === Qt.RightButton) { menu.item = cell.modelData; menu.y = cell.mapToItem(dockWin.contentItem, 0, 0).y; menu.visible = true }
+                                        else if (m.button === Qt.MiddleButton) root.launch(cell.modelData)
+                                        else root.activate(cell.modelData)
+                                    }
+                                }
+                            }
+                        }
+                        // Sem apps: atalho para escolher
+                        Item {
+                            visible: root.items.length === 0
+                            width: 52; height: 52
+                            Text { anchors.centerIn: parent; text: "󰐕"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.editDock() }
+                        }
+                    }
+                }
+            }
+
+            // Nome do app ao passar o mouse (ao lado da dock)
+            PopupWindow {
+                id: tip
+                readonly property var hovered: perScreen.hoveredCell
+                visible: !!hovered && !menu.visible
+                anchor.window: dockWin
+                anchor.rect.x: dockWin.width + 2
+                anchor.rect.y: hovered ? hovered.mapToItem(dockWin.contentItem, 0, 0).y + 14 : 0
+                implicitWidth: tipT.implicitWidth + 20
+                implicitHeight: 26
+                color: "transparent"
+                Rectangle {
+                    anchors.fill: parent; radius: 8
+                    color: ShellState.s2
+                    Text { id: tipT; anchors.centerIn: parent; text: tip.hovered?.modelData?.name ?? ""; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                }
+            }
+
+            // Menu do botão direito (ao lado da dock)
+            PopupWindow {
+                id: menu
+                property var item: null
+                property real y: 0
+                anchor.window: dockWin
+                anchor.rect.x: dockWin.width + 4
+                anchor.rect.y: y
+                implicitWidth: 210
+                implicitHeight: mCol.implicitHeight + 16
+                color: "transparent"
+                visible: false
+                HyprlandFocusGrab { windows: [menu, dockWin]; active: menu.visible; onCleared: menu.visible = false }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: ShellState.rLg; color: ShellState.s1
+                    border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.08)
+                    Column {
+                        id: mCol
+                        x: 8; y: 8
+                        width: parent.width - 16
+                        Text { leftPadding: 10; bottomPadding: 6; width: parent.width; elide: Text.ElideRight; text: menu.item?.name ?? ""; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                        MenuItem_ { glyph: "󰐕"; text: I18n.t("Nova janela"); visible: !!menu.item?.entry; onClicked: { root.launch(menu.item); menu.visible = false } }
+                        MenuItem_ { glyph: "󰅖"; text: (menu.item?.wins.length ?? 0) > 1 ? I18n.t("Fechar todas") : I18n.t("Fechar"); visible: (menu.item?.wins.length ?? 0) > 0; onClicked: { root.closeAll(menu.item); menu.visible = false } }
+                        MenuItem_ { glyph: "󰐄"; text: I18n.t("Tirar da dock"); onClicked: { DockState.remove(menu.item.id); menu.visible = false } }
+                        MenuItem_ { glyph: "󰒓"; text: I18n.t("Editar a dock…"); onClicked: { root.editDock(); menu.visible = false } }
+                    }
+                }
+            }
+        }
+    }
+    function editDock() { Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "dock"]) }
+
+    component MenuItem_: Rectangle {
+        id: mi
+        property string glyph
+        property string text
+        signal clicked()
+        width: parent ? parent.width : 180
+        height: visible ? 30 : 0; radius: 8
+        color: miA.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
+        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: mi.glyph + "  " + mi.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
+        MouseArea { id: miA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mi.clicked() }
+    }
+}

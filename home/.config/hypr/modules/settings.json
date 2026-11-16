@@ -3,34 +3,37 @@
     "general:border_size": 0,
     "decoration:rounding": 20,
     "decoration:shadow:color": 231,
-    "decoration:shadow:offset": 0,
+    "decoration:shadow:offset": 1,
     "general:gaps_out": 16,
     "decoration:active_opacity": 1,
     "decoration:inactive_opacity": 0.95,
     "general:gaps_in": 8,
     "decoration:shadow:range": 26,
-    "decoration:shadow:render_power": 2,
-    "decoration:blur:size": 7,
-    "decoration:blur:passes": 5,
+    "decoration:shadow:render_power": 4,
+    "decoration:blur:size": 9,
+    "decoration:blur:passes": 6,
     "decoration:blur:vibrancy": 0.47,
-    "cursor:hide_on_key_press": true,
-    "cursor:inactive_timeout": 5.0,
+    "cursor:hide_on_key_press": false,
+    "cursor:inactive_timeout": 0,
     "decoration:blur:enabled": true
   },
   "monitors": {
     "eDP-1": {
       "mode": "1366x768@60.00",
       "scale": 1.0,
-      "position": "277x1080"
+      "position": "0x156"
     },
     "HDMI-A-1": {
       "mode": "1920x1080@60.00",
       "scale": 1.0,
-      "position": "0x0"
+      "position": "1366x0"
     }
   },
   "cursor": {
-    "theme": "WhiteSur-cursors",
+    "theme": "Oxygen-White-Animado",
     "size": 32
+  },
+  "icons": {
+    "theme": "Liquid-Glass-Dark"
   }
 }

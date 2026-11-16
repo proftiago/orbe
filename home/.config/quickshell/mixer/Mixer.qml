@@ -111,21 +111,47 @@ Scope {
         Shortcut { sequence: "M"; onActivated: { const s = Pipewire.defaultAudioSink; if (s?.audio) s.audio.muted = !s.audio.muted } }
         readonly property bool narrow: width < 640
 
+        // Barra lateral no estilo do macOS (some na janela estreita: aí as abas aparecem)
+        MacSidebar {
+            id: mixSide
+            visible: !win.narrow
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 8 }
+            width: 220
+            Repeater {
+                model: [["play", "󰐊", I18n.t("Reprodução"), root.playStreams.length, "#ff375f"], ["rec", "󰍬", I18n.t("Gravação"), root.recStreams.length, "#ff9f0a"],
+                        ["out", "󰓃", I18n.t("Saídas"), root.sinks.length, "#0a84ff"], ["in", "󰍮", I18n.t("Entradas"), root.sources.length, "#30d158"],
+                        ["cards", "󰋎", I18n.t("Placas de som"), -1, "#8e8e93"]]
+                MacNavRow {
+                    required property var modelData
+                    glyph: modelData[1]; tint: modelData[4]; label: modelData[2]
+                    badge: modelData[3] > 0 ? String(modelData[3]) : ""
+                    selected: root.tab === modelData[0]
+                    onClicked: root.tab = modelData[0]
+                }
+            }
+            Item { Layout.fillHeight: true }
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 20
+            anchors.leftMargin: mixSide.visible ? mixSide.width + 8 + 20 : 20
             spacing: 14
 
             // Topo: título, abas e volume geral
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: I18n.t("Mixer"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 24; font.bold: true }
+                Text {
+                    text: win.narrow ? I18n.t("Mixer") : ({ play: I18n.t("Reprodução"), rec: I18n.t("Gravação"), out: I18n.t("Saídas"), "in": I18n.t("Entradas"), cards: I18n.t("Placas de som") })[root.tab] ?? I18n.t("Mixer")
+                    color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
+                }
                 Item { Layout.fillWidth: true }
                 Text { text: I18n.t("Acima de 100%"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 Toggle { on: root.boost; onToggled: root.setBoost(!root.boost) }
             }
             Flow {
+                visible: win.narrow
                 Layout.fillWidth: true
                 spacing: 6
                 Repeater {
@@ -135,8 +161,8 @@ Scope {
                     Rectangle {
                         required property var modelData
                         readonly property bool sel: root.tab === modelData[0]
-                        width: tRow.implicitWidth + 26; height: 34; radius: 17
-                        color: sel ? ShellState.accent : tA.containsMouse ? ShellState.s2 : ShellState.s1
+                        width: tRow.implicitWidth + 26; height: 28; radius: 8
+                        color: sel ? ShellState.accent : tA.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
                         Row {
                             id: tRow
                             anchors.centerIn: parent
@@ -232,8 +258,8 @@ Scope {
                                         Rectangle {
                                             required property var modelData
                                             readonly property bool sel: cc.modelData.active === modelData.id
-                                            width: pT.implicitWidth + 24; height: 32; radius: 16
-                                            color: sel ? ShellState.accent : pA.containsMouse ? ShellState.s3 : ShellState.s2
+                                            width: pT.implicitWidth + 24; height: 28; radius: 8
+                                            color: sel ? ShellState.accent : pA.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
                                             Text { id: pT; anchors.centerIn: parent; text: parent.modelData.id === "off" ? I18n.t("Desligada") : parent.modelData.desc; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.sel }
                                             MouseArea { id: pA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setProfile(cc.modelData.name, parent.modelData.id) }
                                         }
@@ -402,7 +428,7 @@ Scope {
                 }
                 // Para onde vai (clique troca)
                 Rectangle {
-                    implicitWidth: Math.min(260, dRow.implicitWidth + 24); implicitHeight: 32; radius: 16
+                    implicitWidth: Math.min(260, dRow.implicitWidth + 24); implicitHeight: 28; radius: 8
                     color: sc.pickOpen || dA.containsMouse ? ShellState.s3 : ShellState.s2
                     Row {
                         id: dRow
@@ -424,8 +450,8 @@ Scope {
                     Rectangle {
                         required property var modelData
                         readonly property bool sel: sc.target === modelData
-                        width: oRow.implicitWidth + 22; height: 32; radius: 16
-                        color: sel ? ShellState.accent : oA.containsMouse ? ShellState.s3 : ShellState.s0
+                        width: oRow.implicitWidth + 22; height: 28; radius: 8
+                        color: sel ? ShellState.accent : oA.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
                         Row {
                             id: oRow
                             anchors.centerIn: parent
@@ -468,14 +494,14 @@ Scope {
                 }
                 Rectangle {
                     visible: !dc.input
-                    implicitWidth: tsT.implicitWidth + 24; implicitHeight: 32; radius: 16
+                    implicitWidth: tsT.implicitWidth + 24; implicitHeight: 28; radius: 8
                     color: tsA.containsMouse ? ShellState.s3 : ShellState.s2
                     Text { id: tsT; anchors.centerIn: parent; text: "󰐊  " + I18n.t("Testar"); color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                     MouseArea { id: tsA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.testSound(dc.node) }
                 }
                 Rectangle {
                     visible: !dc.isDefault
-                    implicitWidth: dfT.implicitWidth + 24; implicitHeight: 32; radius: 16
+                    implicitWidth: dfT.implicitWidth + 24; implicitHeight: 28; radius: 8
                     color: dfA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
                     Text { id: dfT; anchors.centerIn: parent; text: I18n.t("Usar este"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                     MouseArea {

@@ -28,3 +28,6 @@ require("modules.rules")
 -- Ajustes feitos pelo app Configurações (quickshell/settings). Fica por último
 -- para valer sobre os módulos acima. pcall: sem o arquivo, segue normal.
 pcall(require, "modules.settings")
+
+-- Monitores girados (ROTATE em modules/monitors.lua): vale sobre o settings.lua
+if ORBE_ROTATE_APPLY then pcall(ORBE_ROTATE_APPLY) end

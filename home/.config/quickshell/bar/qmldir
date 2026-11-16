@@ -35,3 +35,6 @@ OrbDot 1.0 OrbDot.qml
 UsbBtn 1.0 UsbBtn.qml
 PhoneMenu 1.0 PhoneMenu.qml
 PanelHost 1.0 PanelHost.qml
+LaunchpadWindow 1.0 LaunchpadWindow.qml
+GlassPane 1.0 GlassPane.qml
+SpotlightWindow 1.0 SpotlightWindow.qml

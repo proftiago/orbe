@@ -34,3 +34,7 @@ NotificationsPage 1.0 NotificationsPage.qml
 SecurityPage 1.0 SecurityPage.qml
 HooksPage 1.0 HooksPage.qml
 Field 1.0 Field.qml
+NavIcon 1.0 NavIcon.qml
+NavList 1.0 NavList.qml
+DockPage 1.0 DockPage.qml
+DockSlider 1.0 DockSlider.qml

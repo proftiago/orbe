@@ -70,11 +70,12 @@ Item {
         property string tip: ""
         property bool on: false
         signal activated()
-        implicitWidth: 38; implicitHeight: 38; radius: 19
+        // botão de barra de ferramentas do macOS: retângulo suave, ligado = cinza mais claro
+        implicitWidth: 32; implicitHeight: 30; radius: 7
         opacity: enabled ? 1 : 0.35
-        color: on ? ShellState.accent : tbArea.containsMouse ? ShellState.s2 : "transparent"
+        color: on ? Qt.alpha(ShellState.fg, ShellState.light ? 0.14 : 0.2) : tbArea.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
-        Text { anchors.centerIn: parent; text: tb.icon; color: tb.on ? ShellState.onAccent : ShellState.fg; font.family: w.fm.iconFont; font.pixelSize: 18 }
+        Text { anchors.centerIn: parent; text: tb.icon; color: ShellState.fg; font.family: w.fm.iconFont; font.pixelSize: 16 }
         MouseArea { id: tbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.activated() }
         Rectangle {
             visible: tbArea.containsMouse && tb.tip !== ""
@@ -95,6 +96,8 @@ Item {
             Layout.maximumWidth: w.width >= 1000 ? 230 : 190
             Layout.fillWidth: false
             Layout.fillHeight: true
+            Layout.margins: 8
+            Layout.rightMargin: 0
             fm: w.fm
         }
 
@@ -122,8 +125,8 @@ Item {
                             : modelData.path.startsWith("trash") ? I18n.t("Lixeira")
                             : modelData.path.startsWith("tag:") ? w.fm.tagLabel(modelData.path.slice(4))
                             : (modelData.path.split("/").filter(x => x).pop() || "/")
-                        width: Math.min(220, tabText.implicitWidth + 60); height: 34; radius: 17
-                        color: sel ? ShellState.s2 : tabArea.containsMouse ? ShellState.s1 : "transparent"
+                        width: Math.min(220, tabText.implicitWidth + 60); height: 28; radius: 7
+                        color: sel ? Qt.alpha(ShellState.fg, 0.12) : tabArea.containsMouse ? Qt.alpha(ShellState.fg, 0.06) : "transparent"
                         Text {
                             id: tabText
                             x: 16; anchors.verticalCenter: parent.verticalCenter
@@ -162,8 +165,8 @@ Item {
                 // Caminho: partes clicáveis; clique no vazio (ou Ctrl+L) para digitar
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 40; radius: 20
-                    color: ShellState.s1
+                    implicitHeight: 30; radius: 8
+                    color: Qt.alpha(ShellState.fg, 0.07)
                     clip: true
                     MouseArea { anchors.fill: parent; onClicked: pathEdit.start() }
                     Row {
@@ -212,12 +215,12 @@ Item {
                 Rectangle {
                     implicitWidth: searchInput.activeFocus || w.fm.searching ? 240 : 150
                     Behavior on implicitWidth { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                    implicitHeight: 40; radius: 20
-                    color: ShellState.s1
-                    Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: w.fm.iconFont; font.pixelSize: 16 }
+                    implicitHeight: 30; radius: 8
+                    color: Qt.alpha(ShellState.fg, 0.07)
+                    Text { x: 9; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: ShellState.textFaint; font.family: w.fm.iconFont; font.pixelSize: 15 }
                     TextInput {
                         id: searchInput
-                        anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 14
+                        anchors.fill: parent; anchors.leftMargin: 30; anchors.rightMargin: 10
                         verticalAlignment: TextInput.AlignVCenter
                         color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13; clip: true
                         text: w.fm.query
@@ -231,8 +234,8 @@ Item {
 
                 // Visualizações (como no Finder)
                 Rectangle {
-                    implicitWidth: viewRow.implicitWidth + 8; implicitHeight: 40; radius: 20
-                    color: ShellState.s1
+                    implicitWidth: viewRow.implicitWidth + 4; implicitHeight: 30; radius: 8
+                    color: Qt.alpha(ShellState.fg, 0.07)
                     Row {
                         id: viewRow
                         anchors.centerIn: parent
@@ -241,7 +244,7 @@ Item {
                                     ["columns", "󰠵", I18n.t("Colunas (Ctrl+3)")], ["gallery", "󰋩", I18n.t("Galeria (Ctrl+4)")]]
                             ToolBtn {
                                 required property var modelData
-                                implicitWidth: 36; implicitHeight: 32
+                                implicitWidth: 34; implicitHeight: 26; radius: 6
                                 icon: modelData[1]; tip: modelData[2]
                                 on: w.fm.viewMode === modelData[0]
                                 onActivated: w.fm.viewMode = modelData[0]

@@ -9,3 +9,4 @@ python-pywalfox
 signed
 timeshift-autosnap
 tsui
+vicinae-bin

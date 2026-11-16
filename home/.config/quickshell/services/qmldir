@@ -32,3 +32,5 @@ singleton WifiWatch 1.0 WifiWatch.qml
 singleton Hooks 1.0 Hooks.qml
 singleton Usb 1.0 Usb.qml
 singleton YtMusic 1.0 YtMusic.qml
+singleton LaunchpadState 1.0 LaunchpadState.qml
+singleton DockState 1.0 DockState.qml

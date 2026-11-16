@@ -314,7 +314,7 @@ Scope {
                     Rectangle {
                         visible: !view.fitted
                         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
-                        width: zT.implicitWidth + 20; height: 28; radius: 14; color: Qt.alpha(ShellState.s2, 0.8)
+                        width: zT.implicitWidth + 20; height: 28; radius: 8; color: Qt.alpha(ShellState.s2, 0.8)
                         Text { id: zT; anchors.centerIn: parent; text: Math.round(view.s * 100) + "%"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     }
                 }
@@ -405,14 +405,14 @@ Scope {
             visible: root.slideshow
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            width: ssT.implicitWidth + 28; height: 32; radius: 16; color: "#99000000"
+            width: ssT.implicitWidth + 28; height: 28; radius: 8; color: "#99000000"
             Text { id: ssT; anchors.centerIn: parent; text: I18n.t("Apresentação · Espaço ou Esc para parar"); color: "#ccffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
         Rectangle {
             visible: root.toast !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 100
-            width: toT.implicitWidth + 32; height: 36; radius: 18
+            width: toT.implicitWidth + 32; height: 28; radius: 8
             color: ShellState.s2; z: 30
             Text { id: toT; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }

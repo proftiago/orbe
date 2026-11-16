@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Deixa iguais os ícones dos apps que o pacote de ícones não cobre.
+
+Os apps que o tema escolhido (Configurações › Aparência › Ícones) tem ficam
+como estão. Os outros ganham o mesmo formato do pacote:
+  - ícone quadrado de ponta a ponta  -> recortado no "squircle" do pacote
+  - ícone solto (logo sem fundo)     -> logo dentro de um azulejo de vidro
+Saída: ~/.cache/orbe/uniform-icons/<tema>/*.png + map.json { "Icon=": "arquivo" }
+O shell (ShellState.icon) usa o map; o app Configurações roda este script ao
+trocar de tema, e o shell roda ao abrir (só refaz o que mudou).
+"""
+import configparser
+import glob
+import json
+import os
+import subprocess
+import sys
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+HOME = os.path.expanduser("~")
+BASES = [os.path.join(HOME, ".local/share/icons"), os.path.join(HOME, ".icons"), "/usr/share/icons"]
+APPDIRS = [os.path.join(HOME, ".local/share/applications"), "/usr/local/share/applications",
+           "/usr/share/applications", "/var/lib/flatpak/exports/share/applications",
+           os.path.join(HOME, ".local/share/flatpak/exports/share/applications")]
+OUT_SIZE = 256
+TILE = 0.81          # o azulejo ocupa 81% do quadro (medido no Liquid Glass)
+NOT_PACK = {"hicolor", "Adwaita", "AdwaitaLegacy", "locolor"}
+
+
+def theme():
+    try:
+        t = json.load(open(os.path.join(HOME, ".config/hypr/modules/settings.json"))).get("icons", {}).get("theme")
+        if t:
+            return t
+    except Exception:
+        pass
+    r = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"], capture_output=True, text=True)
+    return r.stdout.strip().strip("'") or "hicolor"
+
+
+def theme_dirs(name):
+    return [os.path.join(b, name) for b in BASES if os.path.isfile(os.path.join(b, name, "index.theme"))]
+
+
+def chain(name, seen=None):
+    """O tema e os que ele herda, sem os genéricos (hicolor/Adwaita)."""
+    seen = seen if seen is not None else []
+    if name in seen or name in NOT_PACK:
+        return seen
+    dirs = theme_dirs(name)
+    if not dirs:
+        return seen
+    seen.append(name)
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        cp.read(os.path.join(dirs[0], "index.theme"))
+        for p in cp.get("Icon Theme", "Inherits", fallback="").split(","):
+            if p.strip():
+                chain(p.strip(), seen)
+    except Exception:
+        pass
+    return seen
+
+
+def pack_names(names):
+    """Nomes de ícones de apps que o pacote tem (qualquer tamanho)."""
+    have = set()
+    for t in names:
+        for d in theme_dirs(t):
+            for f in glob.iglob(os.path.join(d, "**", "*.*"), recursive=True):
+                if "/apps/" in f or "/apps@" in f or "/applications/" in f or f.split("/")[-2] == "apps":
+                    have.add(os.path.splitext(os.path.basename(f))[0])
+    return have
+
+
+def find_any(icon):
+    """Arquivo do ícone fora do pacote: caminho absoluto, hicolor, pixmaps, outros temas."""
+    if os.path.isabs(icon):
+        return icon if os.path.isfile(icon) else None
+    best, score = None, -1
+    pats = [os.path.join(b, "hicolor", "*", "apps", icon + ".*") for b in BASES]
+    pats += [os.path.join(HOME, ".local/share/flatpak/exports/share/icons/hicolor/*/apps", icon + ".*"),
+             "/var/lib/flatpak/exports/share/icons/hicolor/*/apps/" + icon + ".*",
+             "/usr/share/pixmaps/" + icon + ".*", "/usr/share/pixmaps/" + icon,
+             os.path.join(HOME, ".local/share/icons", icon + ".*")]
+    for p in pats:
+        for f in glob.glob(p):
+            if not f.endswith((".svg", ".png", ".xpm")):
+                continue
+            size = 10000 if "scalable" in f or f.endswith(".svg") else 0
+            for part in f.split("/"):
+                if "x" in part and part.split("x")[0].isdigit():
+                    size = int(part.split("x")[0])
+            if size > score:
+                best, score = f, size
+    return best
+
+
+def load(path):
+    if path.endswith(".svg"):
+        r = subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", "-a", path], capture_output=True)
+        if r.returncode != 0:
+            return None
+        from io import BytesIO
+        return Image.open(BytesIO(r.stdout)).convert("RGBA")
+    try:
+        return Image.open(path).convert("RGBA")
+    except Exception:
+        return None
+
+
+def squircle(size, n=5.0, ss=4):
+    """Máscara de superelipse (o canto contínuo dos ícones da Apple)."""
+    big = size * ss
+    m = Image.new("L", (big, big), 0)
+    px = m.load()
+    r = big / 2
+    for y in range(big):
+        dy = abs((y + 0.5 - r) / r) ** n
+        if dy >= 1:
+            continue
+        w = (1 - dy) ** (1 / n) * r
+        x0, x1 = int(r - w), int(r + w)
+        for x in range(max(0, x0), min(big, x1 + 1)):
+            px[x, y] = 255
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def tile_bg(size, light):
+    top, bot = ((246, 246, 248), (222, 222, 228)) if light else ((46, 43, 58), (22, 21, 30))
+    g = Image.new("RGBA", (1, size))
+    for y in range(size):
+        t = y / max(1, size - 1)
+        g.putpixel((0, y), tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,))
+    return g.resize((size, size))
+
+
+def rim(size, mask, light):
+    """Aro fino de luz e brilho no topo, por dentro do azulejo."""
+    edge = ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(5)))
+    ov = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    a = edge.point(lambda v: int(v * (0.22 if not light else 0.5)))
+    ov.putalpha(a)
+    gloss = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(gloss)
+    for y in range(size // 2):
+        d.line([(0, y), (size, y)], fill=int(26 * (1 - y / (size / 2))))
+    gloss = ImageChops.multiply(gloss, mask)
+    gl = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    gl.putalpha(gloss)
+    return Image.alpha_composite(gl, ov)
+
+
+def normalize(im, light):
+    a = im.split()[3]
+    bb = a.point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not bb:
+        return None
+    im = im.crop(bb)
+    w, h = im.size
+    a = im.split()[3]
+    cov = sum(1 for v in a.get_flattened_data() if v > 128) / (w * h)
+    corners = [a.getpixel((int(w * .03), int(h * .03))), a.getpixel((int(w * .97), int(h * .03))),
+               a.getpixel((int(w * .03), int(h * .97))), a.getpixel((int(w * .97), int(h * .97)))]
+    square = abs(w - h) / max(w, h) < 0.08
+    side = int(OUT_SIZE * TILE)
+    off = (OUT_SIZE - side) // 2
+    mask = squircle(side)
+    canvas = Image.new("RGBA", (OUT_SIZE, OUT_SIZE), (0, 0, 0, 0))
+    if square and (min(corners) > 200 or cov > 0.86):
+        # Ícone que já é um quadrado/azulejo: recorta no formato do pacote
+        body = im.resize((side, side), Image.LANCZOS)
+        body.putalpha(ImageChops.multiply(body.split()[3], mask))
+    else:
+        # Logo solto: vai para dentro de um azulejo de vidro
+        body = tile_bg(side, light)
+        body.putalpha(mask)
+        k = side * 0.66 / max(w, h)
+        logo = im.resize((max(1, int(w * k)), max(1, int(h * k))), Image.LANCZOS)
+        body.alpha_composite(logo, ((side - logo.width) // 2, (side - logo.height) // 2))
+        body.putalpha(ImageChops.multiply(body.split()[3], mask))
+    body = Image.alpha_composite(body, rim(side, mask, light))
+    canvas.alpha_composite(body, (off, off))
+    return canvas
+
+
+def desktop_icons():
+    icons = set()
+    for d in APPDIRS:
+        for f in glob.glob(os.path.join(d, "*.desktop")):
+            try:
+                for line in open(f, errors="replace"):
+                    if line.startswith("Icon="):
+                        icons.add(line[5:].strip())
+                        break
+            except OSError:
+                pass
+    return {i for i in icons if i}
+
+
+def main():
+    t = theme()
+    names = chain(t)
+    light = "light" in t.lower()
+    out = os.path.join(HOME, ".cache/orbe/uniform-icons", t)
+    os.makedirs(out, exist_ok=True)
+    have = pack_names(names)
+    mapping = {}
+    for icon in sorted(desktop_icons()):
+        if not os.path.isabs(icon) and icon in have:
+            continue
+        src = find_any(icon)
+        if not src:
+            continue
+        dst = os.path.join(out, icon.strip("/").replace("/", "_") + ".png")
+        if not (os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)):
+            im = load(src)
+            if im is None:
+                continue
+            res = normalize(im, light)
+            if res is None:
+                continue
+            res.save(dst)
+        mapping[icon] = dst
+    tmp = os.path.join(out, "map.json.tmp")
+    json.dump(mapping, open(tmp, "w"), indent=1)
+    os.replace(tmp, os.path.join(out, "map.json"))
+    # o shell lê o map do tema atual por este link
+    cur = os.path.join(HOME, ".cache/orbe/uniform-icons/current.json")
+    json.dump({"theme": t, "map": mapping}, open(cur + ".tmp", "w"))
+    os.replace(cur + ".tmp", cur)
+    print(json.dumps({"theme": t, "pack": len(have), "normalized": len(mapping)}))
+
+
+if __name__ == "__main__":
+    main()

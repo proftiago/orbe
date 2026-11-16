@@ -162,7 +162,7 @@ Scope {
                             Text { anchors.right: parent.right; text: Today.money(Today.month?.total ?? 0); color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                         }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.shown = false; Quickshell.execDetached(["qs", "ipc", "call", "aulas", "toggle"]) } }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.shown = false }
                 }
             }
         }

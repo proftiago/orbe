@@ -103,25 +103,4 @@ Singleton {
             showLater.restart()
         }
     }
-
-    // ---------- Cobrança do mês (Orbe Aulas) ----------
-    // A partir das 9h do dia 1º, um aviso por mês: as aulas do mês que passou
-    // estão prontas para cobrar. "Abrir" leva ao Orbe Aulas.
-    FileView { id: billFile; path: Quickshell.statePath("billing-reminder.json"); blockLoading: true; printErrors: false }
-    Timer {
-        interval: 600000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: {
-            const now = new Date()
-            if (now.getHours() < 9) return
-            const key = now.toLocaleDateString(Qt.locale("C"), "yyyy-MM")
-            let last = ""
-            try { last = JSON.parse(billFile.text() || "{}").month ?? "" } catch (e) {}
-            if (last === key) return
-            billFile.setText(JSON.stringify({ month: key }))
-            if (last === "") return                       // primeira vez: só marca
-            const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(I18n.locale, "MMMM")
-            Quickshell.execDetached(["sh", "-c", 'a=$(notify-send -a "Orbe Aulas" -i x-office-address-book -A open="$3" "$1" "$2"); [ "$a" = open ] && qs ipc call aulas toggle',
-                "sh", I18n.t("Cobranças de") + " " + prev, I18n.t("As aulas do mês estão somadas no Orbe Aulas, prontas para enviar."), I18n.t("Abrir")])
-        }
-    }
 }

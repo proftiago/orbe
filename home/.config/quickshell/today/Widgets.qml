@@ -39,7 +39,7 @@ Scope {
     function pct(p10) { return (p10 / 10).toLocaleString(I18n.locale, "f", 1) + "%" }
 
     // ---------- Layout (posição, largura e escondidos) ----------
-    readonly property var order: ["clock", "media", "agenda", "futebol", "phone", "tasks"]
+    readonly property var order: ["clock", "media", "agenda", "futebol", "phone"]
     readonly property var names: ({
         clock: I18n.t("Relógio"), media: I18n.t("Música"), agenda: I18n.t("Próximos"),
         futebol: I18n.t("Futebol"), phone: I18n.t("Celular"), tasks: I18n.t("Tarefas")
@@ -309,7 +309,7 @@ Scope {
                     Card {
                         glyph: "󰃭"
                         title: I18n.t("Próximos")
-                        onClicked: Quickshell.execDetached(["qs", "ipc", "call", "agenda", "toggle"])
+                        onClicked: Qt.openUrlExternally("https://calendar.google.com")
                         Text {
                             visible: Today.upcoming.length === 0
                             text: Info.calendarConfigured ? I18n.t("Nada mais hoje") : I18n.t("Agenda não conectada")

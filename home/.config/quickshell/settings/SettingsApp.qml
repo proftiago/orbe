@@ -8,6 +8,7 @@
 // ~/.config/hypr/scripts/hyprsettings.py.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../services"
@@ -43,62 +44,62 @@ Scope {
     property bool railSearch: false        // busca aberta no topo (lateral estreita)
     property string pageAction: ""     // ação pedida ao abrir a página (a página consome e limpa)
     property string page: "connections"
-    // Barra lateral: todas as páginas, em grupos (um clique = uma página, sem abas)
+    // Barra lateral enxuta, como no macOS: só as categorias. As que têm
+    // `children` mostram no topo uma lista (com ›) que abre as subpáginas.
+    // A página atual (`page`) é a única fonte da verdade; a lateral só marca
+    // a categoria dela (sem abas nem "última aba", que já deram bug).
     readonly property var navModel: [
-        { header: I18n.t("Geral") },
-        { id: "connections", icon: "󰖩" },
-        { id: "sound", icon: "󰕾" },
-        { id: "monitors", icon: "󰍹" },
-        { id: "power", icon: "󰂄" },
-        { header: I18n.t("Personalização") },
-        { id: "look", icon: "󰏘" },
-        { id: "lockscreen", icon: "󰌾" },
-        { id: "fonts", icon: "󰛖" },
-        { header: I18n.t("Dispositivos") },
-        { id: "input", icon: "󰌌" },
-        { id: "binds", icon: "󰌓" },
-        { id: "printers", icon: "󰐪" },
-        { id: "camera", icon: "󰄀" },
-        { header: "Apps" },
-        { id: "apps", icon: "󰀻" },
-        { id: "defaults", icon: "󰁔" },
-        { id: "notifications", icon: "󰂚" },
-        { id: "snippets", icon: "󰅌" },
-        { id: "automations", icon: "󰁪" },
-        { header: I18n.t("Privacidade e segurança") },
-        { id: "privacy", icon: "󰒃" },
-        { id: "security", icon: "󰌆" },
-        { id: "screentime", icon: "󱎫" },
-        { header: I18n.t("Sistema") },
-        { id: "updates", icon: "󰚰" },
-        { id: "backup", icon: "󰁯" },
-        { id: "storage", icon: "󰋊" },
-        { id: "machine", icon: "󰓅" },
-        { id: "language", icon: "󰗊" },
-        { id: "time", icon: "󰥔" },
-        { id: "doctor", icon: "󰓙" },
-        { id: "about", icon: "󰋼" }
+        { id: "connections" },
+        { id: "sound" },
+        { id: "monitors" },
+        { id: "power" },
+        { header: "" },
+        { id: "general", children: ["about", "updates", "storage", "machine", "language", "time", "backup", "doctor"] },
+        { id: "look", children: ["dock", "lockscreen", "fonts"] },
+        { id: "notifications" },
+        { header: "" },
+        { id: "input", children: ["binds", "snippets"] },
+        { id: "printers" },
+        { id: "apps", children: ["defaults", "automations"] },
+        { header: "" },
+        { id: "privacy", children: ["security", "screentime", "camera"] }
     ]
-    function pageIcon(id) { return navModel.find(n => n.id === id)?.icon ?? "󰀉" }
+    readonly property var pageIcons: ({
+        connections: "󰖩", sound: "󰕾", monitors: "󰍹", power: "󰂄", general: "󰒓",
+        look: "󰏘", dock: "󰍜", lockscreen: "󰌾", fonts: "󰛖", input: "󰌌", binds: "󰌓", printers: "󰐪", camera: "󰄀",
+        apps: "󰀻", defaults: "󰁔", notifications: "󰂚", snippets: "󰅌", automations: "󰁪",
+        privacy: "󰒃", security: "󰌆", screentime: "󱎫", updates: "󰚰", backup: "󰁯", storage: "󰋊",
+        machine: "󰓅", language: "󰗊", time: "󰥔", doctor: "󰓙", about: "󰋼", account: "󰀄"
+    })
+    function pageIcon(id) { return pageIcons[id] ?? "󰀉" }
+    // subpágina -> categoria da lateral
+    readonly property var parentOf: {
+        const m = {}
+        for (const n of navModel) for (const c of (n.children ?? [])) m[c] = n.id
+        return m
+    }
+    function childrenOf(id) { return navModel.find(n => n.id === id)?.children ?? [] }
+    function sideOf(id) { return parentOf[id] ?? id }
     readonly property var tabTitles: ({
         connections: I18n.t("Conexões"), sound: I18n.t("Som"), monitors: I18n.t("Monitores"),
-        look: I18n.t("Aparência"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
+        look: I18n.t("Aparência"), dock: I18n.t("Dock"), lockscreen: I18n.t("Tela de bloqueio"), fonts: I18n.t("Fontes"),
         power: I18n.t("Energia"), input: I18n.t("Teclado e mouse"), binds: I18n.t("Atalhos"), printers: I18n.t("Impressoras"), camera: I18n.t("Câmera"),
-        apps: I18n.t("Instalados"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"), automations: I18n.t("Automações"),
-        privacy: I18n.t("Privacidade"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
+        apps: "Apps", general: I18n.t("Geral"), defaults: I18n.t("Apps padrão"), notifications: I18n.t("Notificações"), snippets: I18n.t("Textos rápidos"), automations: I18n.t("Automações"),
+        privacy: I18n.t("Privacidade e segurança"), security: I18n.t("Segurança"), screentime: I18n.t("Tempo de uso"),
         updates: I18n.t("Atualizações"), backup: I18n.t("Backup"), storage: I18n.t("Armazenamento"), machine: I18n.t("Máquina"), language: I18n.t("Idioma e região"),
         time: I18n.t("Data e hora"), doctor: I18n.t("Diagnóstico"), about: I18n.t("Sobre"), account: I18n.t("Sua conta")
     })
     // Palavras que levam a cada página na busca (além do nome dela)
     readonly property var pageWords: ({
         connections: "wi-fi wifi internet rede bluetooth celular kde connect ip", sound: "som volume alto-falante caixa fone microfone ruído mixer audio",
-        monitors: "monitor tela resolução escala hdmi projetor duplicar", look: "tema cores desfoque bordas janelas animações cursor tamanho contraste",
-        lockscreen: "bloqueio relógio widgets", fonts: "fonte letra tamanho", power: "bateria energia carga suspender escurecer bloquear desempenho cafeína inatividade",
+        monitors: "monitor tela resolução escala hdmi projetor duplicar", look: "tema cores desfoque bordas janelas animações cursor tamanho contraste ícones icones launcher lançador spotlight launchpad vicinae",
+        dock: "dock barra de apps fixar monitor externo lateral", lockscreen: "bloqueio relógio widgets", fonts: "fonte letra tamanho", power: "bateria energia carga suspender escurecer bloquear desempenho cafeína inatividade",
         input: "teclado mouse touchpad layout abnt velocidade", binds: "atalhos teclas", printers: "impressora imprimir scanner", camera: "câmera webcam brilho foco",
         apps: "apps programas desinstalar esconder", defaults: "abrir com padrão navegador pdf imagens vídeo música e-mail", notifications: "notificações não perturbe balão silenciar",
         snippets: "textos rápidos expansão", automations: "automações automático quando regra hook gatilho evento ação comando bloquear carregador wi-fi fone", privacy: "privacidade cofre câmera microfone uso", security: "segurança firewall criptografia secure boot sudo rosto",
         screentime: "tempo de uso apps horas", updates: "atualizações atualizar pacotes sistema versão", backup: "backup cópia drive github restaurar restauração lixeira",
         storage: "armazenamento disco espaço limpar", machine: "máquina visão geral sensores cpu gpu ssd disco bateria rede ping inicialização sessão", language: "idioma região formato português inglês", time: "data hora fuso relógio 24 horas",
+        general: "geral sistema sobre atualizações armazenamento idioma data hora backup máquina diagnóstico",
         doctor: "diagnóstico problemas consertar saúde", about: "sobre versão computador modelo", account: "conta usuário senha root administrador trocar foto rosto google agenda drive"
     })
     readonly property var pageResults: {
@@ -107,7 +108,64 @@ Scope {
         return Object.keys(tabTitles).filter(id => plain(tabTitles[id] + " " + (pageWords[id] ?? "")).includes(q))
     }
     function go(id) { page = id; searchInput.text = ""; query = ""; railSearch = false }
-    onPageChanged: content.contentY = 0
+    // Voltar/avançar (setas da barra de ferramentas, Alt+←/→)
+    property var hist: []
+    property int histIdx: -1
+    property bool histMoving: false
+    onPageChanged: {
+        content.contentY = 0
+        if (histMoving) return
+        const h = hist.slice(0, histIdx + 1)
+        if (h[h.length - 1] !== page) h.push(page)
+        hist = h.slice(-50); histIdx = hist.length - 1
+    }
+    function back() { if (histIdx > 0) { histMoving = true; histIdx--; go(hist[histIdx]); histMoving = false } }
+    function forward() { if (histIdx < hist.length - 1) { histMoving = true; histIdx++; go(hist[histIdx]); histMoving = false } }
+    Component.onCompleted: { hist = [page]; histIdx = 0 }
+    // Cores dos ícones da barra lateral (como no macOS)
+    readonly property var pageColors: ({
+        connections: "#0a84ff", sound: "#ff375f", monitors: "#0a84ff", power: "#30d158",
+        look: "#3a3a3c", dock: "#0a84ff", lockscreen: "#1c1c1e", fonts: "#ff9f0a",
+        input: "#8e8e93", binds: "#8e8e93", printers: "#8e8e93", camera: "#636366",
+        apps: "#0a84ff", defaults: "#5e5ce6", notifications: "#ff453a", snippets: "#ff9f0a", automations: "#bf5af2",
+        privacy: "#0a84ff", security: "#ff375f", screentime: "#5e5ce6",
+        general: "#8e8e93", updates: "#8e8e93", backup: "#30b0c7", storage: "#8e8e93", machine: "#64d2ff", language: "#0a84ff",
+        time: "#ff9f0a", doctor: "#30d158", about: "#8e8e93", account: "#8e8e93"
+    })
+    function pageColor(id) { return pageColors[id] ?? "#8e8e93" }
+    // Frase do cabeçalho de cada página
+    readonly property var pageDesc: ({
+        connections: I18n.t("Wi-Fi, Bluetooth, celular e rede. Conecte, esqueça e veja o que está ligado."),
+        sound: I18n.t("Saída e entrada de áudio, volume de cada app, filtro de ruído e os sons do sistema."),
+        monitors: I18n.t("Resolução, escala, posição e rotação de cada tela."),
+        power: I18n.t("Bateria, perfil de desempenho e o que acontece quando o computador fica parado."),
+        look: I18n.t("Tema, cores, janelas, barra, ícones, cursor e o launcher."),
+        dock: I18n.t("A barra de apps do monitor externo e quais apps ficam nela."),
+        lockscreen: I18n.t("Relógio, widgets e o visual da tela de bloqueio e do login."),
+        fonts: I18n.t("As fontes da interface, dos apps e do terminal."),
+        input: I18n.t("Layout do teclado, velocidade do mouse e gestos do touchpad."),
+        binds: I18n.t("Os atalhos de teclado do sistema. Clique num atalho para trocar."),
+        printers: I18n.t("Impressoras e scanners: adicionar, testar e ver a fila."),
+        camera: I18n.t("Imagem da webcam: brilho, contraste, foco e prévia."),
+        apps: I18n.t("Os apps instalados: abrir, esconder do launcher ou desinstalar."),
+        defaults: I18n.t("Qual app abre cada tipo de arquivo e link."),
+        notifications: I18n.t("Não perturbe, balões e as regras de cada app."),
+        snippets: I18n.t("Textos que se expandem sozinhos enquanto você digita."),
+        automations: I18n.t("Quando algo acontecer, o sistema faz uma ação por você."),
+        privacy: I18n.t("Quem usa a câmera, o microfone e a localização, e o cofre de arquivos."),
+        security: I18n.t("Firewall, criptografia, Secure Boot e desbloqueio com o rosto."),
+        screentime: I18n.t("Quanto tempo você passa em cada app, por dia e por semana."),
+        updates: I18n.t("Atualize o sistema e os apps, e veja o que mudou."),
+        backup: I18n.t("Cópia das suas configurações e arquivos no Drive e no GitHub."),
+        storage: I18n.t("O que ocupa o disco e o que dá para limpar com segurança."),
+        machine: I18n.t("Processador, memória, discos, temperatura e rede em tempo real."),
+        language: I18n.t("Idioma do sistema e formatos de data, número e moeda."),
+        time: I18n.t("Data, hora, fuso horário e formato do relógio."),
+        doctor: I18n.t("Procura problemas no sistema e conserta com um clique."),
+        about: I18n.t("Este computador: modelo, sistema e versão do Orbe."),
+        account: I18n.t("Nome, foto, senha, rosto e contas conectadas."),
+        general: I18n.t("Sobre este computador, atualizações, armazenamento, idioma, data e hora, backup e diagnóstico.")
+    })
     // Conta (cartão no topo da barra lateral)
     property var me: ({ name: "", avatar: "" })
     Process {
@@ -116,7 +174,7 @@ Scope {
         stdout: StdioCollector { onStreamFinished: { try { app.me = JSON.parse(text) } catch (e) {} } }
     }
     property string query: ""
-    onOpenChanged: if (open) { reload(); loadCursors(); meJob.running = true }
+    onOpenChanged: if (open) { reload(); loadCursors(); loadIcons(); meJob.running = true }
 
     function reload() { schemaJob.running = true }
     Process {
@@ -273,19 +331,45 @@ Scope {
     }
     Process { id: cursorSet }
 
+    // Ícones. A barra, o dock e o menu carregam os ícones só ao abrir: depois de
+    // trocar, a interface reinicia sozinha e o Configurações volta aberto nos Ícones.
+    property var iconInfo: ({ themes: [], current: "" })
+    function loadIcons() { iconJob.running = true }
+    Process {
+        id: iconJob
+        command: ["python3", app.script, "icons"]
+        stdout: StdioCollector { onStreamFinished: { try { app.iconInfo = JSON.parse(text) } catch (e) {} } }
+    }
+    function applyIcons(theme) {
+        if (theme === iconInfo.current) return
+        iconInfo = { themes: iconInfo.themes, current: theme }
+        showToast(I18n.t("Aplicando os ícones…"))
+        iconSet.command = ["python3", app.script, "icon-set", theme]
+        iconSet.running = true
+    }
+    Process {
+        id: iconSet
+        onExited: Quickshell.execDetached(["sh", "-c",
+            'sleep 0.8; "$0" --restart; for i in $(seq 80); do sleep 0.25; timeout 2 qs ipc call settings openPage look >/dev/null 2>&1 && break; done; sleep 0.9; qs ipc call settings scroll 999999',
+            Paths.lib + "/orbe-shell"])
+    }
+
     // Aviso na parte de baixo
     property string toast: ""
     function showToast(t) { toast = t; toastTimer.restart() }
     Timer { id: toastTimer; interval: 4000; onTriggered: app.toast = "" }
 
     // ---------- Janela ----------
+    // Estilo macOS: barra lateral flutuante com ícones coloridos, barra de
+    // ferramentas com voltar/avançar e o título, e cada página abre com um
+    // cabeçalho (ícone grande, nome e para que serve).
     FloatingWindow {
         id: win
         visible: app.open
         onVisibleChanged: if (!visible) { app.open = false; if (bindsLoader.item) bindsLoader.item.stopCapture() }
         title: I18n.t("Orbe Configurações")
-        implicitWidth: 980
-        implicitHeight: 700
+        implicitWidth: 1000
+        implicitHeight: 720
         color: ShellState.bg
 
         Item {
@@ -297,51 +381,124 @@ Scope {
                     if (side.rail) { app.railSearch = true; railSearchInput.forceActiveFocus() } else searchInput.forceActiveFocus()
                     e.accepted = true
                 }
+                else if (e.modifiers & Qt.AltModifier && e.key === Qt.Key_Left) { app.back(); e.accepted = true }
+                else if (e.modifiers & Qt.AltModifier && e.key === Qt.Key_Right) { app.forward(); e.accepted = true }
                 else if (e.key === Qt.Key_Escape && app.query) { searchInput.text = ""; app.query = ""; app.railSearch = false; e.accepted = true }
+            }
+
+            // ---- Barra de ferramentas (sobre o conteúdo) ----
+            Rectangle {
+                id: toolbar
+                z: 5
+                x: sidePanel.x + sidePanel.width
+                width: parent.width - x
+                height: 52
+                color: ShellState.bg
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width; height: 1
+                    color: Qt.alpha(ShellState.fg, 0.08)
+                    opacity: content.contentY > 4 ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                }
+                Row {
+                    id: navBtns
+                    x: 14; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    Repeater {
+                        model: [{ g: "󰅁", f: () => app.back(), on: app.histIdx > 0 },
+                                { g: "󰅂", f: () => app.forward(), on: app.histIdx < app.hist.length - 1 }]
+                        Rectangle {
+                            required property var modelData
+                            width: 30; height: 28; radius: 7
+                            color: nbA.containsMouse && modelData.on ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: parent.modelData.g
+                                color: parent.modelData.on ? ShellState.fg : ShellState.textFaint
+                                opacity: parent.modelData.on ? 1 : 0.5
+                                font.family: app.iconFont; font.pixelSize: 18
+                            }
+                            MouseArea { id: nbA; anchors.fill: parent; hoverEnabled: true; cursorShape: parent.modelData.on ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (parent.modelData.on) parent.modelData.f() }
+                        }
+                    }
+                }
+                Text {
+                    anchors.left: navBtns.right; anchors.leftMargin: 10
+                    anchors.right: railSearchBox.visible ? railSearchBox.left : parent.right; anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: app.query ? I18n.t("Resultados para “") + app.query + "”" : (app.tabTitles[app.page] ?? "")
+                    color: ShellState.fg
+                    font.family: app.font; font.pixelSize: 15; font.weight: Font.DemiBold
+                }
+                // Busca no topo quando a lateral é só de ícones
+                Rectangle {
+                    id: railSearchBox
+                    visible: side.rail && (app.railSearch || app.query !== "")
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 200; height: 30; radius: 8
+                    color: Qt.alpha(ShellState.fg, 0.07)
+                    TextInput {
+                        id: railSearchInput
+                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: ShellState.fg; font.family: app.font; font.pixelSize: 13
+                        clip: true
+                        text: app.query
+                        onTextChanged: if (app.query !== text) app.query = text
+                        Keys.onEscapePressed: { app.query = ""; app.railSearch = false }
+                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !railSearchInput.text; text: I18n.t("Buscar"); color: ShellState.textFaint; font: railSearchInput.font }
+                    }
+                }
             }
 
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
 
-                // ---- Barra lateral ----
-                // Larga: grupos com nomes. Estreita (meia tela): só ícones, nome ao passar o mouse.
+                // ---- Barra lateral (painel flutuante, como no macOS Tahoe) ----
+                // Larga: ícones coloridos com nomes. Estreita: só os ícones.
+                Rectangle {
+                    id: sidePanel
+                    Layout.fillHeight: true
+                    Layout.margins: 8
+                    Layout.rightMargin: 0
+                    Layout.preferredWidth: side.rail ? 56 : win.width >= 1000 ? 244 : 216
+                    radius: ShellState.rLg
+                    color: Qt.alpha(ShellState.fg, ShellState.light ? 0.035 : 0.045)
+                    border.width: 1
+                    border.color: Qt.alpha(ShellState.fg, 0.07)
+
                 ColumnLayout {
                     id: side
                     readonly property bool rail: win.width < 820
-                    Layout.preferredWidth: rail ? 52 : win.width >= 1000 ? 240 : 210
-                    Layout.maximumWidth: rail ? 52 : win.width >= 1000 ? 240 : 210
-                    Layout.fillWidth: false
-                    Layout.fillHeight: true
-                    Layout.topMargin: 18; Layout.bottomMargin: 18
-                    Layout.leftMargin: rail ? 10 : 16; Layout.rightMargin: rail ? 4 : 12
-                    spacing: 4
+                    anchors.fill: parent
+                    anchors.topMargin: 12; anchors.bottomMargin: 12
+                    anchors.leftMargin: rail ? 8 : 10; anchors.rightMargin: rail ? 8 : 10
+                    spacing: 2
 
-                    Text {
-                        visible: !side.rail
-                        Layout.leftMargin: 10
-                        Layout.bottomMargin: 8
-                        text: I18n.t("Configurações")
-                        color: ShellState.fg
-                        font.family: app.font; font.pixelSize: 20; font.bold: true
-                    }
-                    // Busca (na lateral estreita, vira um botão que abre a busca no topo da página)
+                    // Busca (na lateral estreita, vira um botão que abre a busca no topo)
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 8
-                        implicitHeight: 38; radius: 19
-                        color: side.rail && searchBtn.containsMouse ? ShellState.s2 : ShellState.s1
+                        implicitHeight: 30; radius: 8
+                        color: side.rail && searchBtn.containsMouse ? Qt.alpha(ShellState.fg, 0.1) : Qt.alpha(ShellState.fg, 0.07)
+                        border.width: searchInput.activeFocus ? 2 : 0
+                        border.color: Qt.alpha(ShellState.accent, 0.6)
                         Text {
-                            x: side.rail ? (parent.width - width) / 2 : 14; anchors.verticalCenter: parent.verticalCenter
+                            id: searchGlyph
+                            x: side.rail ? (parent.width - width) / 2 : 9; anchors.verticalCenter: parent.verticalCenter
                             text: "󰍉"
                             color: ShellState.textFaint
-                            font.family: app.iconFont; font.pixelSize: 16
+                            font.family: app.iconFont; font.pixelSize: 15
                         }
                         TextInput {
                             id: searchInput
                             visible: !side.rail
                             anchors.fill: parent
-                            anchors.leftMargin: 38; anchors.rightMargin: 14
+                            anchors.leftMargin: 30; anchors.rightMargin: 10
                             verticalAlignment: TextInput.AlignVCenter
                             color: ShellState.fg
                             font.family: app.font; font.pixelSize: 13
@@ -364,42 +521,57 @@ Scope {
                             onClicked: { app.railSearch = true; railSearchInput.forceActiveFocus() }
                         }
                     }
-                    // Conta: foto e nome (abre a página Conta)
+                    // Conta: foto e nome (abre a página Conta), como o Apple Account
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.bottomMargin: 10
-                        implicitHeight: side.rail ? 40 : 58; radius: side.rail ? 20 : 22
+                        Layout.bottomMargin: 8
+                        implicitHeight: side.rail ? 40 : 54; radius: 10
                         readonly property bool sel: !app.query && app.page === "account"
-                        color: sel ? ShellState.accent : meA.containsMouse ? ShellState.s2 : ShellState.s1
+                        color: sel ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12) : meA.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
                         Item {
                             id: meFace
-                            x: side.rail ? (parent.width - width) / 2 : 10
+                            x: side.rail ? (parent.width - width) / 2 : 6
                             anchors.verticalCenter: parent.verticalCenter
                             width: side.rail ? 30 : 38; height: width
                             Rectangle {
                                 anchors.fill: parent; radius: width / 2
                                 visible: !meImg.visible
-                                color: Qt.hsla(((app.me.name || "?").charCodeAt(0) * 37 % 360) / 360, 0.45, 0.35, 1)
+                                color: Qt.hsla(((app.me.name || "?").charCodeAt(0) * 37 % 360) / 360, 0.45, 0.42, 1)
                                 Text { anchors.centerIn: parent; text: (app.me.name || "?").charAt(0).toUpperCase(); color: "#ffffff"; font.family: app.font; font.pixelSize: parent.width * 0.45; font.bold: true }
                             }
                             Image {
                                 id: meImg
                                 anchors.fill: parent
-                                visible: app.me.avatar !== "" && status === Image.Ready
+                                visible: false
                                 source: app.me.avatar ? "file://" + app.me.avatar : ""
                                 sourceSize: Qt.size(80, 80)
                                 fillMode: Image.PreserveAspectCrop
                                 cache: false
                             }
-                            Rectangle { anchors.fill: parent; anchors.margins: -6; radius: width / 2; color: "transparent"; border.width: 6; border.color: parent.parent.color; visible: meImg.visible }
+                            // Foto redonda (máscara)
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: meImg
+                                visible: app.me.avatar !== "" && meImg.status === Image.Ready
+                                maskEnabled: true
+                                maskSource: meMask
+                                maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
+                            }
+                            Item {
+                                id: meMask
+                                anchors.fill: parent
+                                layer.enabled: true; visible: false
+                                Rectangle { anchors.fill: parent; radius: width / 2; color: "black" }
+                            }
                         }
                         Column {
                             visible: !side.rail
-                            anchors.left: meFace.right; anchors.leftMargin: 11
-                            anchors.right: parent.right; anchors.rightMargin: 10
+                            anchors.left: meFace.right; anchors.leftMargin: 10
+                            anchors.right: parent.right; anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { width: parent.width; elide: Text.ElideRight; text: app.me.name || I18n.t("Sua conta"); color: parent.parent.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 14; font.bold: true }
-                            Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: parent.parent.sel ? ShellState.onAccent : ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                            spacing: 1
+                            Text { width: parent.width; elide: Text.ElideRight; text: app.me.name || I18n.t("Sua conta"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
                         }
                         MouseArea { id: meA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.go("account") }
                     }
@@ -411,7 +583,7 @@ Scope {
                         id: nav
                         anchors.fill: parent
                         clip: true
-                        spacing: 2
+                        spacing: 1
                         boundsBehavior: Flickable.StopAtBounds
                         model: app.navModel
                         delegate: Item {
@@ -419,46 +591,40 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property bool isHeader: modelData.header !== undefined
-                            readonly property bool sel: !isHeader && !app.query && app.page === modelData.id
+                            readonly property bool sel: !isHeader && !app.query && app.sideOf(app.page) === modelData.id
                             readonly property string title: isHeader ? modelData.header : (app.tabTitles[modelData.id] ?? modelData.id)
                             width: nav.width
-                            // Títulos dos grupos: na lateral estreita viram um risquinho
-                            height: isHeader ? (side.rail ? (index === 0 ? 0 : 14) : (index === 0 ? 20 : 32)) : 34
-                            Text {
-                                visible: navItem.isHeader && !side.rail
-                                x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                                text: navItem.title
-                                color: ShellState.textFaint
-                                font.family: app.font; font.pixelSize: 11; font.bold: true
-                            }
+                            // Entre os grupos só um respiro, como no macOS
+                            height: isHeader ? (index === 0 ? 0 : side.rail ? 12 : 14) : (side.rail ? 34 : 30)
                             Rectangle {
                                 visible: navItem.isHeader && side.rail && navItem.index > 0
                                 anchors.centerIn: parent
-                                width: 16; height: 1; color: ShellState.s4
+                                width: 16; height: 1; color: Qt.alpha(ShellState.fg, 0.12)
                             }
                             Rectangle {
                                 visible: !navItem.isHeader
                                 anchors.fill: parent
-                                radius: ShellState.rLg
-                                color: navItem.sel ? ShellState.accent : navArea.containsMouse ? ShellState.s1 : "transparent"
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Text {
+                                radius: 8
+                                color: navItem.sel ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12) : navArea.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                NavIcon {
                                     id: navIcon
-                                    x: side.rail ? (parent.width - width) / 2 : 12
+                                    x: side.rail ? (parent.width - width) / 2 : 6
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: navItem.modelData.icon ?? ""
-                                    color: navItem.sel ? ShellState.onAccent : ShellState.fg
-                                    font.family: app.iconFont; font.pixelSize: 16
+                                    size: side.rail ? 26 : 22
+                                    glyph: app.pageIcon(navItem.modelData.id)
+                                    tint: app.pageColor(navItem.modelData.id)
                                 }
                                 Text {
                                     visible: !side.rail
-                                    anchors.left: navIcon.right; anchors.leftMargin: 11
-                                    anchors.right: parent.right; anchors.rightMargin: 10
+                                    anchors.left: navIcon.right; anchors.leftMargin: 9
+                                    anchors.right: parent.right; anchors.rightMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: navItem.title
                                     elide: Text.ElideRight
-                                    color: navItem.sel ? ShellState.onAccent : ShellState.fg
-                                    font.family: app.font; font.pixelSize: 13; font.bold: navItem.sel
+                                    color: ShellState.fg
+                                    font.family: app.font; font.pixelSize: 13
+                                    font.weight: navItem.sel ? Font.Medium : Font.Normal
                                 }
                                 MouseArea {
                                     id: navArea
@@ -473,46 +639,29 @@ Scope {
                             Rectangle {
                                 visible: side.rail && !navItem.isHeader && navArea.containsMouse
                                 x: parent.width + 8; anchors.verticalCenter: parent.verticalCenter
-                                width: tipT.implicitWidth + 18; height: 28; radius: 14
+                                width: tipT.implicitWidth + 18; height: 26; radius: 7
                                 color: ShellState.s4; z: 100
                                 Text { id: tipT; anchors.centerIn: parent; text: navItem.title; color: ShellState.fg; font.family: app.font; font.pixelSize: 12 }
                             }
-                        }
-                    }
-                    // Degradê embaixo quando ainda há páginas para rolar
-                    Rectangle {
-                        anchors.left: parent.left; anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 30
-                        visible: !nav.atYEnd
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 1; color: ShellState.bg }
                         }
                     }
                     }
                     // Desfazer
                     Rectangle {
                         Layout.fillWidth: true
+                        Layout.topMargin: 6
                         visible: app.undoStack.length > 0
-                        implicitHeight: 38; radius: 19
-                        color: undoArea.containsMouse ? ShellState.s2 : ShellState.s1
+                        implicitHeight: 30; radius: 8
+                        color: undoArea.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
                         Row {
                             anchors.centerIn: parent
-                            spacing: 8
-                            Text { text: "󰕌"; color: ShellState.fg; font.family: app.iconFont; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
-                            Text { visible: !side.rail; text: I18n.t("Desfazer  (Ctrl+Z)"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                            spacing: 7
+                            Text { text: "󰕌"; color: ShellState.fg; font.family: app.iconFont; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                            Text { visible: !side.rail; text: I18n.t("Desfazer  (Ctrl+Z)"); color: ShellState.fg; font.family: app.font; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: undoArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.undo() }
                     }
-                    Text {
-                        Layout.leftMargin: side.rail ? 0 : 10
-                        Layout.alignment: side.rail ? Qt.AlignHCenter : Qt.AlignLeft
-                        Layout.topMargin: 8
-                        text: side.rail ? "󰄬" : I18n.t("󰄬  Salvo automaticamente")
-                        color: ShellState.textFaint
-                        font.family: app.font; font.pixelSize: 11
-                    }
+                }
                 }
 
                 // ---- Conteúdo ----
@@ -520,46 +669,75 @@ Scope {
                     id: content
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.topMargin: toolbar.height
                     contentHeight: pageCol.implicitHeight + 60
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
                     ColumnLayout {
                         id: pageCol
-                        x: 12; y: 22
-                        width: content.width - 40
-                        spacing: 14
+                        width: Math.min(content.width - 56, 720)
+                        x: (content.width - width) / 2; y: 6
+                        spacing: 16
 
-                        RowLayout {
+                        // Cabeçalho da página: ícone grande, nome e para que serve
+                        // (Column com âncoras: no ColumnLayout ele saía do centro)
+                        Item {
+                            visible: !app.query && !app.parentOf[app.page]
                             Layout.fillWidth: true
-                            spacing: 10
-                            Text {
-                                Layout.leftMargin: 8
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: app.query ? I18n.t("Resultados para “") + app.query + "”"
-                                    : (app.tabTitles[app.page] ?? "")
-                                color: ShellState.fg
-                                font.family: app.font; font.pixelSize: 22; font.bold: true
-                            }
-                            // Busca no topo quando a lateral é só de ícones
-                            Rectangle {
-                                visible: side.rail && (app.railSearch || app.query !== "")
-                                Layout.preferredWidth: 200
-                                implicitHeight: 34; radius: 17
-                                color: ShellState.s1
-                                TextInput {
-                                    id: railSearchInput
-                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: ShellState.fg; font.family: app.font; font.pixelSize: 13
-                                    clip: true
-                                    text: app.query
-                                    onTextChanged: if (app.query !== text) app.query = text
-                                    Keys.onEscapePressed: { app.query = ""; app.railSearch = false }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !railSearchInput.text; text: I18n.t("Buscar"); color: ShellState.textFaint; font: railSearchInput.font }
+                            Layout.bottomMargin: 4
+                            implicitHeight: heroCol.implicitHeight
+                            Column {
+                                id: heroCol
+                                width: parent.width
+                                spacing: 6
+                                NavIcon {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    visible: app.page !== "account"
+                                    size: 60
+                                    glyph: app.pageIcon(app.page)
+                                    tint: app.pageColor(app.page)
+                                }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    visible: app.page === "account"
+                                    width: 64; height: 64; radius: 32
+                                    color: Qt.hsla(((app.me.name || "?").charCodeAt(0) * 37 % 360) / 360, 0.45, 0.42, 1)
+                                    Text { anchors.centerIn: parent; text: (app.me.name || "?").charAt(0).toUpperCase(); color: "#ffffff"; font.family: app.font; font.pixelSize: 28; font.bold: true }
+                                    MultiEffect {
+                                        anchors.fill: parent
+                                        source: meImg
+                                        visible: app.me.avatar !== "" && meImg.status === Image.Ready
+                                        maskEnabled: true
+                                        maskSource: meMask
+                                        maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
+                                    }
+                                }
+                                Item { width: 1; height: 4 }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: app.page === "account" && app.me.name ? app.me.name : (app.tabTitles[app.page] ?? "")
+                                    color: ShellState.fg
+                                    font.family: app.font; font.pixelSize: 22; font.bold: true
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: Math.min(480, parent.width)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.WordWrap
+                                    text: app.pageDesc[app.page] ?? ""
+                                    visible: text !== ""
+                                    color: ShellState.textDim
+                                    font.family: app.font; font.pixelSize: 13
+                                    lineHeight: 1.15
                                 }
                             }
+                        }
+
+                        // Subpáginas da categoria (Geral › Sobre, Atualizações…)
+                        NavList {
+                            app: appRef
+                            pages: app.query ? [] : app.childrenOf(app.page)
                         }
 
                         // Tema (na Aparência): as paletas de services/themes.json
@@ -570,14 +748,15 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 8; Layout.rightMargin: 8
-                                Text { text: I18n.t("Tema"); color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                Text { text: I18n.t("Tema"); color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
                                 Text { text: I18n.t("Super + T: temas na ilha"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: themeFlow.implicitHeight + 32
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 Flow {
                                     id: themeFlow
                                     x: 16; y: 16
@@ -608,8 +787,9 @@ Scope {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: autoRow.implicitHeight + 28
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 SetSwitch {
                                     id: autoRow
                                     x: 20; y: 14; width: parent.width - 40
@@ -631,13 +811,14 @@ Scope {
                             Text {
                                 Layout.topMargin: 12; Layout.leftMargin: 8
                                 text: I18n.t("Barra")
-                                color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true
+                                color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: barCol.implicitHeight + 28
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 ColumnLayout {
                                     id: barCol
                                     y: 14; width: parent.width
@@ -662,17 +843,57 @@ Scope {
                                 }
                             }
 
+                            // Launcher: o que o Super+Espaço abre
+                            Text {
+                                Layout.topMargin: 12; Layout.leftMargin: 8
+                                text: I18n.t("Launcher")
+                                color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: lnCol.implicitHeight + 28
+                                radius: ShellState.rMd
+                                color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
+                                ColumnLayout {
+                                    id: lnCol
+                                    y: 14; width: parent.width
+                                    spacing: 4
+                                    SetChoice {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 0
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20
+                                        model: [["classic", I18n.t("Clássico")], ["spotlight", "Spotlight"], ["launchpad", "Launchpad"], ["vicinae", "Vicinae"]]
+                                        value: ShellState.launcherStyle
+                                        onPicked: v => ShellState.setLauncherStyle(v)
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.leftMargin: 20; Layout.rightMargin: 20
+                                        text: ({
+                                            classic: I18n.t("A busca sai da ilha, com os apps mais usados em grade."),
+                                            spotlight: I18n.t("Busca maior saindo da ilha: resultados à esquerda e uma prévia com as ações à direita."),
+                                            launchpad: I18n.t("Todos os apps em tela cheia sobre o fundo desfocado. Começou a digitar, vira o Spotlight."),
+                                            vicinae: I18n.t("Programa à parte, no estilo Raycast, com extensões da loja do Raycast. Não segue as cores do Orbe e fica em inglês.")
+                                        })[ShellState.launcherStyle] ?? ""
+                                        color: ShellState.textDim; wrapMode: Text.WordWrap
+                                        font.family: app.font; font.pixelSize: 12
+                                    }
+                                }
+                            }
+
                             // Vidro: estilo dos painéis e quanto o vidro é transparente ou fosco
                             Text {
                                 Layout.topMargin: 12; Layout.leftMargin: 8
                                 text: I18n.t("Vidro")
-                                color: ShellState.accent; font.family: app.font; font.pixelSize: 13; font.bold: true
+                                color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: glassCol.implicitHeight + 28
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 ColumnLayout {
                                     id: glassCol
                                     y: 14; width: parent.width
@@ -736,28 +957,9 @@ Scope {
                         }
 
                         // Busca: páginas que combinam (ir direto) e as opções
-                        Flow {
-                            visible: app.query !== "" && app.pageResults.length > 0
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 4
-                            spacing: 8
-                            Repeater {
-                                model: app.pageResults
-                                Rectangle {
-                                    required property string modelData
-                                    width: prRow.implicitWidth + 28; height: 40; radius: 20
-                                    color: prA.containsMouse ? ShellState.s3 : ShellState.s1
-                                    Row {
-                                        id: prRow
-                                        anchors.centerIn: parent
-                                        spacing: 8
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: app.pageIcon(parent.parent.modelData); color: ShellState.accent; font.family: app.iconFont; font.pixelSize: 15 }
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: app.tabTitles[parent.parent.modelData]; color: ShellState.fg; font.family: app.font; font.pixelSize: 13; font.bold: true }
-                                        Text { anchors.verticalCenter: parent.verticalCenter; text: "→"; color: ShellState.textFaint; font.family: app.font; font.pixelSize: 13 }
-                                    }
-                                    MouseArea { id: prA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.go(parent.modelData) }
-                                }
-                            }
+                        NavList {
+                            app: appRef
+                            pages: app.query ? app.pageResults : []
                         }
                         OptionGroup {
                             visible: app.query !== "" && (app.searchResults.length > 0 || app.pageResults.length === 0)
@@ -774,14 +976,15 @@ Scope {
                             Text {
                                 Layout.leftMargin: 8
                                 text: I18n.t("Leitura")
-                                color: ShellState.accent
-                                font.family: app.font; font.pixelSize: 13; font.bold: true
+                                color: ShellState.textDim
+                                font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: readCol.implicitHeight + 28
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 ColumnLayout {
                                     id: readCol
                                     x: 20; y: 14
@@ -843,12 +1046,12 @@ Scope {
                                             }
                                         }
                                         Rectangle {
-                                            implicitWidth: 48; implicitHeight: 28; radius: 14
+                                            implicitWidth: 42; implicitHeight: 24; radius: 12
                                             color: ShellState.contrast ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
-                                                width: 22; height: 22; radius: 11
-                                                y: 3; x: ShellState.contrast ? parent.width - width - 3 : 3
+                                                width: 20; height: 20; radius: 10
+                                                y: 3; x: ShellState.contrast ? parent.width - width - 2 : 2
                                                 color: ShellState.contrast ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
@@ -865,22 +1068,22 @@ Scope {
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
-                                            Text { text: I18n.t("Barra de apps"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
+                                            Text { text: I18n.t("Dock no monitor externo"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: I18n.t("Aparece ao encostar o mouse embaixo da tela (Super + Shift + D)")
+                                                text: I18n.t("Barra de apps no lado esquerdo do monitor externo. Escolha os apps em Aparência › Dock.")
                                                 color: ShellState.textDim
                                                 wrapMode: Text.WordWrap
                                                 font.family: app.font; font.pixelSize: 12
                                             }
                                         }
                                         Rectangle {
-                                            implicitWidth: 48; implicitHeight: 28; radius: 14
+                                            implicitWidth: 42; implicitHeight: 24; radius: 12
                                             color: ShellState.dock ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
-                                                width: 22; height: 22; radius: 11
-                                                y: 3; x: ShellState.dock ? parent.width - width - 3 : 3
+                                                width: 20; height: 20; radius: 10
+                                                y: 3; x: ShellState.dock ? parent.width - width - 2 : 2
                                                 color: ShellState.dock ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
@@ -915,12 +1118,12 @@ Scope {
                                             MouseArea { id: editA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["qs", "ipc", "call", "widgets", "edit"]) }
                                         }
                                         Rectangle {
-                                            implicitWidth: 48; implicitHeight: 28; radius: 14
+                                            implicitWidth: 42; implicitHeight: 24; radius: 12
                                             color: ShellState.widgets ? ShellState.accent : ShellState.s4
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Rectangle {
-                                                width: 22; height: 22; radius: 11
-                                                y: 3; x: ShellState.widgets ? parent.width - width - 3 : 3
+                                                width: 20; height: 20; radius: 10
+                                                y: 3; x: ShellState.widgets ? parent.width - width - 2 : 2
                                                 color: ShellState.widgets ? ShellState.onAccent : ShellState.fg
                                                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                             }
@@ -943,14 +1146,15 @@ Scope {
                             Text {
                                 Layout.leftMargin: 8
                                 text: "Cursor"
-                                color: ShellState.accent
-                                font.family: app.font; font.pixelSize: 13; font.bold: true
+                                color: ShellState.textDim
+                                font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: curCol.implicitHeight + 28
-                                radius: ShellState.rXl
+                                radius: ShellState.rMd
                                 color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
                                 ColumnLayout {
                                     id: curCol
                                     x: 20; y: 14
@@ -1007,6 +1211,77 @@ Scope {
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: app.applyCursor(app.cursorInfo.current, parent.modelData)
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Ícones (na Aparência)
+                        ColumnLayout {
+                            visible: !app.query && app.page === "look"
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Text {
+                                Layout.leftMargin: 8
+                                text: I18n.t("Ícones")
+                                color: ShellState.textDim
+                                font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: icFlow.implicitHeight + 28
+                                radius: ShellState.rMd
+                                color: ShellState.s1
+                                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
+                                Flow {
+                                    id: icFlow
+                                    x: 20; y: 14
+                                    width: parent.width - 40
+                                    spacing: 8
+                                    Repeater {
+                                        model: app.iconInfo.themes
+                                        Rectangle {
+                                            id: icCard
+                                            required property var modelData
+                                            readonly property bool sel: modelData.id === app.iconInfo.current
+                                            width: 196; height: 78; radius: 16
+                                            color: sel ? ShellState.accent : itArea.containsMouse ? ShellState.s3 : ShellState.s2
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 8
+                                                Row {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    spacing: 6
+                                                    Repeater {
+                                                        model: icCard.modelData.preview
+                                                        Image {
+                                                            required property string modelData
+                                                            source: "file://" + modelData
+                                                            width: 26; height: 26
+                                                            sourceSize.width: 52; sourceSize.height: 52
+                                                            fillMode: Image.PreserveAspectFit
+                                                            smooth: true; asynchronous: true
+                                                        }
+                                                    }
+                                                }
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: 180
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    elide: Text.ElideRight
+                                                    text: icCard.modelData.id === "MacTahoe-accent" ? I18n.t("Automático (cor de destaque)") : icCard.modelData.name
+                                                    color: icCard.sel ? ShellState.onAccent : ShellState.fg
+                                                    font.family: app.font; font.pixelSize: 12; font.bold: icCard.sel
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: itArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: app.applyIcons(icCard.modelData.id)
                                             }
                                         }
                                     }
@@ -1166,6 +1441,12 @@ Scope {
                             sourceComponent: AboutPage { app: appRef }
                         }
                         Loader {
+                            Layout.fillWidth: true
+                            active: app.open && !app.query && app.page === "dock"
+                            visible: active
+                            sourceComponent: DockPage { app: appRef }
+                        }
+                        Loader {
                             id: bindsLoader
                             Layout.fillWidth: true
                             active: app.open && !app.query && app.page === "binds"
@@ -1211,15 +1492,16 @@ Scope {
             visible: grp.title !== ""
             Layout.leftMargin: 8
             text: grp.title
-            color: grp.options.length ? ShellState.accent : ShellState.textDim
-            font.family: app.font; font.pixelSize: 13; font.bold: grp.options.length > 0
+            color: ShellState.textDim
+            font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
         }
         Rectangle {
             Layout.fillWidth: true
             visible: grp.options.length > 0
             implicitHeight: optCol.implicitHeight
-            radius: ShellState.rXl
+            radius: ShellState.rMd
             color: ShellState.s1
+            border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
             Column {
                 id: optCol
                 width: parent.width
@@ -1232,7 +1514,7 @@ Scope {
                         Rectangle {
                             visible: index > 0
                             x: 20; width: parent.width - 40; height: 1
-                            color: ShellState.s2
+                            color: Qt.alpha(ShellState.fg, 0.08)
                         }
                         Text {
                             visible: grp.showPath

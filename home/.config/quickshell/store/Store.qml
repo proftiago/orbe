@@ -207,15 +207,22 @@ Scope {
             spacing: 0
 
             // ------------------------------------------------ menu lateral
-            Rectangle {
+            Rectangle {   // painel flutuante no estilo do macOS
                 Layout.fillHeight: true
-                Layout.preferredWidth: 236
-                color: ShellState.s0
+                Layout.preferredWidth: 228
+                Layout.margins: 8
+                Layout.rightMargin: 0
+                radius: ShellState.rLg
+                color: Qt.alpha(ShellState.fg, ShellState.light ? 0.035 : 0.045)
+                border.width: 1
+                border.color: Qt.alpha(ShellState.fg, 0.07)
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 3
+                    anchors.margins: 10
+                    anchors.topMargin: 12
+                    spacing: 1
                     RowLayout {
+                        visible: false   // macOS: sem título na lateral
                         Layout.leftMargin: 4
                         Layout.bottomMargin: 12
                         spacing: 10
@@ -228,12 +235,12 @@ Scope {
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.bottomMargin: 12
-                        implicitHeight: 38; radius: ShellState.rSm
-                        color: ShellState.s1
-                        border.width: searchInput.activeFocus ? 1.5 : 0
-                        border.color: ShellState.accent
-                        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: root.ic(0xF0349); color: ShellState.textFaint; font.family: root.iconFont; font.pixelSize: 15 }
+                        Layout.bottomMargin: 10
+                        implicitHeight: 30; radius: 8
+                        color: Qt.alpha(ShellState.fg, 0.07)
+                        border.width: searchInput.activeFocus ? 2 : 0
+                        border.color: Qt.alpha(ShellState.accent, 0.6)
+                        Text { x: 9; anchors.verticalCenter: parent.verticalCenter; text: root.ic(0xF0349); color: ShellState.textFaint; font.family: root.iconFont; font.pixelSize: 15 }
                         TextInput {
                             id: searchInput
                             anchors.fill: parent; anchors.leftMargin: 36; anchors.rightMargin: 12
@@ -249,9 +256,9 @@ Scope {
                     Nav { icon: 0xF0538; text: I18n.t("Mais populares"); selected: root.page === "ranking" || (root.page === "detail" && root.from === "ranking"); onClicked: root.go("ranking") }
                     Text {
                         Layout.topMargin: 16; Layout.bottomMargin: 4; Layout.leftMargin: 12
-                        text: I18n.t("Categorias").toUpperCase()
+                        text: I18n.t("Categorias")
                         color: ShellState.textFaint
-                        font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1
+                        font.family: ShellState.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
                     }
                     Repeater {
                         model: root.cats
@@ -742,33 +749,33 @@ Scope {
         property int badge: 0
         signal clicked()
         Layout.fillWidth: true
-        implicitHeight: 38
-        radius: ShellState.rSm
-        color: selected ? ShellState.accent : nvArea.containsMouse ? ShellState.s2 : "transparent"
+        implicitHeight: 30
+        radius: 8
+        color: selected ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12) : nvArea.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12; anchors.rightMargin: 10
-            spacing: 12
+            anchors.leftMargin: 8; anchors.rightMargin: 8
+            spacing: 9
             Text {
                 Layout.preferredWidth: 20
                 horizontalAlignment: Text.AlignHCenter
                 text: root.ic(nv.icon)
-                color: nv.selected ? ShellState.onAccent : ShellState.fgSoft
-                font.family: root.iconFont; font.pixelSize: 16
+                color: "#0a84ff"
+                font.family: root.iconFont; font.pixelSize: 15
             }
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: nv.text
-                color: nv.selected ? ShellState.onAccent : ShellState.fg
-                font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: nv.selected
+                color: ShellState.fg
+                font.family: ShellState.uiFont; font.pixelSize: 13; font.weight: nv.selected ? Font.Medium : Font.Normal
             }
             Rectangle {
                 visible: nv.badge > 0
                 implicitWidth: Math.max(20, badgeText.implicitWidth + 12); implicitHeight: 20; radius: 10
-                color: nv.selected ? ShellState.onAccent : ShellState.red
-                Text { id: badgeText; anchors.centerIn: parent; text: nv.badge; color: nv.selected ? ShellState.accent : "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                color: ShellState.red
+                Text { id: badgeText; anchors.centerIn: parent; text: nv.badge; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
             }
         }
         MouseArea { id: nvArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nv.clicked() }
@@ -1092,7 +1099,7 @@ Scope {
                         spacing: 10
                         InstallBtn { app: slide.modelData; large: true }
                         Rectangle {
-                            implicitWidth: more.implicitWidth + 36; implicitHeight: 44; radius: 22
+                            implicitWidth: more.implicitWidth + 36; implicitHeight: 32; radius: 9
                             color: moreArea.containsMouse ? Qt.alpha(slide.ink, 0.22) : Qt.alpha(slide.ink, 0.12)
                             Text { id: more; anchors.centerIn: parent; text: I18n.t("Ver detalhes"); color: slide.ink; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                             MouseArea { id: moreArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(slide.modelData) }

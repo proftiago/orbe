@@ -114,7 +114,7 @@ Singleton {
     function appIcon(id) {
         if (id === "org.quickshell") return Quickshell.iconPath("orbe-settings", "application-x-executable")
         const e = DesktopEntries.heuristicLookup(id)
-        return Quickshell.iconPath(e?.icon ?? id.toLowerCase(), "application-x-executable")
+        return ShellState.icon(e?.icon ?? id.toLowerCase(), "application-x-executable")
     }
     function fmt(secs) {
         const m = Math.round(secs / 60), h = Math.floor(m / 60)

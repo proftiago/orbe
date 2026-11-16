@@ -33,17 +33,33 @@ Item {
     readonly property string iconFont: "JetBrainsMono Nerd Font"
     readonly property string home: Quickshell.env("HOME")
     readonly property string scripts: Paths.lib + "/"
-    readonly property int rowH: 44
+    readonly property int rowH: look === "spotlight" || look === "launchpad" ? 48 : 44
     // "grande": no meio da tela (barra pill única), com a grade de apps
     property bool grand: false
     // Sem busca: grade com os apps mais usados (no modo grande, todos)
     readonly property bool gridMode: query.trim() === ""
-    readonly property int cols: grand ? 6 : 5
-    readonly property int gridRows: grand ? 4 : 2
-    readonly property int maxRows: grand ? 8 : 6
+    // Visual (Aparência › Launcher): "classic" | "spotlight" (lista + prévia) |
+    // "launchpad" (tela cheia; vira o Spotlight ao digitar)
+    property string look: "classic"
+    readonly property bool pad: look === "launchpad"
+    readonly property bool spot: look === "spotlight"
+    property real padWidth: 1200            // espaço da tela cheia (LaunchpadWindow)
+    property real padHeight: 700
+    readonly property int cols: pad ? Math.max(5, Math.min(8, Math.floor(padWidth / 160))) : spot ? 6 : grand ? 6 : 5
+    readonly property int gridRows: pad ? Math.max(2, Math.floor((padHeight - 120) / 150)) : grand ? 4 : 2
+    readonly property int maxRows: spot ? 9 : grand ? 8 : 6
     readonly property color tint: ShellState.mono ? ShellState.fg : ShellState.accent
+    readonly property var sel: items[current] ?? null
+    // Launchpad buscando (como no macOS): os apps achados ficam na grade e o
+    // resto (contas, arquivos, ações…) numa lista curta embaixo
+    readonly property bool padSearch: pad && !gridMode
+    readonly property int appCount: padSearch ? items.findIndex(i => i.kind !== "app") < 0 ? items.length : items.findIndex(i => i.kind !== "app") : 0
+    readonly property var gridItems: padSearch ? items.slice(0, appCount) : items
+    readonly property int listOffset: padSearch ? appCount : 0
+    readonly property bool inGrid: gridMode || (padSearch && current < appCount)
+    readonly property Item searchItem: searchBox    // o Launchpad põe o vidro atrás dela
 
-    width: grand ? 660 : 440
+    width: pad ? padWidth : spot ? 800 : grand ? 660 : 440
     implicitWidth: width
     implicitHeight: col.implicitHeight
 
@@ -411,6 +427,7 @@ Item {
         for (const f of inside) out.push(f)
         if (looksLikeUrl(q)) out.push({ kind: "webapp", title: I18n.t("Criar web app: ") + query.trim(), sub: "", glyph: "󰖟" })
         out.push({ kind: "web", title: I18n.t("Pesquisar na web: ") + query.trim(), sub: "", glyph: "󰖟" })
+        if (look === "launchpad") return apps.concat(out.filter(i => i.kind !== "app"))
         return out
     }
     onItemsChanged: current = Math.min(current, Math.max(0, items.length - 1))
@@ -513,7 +530,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 6; Layout.rightMargin: 6
-            visible: root.grand
+            visible: root.grand && !root.spot && !root.pad
             Text {
                 Layout.fillWidth: true
                 text: I18n.t("Apps")
@@ -529,17 +546,33 @@ Item {
 
         // Campo de busca: sem caixa, só um fio fino embaixo que acende
         Item {
-            Layout.fillWidth: true
-            implicitHeight: root.grand ? 50 : 42
+            id: searchBox
+            Layout.fillWidth: !root.pad
+            Layout.preferredWidth: root.pad ? (root.gridMode ? 380 : 460) : -1
+            Behavior on Layout.preferredWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Layout.alignment: Qt.AlignHCenter
+            implicitHeight: root.spot || root.pad ? 52 : root.grand ? 50 : 42
 
+            // Spotlight/Launchpad: pílula de vidro com um orbe aceso
+            Rectangle {
+                anchors.fill: parent
+                visible: root.spot || root.pad
+                radius: height / 2
+                color: root.pad ? "transparent" : Qt.alpha(ShellState.fg, search.activeFocus ? 0.08 : 0.06)
+                border.width: root.pad && search.text === "" ? 0 : 1
+                border.color: Qt.alpha(search.text !== "" ? root.tint : ShellState.fg, search.text !== "" ? 0.45 : 0.12)
+                Behavior on border.color { ColorAnimation { duration: 160 } }
+            }
             Rectangle {
                 anchors.bottom: parent.bottom
+                visible: !root.spot && !root.pad
                 x: 8; width: parent.width - 16; height: 1
                 color: Qt.alpha(ShellState.fg, 0.1)
             }
             Rectangle {
                 anchors.bottom: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
+                visible: !root.spot && !root.pad
                 width: search.activeFocus ? parent.width - 16 : 0; height: 1
                 Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
                 gradient: Gradient {
@@ -550,9 +583,16 @@ Item {
                 }
             }
 
+            OrbDot {
+                visible: root.spot || root.pad
+                x: 20; anchors.verticalCenter: parent.verticalCenter
+                width: 14; height: 14
+                color: root.tint
+            }
             Text {
                 id: glass
-                x: 12; anchors.verticalCenter: parent.verticalCenter
+                x: root.spot || root.pad ? 26 : 12; anchors.verticalCenter: parent.verticalCenter
+                opacity: root.spot || root.pad ? 0 : 1
                 text: "󰍉"
                 color: search.text !== "" ? root.tint : ShellState.textDim
                 Behavior on color { ColorAnimation { duration: 160 } }
@@ -565,14 +605,21 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 color: ShellState.fg
                 selectionColor: ShellState.s5
-                font.family: root.font; font.pixelSize: 15
+                font.family: root.font; font.pixelSize: root.spot || root.pad ? 17 : 15
                 clip: true
                 onTextChanged: root.query = text
 
-                Keys.onDownPressed: root.current = Math.min(root.items.length - 1, root.current + (root.gridMode ? root.cols : 1))
-                Keys.onUpPressed: root.current = Math.max(0, root.current - (root.gridMode ? root.cols : 1))
-                Keys.onRightPressed: ev => { if (root.gridMode) root.current = Math.min(root.items.length - 1, root.current + 1); else ev.accepted = false }
-                Keys.onLeftPressed: ev => { if (root.gridMode) root.current = Math.max(0, root.current - 1); else ev.accepted = false }
+                Keys.onDownPressed: {
+                    if (root.padSearch && root.inGrid && root.current + root.cols >= root.appCount)
+                        root.current = root.appCount < root.items.length ? root.appCount : root.current
+                    else root.current = Math.min(root.items.length - 1, root.current + (root.inGrid ? root.cols : 1))
+                }
+                Keys.onUpPressed: {
+                    if (root.padSearch && !root.inGrid && root.current === root.appCount && root.appCount > 0) root.current = root.appCount - 1
+                    else root.current = Math.max(0, root.current - (root.inGrid ? root.cols : 1))
+                }
+                Keys.onRightPressed: ev => { if (root.inGrid) root.current = Math.min((root.padSearch ? root.appCount : root.items.length) - 1, root.current + 1); else ev.accepted = false }
+                Keys.onLeftPressed: ev => { if (root.inGrid) root.current = Math.max(0, root.current - 1); else ev.accepted = false }
                 Keys.onTabPressed: root.current = (root.current + 1) % Math.max(1, root.items.length)
                 Keys.onReturnPressed: root.enter()
                 Keys.onEnterPressed: root.enter()
@@ -580,7 +627,7 @@ Item {
 
                 Text {
                     visible: search.text === ""
-                    text: I18n.t("Buscar apps, arquivos, contas… (? ajuda)")
+                    text: root.pad && root.gridMode ? I18n.t("Buscar") : I18n.t("Buscar apps, arquivos, contas… (? ajuda)")
                     color: ShellState.textFaint
                     font: search.font
                 }
@@ -589,7 +636,8 @@ Item {
             // Criar web app
             Rectangle {
                 id: addBtn
-                anchors.right: parent.right; anchors.rightMargin: 6
+                visible: !(root.pad && root.gridMode)
+                anchors.right: parent.right; anchors.rightMargin: root.spot || root.pad ? 12 : 6
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 30; radius: 15
                 color: addArea.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
@@ -613,29 +661,35 @@ Item {
         // ---- Grade de apps (sem busca): os mais usados primeiro ----
         Text {
             Layout.leftMargin: 10
-            visible: root.gridMode && !root.grand && root.items.length > 0
+            visible: root.gridMode && !root.grand && !root.pad && root.items.length > 0
             text: I18n.t("Mais usados")
             color: ShellState.textFaint
             font.family: root.font; font.pixelSize: 11; font.letterSpacing: 0.4
         }
         GridView {
             id: grid
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(root.gridRows, Math.ceil(root.items.length / root.cols)) * cellHeight
-            visible: root.gridMode && root.items.length > 0
+            // Launchpad buscando: poucos achados ficam centralizados
+            Layout.fillWidth: !root.padSearch
+            Layout.preferredWidth: root.padSearch ? Math.min(root.gridItems.length, root.cols) * cellWidth : -1
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredHeight: Math.min(root.gridRows - (root.padSearch && root.items.length > root.appCount ? 1 : 0), Math.ceil(root.gridItems.length / root.cols)) * cellHeight
+            Layout.topMargin: root.pad ? 26 : 0
+            visible: (root.gridMode || root.padSearch) && root.gridItems.length > 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            cellWidth: Math.floor(width / root.cols)
-            cellHeight: root.grand ? 104 : 80
-            model: root.gridMode ? root.items : []
-            currentIndex: root.current
+            cellWidth: root.pad ? Math.floor(root.padWidth / root.cols) : Math.floor(width / root.cols)
+            cellHeight: root.pad ? 150 : root.grand ? 104 : 80
+            // Launchpad: rola de "página" em "página" (linhas inteiras)
+            snapMode: root.pad ? GridView.SnapToRow : GridView.NoSnap
+            model: root.gridMode || root.padSearch ? root.gridItems : []
+            currentIndex: root.current < root.gridItems.length ? root.current : -1
             highlightMoveDuration: 140
             highlightFollowsCurrentItem: true
             highlight: Rectangle {
-                radius: ShellState.rMd
-                color: Qt.alpha(ShellState.fg, 0.06)
+                radius: root.pad ? 26 : ShellState.rMd
+                color: root.pad ? Qt.alpha("#ffffff", 0.13) : Qt.alpha(ShellState.fg, 0.06)
                 border.width: 1
-                border.color: Qt.alpha(ShellState.fg, 0.08)
+                border.color: root.pad ? Qt.alpha("#ffffff", 0.3) : Qt.alpha(ShellState.fg, 0.08)
                 // pontinho aceso embaixo do escolhido
                 OrbDot {
                     width: 6; height: 6
@@ -661,10 +715,10 @@ Item {
                 Image {
                     id: gicon
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: root.grand ? 14 : 10
-                    width: root.grand ? 48 : 38; height: width
+                    y: root.pad ? 18 : root.grand ? 14 : 10
+                    width: root.pad ? 78 : root.grand ? 48 : 38; height: width
                     source: ShellState.icon(cell.modelData.icon, "application-x-executable")
-                    sourceSize: Qt.size(96, 96)
+                    sourceSize: Qt.size(root.pad ? 156 : 96, root.pad ? 156 : 96)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     scale: gArea.containsMouse ? 1.12 : 1
@@ -678,8 +732,10 @@ Item {
                     text: cell.modelData.title
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    color: cell.index === root.current ? ShellState.fg : ShellState.fgSoft
-                    font.family: root.font; font.pixelSize: root.grand ? 12 : 11
+                    color: cell.index === root.current || root.pad ? ShellState.fg : ShellState.fgSoft
+                    style: root.pad ? Text.Raised : Text.Normal
+                    styleColor: Qt.alpha("#000000", 0.35)
+                    font.family: root.font; font.pixelSize: root.pad ? 13 : root.grand ? 12 : 11
                 }
                 MouseArea {
                     id: gArea
@@ -692,20 +748,30 @@ Item {
             }
         }
 
+        RowLayout {
+        Layout.fillWidth: !root.pad
+        Layout.preferredWidth: root.pad ? 640 : -1
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: root.pad ? 10 : 0
+        spacing: 12
+        visible: root.items.length > root.listOffset && !root.gridMode
         ListView {
             id: list
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(root.items.length, root.maxRows) * root.rowH
+            Layout.fillWidth: !root.spot
+            Layout.preferredWidth: root.spot ? 440 : -1
+            Layout.alignment: Qt.AlignTop
+            Layout.preferredHeight: Math.min(root.items.length - root.listOffset, root.pad ? 4 : root.maxRows) * root.rowH
             Behavior on Layout.preferredHeight { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             visible: root.items.length > 0 && !root.gridMode
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: root.items
-            currentIndex: root.current
+            model: root.padSearch ? root.items.slice(root.listOffset) : root.items
+            currentIndex: root.current - root.listOffset
             highlightMoveDuration: 120
             highlightFollowsCurrentItem: true
             // Seleção: vidro suave e um pequeno orbe aceso à esquerda
             highlight: Rectangle {
+                visible: root.current >= root.listOffset
                 radius: ShellState.rSm
                 color: Qt.alpha(ShellState.fg, 0.06)
                 border.width: 1
@@ -721,7 +787,7 @@ Item {
                 id: row
                 required property var modelData
                 required property int index
-                readonly property bool sel: index === root.current
+                readonly property bool sel: index + root.listOffset === root.current
                 width: list.width
                 height: root.rowH
 
@@ -732,7 +798,7 @@ Item {
                     onPositionChanged: m => {
                         const p = mapToItem(root, m.x, m.y)
                         if (p.x !== root.lastMouse.x || p.y !== root.lastMouse.y) {
-                            if (root.lastMouse.x >= 0) root.current = row.index
+                            if (root.lastMouse.x >= 0) root.current = row.index + root.listOffset
                             root.lastMouse = p
                         }
                     }
@@ -806,6 +872,103 @@ Item {
                 }
             }
         }
+        // Spotlight: prévia do escolhido, com o que dá para fazer
+        Rectangle {
+            id: preview
+            visible: root.spot
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            implicitHeight: pcol.implicitHeight + 40
+            radius: ShellState.rLg ?? 18
+            color: Qt.alpha(ShellState.fg, 0.035)
+            border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.06)
+            readonly property var it: root.sel
+            readonly property bool isApp: !!it && (it.kind === "app" || it.kind === "appAction")
+            readonly property bool isValue: !!it && ["calc", "time", "date"].includes(it.kind)
+            ColumnLayout {
+                id: pcol
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 12
+                Item {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 6
+                    implicitWidth: 76; implicitHeight: 76
+                    Image {
+                        anchors.fill: parent
+                        visible: preview.isApp
+                        source: visible ? ShellState.icon(preview.it.icon, "application-x-executable") : ""
+                        sourceSize: Qt.size(152, 152)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !preview.isApp
+                        radius: 22
+                        color: preview.isValue ? root.tint : Qt.alpha(ShellState.fg, 0.08)
+                        Text {
+                            anchors.centerIn: parent
+                            text: preview.it?.glyph ?? ""
+                            color: preview.isValue ? ShellState.onAccent : ShellState.fg
+                            font.family: root.iconFont; font.pixelSize: 32
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                    text: preview.it?.title ?? ""
+                    color: ShellState.fg
+                    font.family: root.font; font.weight: Font.DemiBold
+                    font.pixelSize: preview.isValue ? 24 : 17
+                }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: text !== ""
+                    wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+                    text: preview.it ? (preview.it.kind === "file" ? preview.it.path.replace(root.home, "~") : (preview.it.sub ?? "")) : ""
+                    color: ShellState.textDim
+                    font.family: root.font; font.pixelSize: 12
+                }
+                Item { Layout.fillHeight: true }
+                // Ações: o que o Enter faz e como andar pela lista
+                Repeater {
+                    model: preview.it ? [
+                        [root.verb(preview.it) || I18n.t("abrir"), "↵"],
+                        [I18n.t("Próximo resultado"), "Tab"],
+                        [root.tag(preview.it) || I18n.t("App"), ""]
+                    ].filter(a => a[0] !== "") : []
+                    Rectangle {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitHeight: 34; radius: 10
+                        color: index === 0 ? Qt.alpha(root.tint, 0.16) : Qt.alpha(ShellState.fg, 0.05)
+                        border.width: index === 0 ? 1 : 0
+                        border.color: Qt.alpha(root.tint, 0.4)
+                        Text {
+                            x: 12; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 70; elide: Text.ElideRight
+                            text: modelData[0].charAt(0).toUpperCase() + modelData[0].slice(1)
+                            color: index === 0 ? ShellState.fg : ShellState.textDim
+                            font.family: root.font; font.pixelSize: 12
+                            font.weight: index === 0 ? Font.DemiBold : Font.Normal
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData[1]
+                            color: index === 0 ? root.tint : ShellState.textFaint
+                            font.family: root.font; font.pixelSize: 11
+                        }
+                    }
+                }
+            }
+        }
+        }
         // Rodapé: o que o Enter faz com a linha escolhida; dica do "?"
         component KeyHint: Row {
             property string key
@@ -836,7 +999,7 @@ Item {
                 id: hintsRight
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 14
-                KeyHint { key: root.gridMode ? "←↑↓→" : "↑↓"; label: I18n.t("escolher") }
+                KeyHint { key: root.inGrid ? "←↑↓→" : "↑↓"; label: I18n.t("escolher") }
                 KeyHint { key: "?"; label: I18n.t("ajuda") }
             }
         }

@@ -62,7 +62,7 @@ Scope {
     }
     function iconFor(cls) {
         const e = DesktopEntries.heuristicLookup(cls)
-        return Quickshell.iconPath(e?.icon ?? (cls || "").toLowerCase(), true)
+        return ShellState.icon(e?.icon ?? (cls || "").toLowerCase(), true)
     }
     function focusWindow(c) { close(); Hyprland.dispatch(`hl.dsp.focus({ window = "address:${c.address}" })`) }
     function goTo(ws) { close(); Hyprland.dispatch(`hl.dsp.focus({ workspace = ${ws} })`) }

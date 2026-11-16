@@ -554,7 +554,7 @@ Scope {
                     Rectangle {
                         visible: root.path !== ""
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
-                        width: Math.min(parent.width - 40, infoRow.implicitWidth + 28); height: 30; radius: 15
+                        width: Math.min(parent.width - 40, infoRow.implicitWidth + 28); height: 28; radius: 8
                         color: Qt.alpha(ShellState.s2, 0.9)
                         Row {
                             id: infoRow
@@ -658,7 +658,7 @@ Scope {
             y: Math.max(8, Math.min(root.popY - 2, win.height - height - 8))
             width: colorRow.implicitWidth + 20
             height: 42
-            radius: 21
+            radius: 12
             color: ShellState.s1
             border.color: ShellState.s3
             Row {
@@ -744,7 +744,7 @@ Scope {
                             PrPill { text: I18n.t("Escolher"); on: root.pageMode === "range"; onPicked: { root.pageMode = "range"; rangeIn.forceActiveFocus() } }
                             Rectangle {
                                 visible: root.pageMode === "range"
-                                width: 110; height: 32; radius: 16
+                                width: 110; height: 28; radius: 8
                                 color: ShellState.s2; border.color: ShellState.s4
                                 TextInput {
                                     id: rangeIn
@@ -836,7 +836,7 @@ Scope {
             visible: root.toast !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
-            width: tText.implicitWidth + 32; height: 36; radius: 18
+            width: tText.implicitWidth + 32; height: 28; radius: 8
             color: ShellState.s2; z: 30
             Text { id: tText; anchors.centerIn: parent; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }

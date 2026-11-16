@@ -30,7 +30,8 @@ Singleton {
         onFileChanged: reload()
         onLoaded: { try { root.tasks = JSON.parse(text() || "[]") } catch (e) { root.tasks = [] } }
     }
-    readonly property var tasksToday: {
+    readonly property var tasksToday: []   // Orbe Tarefas removido
+    readonly property var tasksTodayOld: {
         const end = new Date(new Date(now).setHours(23, 59, 59, 999)).getTime()
         return tasks.filter(t => !t.done && t.due && t.due <= end).sort((a, b) => (b.prio ?? 0) - (a.prio ?? 0) || a.due - b.due)
     }
@@ -44,7 +45,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { try { root.month = JSON.parse(text) } catch (e) {} } }
     }
     function refresh() { if (!monthProc.running) monthProc.running = true }
-    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
+    Timer { interval: 1800000; running: false; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }   // Orbe Aulas removido
 
     // ---------- Textos ----------
     function hello() { const h = new Date(now).getHours(); return h < 12 ? I18n.t("Bom dia") : h < 18 ? I18n.t("Boa tarde") : I18n.t("Boa noite") }

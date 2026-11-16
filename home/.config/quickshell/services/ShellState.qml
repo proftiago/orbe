@@ -23,13 +23,14 @@ Singleton {
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
     property string barLayout: "island" // "island" (ilha + bolinhas) ou "pill" (tudo numa pill só), na Aparência
+    property string launcherStyle: "classic" // Super+Espaço: "classic" | "spotlight" | "launchpad" | "vicinae" (Aparência › Launcher)
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
     property bool autoLight: false     // tema claro de dia e escuro à noite (o "par" do tema em themes.json)
     property string dayTheme: ""       // último tema claro/escuro escolhido, para o automático voltar a ele
     property string nightTheme: ""
     property real glassAlpha: 0.40     // estilo Vidro: 0.32 (transparente) a 0.90 (fosco); abaixo de 0.3 o Hyprland não desfoca
     function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, soundsOff: soundsOff, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
-                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout })) }
+                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout, launcherStyle: launcherStyle })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -102,6 +103,12 @@ Singleton {
     function setContrast(on) { contrast = on; savePrefs() }
     function setDock(on) { dock = on; savePrefs() }
     function setBarLayout(l) { barLayout = l === "pill" ? "pill" : "island"; savePrefs() }
+    // O Vicinae é um programa à parte: o serviço dele só fica ligado quando escolhido
+    function setLauncherStyle(l) {
+        launcherStyle = ["classic", "spotlight", "launchpad", "vicinae"].includes(l) ? l : "classic"
+        savePrefs()
+        Quickshell.execDetached(["systemctl", "--user", launcherStyle === "vicinae" ? "enable" : "disable", "--now", "vicinae.service"])
+    }
     function setWidgets(on) { widgets = on; savePrefs() }
 
     // Tamanho da interface (Aparência): o orbe-shell lê ~/.config/orbe/ui.json e
@@ -253,9 +260,25 @@ Singleton {
         path: Quickshell.env("HOME") + "/.local/share/icons/MacTahoe-accent/folders.json"
         onLoaded: { try { const m = {}; for (const n of JSON.parse(text())) m[n] = true; root.folderNames = m } catch (e) {} }
     }
+    // Apps que o pacote de ícones não tem: versões no mesmo formato do pacote
+    // (hypr/scripts/orbe-uniform-icons gera; roda ao abrir o shell e ao trocar de tema)
+    property var uniformIcons: ({})
+    FileView {
+        id: uniformFile
+        path: Quickshell.env("HOME") + "/.cache/orbe/uniform-icons/current.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.uniformIcons = JSON.parse(text()).map ?? {}; root.iconRev++ } catch (e) {} }
+    }
+    Process { id: uniformJob; command: ["python3", "-I", Paths.lib + "/orbe-uniform-icons"]; running: true }
+    function refreshUniformIcons() { uniformJob.running = false; uniformJob.running = true }
+
     // Ícone do tema; pastas vêm do SVG recolorido (muda na hora com o tema)
     function icon(name, fallback) {
         if (name && folderNames[name]) return "file://" + folderDir + name + ".svg?" + iconRev
+        if (name && uniformIcons[name]) return "file://" + uniformIcons[name] + "?" + iconRev
+        if (name && name.startsWith("/")) return "file://" + name
         return Quickshell.iconPath(name, fallback)
     }
 
@@ -288,6 +311,7 @@ Singleton {
             if (pr.nightTheme) nightTheme = pr.nightTheme
             if (pr.glassAlpha !== undefined) glassAlpha = pr.glassAlpha
             if (pr.barLayout !== undefined) barLayout = pr.barLayout
+            if (pr.launcherStyle) launcherStyle = pr.launcherStyle
             if (pr.soundsOff) soundsOff = pr.soundsOff
         } catch (e) {}
         try { uiScale = JSON.parse(uiFile.text() || "{}").scale ?? 1.0 } catch (e) {}
@@ -310,6 +334,8 @@ Singleton {
         function setStyle(name: string): void { root.setStyle(name) }
         // qs ipc call theme barLayout island | pill
         function barLayout(name: string): void { root.setBarLayout(name) }
+        // qs ipc call theme launcher classic | spotlight | launchpad | vicinae
+        function launcher(name: string): void { root.setLauncherStyle(name) }
         // qs ipc call theme set rose-pine | noir | catppuccin …
         function set(id: string): void { root.setTheme(id) }
         function current(): string { return root.theme }

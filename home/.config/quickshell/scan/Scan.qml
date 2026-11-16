@@ -305,7 +305,7 @@ Scope {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 0
-                        implicitHeight: 42; radius: 21; color: ShellState.s2
+                        implicitHeight: 32; radius: 8; color: ShellState.s2
                         TextInput {
                             id: nameIn
                             readonly property string hint: I18n.t("Digitalização") + " " + new Date().toLocaleString(Qt.locale("C"), "yyyy-MM-dd HH'h'mm")
@@ -333,7 +333,7 @@ Scope {
             visible: root.toast !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
-            width: Math.min(parent.width - 40, toT.implicitWidth + 32); height: 36; radius: 18
+            width: Math.min(parent.width - 40, toT.implicitWidth + 32); height: 28; radius: 8
             color: ShellState.s2; z: 30
             Text { id: toT; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); elide: Text.ElideRight; text: root.toast; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
         }
@@ -353,8 +353,8 @@ Scope {
         property string text
         property bool on: false
         signal clicked()
-        implicitWidth: opT.implicitWidth + 26; implicitHeight: 42; radius: 21
-        color: on ? ShellState.accent : opA.containsMouse ? ShellState.s3 : ShellState.s2
+        implicitWidth: opT.implicitWidth + 26; implicitHeight: 30; radius: 8
+        color: on ? ShellState.accent : opA.containsMouse ? Qt.alpha(ShellState.fg, 0.12) : Qt.alpha(ShellState.fg, 0.07)
         Text { id: opT; anchors.centerIn: parent; text: op.text; color: op.on ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: op.on }
         MouseArea { id: opA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: op.clicked() }
     }
@@ -363,7 +363,7 @@ Scope {
         property string text
         property bool primary: false
         signal clicked()
-        implicitWidth: bT.implicitWidth + 30; implicitHeight: 42; radius: 21
+        implicitWidth: bT.implicitWidth + 30; implicitHeight: 30; radius: 8
         width: implicitWidth; height: implicitHeight
         color: primary ? (bA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (bA.containsMouse ? ShellState.s4 : ShellState.s2)
         Text { id: bT; anchors.centerIn: parent; text: b.text; color: b.primary ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
