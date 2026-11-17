@@ -27,6 +27,7 @@ import "calc"
 import "mixer"
 import "theme"
 import "photos"
+import "games"
 import "services"
 import "common"
 
@@ -94,6 +95,7 @@ ShellRoot {
     AppSlot { id: photosApp; Photos {} }
     AppSlot { id: scanApp; Scan {} }
     AppSlot { id: calcApp; Calc {} }
+    AppSlot { id: gamesApp; Games {} }
     AppSlot { id: mixerApp; Mixer {} }
     AppSlot { id: viewerApp; Viewer {} }
     IpcHandler {
@@ -142,6 +144,16 @@ ShellRoot {
         target: "mixer"
         function toggle(): void { mixerApp.get().ipc.toggle() }
         function open(tab: string): void { mixerApp.get().ipc.open(tab) }
+    }
+    IpcHandler {
+        target: "games"
+        function toggle(): void { gamesApp.get().ipc.toggle() }
+        function open(): void { gamesApp.get().ipc.open() }
+        function settings(): void { gamesApp.get().ipc.settings() }
+        function search(q: string): void { gamesApp.get().ipc.search(q) }
+        function state(): string { return gamesApp.get().ipc.state() }
+        function select(i: int): void { gamesApp.get().ipc.select(i) }
+        function setTab(i: int): void { gamesApp.get().ipc.setTab(i) }
     }
     IpcHandler {
         target: "calc"

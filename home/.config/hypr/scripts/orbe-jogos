@@ -1,0 +1,500 @@
+#!/usr/bin/env python3
+"""Orbe Jogos: a parte "de bastidor" do app (quickshell/games).
+
+    orbe-jogos lista              JSON com consoles e jogos (capa, imagens, tempo jogado, emulador)
+    orbe-jogos atualizar          procura jogos novos nas pastas, descobre o console, baixa as imagens
+    orbe-jogos plataformas        JSON com os consoles conhecidos e os emuladores de cada um
+    orbe-jogos config             JSON com as configurações
+    orbe-jogos definir CHAVE JSON muda uma configuração (pastas, nucleos, procurarAoAbrir…)
+    orbe-jogos instalar NUCLEO    baixa um emulador (núcleo libretro) do servidor oficial da libretro
+
+Tudo fica nos lugares do próprio RetroArch (listas, imagens, bancos de dados), então o
+menu do RetroArch também enxerga o que o app adiciona. Configurações: ~/.config/orbe/jogos.json
+"""
+import glob, html, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.parse, urllib.request, zipfile
+
+RA = os.path.expanduser("~/.config/retroarch")
+CORES = os.environ.get("ORBE_JOGOS_CORES", os.path.join(RA, "cores"))   # (variáveis só para teste)
+INFO = "/usr/share/libretro/info"
+PLAYLISTS = os.path.join(RA, "playlists")
+CONF = os.path.expanduser("~/.config/orbe/jogos.json")
+CACHE = os.path.expanduser("~/.cache/orbe/jogos")
+BUILDBOT = os.environ.get("ORBE_JOGOS_BUILDBOT", "https://buildbot.libretro.com/nightly/linux/x86_64/latest/")
+RDB_URL = "https://raw.githubusercontent.com/libretro/libretro-database/master/rdb/"
+THUMBS_URL = "https://thumbnails.libretro.com/"
+UA = {"User-Agent": "RetroArch"}
+
+# Consoles conhecidos: nome do banco da libretro → (nome curto, ordem, extensões de cartucho,
+# palavras do nome da pasta, núcleos recomendados em ordem de preferência)
+DISCO = {"cue", "chd", "iso", "pbp", "m3u", "cso", "gdi", "cdi", "ccd", "mds", "rvz"}
+PLAT = {
+    "FBNeo - Arcade Games": ("Arcade", 1, set(), ["arcade", "neo geo", "neogeo", "fbneo", "fba", "mame", "cps1", "cps2", "cps3", "fliperama"], ["fbneo"]),
+    "Nintendo - Nintendo Entertainment System": ("NES", 10, {"nes", "fds", "unf", "unif"}, ["nes", "nintendinho", "famicom"], ["mesen", "nestopia", "fceumm"]),
+    "Nintendo - Super Nintendo Entertainment System": ("Super Nintendo", 11, {"sfc", "smc", "swc", "fig"}, ["snes", "super nintendo", "super nes", "super famicom"], ["snes9x", "bsnes"]),
+    "Nintendo - Nintendo 64": ("Nintendo 64", 12, {"n64", "z64", "v64"}, ["n64", "nintendo 64"], ["mupen64plus_next", "parallel_n64"]),
+    "Nintendo - Game Boy": ("Game Boy", 13, {"gb"}, ["game boy", "gameboy"], ["gambatte", "mgba", "sameboy"]),
+    "Nintendo - Game Boy Color": ("Game Boy Color", 14, {"gbc"}, ["game boy color", "gbc"], ["gambatte", "mgba", "sameboy"]),
+    "Nintendo - Game Boy Advance": ("Game Boy Advance", 15, {"gba"}, ["gba", "game boy advance"], ["mgba", "vba_next"]),
+    "Nintendo - Nintendo DS": ("Nintendo DS", 16, {"nds"}, ["nds", "nintendo ds"], ["melondsds", "melonds", "desmume"]),
+    "Nintendo - GameCube": ("GameCube", 17, {"gcm", "rvz"}, ["gamecube", "game cube", "gcn"], ["dolphin"]),
+    "Sega - Master System - Mark III": ("Master System", 20, {"sms"}, ["master system", "sms"], ["genesis_plus_gx", "picodrive"]),
+    "Sega - Mega Drive - Genesis": ("Mega Drive", 21, {"md", "gen", "smd"}, ["mega drive", "megadrive", "genesis"], ["genesis_plus_gx", "picodrive"]),
+    "Sega - Game Gear": ("Game Gear", 22, {"gg"}, ["game gear", "gamegear"], ["genesis_plus_gx"]),
+    "Sega - Mega-CD - Sega CD": ("Sega CD", 23, set(), ["sega cd", "mega cd", "megacd", "segacd"], ["genesis_plus_gx", "picodrive"]),
+    "Sega - 32X": ("32X", 24, {"32x"}, ["32x"], ["picodrive"]),
+    "Sega - Saturn": ("Saturn", 25, set(), ["saturn"], ["mednafen_saturn", "yabasanshiro"]),
+    "Sega - Dreamcast": ("Dreamcast", 26, {"gdi", "cdi"}, ["dreamcast"], ["flycast"]),
+    "Sony - PlayStation": ("PlayStation", 2, set(), ["playstation 1", "playstation", "psx", "ps1", "psone"], ["pcsx_rearmed", "swanstation", "mednafen_psx_hw"]),
+    "Sony - PlayStation 2": ("PlayStation 2", 3, set(), ["playstation 2", "ps2"], ["pcsx2"]),
+    "Sony - PlayStation Portable": ("PSP", 4, set(), ["psp", "playstation portable"], ["ppsspp"]),
+    "NEC - PC Engine - TurboGrafx 16": ("PC Engine", 30, {"pce"}, ["pc engine", "turbografx", "pce"], ["mednafen_pce_fast", "mednafen_pce"]),
+    "Atari - 2600": ("Atari 2600", 31, {"a26"}, ["atari 2600", "atari"], ["stella"]),
+    "SNK - Neo Geo Pocket Color": ("Neo Geo Pocket", 32, {"ngc", "ngp"}, ["neo geo pocket", "ngp"], ["mednafen_ngp"]),
+}
+# a pasta "PlayStation 2" não pode cair em "PlayStation": as palavras mais longas ganham
+BIOS = {"neogeo", "pgm", "skns", "isgsm", "nmk004", "decocass", "qsound", "cchip", "bubsys", "cps3",
+        "konamigx", "megaplay", "naomi", "hng64", "ym2608", "coleco", "msx", "spec128", "spectrum"}
+PADRAO = {"pastas": ["/srv/jogos/Jogos/ROMs"], "nucleos": {}, "procurarAoAbrir": True,
+          "baixarImagens": True, "jogoTelaCheia": True, "appTelaCheia": False}
+
+
+# ---------------- configurações ----------------
+def config():
+    c = dict(PADRAO)
+    try:
+        c.update(json.load(open(CONF)))
+    except (OSError, ValueError):
+        pass
+    return c
+
+
+def salvar(c):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    tmp = CONF + ".tmp"
+    json.dump(c, open(tmp, "w"), indent=1, ensure_ascii=False)
+    os.replace(tmp, CONF)
+
+
+# ---------------- núcleos (emuladores) ----------------
+def info(core):
+    d = {}
+    try:
+        for linha in open(os.path.join(INFO, core + "_libretro.info"), errors="ignore"):
+            m = re.match(r'\s*(\w+)\s*=\s*"(.*)"', linha)
+            if m:
+                d[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    return d
+
+
+def instalados():
+    return sorted(os.path.basename(f)[:-len("_libretro.so")] for f in glob.glob(os.path.join(CORES, "*_libretro.so")))
+
+
+def nucleos_da(db):
+    """Núcleos instalados que rodam esse console (pelo campo database da ficha do núcleo)."""
+    return [c for c in instalados() if db in info(c).get("database", "").split("|")]
+
+
+def nucleo_de(db, cfg, lista_padrao=""):
+    escolhido = cfg["nucleos"].get(db)
+    if escolhido and os.path.isfile(os.path.join(CORES, escolhido + "_libretro.so")):
+        return escolhido
+    if lista_padrao and os.path.isfile(os.path.expanduser(lista_padrao)):
+        return os.path.basename(lista_padrao)[:-len("_libretro.so")]
+    possiveis = nucleos_da(db)
+    for pref in PLAT.get(db, ("", 0, set(), [], []))[4]:
+        if pref in possiveis:
+            return pref
+    return possiveis[0] if possiveis else ""
+
+
+def nome_nucleo(core):
+    n = info(core).get("display_name", core)
+    m = re.search(r"\(([^)]+)\)\s*$", n)
+    return m.group(1) if m else n
+
+
+# ---------------- listas ----------------
+def ler_lista(db):
+    try:
+        return json.load(open(os.path.join(PLAYLISTS, db + ".lpl")))
+    except (OSError, ValueError):
+        return {"version": "1.5", "default_core_path": "", "default_core_name": "", "label_display_mode": 0,
+                "right_thumbnail_mode": 0, "left_thumbnail_mode": 0, "thumbnail_match_mode": 0, "sort_mode": 0,
+                "scan_content_dir": "", "scan_file_exts": "", "scan_dat_file_path": "", "scan_search_recursively": True,
+                "scan_search_archives": False, "scan_filter_dat_content": False, "scan_overwrite_playlist": False, "items": []}
+
+
+def gravar_lista(db, d):
+    d["items"].sort(key=lambda i: i["label"].lower())
+    tmp = os.path.join(PLAYLISTS, db + ".lpl.tmp")
+    json.dump(d, open(tmp, "w"), indent=2, ensure_ascii=False)
+    os.replace(tmp, os.path.join(PLAYLISTS, db + ".lpl"))
+
+
+def listas():
+    return sorted(os.path.basename(f)[:-4] for f in glob.glob(os.path.join(PLAYLISTS, "*.lpl")))
+
+
+def caminhos_nas_listas():
+    vistos = set()
+    for db in listas():
+        for it in ler_lista(db)["items"]:
+            vistos.add(it.get("path", "").split("#")[0])
+    return vistos
+
+
+# ---------------- imagens ----------------
+def nome_arquivo(label):
+    return re.sub(r'[&*/:`<>?\\|"]', "_", label)
+
+
+def thumb(db, tipo, label):
+    p = os.path.join(RA, "thumbnails", db, tipo, nome_arquivo(label) + ".png")
+    return p if os.path.isfile(p) else ""
+
+
+def baixar(url, dest):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+            dados = r.read()
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest + ".part", "wb").write(dados)
+        os.replace(dest + ".part", dest)
+        return True
+    except Exception:
+        return False
+
+
+def indice_capas(db):
+    """Nomes das capas que existem no servidor para um console (guardado por 7 dias)."""
+    arq = os.path.join(CACHE, "indice", db + ".txt")
+    if os.path.isfile(arq) and time.time() - os.path.getmtime(arq) < 7 * 86400:
+        return open(arq).read().splitlines()
+    try:
+        url = THUMBS_URL + urllib.parse.quote(f"{db}/Named_Boxarts/")
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            pagina = r.read().decode("utf-8", "ignore")
+        nomes = [html.unescape(urllib.parse.unquote(n))[:-4] for n in re.findall(r'href="([^"?/]+\.png)"', pagina)]
+    except Exception:
+        return []
+    os.makedirs(os.path.dirname(arq), exist_ok=True)
+    open(arq, "w").write("\n".join(nomes))
+    return nomes
+
+
+def normal(t):
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", t)
+    t = re.sub(r"^the\s+|,\s*the\b", " ", t)
+    return re.sub(r"[^a-z0-9]+", "", t)
+
+
+def melhor_nome(db, base):
+    """Acha no servidor de capas o nome oficial que combina com o nome do arquivo."""
+    alvo = normal(base)
+    if not alvo:
+        return ""
+    cand = [n for n in indice_capas(db) if normal(n) == alvo]
+    if not cand:
+        cand = [n for n in indice_capas(db) if normal(n.split(" - ")[0]) == alvo]
+    if not cand:
+        return ""
+    regiao = lambda n: (0 if "(USA" in n else 1 if "(World" in n else 2 if "(Europe" in n else 3 if "(Brazil" in n else 4, len(n))
+    return sorted(cand, key=regiao)[0]
+
+
+def baixar_imagens(db, label):
+    novas = 0
+    for tipo in ("Named_Boxarts", "Named_Snaps", "Named_Titles"):
+        dest = os.path.join(RA, "thumbnails", db, tipo, nome_arquivo(label) + ".png")
+        if not os.path.exists(dest):
+            novas += baixar(THUMBS_URL + urllib.parse.quote(f"{db}/{tipo}/{nome_arquivo(label)}.png"), dest)
+    return novas
+
+
+# ---------------- descobrir o console de um arquivo ----------------
+EXT_UNICA = {}
+for _db, (_n, _o, _exts, _k, _c) in PLAT.items():
+    for _e in _exts:
+        EXT_UNICA.setdefault(_e, _db)
+PALAVRAS = sorted(((k, db) for db, p in PLAT.items() for k in p[3]), key=lambda x: -len(x[0]))
+
+
+def console_da_pasta(caminho, raiz):
+    rel = os.path.relpath(os.path.dirname(caminho), raiz).lower()
+    for parte in reversed(rel.split(os.sep)):
+        parte = " " + re.sub(r"[_\-.]+", " ", parte) + " "
+        for k, db in PALAVRAS:
+            if re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", parte):
+                return db
+    return ""
+
+
+def classificar(arq, raiz):
+    """(console, caminho para o RetroArch) ou (None, motivo)."""
+    ext = arq.rsplit(".", 1)[-1].lower() if "." in arq else ""
+    base = os.path.splitext(os.path.basename(arq))[0]
+    pasta = console_da_pasta(arq, raiz)
+    if ext in ("zip", "7z"):
+        if base.lower() in BIOS:
+            return None, "bios"
+        membros = []
+        if ext == "zip":
+            try:
+                membros = zipfile.ZipFile(arq).namelist()
+            except Exception:
+                return None, "zip com defeito"
+        for m in membros:
+            e = m.rsplit(".", 1)[-1].lower()
+            if e in EXT_UNICA and len(membros) <= 3:
+                return EXT_UNICA[e], f"{arq}#{m}"
+        if pasta == "FBNeo - Arcade Games":
+            return pasta, arq
+        if any(m.rsplit(".", 1)[-1].lower() in DISCO for m in membros):
+            return None, "jogo de disco compactado: descompacte e deixe o .cue/.chd"
+        if not pasta and membros:
+            return "FBNeo - Arcade Games", arq
+        return None, "não reconhecido"
+    if ext in EXT_UNICA and ext not in DISCO:
+        return EXT_UNICA[ext], arq
+    if ext in DISCO:
+        if pasta and pasta != "FBNeo - Arcade Games":
+            return pasta, arq
+        if ext in ("gdi", "cdi"):
+            return "Sega - Dreamcast", arq
+        return None, "disco sem console: ponha numa pasta com o nome do console"
+    return None, "ignorado"
+
+
+def arquivos_de_jogo(raiz):
+    """Arquivos candidatos, sem os que são só parte de outro (.bin de um .cue, discos de um .m3u)."""
+    todos, partes = [], set()
+    for pasta, subpastas, nomes in os.walk(raiz):
+        subpastas[:] = [s for s in subpastas if not s.startswith(".")]
+        for n in nomes:
+            p = os.path.join(pasta, n)
+            ext = n.rsplit(".", 1)[-1].lower() if "." in n else ""
+            if ext in ("cue", "m3u", "gdi"):
+                try:
+                    for linha in open(p, errors="ignore"):
+                        m = re.search(r'FILE\s+"([^"]+)"', linha) if ext == "cue" else None
+                        ref = m.group(1) if m else (linha.strip() if ext == "m3u" and linha.strip() and not linha.startswith("#") else "")
+                        if ref:
+                            partes.add(os.path.normpath(os.path.join(pasta, ref)))
+                except OSError:
+                    pass
+            if ext in {"bin", "img", "sub", "ccd", "sbi", "txt", "nfo", "jpg", "png", "pdf", "srm", "sav", "state", "dat", "xml", "ini", "cfg", "lpl", "db"}:
+                continue
+            todos.append(p)
+    # um .zip/.rar com o mesmo nome de um jogo de disco já extraído é só o arquivo baixado
+    discos = {normal(os.path.splitext(os.path.basename(p))[0]) for p in todos if p.rsplit(".", 1)[-1].lower() in ("cue", "chd", "pbp", "m3u", "iso")}
+    saida = []
+    for p in todos:
+        if os.path.normpath(p) in partes:
+            continue
+        ext = p.rsplit(".", 1)[-1].lower()
+        if ext == "rar" or (ext in ("zip", "7z") and normal(os.path.splitext(os.path.basename(p))[0]) in discos):
+            continue
+        saida.append(p)
+    return saida
+
+
+def garantir_rdb(db):
+    dest = os.path.join(RA, "database", "rdb", db + ".rdb")
+    return os.path.isfile(dest) or baixar(RDB_URL + urllib.parse.quote(db) + ".rdb", dest)
+
+
+def retroarch_aberto():
+    return subprocess.run(["pgrep", "-x", "retroarch"], capture_output=True).returncode == 0
+
+
+def passo(texto, **extra):
+    print(json.dumps(dict(etapa=texto, **extra), ensure_ascii=False), flush=True)
+
+
+def atualizar():
+    cfg = config()
+    novos, nao, total_imgs = [], [], 0
+    ja = caminhos_nas_listas()
+    for raiz in cfg["pastas"]:
+        if not os.path.isdir(raiz):
+            continue
+        passo(f"Procurando em {raiz}")
+        pendentes = []
+        for arq in arquivos_de_jogo(raiz):
+            if arq in ja:
+                continue
+            db, caminho = classificar(arq, raiz)
+            if db:
+                pendentes.append((db, caminho, arq))
+            elif caminho not in ("bios", "ignorado"):
+                nao.append({"arquivo": os.path.relpath(arq, raiz), "motivo": caminho})
+        if not pendentes:
+            continue
+        # 1) o RetroArch reconhece pelo conteúdo (nome oficial = capa certa)
+        if not retroarch_aberto():
+            for db in {d for d, _, _ in pendentes}:
+                garantir_rdb(db)
+            passo("Reconhecendo os jogos")
+            cfg_null = os.path.join(tempfile.gettempdir(), "orbe-jogos-scan.cfg")
+            open(cfg_null, "w").write('video_driver = "null"\naudio_driver = "null"\ninput_driver = "null"\nconfig_save_on_exit = "false"\n')
+            for pasta in sorted({os.path.dirname(a) for _, _, a in pendentes}):
+                subprocess.run(["retroarch", f"--appendconfig={cfg_null}", f"--scan={pasta}"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+            ja = caminhos_nas_listas()
+        # 2) o que sobrou entra pelo nome do arquivo, no console descoberto
+        for db, caminho, arq in pendentes:
+            lista = ler_lista(db)
+            if arq not in ja:
+                base = os.path.splitext(os.path.basename(caminho.split("#")[-1]))[0]
+                label = melhor_nome(db, base) if cfg["baixarImagens"] else ""
+                lista["items"].append({"path": caminho, "label": label or re.sub(r"\s*\[[^\]]*\]", "", base).strip(),
+                                       "core_path": "DETECT", "core_name": "DETECT", "crc32": "00000000|crc", "db_name": db + ".lpl"})
+                ja.add(arq)
+            item = next(i for i in lista["items"] if i["path"].split("#")[0] == arq)
+            nucleo = nucleo_de(db, cfg)
+            if nucleo and not lista.get("default_core_path"):
+                lista["default_core_path"] = os.path.join(CORES, nucleo + "_libretro.so")
+                lista["default_core_name"] = info(nucleo).get("display_name", nucleo)
+            gravar_lista(db, lista)
+            novos.append({"title": item["label"], "console": PLAT.get(db, (db,))[0]})
+    # 3) capas e imagens do que estiver faltando
+    if cfg["baixarImagens"]:
+        passo("Baixando capas")
+        for db in listas():
+            for it in ler_lista(db)["items"]:
+                if not thumb(db, "Named_Boxarts", it.get("label", "")):
+                    total_imgs += baixar_imagens(db, it.get("label", ""))
+    os.makedirs(CACHE, exist_ok=True)
+    resumo = {"fim": True, "novos": novos, "naoReconhecidos": nao, "imagens": total_imgs, "quando": time.strftime("%Y-%m-%d %H:%M")}
+    json.dump(resumo, open(os.path.join(CACHE, "ultima-busca.json"), "w"), ensure_ascii=False)
+    print(json.dumps(resumo, ensure_ascii=False), flush=True)
+
+
+# ---------------- saídas para o app ----------------
+def curto(label):
+    t = label.split(" / ")[0]
+    t = re.sub(r"\s*\([^)]*\)", "", t).strip()
+    t = re.sub(r"\s*\[[^\]]*\]", "", t).strip()
+    return t or label
+
+
+def segundos(txt):
+    try:
+        h, m, s = (int(x) for x in txt.split(":"))
+        return h * 3600 + m * 60 + s
+    except ValueError:
+        return 0
+
+
+def tempo_de(caminho):
+    base = os.path.splitext(os.path.basename(caminho.split("#")[0]))[0]
+    total, ultima, vezes = 0, "", 0
+    for f in glob.glob(os.path.join(PLAYLISTS, "logs", "*", glob.escape(base) + ".lrtl")):
+        try:
+            d = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        total += segundos(d.get("runtime", "0:0:0"))
+        ultima = max(ultima, d.get("last_played", ""))
+        vezes += int(d.get("play_count", 0) or 0)
+    return total, ultima, vezes
+
+
+def lista_json():
+    cfg = config()
+    consoles = []
+    for db in listas():
+        d = ler_lista(db)
+        nucleo = nucleo_de(db, cfg, d.get("default_core_path", ""))
+        recomendado = next(iter(PLAT.get(db, ("", 0, set(), [], [""]))[4]), "")
+        jogos = []
+        for it in d.get("items", []):
+            caminho = it.get("path", "")
+            if not os.path.exists(caminho.split("#")[0]):
+                continue
+            t, ultima, vezes = tempo_de(caminho)
+            label = it.get("label") or os.path.basename(caminho)
+            jogos.append({"label": label, "title": curto(label), "path": caminho,
+                          "core": os.path.join(CORES, nucleo + "_libretro.so") if nucleo else "",
+                          "coreName": nome_nucleo(nucleo) if nucleo else "", "missingCore": "" if nucleo else recomendado,
+                          "box": thumb(db, "Named_Boxarts", label), "snap": thumb(db, "Named_Snaps", label),
+                          "titleImg": thumb(db, "Named_Titles", label), "runtime": t, "last": ultima, "count": vezes})
+        if jogos:
+            jogos.sort(key=lambda j: j["title"].lower())
+            nome, ordem = PLAT.get(db, (db.split(" - ")[-1], 50))[:2]
+            consoles.append({"id": db, "name": nome, "order": ordem, "games": jogos})
+    consoles.sort(key=lambda c: c["order"])
+    return {"consoles": consoles}
+
+
+def plataformas_json():
+    cfg = config()
+    com_jogos = {db: len(ler_lista(db)["items"]) for db in listas()}
+    saida = []
+    for db, (nome, ordem, _e, _k, pref) in sorted(PLAT.items(), key=lambda x: x[1][1]):
+        possiveis = nucleos_da(db)
+        atual = nucleo_de(db, cfg, ler_lista(db).get("default_core_path", "") if db in com_jogos else "")
+        saida.append({"id": db, "name": nome, "games": com_jogos.get(db, 0), "current": atual,
+                      "installed": [{"id": c, "name": nome_nucleo(c)} for c in possiveis],
+                      "recommended": pref[0], "recommendedName": nome_nucleo(pref[0]) if os.path.isfile(os.path.join(INFO, pref[0] + "_libretro.info")) else pref[0],
+                      "recommendedInstalled": pref[0] in possiveis})
+    try:
+        ultima = json.load(open(os.path.join(CACHE, "ultima-busca.json")))
+    except (OSError, ValueError):
+        ultima = {}
+    return {"plataformas": saida, "ultimaBusca": ultima}
+
+
+def instalar(core):
+    if not re.fullmatch(r"[a-z0-9_]+", core):
+        sys.exit("nome de núcleo inválido")
+    os.makedirs(CORES, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        zipado = os.path.join(tmp, core + ".zip")
+        if not baixar(BUILDBOT + core + "_libretro.so.zip", zipado):
+            print(json.dumps({"ok": False, "erro": "não consegui baixar"})); return
+        with zipfile.ZipFile(zipado) as z:
+            nome = core + "_libretro.so"
+            if nome not in z.namelist():
+                print(json.dumps({"ok": False, "erro": "pacote inesperado"})); return
+            z.extract(nome, tmp)
+        shutil.move(os.path.join(tmp, nome), os.path.join(CORES, nome))
+    print(json.dumps({"ok": True, "core": core}))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1:2]
+    if cmd == ["lista"]:
+        print(json.dumps(lista_json(), ensure_ascii=False))
+    elif cmd == ["atualizar"]:
+        atualizar()
+    elif cmd == ["plataformas"]:
+        print(json.dumps(plataformas_json(), ensure_ascii=False))
+    elif cmd == ["config"]:
+        print(json.dumps(config(), ensure_ascii=False))
+    elif cmd == ["definir"] and len(sys.argv) == 4:
+        c = config()
+        chave, valor = sys.argv[2], json.loads(sys.argv[3])
+        if chave.startswith("nucleos."):
+            c["nucleos"][chave[8:]] = valor
+            # a lista do RetroArch também passa a usar esse núcleo
+            d = ler_lista(chave[8:])
+            if d["items"]:
+                d["default_core_path"] = os.path.join(CORES, valor + "_libretro.so")
+                d["default_core_name"] = info(valor).get("display_name", valor)
+                gravar_lista(chave[8:], d)
+        elif chave in PADRAO:
+            c[chave] = valor
+        else:
+            sys.exit("chave desconhecida")
+        salvar(c)
+        print(json.dumps(c, ensure_ascii=False))
+    elif cmd == ["instalar"] and len(sys.argv) == 3:
+        instalar(sys.argv[2])
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        sys.exit(2)

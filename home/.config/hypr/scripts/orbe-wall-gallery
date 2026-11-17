@@ -1,0 +1,37 @@
+#!/bin/sh
+# Galeria de wallpapers do painel de estilo (bar/StylePanel.qml).
+# Cada subpasta de ~/Pictures/wallpapers com imagens vira uma coleção
+# (ml4w, biglinux, wallhaven, as suas…). As miniaturas ficam em
+# ~/.cache/orbe/wall-thumbs/<pasta>/ e só são geradas uma vez.
+#
+#   orbe-wall-gallery pastas         "nome<TAB>quantidade" de cada coleção
+#   orbe-wall-gallery lista <nome>   gera o que falta e imprime "original<TAB>miniatura"
+base="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/wallpapers"
+cache="$HOME/.cache/orbe/wall-thumbs"
+imagens() { find "$1" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort; }
+
+case "$1" in
+pastas)
+    find "$base" -mindepth 1 -maxdepth 1 -type d ! -name live | sort | while IFS= read -r d; do
+        n=$(imagens "$d" | wc -l)
+        [ "$n" -gt 0 ] && printf '%s\t%s\n' "$(basename "$d")" "$n"
+    done
+    ;;
+lista)
+    [ -n "$2" ] || exit 2
+    nome=$(basename "$2")            # só o nome da pasta, nada de ../
+    pasta="$base/$nome"
+    [ -d "$pasta" ] || exit 1
+    mkdir -p "$cache/$nome"
+    # miniaturas 16:10 em paralelo (a 1ª vez de uma pasta grande leva alguns segundos)
+    imagens "$pasta" | while IFS= read -r f; do
+        t="$cache/$nome/$(basename "$f").jpg"
+        [ -s "$t" ] && [ "$t" -nt "$f" ] || printf '%s\0%s\0' "$f" "$t"
+    done | xargs -0 -r -n 2 -P "$(nproc)" sh -c \
+        'nice -n 10 magick "$1[0]" -auto-orient -thumbnail 360x225^ -gravity center -extent 360x225 -quality 82 "$2" 2>/dev/null' sh
+    imagens "$pasta" | while IFS= read -r f; do
+        printf '%s\t%s\n' "$f" "$cache/$nome/$(basename "$f").jpg"
+    done
+    ;;
+*) echo "uso: orbe-wall-gallery pastas | lista <nome>" >&2; exit 2 ;;
+esac

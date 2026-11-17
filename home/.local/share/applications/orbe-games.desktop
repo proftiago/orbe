@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Orbe Games
+Name[pt_BR]=Orbe Jogos
+GenericName=Game library
+GenericName[pt_BR]=Biblioteca de jogos
+Comment=Your RetroArch games with box art, ready to play
+Comment[pt_BR]=Seus jogos do RetroArch com as capas, prontos para jogar
+Exec=qs ipc call games toggle
+Icon=orbe-games
+Terminal=false
+Categories=Game;
+Keywords=orbe;jogos;games;retroarch;emulador;arcade;playstation;snes;
+StartupNotify=false

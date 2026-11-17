@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Lê os controles (DualSense, Xbox, genéricos) e imprime uma ação por linha para o Orbe Jogos.
+
+O app (quickshell/games) roda este script só enquanto a vitrine está aberta; quando um jogo
+abre, a vitrine fecha e o script para, então o RetroArch fica com o controle sozinho.
+
+Ações: esquerda direita cima baixo ok voltar aba- aba+ config busca (e "conectado" / "desconectado")
+Lê /dev/input direto (sem dependências); controles ligados depois também são pegos.
+"""
+import glob, os, select, struct, sys, time
+
+EV_KEY, EV_ABS = 1, 3
+FMT = "llHHi"
+TAM = struct.calcsize(FMT)
+BOTOES = {
+    304: "ok",       # Cross / A
+    305: "voltar",   # Circle / B
+    307: "config",   # Triangle / Y   (no DualSense o "norte" é 307)
+    308: "busca",    # Square / X
+    310: "aba-",     # L1 / LB
+    311: "aba+",     # R1 / RB
+    312: "aba-",     # L2 digital
+    313: "aba+",     # R2 digital
+    315: "config",   # Options / Start
+    314: "voltar",   # Create / Back
+    544: "cima", 545: "baixo", 546: "esquerda", 547: "direita",   # d-pad como botões (alguns controles)
+}
+REPETE_DEPOIS, REPETE_CADA = 0.38, 0.11
+
+
+def controles():
+    achados = set()
+    for p in glob.glob("/dev/input/by-id/*-event-joystick"):
+        achados.add(os.path.realpath(p))
+    return achados
+
+
+def faixa(fd, eixo):
+    """(mínimo, máximo) do eixo, pelo ioctl EVIOCGABS."""
+    import fcntl
+    buf = bytearray(24)
+    try:
+        fcntl.ioctl(fd, 0x80184540 + eixo, buf)
+        _, mn, mx, *_ = struct.unpack("6i", bytes(buf))
+        return mn, mx
+    except OSError:
+        return 0, 255
+
+
+def main():
+    abertos = {}          # caminho → fd
+    faixas = {}           # (fd, eixo) → (min, max)
+    direcao = {}          # fd → direção segurada no analógico/d-pad
+    segurando = None      # (ação, quando apertou, último disparo)
+    procurado = 0
+    def emitir(acao):
+        print(acao, flush=True)
+
+    while True:
+        agora = time.monotonic()
+        if agora - procurado > 2:
+            procurado = agora
+            for p in controles() - set(abertos):
+                try:
+                    fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+                    abertos[p] = fd
+                    emitir("conectado")
+                    for eixo in (0, 1, 16, 17):
+                        faixas[(fd, eixo)] = faixa(fd, eixo)
+                except OSError:
+                    pass
+        if not abertos:
+            time.sleep(1)
+            continue
+        prontos, _, _ = select.select(list(abertos.values()), [], [], 0.05)
+        for fd in prontos:
+            try:
+                dados = os.read(fd, TAM * 64)
+            except OSError:
+                # controle desligado
+                for p, f in list(abertos.items()):
+                    if f == fd:
+                        os.close(fd); del abertos[p]
+                        if not abertos:
+                            emitir("desconectado")
+                continue
+            for i in range(0, len(dados) - TAM + 1, TAM):
+                _, _, tipo, codigo, valor = struct.unpack(FMT, dados[i:i + TAM])
+                if tipo == EV_KEY and codigo in BOTOES:
+                    acao = BOTOES[codigo]
+                    if valor == 1:
+                        emitir(acao)
+                        if acao in ("esquerda", "direita", "cima", "baixo"):
+                            segurando = (acao, agora, agora)
+                    elif valor == 0 and segurando and segurando[0] == acao:
+                        segurando = None
+                elif tipo == EV_ABS and codigo in (0, 1, 16, 17):
+                    mn, mx = faixas.get((fd, codigo), (0, 255))
+                    meio, folga = (mn + mx) / 2, (mx - mn) * (0.35 if codigo < 16 else 0.25)
+                    if codigo in (0, 16):
+                        nova = "esquerda" if valor < meio - folga else "direita" if valor > meio + folga else None
+                    else:
+                        nova = "cima" if valor < meio - folga else "baixo" if valor > meio + folga else None
+                    chave = (fd, "h" if codigo in (0, 16) else "v")
+                    if nova != direcao.get(chave):
+                        direcao[chave] = nova
+                        if nova:
+                            emitir(nova)
+                            segurando = (nova, agora, agora)
+                        elif segurando and segurando[0] in ("esquerda", "direita", "cima", "baixo"):
+                            segurando = None
+        # segurar a direção repete
+        if segurando:
+            acao, inicio, ultimo = segurando
+            if agora - inicio > REPETE_DEPOIS and agora - ultimo > REPETE_CADA:
+                emitir(acao)
+                segurando = (acao, inicio, agora)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, BrokenPipeError):
+        sys.exit(0)

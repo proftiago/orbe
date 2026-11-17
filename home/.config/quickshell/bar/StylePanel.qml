@@ -325,6 +325,149 @@ Item {
             }
         }
 
+        // Galeria: cada subpasta de ~/Pictures/wallpapers é uma coleção
+        // (ML4W, Big Linux, Wallhaven…). Miniaturas em cache pelo
+        // hypr/scripts/orbe-wall-gallery; clique aplica.
+        property var galleryFolders: []      // [{ name, count }]
+        property string galleryFolder: ""
+        property var galleryItems: []        // [{ path, thumb }]
+        readonly property var galleryNames: ({ ml4w: "ML4W", biglinux: "Big Linux", wallhaven: "Wallhaven", orbe: "Orbe" })
+
+        Process {
+            id: galleryFoldersJob
+            command: [root.scripts + "orbe-wall-gallery", "pastas"]
+            running: root.active
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const l = text.trim().split("\n").filter(x => x).map(x => { const p = x.split("\t"); return { name: p[0], count: parseInt(p[1]) } })
+                    col.galleryFolders = l
+                    if (l.length && !l.some(f => f.name === col.galleryFolder)) col.galleryFolder = l[0].name
+                    else if (l.length) col.loadGallery()
+                }
+            }
+        }
+        Process {
+            id: galleryListJob
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    col.galleryItems = text.trim().split("\n").filter(x => x).map(x => { const p = x.split("\t"); return { path: p[0], thumb: p[1] } })
+                }
+            }
+        }
+        // o comando é montado aqui (e não por binding) para nunca rodar com a pasta antiga
+        function loadGallery() {
+            if (!galleryFolder) return
+            galleryListJob.running = false
+            galleryListJob.command = [root.scripts + "orbe-wall-gallery", "lista", galleryFolder]
+            galleryListJob.running = true
+        }
+        onGalleryFolderChanged: { galleryItems = []; loadGallery() }
+
+        Label { Layout.leftMargin: 4; Layout.topMargin: 4; text: I18n.t("Galeria"); visible: col.galleryFolders.length > 0 }
+        Flow {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
+            visible: col.galleryFolders.length > 0
+            spacing: 6
+            Repeater {
+                model: col.galleryFolders
+                Rectangle {
+                    required property var modelData
+                    readonly property bool sel: col.galleryFolder === modelData.name
+                    implicitWidth: fRow.implicitWidth + 22
+                    implicitHeight: 26
+                    radius: 13
+                    color: sel ? ShellState.accent : fArea.containsMouse ? ShellState.s4 : ShellState.s2
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Row {
+                        id: fRow
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Text {
+                            text: col.galleryNames[parent.parent.modelData.name] || parent.parent.modelData.name
+                            color: parent.parent.sel ? ShellState.onAccent : ShellState.fg
+                            font.family: root.font; font.pixelSize: 11; font.bold: parent.parent.sel
+                        }
+                        Text {
+                            text: parent.parent.modelData.count
+                            color: parent.parent.sel ? ShellState.onAccent : ShellState.textFaint
+                            opacity: 0.8
+                            font.family: root.font; font.pixelSize: 11
+                        }
+                    }
+                    MouseArea {
+                        id: fArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: col.galleryFolder = parent.modelData.name
+                    }
+                }
+            }
+        }
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: col.galleryFolders.length ? 262 : 0
+            visible: col.galleryFolders.length > 0
+            Text {
+                anchors.centerIn: parent
+                visible: galleryListJob.running && col.galleryItems.length === 0
+                text: I18n.t("Preparando miniaturas…")
+                color: ShellState.textDim
+                font.family: root.font; font.pixelSize: 12
+            }
+            GridView {
+                id: galleryGrid
+                anchors.fill: parent
+                clip: true
+                model: col.galleryItems
+                cellWidth: Math.floor(width / 3)
+                cellHeight: Math.round(cellWidth * 10 / 16)
+                boundsBehavior: Flickable.StopAtBounds
+                cacheBuffer: 400
+                delegate: Item {
+                    id: gThumb
+                    required property var modelData
+                    readonly property bool current: modelData.path === ShellState.currentWallpaper
+                    width: galleryGrid.cellWidth
+                    height: galleryGrid.cellHeight
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        radius: ShellState.rMd
+                        color: "transparent"
+                        border.width: 2
+                        border.color: ShellState.accent
+                        opacity: gThumb.current ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                    }
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        anchors.margins: gThumb.current ? 6 : 3
+                        radius: gThumb.current ? 8 : 10
+                        color: ShellState.s2
+                        scale: gArea.pressed ? 0.94 : gArea.containsMouse ? 1.04 : 1
+                        Behavior on anchors.margins { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        Image {
+                            anchors.fill: parent
+                            source: "file://" + gThumb.modelData.thumb
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(360, 225)
+                            asynchronous: true
+                        }
+                    }
+                    MouseArea {
+                        id: gArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellState.setWallpaper(gThumb.modelData.path)
+                    }
+                }
+            }
+        }
+
         // Wallpapers animados (vídeos de ~/Videos/Wallpapers)
         RowLayout {
             Layout.fillWidth: true
@@ -417,13 +560,12 @@ Item {
             }
         }
 
-        // Wallpaper do dia e efeito profundidade
+        // Efeito profundidade da tela de bloqueio
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
                 model: [
-                    { glyph: "󰃭", text: I18n.t("Um novo por dia"), on: WallDay.daily, toggle: () => WallDay.setDaily(!WallDay.daily) },
                     { glyph: "󰋩", text: I18n.t("Profundidade"), on: WallDay.depth, toggle: () => WallDay.setDepth(!WallDay.depth) }
                 ]
                 Rectangle {
