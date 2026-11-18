@@ -325,7 +325,7 @@ Scope {
     function applyCursor(theme, size, withUndo) {
         if (withUndo !== false)
             undoStack = undoStack.concat([{ type: "cursor", theme: cursorInfo.current, size: cursorInfo.size, label: "Cursor" }])
-        cursorInfo = { themes: cursorInfo.themes, current: theme, size: size }
+        cursorInfo = { themes: cursorInfo.themes, info: cursorInfo.info, current: theme, size: size }
         cursorSet.command = ["python3", app.script, "cursor-set", theme, String(size)]
         cursorSet.running = true
     }
@@ -1161,29 +1161,91 @@ Scope {
                                     width: parent.width - 40
                                     spacing: 12
                                     Text { text: I18n.t("Tema"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: I18n.t("Passe o mouse num tema para ver a animação de “carregando”.")
+                                        color: ShellState.textFaint; font.family: app.font; font.pixelSize: 12
+                                    }
                                     Flow {
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        spacing: 8
                                         Repeater {
                                             model: app.cursorInfo.themes
                                             Rectangle {
+                                                id: cuCard
                                                 required property string modelData
+                                                readonly property var inf: app.cursorInfo.info?.[modelData] ?? ({})
                                                 readonly property bool sel: modelData === app.cursorInfo.current
-                                                width: ctText.implicitWidth + 28; height: 34; radius: 17
+                                                width: 150; height: 100; radius: 16
                                                 color: sel ? ShellState.accent : ctArea.containsMouse ? ShellState.s3 : ShellState.s2
+                                                Row {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    y: 12
+                                                    spacing: 18
+                                                    Item {
+                                                        width: 40; height: 40
+                                                        AnimatedImage {
+                                                            anchors.fill: parent
+                                                            visible: !!cuCard.inf.ptrAnim
+                                                            source: cuCard.inf.ptrAnim ? "file://" + cuCard.inf.ptr : ""
+                                                            fillMode: Image.PreserveAspectFit
+                                                            playing: visible
+                                                        }
+                                                        Image {
+                                                            anchors.fill: parent
+                                                            visible: !cuCard.inf.ptrAnim && !!cuCard.inf.ptr
+                                                            source: !cuCard.inf.ptrAnim && cuCard.inf.ptr ? "file://" + cuCard.inf.ptr : ""
+                                                            fillMode: Image.PreserveAspectFit
+                                                            smooth: true; asynchronous: true
+                                                        }
+                                                    }
+                                                    Item {
+                                                        width: 40; height: 40
+                                                        AnimatedImage {
+                                                            anchors.fill: parent
+                                                            visible: !!cuCard.inf.waitAnim
+                                                            source: cuCard.inf.waitAnim ? "file://" + cuCard.inf.wait : ""
+                                                            fillMode: Image.PreserveAspectFit
+                                                            // Toca só no cartão apontado ou no escolhido (são dezenas)
+                                                            playing: ctArea.containsMouse || cuCard.sel
+                                                        }
+                                                        Image {
+                                                            anchors.fill: parent
+                                                            visible: !cuCard.inf.waitAnim && !!cuCard.inf.wait
+                                                            source: !cuCard.inf.waitAnim && cuCard.inf.wait ? "file://" + cuCard.inf.wait : ""
+                                                            fillMode: Image.PreserveAspectFit
+                                                            smooth: true; asynchronous: true
+                                                        }
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    visible: !!cuCard.inf.ptrAnim
+                                                    anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6
+                                                    width: animT.implicitWidth + 12; height: 18; radius: 9
+                                                    color: cuCard.sel ? Qt.alpha(ShellState.onAccent, 0.2) : ShellState.s4
+                                                    Text { id: animT; anchors.centerIn: parent; text: I18n.t("animado"); color: cuCard.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 10 }
+                                                }
                                                 Text {
-                                                    id: ctText
-                                                    anchors.centerIn: parent
-                                                    text: parent.modelData
-                                                    color: parent.sel ? ShellState.onAccent : ShellState.fg
-                                                    font.family: app.font; font.pixelSize: 12; font.bold: parent.sel
+                                                    anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: parent.width - 16
+                                                    height: 30
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    wrapMode: Text.Wrap; maximumLineCount: 2
+                                                    lineHeight: 0.95
+                                                    elide: Text.ElideRight
+                                                    text: cuCard.modelData.replace(/[-_]cursors?$/i, "").replace(/[-_]/g, " ")
+                                                    color: cuCard.sel ? ShellState.onAccent : ShellState.fg
+                                                    font.family: app.font; font.pixelSize: 11; font.bold: cuCard.sel
                                                 }
                                                 MouseArea {
                                                     id: ctArea
                                                     anchors.fill: parent
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: app.applyCursor(parent.modelData, app.cursorInfo.size)
+                                                    onClicked: app.applyCursor(cuCard.modelData, app.cursorInfo.size)
                                                 }
                                             }
                                         }

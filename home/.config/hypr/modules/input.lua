@@ -26,3 +26,7 @@ hl.gesture({ fingers = 3, direction = "down",  action = run("qs ipc call island 
 hl.gesture({ fingers = 4, direction = "up",    action = "fullscreen" })                 -- tela cheia na janela atual
 hl.gesture({ fingers = 4, direction = "down",  action = "special", workspace_name = "magic" }) -- área "rascunho" (Super + S)
 hl.gesture({ fingers = 3, direction = "pinch", action = "cursorZoom", zoom_level = 2 })  -- lupa
+
+-- O mouse fica onde está ao focar janelas (clique na dock, alt-tab, atalhos):
+-- sem isso o Hyprland leva o cursor para o centro da janela
+hl.config({ cursor = { no_warps = true } })

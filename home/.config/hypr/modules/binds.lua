@@ -17,6 +17,7 @@ hl.bind(mod .. " + C",        hl.dsp.exec_cmd("qs ipc call calc toggle"))   -- c
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd(scripts .. "orbe-caderno capturar"))   -- Caderno: captura rápida (tarefa, nota)
 hl.bind(mod .. " + T",        hl.dsp.exec_cmd("qs ipc call island themes"))   -- temas na ilha (o seletor grande abre pelo botão do painel)
 hl.bind(mod .. " + M",        hl.dsp.exec_cmd(scripts .. "orbe-conversas"))   -- Orbe Conversas (WhatsApp, Telegram…)
+hl.bind(mod .. " + SHIFT + K", hl.dsp.exec_cmd(scripts .. "orbe-teclado-vm enviar"), { dont_inhibit = true })   -- teclado para a VM do Windows (RGB); volta pelo aviso com o mouse
 
 -- Ditado
 hl.bind(mod .. " + G",        hl.dsp.exec_cmd(scripts .. "orbe-dictate press"))   -- ditar: segure para falar, ou toque para começar e toque para colar
@@ -109,10 +110,8 @@ hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+ && qs ipc call osd brightness"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%- && qs ipc call osd brightness"), { locked = true, repeating = true })
--- Caps Lock / Num Lock: aviso na ilha (sem consumir a tecla). O estado é lido
--- depois que a tecla é solta (Osd.qml); bind de soltura não dispara no Caps_Lock
-hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc call osd lockKey caps"), { locked = true, non_consuming = true })
-hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs ipc call osd lockKey num"),  { locked = true, non_consuming = true })
+-- Caps Lock / Num Lock: o aviso na ilha vem do Osd.qml, que observa as luzes
+-- dos teclados (orbe-lockwatch). Atalho em Caps_Lock não disparava.
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })

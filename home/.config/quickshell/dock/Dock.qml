@@ -41,11 +41,13 @@ Scope {
     function entryOf(id) { return DesktopEntries.byId(id.replace(/\.desktop$/, "")) }
     // As janelas que são deste app (os do Orbe são reconhecidos pelo título)
     function winsOf(id, entry) {
+        // Apps de janela própria (orbe-conversas, orbe-caderno…) têm classe; os de dentro do
+        // shell (Arquivos, Configurações, Loja…) são org.quickshell e se reconhecem pelo título.
         const name = (entry?.name ?? "").toLowerCase()
-        if (id === "files.desktop" || id === "hypr-settings.desktop" || id.startsWith("orbe-"))
-            return clients.filter(c => c.class === "org.quickshell" && c.title.toLowerCase() === name)
         const wm = (entry?.startupClass || id.replace(/\.desktop$/, "")).toLowerCase()
-        return clients.filter(c => c.class.toLowerCase() === wm || c.initialClass.toLowerCase() === wm)
+        const doShell = id === "files.desktop" || id === "hypr-settings.desktop" || id.startsWith("orbe-")
+        return clients.filter(c => c.class.toLowerCase() === wm || c.initialClass.toLowerCase() === wm
+            || (doShell && c.class === "org.quickshell" && c.title.toLowerCase() === name))
     }
     readonly property var items: {
         DesktopEntries.applications.values.length   // recalcula quando a lista de apps carrega

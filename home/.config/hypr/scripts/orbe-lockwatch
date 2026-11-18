@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Observa as luzes de Caps Lock / Num Lock de todos os teclados e imprime
+"caps 1", "num 0"... quando o estado muda (qualquer teclado aceso = ligado).
+Usado pelo osd/Osd.qml para o aviso na ilha. Lê o sysfs, sem processos extras."""
+import glob, sys, time
+
+def state(kind):
+    on = False
+    for f in glob.glob(f"/sys/class/leds/input*::{kind}lock/brightness"):
+        try:
+            with open(f) as h:
+                on = on or h.read().strip() not in ("", "0")
+        except OSError:
+            pass
+    return on
+
+last = {k: state(k) for k in ("caps", "num")}
+while True:
+    time.sleep(0.15)
+    for k in last:
+        s = state(k)
+        if s != last[k]:
+            last[k] = s
+            print(k, int(s), flush=True)

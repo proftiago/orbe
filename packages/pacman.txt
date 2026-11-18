@@ -20,6 +20,7 @@ bluez-hid2hci
 bluez-libs
 bluez-obex
 bluez-utils
+breeze-cursors
 brightnessctl
 btop
 btrfs-progs
@@ -38,6 +39,7 @@ cachyos-v3-mirrorlist
 cachyos-v4-mirrorlist
 cachyos-zsh-config
 cantarell-fonts
+capitaine-cursors
 cava
 chwd
 cliphist
@@ -271,6 +273,7 @@ usb_modeswitch
 usbutils
 uv
 vim
+vimix-cursors
 virt-manager
 virt-viewer
 vlc-plugins-all
@@ -285,6 +288,7 @@ wireplumber
 wl-clipboard
 wpa_supplicant
 wtype
+xcursor-comix
 xdg-desktop-portal-hyprland
 xdg-user-dirs
 xdg-utils

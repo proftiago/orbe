@@ -1,10 +1,16 @@
+banana-cursor-bin
+bibata-cursor-theme-bin
+catppuccin-cursors-mocha
 google-chrome
 howdy-next
 hunspell-pt-br
 hype
 mactahoe-icon-theme-git
+nordzy-cursors
+oreo-cursors-bin
 otf-geist
 pamtester
+phinger-cursors
 python-pywalfox
 signed
 timeshift-autosnap

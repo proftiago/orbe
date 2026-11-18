@@ -39,12 +39,12 @@ Scope {
     function pct(p10) { return (p10 / 10).toLocaleString(I18n.locale, "f", 1) + "%" }
 
     // ---------- Layout (posição, largura e escondidos) ----------
-    readonly property var order: ["clock", "media", "agenda", "futebol", "phone"]
+    readonly property var order: ["clock", "relogio", "media", "agenda", "futebol", "phone"]
     readonly property var names: ({
-        clock: I18n.t("Relógio"), media: I18n.t("Música"), agenda: I18n.t("Próximos"),
+        clock: I18n.t("Relógio"), relogio: I18n.t("Relógio estiloso"), media: I18n.t("Música"), agenda: I18n.t("Próximos"),
         futebol: I18n.t("Futebol"), phone: I18n.t("Celular"), tasks: I18n.t("Tarefas")
     })
-    readonly property var defaultW: ({ clock: 330, media: 330, agenda: 330, futebol: 330, phone: 330, tasks: 330 })
+    readonly property var defaultW: ({ relogio: 400, clock: 330, media: 330, agenda: 330, futebol: 330, phone: 330, tasks: 330 })
     readonly property int minW: 240
     readonly property int maxW: 640
     property var layout: ({})            // { id: { x, y (frações), w, hidden } }
@@ -189,6 +189,25 @@ Scope {
                             color: "#e6ffffff"; font.family: ShellState.uiFont; font.pixelSize: Math.round(17 * parent.k); font.weight: Font.Medium
                             style: Text.Raised; styleColor: "#40000000"
                         }
+                    }
+                }
+
+                // Relógio estiloso (5 visuais; setinhas no modo edição)
+                Movable {
+                    id: styledW
+                    win: w
+                    ctl: root
+                    wid: "relogio"
+                    styles: [
+                        { id: "stack", name: I18n.t("Empilhado") }, { id: "analog", name: I18n.t("Analógico") },
+                        { id: "rings", name: I18n.t("Anéis") }, { id: "words", name: I18n.t("Por extenso") },
+                        { id: "line", name: I18n.t("Elegante") }
+                    ]
+                    StyledClock {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight
+                        style: styledW.style
+                        live: w.shown
                     }
                 }
 

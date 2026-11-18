@@ -376,7 +376,84 @@ def cursors():
                         capture_output=True, text=True).stdout.strip().strip("'")
     cur = load()["cursor"].get("theme") or os.environ.get("XCURSOR_THEME") or gs
     size = load()["cursor"].get("size", int(os.environ.get("XCURSOR_SIZE", 24)))
-    return {"themes": sorted(themes, key=str.lower), "current": cur, "size": size}
+    themes = sorted(themes, key=str.lower)
+    info = {}
+    for t in themes:
+        try:
+            info[t] = cursor_preview(t)
+        except Exception:
+            pass
+    return {"themes": themes, "current": cur, "size": size, "info": info}
+
+
+# Miniaturas dos cursores (Configurações › Aparência › Cursor): a seta em PNG e o
+# "carregando" em GIF quando o tema é animado. Ficam em ~/.cache/orbe/cursor-previews.
+PREVIEW_DIR = os.path.expanduser("~/.cache/orbe/cursor-previews")
+
+
+def _theme_dir(theme):
+    for base in (os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"), "/usr/share/icons"):
+        d = os.path.join(base, theme, "cursors")
+        if os.path.isdir(d):
+            return d
+    return None
+
+
+def _xcursor_frames(path, want=48):
+    import struct
+    data = open(path, "rb").read()
+    if data[:4] != b"Xcur":
+        return []
+    hsize, _ver, ntoc = struct.unpack_from("<III", data, 4)
+    toc = [struct.unpack_from("<III", data, 16 + i * 12) for i in range(ntoc)]
+    imgs = [(sub, pos) for typ, sub, pos in toc if typ == 0xFFFD0002]
+    if not imgs:
+        return []
+    best = min({s for s, _ in imgs}, key=lambda s: (abs(s - want), -s))
+    frames = []
+    from PIL import Image
+    for sub, pos in imgs:
+        if sub != best:
+            continue
+        _h, _t, _s, _v, w, h, _xh, _yh, delay = struct.unpack_from("<IIIIIIIII", data, pos)
+        px = data[pos + 36: pos + 36 + w * h * 4]
+        im = Image.frombuffer("RGBA", (w, h), px, "raw", "BGRA", 0, 1)
+        frames.append((im.copy(), max(20, delay or 50)))
+    return frames
+
+
+def cursor_preview(theme):
+    d = _theme_dir(theme)
+    if not d:
+        return {}
+    os.makedirs(PREVIEW_DIR, exist_ok=True)
+    stamp = str(int(os.path.getmtime(d)))
+    out = {}
+    for kind, names in (("ptr", ("left_ptr", "default", "arrow")), ("wait", ("watch", "wait", "progress", "left_ptr_watch"))):
+        src = next((os.path.join(d, n) for n in names if os.path.exists(os.path.join(d, n))), None)
+        if not src:
+            continue
+        png = os.path.join(PREVIEW_DIR, f"{theme}.{kind}.{stamp}.png")
+        gif = os.path.join(PREVIEW_DIR, f"{theme}.{kind}.{stamp}.webp")
+        if os.path.exists(gif):
+            out[kind] = gif; out[kind + "Anim"] = True; continue
+        if os.path.exists(png):
+            out[kind] = png; continue
+        for old in glob.glob(os.path.join(PREVIEW_DIR, f"{glob.escape(theme)}.{kind}.*")):
+            os.remove(old)
+        fr = _xcursor_frames(src)
+        if not fr:
+            continue
+        if len(fr) > 1:
+            # WebP animado: mantém a transparência (o Qt toca com AnimatedImage)
+            fr[0][0].save(gif, format="WEBP", save_all=True, append_images=[im for im, _ in fr[1:]],
+                          duration=[dl for _, dl in fr], loop=0, lossless=True)
+            out[kind] = gif; out[kind + "Anim"] = True
+        else:
+            fr[0][0].save(png)
+            out[kind] = png
+    out["animated"] = bool(out.get("ptrAnim") or out.get("waitAnim"))
+    return out
 
 
 def cursor_set(theme, size):

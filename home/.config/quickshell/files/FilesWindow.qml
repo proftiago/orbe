@@ -46,7 +46,7 @@ Item {
         else if (e.key === Qt.Key_Delete) (shift ? fm.askDelete(fm.selectedList) : fm.trashSel())
         else if (e.key === Qt.Key_F2 && fm.focusEntry) fm.askRename(fm.focusEntry)
         else if (e.key === Qt.Key_Space && fm.focusEntry) fm.quickLook = true
-        else if (e.key === Qt.Key_Escape) { if (fm.searching) fm.clearSearch(); else fm.clearSel() }
+        else if (e.key === Qt.Key_Escape) { if (fm.searching) fm.clearSearch(); else if (fm.picking && !fm.selectedList.length) fm.finishPick(null); else fm.clearSel() }
         // Setas: grade/galeria andam para os lados; colunas: esquerda sobe, direita entra na pasta
         else if (e.key === Qt.Key_Right) {
             if (fm.viewMode === "columns") { if (fm.focusEntry?.dir) fm.openItem(fm.focusEntry) }
@@ -361,6 +361,47 @@ Item {
                             onPressed: m => set(m.x)
                             onPositionChanged: m => { if (pressed) set(m.x) }
                         }
+                    }
+                }
+            }
+            // ---- Escolhendo arquivos para outro app: Cancelar / Abrir ----
+            Rectangle {
+                visible: w.fm.picking
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                color: ShellState.s1
+                Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: ShellState.s3 }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 20; anchors.rightMargin: 16
+                    spacing: 10
+                    Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        readonly property int n: w.fm.pickChosen.length
+                        text: n ? (n === 1 ? w.fm.pickChosen[0].name : n + I18n.t(" arquivos escolhidos"))
+                                : (w.fm.pick?.multiple ? I18n.t("Ctrl + clique para escolher vários · Ctrl+A escolhe todos")
+                                                       : I18n.t("Escolha um arquivo"))
+                        color: n ? ShellState.fg : ShellState.textFaint
+                        font.family: w.fm.font; font.pixelSize: 13
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: cancelT.implicitWidth + 36; Layout.preferredHeight: 36; radius: 8
+                        color: cancelA.containsMouse ? ShellState.s4 : ShellState.s3
+                        Text { id: cancelT; anchors.centerIn: parent; text: I18n.t("Cancelar"); color: ShellState.fg; font.family: w.fm.font; font.pixelSize: 13 }
+                        MouseArea { id: cancelA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.fm.finishPick(null) }
+                    }
+                    Rectangle {
+                        readonly property bool ok: w.fm.pickChosen.length > 0
+                        Layout.preferredWidth: openT.implicitWidth + 40; Layout.preferredHeight: 36; radius: 8
+                        opacity: ok ? 1 : 0.45
+                        color: openA.containsMouse && ok ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent
+                        Text {
+                            id: openT; anchors.centerIn: parent
+                            text: w.fm.pickChosen.length > 1 ? I18n.t("Abrir") + " (" + w.fm.pickChosen.length + ")" : I18n.t("Abrir")
+                            color: ShellState.onAccent; font.family: w.fm.font; font.pixelSize: 13; font.bold: true
+                        }
+                        MouseArea { id: openA; anchors.fill: parent; hoverEnabled: true; cursorShape: parent.ok ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (parent.ok) w.fm.confirmPick() }
                     }
                 }
             }

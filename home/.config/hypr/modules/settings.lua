@@ -28,8 +28,8 @@ hl.config({ general = { border_size = 0 } })
 hl.config({ general = { gaps_in = 8 } })
 hl.config({ general = { gaps_out = 16 } })
 
-hl.env("XCURSOR_THEME", "Oxygen-White-Animado")
-hl.env("XCURSOR_SIZE", "32")
-hl.env("HYPRCURSOR_SIZE", "32")
+hl.env("XCURSOR_THEME", "ComixCursors-White")
+hl.env("XCURSOR_SIZE", "40")
+hl.env("HYPRCURSOR_SIZE", "40")
 
 hl.env("QS_ICON_THEME", "Liquid-Glass-Dark")

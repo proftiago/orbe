@@ -79,6 +79,7 @@ Window {
                 onWindowCloseRequested: pw.destroy()
                 onNewWindowRequested: r => win.openPopup(r, pw.prof)
                 onPermissionRequested: p => p.grant()
+                onFileDialogRequested: r => win.pickFiles(r)
             }
             onClosing: pw.destroy()
         }
@@ -95,6 +96,25 @@ Window {
             ["spotify", "#1DB954"], ["youtube", "#FF0033"]]
         for (const [k, c] of map) if (h.indexOf(k) >= 0) return c
         return t.accent
+    }
+    // Anexos: o Orbe Arquivos no modo "escolher" (vários de uma vez); a resposta
+    // chega depois, pelo filesPicked
+    property var pendingPicks: ({})
+    property int pickSeq: 0
+    function pickFiles(r) {
+        r.accepted = true
+        const id = ++pickSeq
+        pendingPicks[id] = r
+        backend.pickFilesAsync(id, r.mode, r.acceptedMimeTypes, r.defaultFileName)
+    }
+    Connections {
+        target: backend
+        function onFilesPicked(id, files) {
+            const r = win.pendingPicks[id]
+            delete win.pendingPicks[id]
+            if (!r) return
+            if (files.length) r.dialogAccept(files); else r.dialogReject()
+        }
     }
     function tint(c, a) { const q = Qt.color(c); return Qt.rgba(q.r, q.g, q.b, a) }
     function startRename(id) { win.menuFor = ""; win.editingTab = id }
@@ -559,6 +579,8 @@ Window {
                         }
                         // Notificações, microfone e câmera (chamadas): libera
                         onPermissionRequested: p => p.grant()
+                        // Anexos: seletor próprio, com vários arquivos de uma vez
+                        onFileDialogRequested: r => win.pickFiles(r)
                         // Links para fora abrem no navegador padrão
                         onNewWindowRequested: r => win.route(r, web, page.prof, page.modelData.url)
                         onContextMenuRequested: r => { r.accepted = false }

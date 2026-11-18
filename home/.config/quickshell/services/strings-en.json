@@ -2248,5 +2248,11 @@
  "Mostrar todos os consoles": "Show all consoles",
  "Procurando jogos novos": "Looking for new games",
  "1 jogo": "1 game",
- "󰊴  ← →  escolher    ·    ✕  jogar    ·    ◯  voltar    ·    L1 R1  trocar de aba    ·    △  configurações": "󰊴  ← →  choose    ·    ✕  play    ·    ◯  back    ·    L1 R1  switch tab    ·    △  settings"
+ "󰊴  ← →  escolher    ·    ✕  jogar    ·    ◯  voltar    ·    L1 R1  trocar de aba    ·    △  configurações": "󰊴  ← →  choose    ·    ✕  play    ·    ◯  back    ·    L1 R1  switch tab    ·    △  settings",
+ "Escolher arquivos": "Choose files",
+ " arquivos escolhidos": " files chosen",
+ "Ctrl + clique para escolher vários · Ctrl+A escolhe todos": "Ctrl + click to choose several · Ctrl+A chooses all",
+ "Escolha um arquivo": "Choose a file",
+ "Passe o mouse num tema para ver a animação de “carregando”.": "Hover a theme to see its “loading” animation.",
+ "animado": "animated"
 }

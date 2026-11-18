@@ -23,7 +23,8 @@ from PyQt6.QtGui import QIcon, QAction
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtWebEngineQuick import QtWebEngineQuick
-from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PyQt6.QtCore import QMimeDatabase, QProcess
+from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QFileDialog
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
@@ -127,6 +128,88 @@ class Backend(QObject):
         json.dump(self._services, open(tmp, "w"), ensure_ascii=False, indent=1)
         os.replace(tmp, CONFIG)
         self.servicesChanged.emit()
+
+    # ---------- Escolher arquivos (anexos) ----------
+    # Abre o Orbe Arquivos no modo "escolher" (orbe-escolher), com vários de
+    # uma vez. Se o shell não responder, cai no seletor do Qt.
+    filesPicked = pyqtSignal(int, "QStringList")
+    PICKER = os.path.join(HOME, ".config/hypr/scripts/orbe-escolher")
+
+    def _globs(self, accept):
+        globs, db = [], QMimeDatabase()
+        for a in accept or []:
+            a = a.strip().lower()
+            if a.startswith("."):
+                globs.append("*" + a)
+            elif a.endswith("/*"):
+                pre = a[:-1]
+                for m in db.allMimeTypes():
+                    if m.name().startswith(pre):
+                        globs += m.globPatterns()
+            elif a:
+                m = db.mimeTypeForName(a)
+                if m.isValid():
+                    globs += m.globPatterns()
+        return list(dict.fromkeys(g.lower() for g in globs))
+
+    def _startDir(self):
+        d = self._prefs.get("lastDir") or os.path.join(HOME, "Pictures")
+        return d if os.path.isdir(d) else HOME
+
+    def _remember(self, files, mode):
+        if not files:
+            return
+        self._prefs["lastDir"] = files[0] if mode == 2 else os.path.dirname(files[0])
+        os.makedirs(os.path.dirname(PREFS), exist_ok=True)
+        tmp = PREFS + ".tmp"
+        json.dump(self._prefs, open(tmp, "w"), indent=1)
+        os.replace(tmp, PREFS)
+
+    @pyqtSlot(int, int, "QStringList", str)
+    def pickFilesAsync(self, rid, mode, accept, defaultName):
+        globs = self._globs(accept)
+        if mode in (0, 1) and os.access(self.PICKER, os.X_OK):
+            args = ["--start", self._startDir(), "--title", "Orbe Messages", "--globs", ",".join(globs)]
+            if mode == 1:
+                args.insert(0, "--multiple")
+            proc = QProcess(self)
+
+            def done(code, _status):
+                out = bytes(proc.readAllStandardOutput()).decode("utf-8", "replace")
+                proc.deleteLater()
+                if code == 0:
+                    files = [l for l in out.splitlines() if l]
+                    self._remember(files, mode)
+                    self.filesPicked.emit(rid, files)
+                elif code == 1:
+                    self.filesPicked.emit(rid, [])
+                else:
+                    self.filesPicked.emit(rid, self._qtPick(mode, globs, defaultName))
+            proc.finished.connect(done)
+            proc.start(self.PICKER, args)
+            return
+        self.filesPicked.emit(rid, self._qtPick(mode, globs, defaultName))
+
+    def _qtPick(self, mode, globs, defaultName):
+        pt = lang_pt()
+        start = self._startDir()
+        everything = "Todos os arquivos (*)" if pt else "All files (*)"
+        filt = everything
+        if globs:
+            filt = ("Arquivos aceitos (%s);;" if pt else "Accepted files (%s);;") % " ".join(globs) + everything
+        if mode == 1:
+            files, _ = QFileDialog.getOpenFileNames(None, "Escolher arquivos" if pt else "Choose files", start, filt)
+        elif mode == 2:
+            d = QFileDialog.getExistingDirectory(None, "Escolher pasta" if pt else "Choose folder", start)
+            files = [d] if d else []
+        elif mode == 3:
+            f, _ = QFileDialog.getSaveFileName(None, "Salvar" if pt else "Save", os.path.join(start, defaultName or ""), everything)
+            files = [f] if f else []
+        else:
+            f, _ = QFileDialog.getOpenFileName(None, "Escolher arquivo" if pt else "Choose file", start, filt)
+            files = [f] if f else []
+        self._remember(files, mode)
+        return files
 
     # ---------- Som das notificações (todos os serviços) ----------
     def _loadPrefs(self):

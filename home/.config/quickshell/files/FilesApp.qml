@@ -55,6 +55,62 @@ Scope {
             else if (fm.path === dir) fm.selectPending()
             else fm.navigate(dir)
         }
+        // Escolher arquivos para outro app (orbe-escolher): spec em JSON
+        // { out, multiple, start, globs: ["*.jpg", ...], title }. A resposta vai
+        // para o arquivo "out": {"files": [...]} (vazio = cancelado).
+        function pick(spec: string): void {
+            let s
+            try { s = JSON.parse(spec) } catch (e) { return }
+            if (!s?.out) return
+            if (fm.picking) fm.finishPick(null)
+            fm.pickSaved = { wasOpen: fm.open, tabs: fm.tabs, cur: fm.cur }
+            fm.pick = s
+            const start = s.start || fm.home
+            fm.tabs = [{ path: start, back: [], fwd: [] }]
+            fm.cur = 0
+            fm.open = true
+            fm.load()
+            pickFocus.restart()
+        }
+    }
+    // ---------- Modo "escolher" (anexar arquivos em outro app) ----------
+    property var pick: null                  // { out, multiple, start, globs, title }
+    property var pickSaved: null             // abas de antes, para voltar depois
+    readonly property bool picking: pick !== null
+    readonly property var pickRe: {
+        const g = (pick?.globs ?? []).filter(x => x && x !== "*")
+        if (!g.length) return null
+        const esc = x => x.toLowerCase().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")
+        return new RegExp("^(" + g.map(esc).join("|") + ")$", "i")
+    }
+    function pickAccepts(e) { return !picking || e.dir || !pickRe || pickRe.test(e.name) }
+    readonly property var pickChosen: picking ? selectedList.filter(e => !e.dir && pickAccepts(e)) : []
+    function confirmPick() {
+        let f = pickChosen
+        if (!f.length) {
+            const s = selectedList
+            if (s.length === 1 && s[0].dir) navigate(s[0].path)
+            return
+        }
+        if (!pick.multiple) f = f.slice(0, 1)
+        finishPick(f.map(e => e.path))
+    }
+    function finishPick(files) {
+        if (!pick) return
+        const out = pick.out, saved = pickSaved
+        pick = null; pickSaved = null
+        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" > "$2.tmp" && mv "$2.tmp" "$2"', "sh",
+                                 JSON.stringify({ files: files ?? [] }), out])
+        if (saved) { tabs = saved.tabs; cur = Math.min(saved.cur, Math.max(0, saved.tabs.length - 1)) }
+        if (!saved?.wasOpen) open = false
+        else load()
+    }
+    // A janela abre por cima e com foco (o app que pediu continua atrás)
+    Timer {
+        id: pickFocus; interval: 250
+        onTriggered: Quickshell.execDetached(["sh", "-c",
+            'a=$(hyprctl clients -j | jq -r --arg t "$1" \'.[] | select(.title | startswith($t)) | .address\' | head -1); ' +
+            '[ -n "$a" ] && hyprctl dispatch "hl.dsp.focus({ window = \\"address:$a\\" })"', "sh", I18n.t("Escolher arquivos")])
     }
     function selectPending() {
         const i = entries.findIndex(e => e.path === pendingSelect)
@@ -242,7 +298,7 @@ Scope {
             return c * dir
         })
     }
-    readonly property var entries: sortList(searching ? searchResults : listing.entries)
+    readonly property var entries: sortList((searching ? searchResults : listing.entries).filter(e => pickAccepts(e)))
 
     // ---------- Busca (na pasta atual e subpastas) ----------
     property string query: ""
@@ -317,6 +373,8 @@ Scope {
 
     function openItem(e) {
         if (!e) return
+        // Escolhendo: duplo clique num arquivo já escolhe (ele, ou a seleção se ele faz parte)
+        if (picking && !e.dir) { if (isSel(e) && pick.multiple) confirmPick(); else finishPick([e.path]); return }
         if (e.dir) { navigate(e.path); return }
         if (listing.trash) { showToast(I18n.t("Restaure o arquivo para abrir")); return }
         if (archiveRe.test(e.path)) { openArchive(e.path); return }
@@ -328,6 +386,7 @@ Scope {
         request("open", { paths: [e.path] })
     }
     function openSelected() {
+        if (picking) { confirmPick(); return }
         const s = selectedList
         if (s.length === 1) openItem(s[0])
         else if (s.length) request("open", { paths: s.filter(e => !e.dir).map(e => e.path) })
@@ -530,8 +589,8 @@ Scope {
     FloatingWindow {
         id: win
         visible: fm.open
-        onVisibleChanged: if (!visible) fm.open = false
-        title: I18n.t("Orbe Arquivos")
+        onVisibleChanged: if (!visible) { if (fm.picking) fm.finishPick(null); fm.open = false }
+        title: fm.picking ? I18n.t("Escolher arquivos") + (fm.pick.title ? " — " + fm.pick.title : "") : I18n.t("Orbe Arquivos")
         implicitWidth: 1180
         implicitHeight: 740
         color: ShellState.bg

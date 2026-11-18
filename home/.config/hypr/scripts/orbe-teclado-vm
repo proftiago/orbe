@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Passa o teclado K673 para a VM do Windows (para o programa do RGB) e traz de volta.
+#
+#   orbe-teclado-vm enviar     manda para a VM (Super+Shift+K)
+#   orbe-teclado-vm devolver   traz de volta para o PC
+#   orbe-teclado-vm estado     "vm" ou "pc"
+#
+# Com o teclado na VM o PC fica sem teclado (notebook fechado), então a volta é
+# pelo MOUSE: um aviso fixo com o botão "Devolver teclado". Por segurança ele
+# volta sozinho depois de VOLTA_MIN minutos.
+VM=windows11
+VENDOR=0x2e3c
+PRODUCT=0xc365
+VOLTA_MIN=${VOLTA_MIN:-10}
+URI=qemu:///system
+RUN=${XDG_RUNTIME_DIR:-/tmp}
+PIDF="$RUN/orbe-teclado-vm.pid"
+XML="$RUN/orbe-teclado-vm.xml"
+
+cat > "$XML" <<EOF
+<hostdev mode='subsystem' type='usb' managed='yes'>
+  <source><vendor id='$VENDOR'/><product id='$PRODUCT'/></source>
+</hostdev>
+EOF
+
+na_vm() { virsh -c "$URI" dumpxml "$VM" 2>/dev/null | grep -q "<vendor id='$VENDOR'/>"; }
+NID=47321    # mesmo id: o aviso de "voltou" substitui o aviso fixo
+aviso() { notify-send -a Teclado -i input-keyboard -t 3000 -r $NID "$1"; }
+
+devolver() {
+    if [ -f "$PIDF" ]; then
+        p=$(cat "$PIDF"); rm -f "$PIDF"
+        [ "$p" != "$$" ] && kill -- "-$p" 2>/dev/null    # o vigia e o aviso que ele espera
+    fi
+    if na_vm; then
+        virsh -c "$URI" detach-device "$VM" "$XML" --live >/dev/null 2>&1 && aviso "Teclado de volta no PC"
+    fi
+}
+
+# Fica esperando o clique em "Devolver" (ou o tempo acabar) e devolve
+vigia() {
+    echo $$ > "$PIDF"
+    fim=$(( $(date +%s) + ${VOLTA_SEG:-$(( VOLTA_MIN * 60 ))} ))   # VOLTA_SEG: só para testes
+    hora=$(date -d "@$fim" +%H:%M)
+    while :; do
+        resta=$(( fim - $(date +%s) ))
+        [ "$resta" -le 0 ] && break
+        na_vm || { rm -f "$PIDF"; exit 0; }     # já voltou (VM desligou, etc.)
+        r=$(timeout "$resta" notify-send -u critical -a "Teclado" -i input-keyboard -r $NID \
+              -A devolver="Devolver teclado" --wait \
+              "Teclado no Windows" "Configure o RGB e clique em Devolver teclado. Volta sozinho às $hora.")
+        [ "$r" = "devolver" ] && break
+        # Fechou o aviso sem devolver: mostra de novo (é o único jeito de voltar)
+        sleep 1
+    done
+    devolver
+}
+
+echo "$(date "+%F %T") $*" >> "$RUN/orbe-teclado-vm.log"   # registro de cada chamada
+
+case "$1" in
+    enviar|"")
+        if na_vm; then aviso "O teclado já está no Windows"; exit 0; fi
+        if [ "$(virsh -c "$URI" domstate "$VM" 2>/dev/null)" != "running" ]; then
+            aviso "Ligue a VM do Windows primeiro"; exit 1
+        fi
+        if virsh -c "$URI" attach-device "$VM" "$XML" --live >/dev/null 2>&1; then
+            aviso "Teclado no Windows · volta pelo aviso ou em $VOLTA_MIN min"
+            setsid "$0" _vigia </dev/null >/dev/null 2>&1 &
+        else
+            aviso "Não consegui passar o teclado para a VM"; exit 1
+        fi ;;
+    devolver) devolver ;;
+    estado) na_vm && echo vm || echo pc ;;
+    _vigia) vigia ;;
+    *) echo "uso: $0 enviar|devolver|estado" >&2; exit 2 ;;
+esac

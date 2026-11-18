@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Escolher arquivos com o Orbe Arquivos (para outros apps anexarem).
+
+    orbe-escolher [--multiple] [--start PASTA] [--title "App"] [--globs "*.jpg,*.png"]
+
+Imprime os caminhos escolhidos (um por linha). Saída: 0 escolheu, 1 cancelou,
+2 o Orbe Arquivos não respondeu (quem chamou usa outro seletor).
+"""
+import argparse, json, os, subprocess, sys, time
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--multiple", action="store_true")
+ap.add_argument("--start", default="")
+ap.add_argument("--title", default="")
+ap.add_argument("--globs", default="")
+a = ap.parse_args()
+
+run = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+out = os.path.join(run, f"orbe-escolher-{os.getpid()}.json")
+spec = {"out": out, "multiple": a.multiple, "start": a.start or "", "title": a.title,
+        "globs": [g.strip() for g in a.globs.split(",") if g.strip()]}
+try:
+    r = subprocess.run(["qs", "ipc", "call", "files", "pick", json.dumps(spec)],
+                       capture_output=True, text=True, timeout=5)
+except Exception:
+    sys.exit(2)
+if r.returncode != 0:
+    sys.exit(2)
+
+def shell_alive():
+    return subprocess.run(["qs", "ipc", "show"], capture_output=True, timeout=5).returncode == 0
+
+last = time.monotonic()
+while not os.path.exists(out):
+    time.sleep(0.1)
+    if time.monotonic() - last > 5:          # o shell caiu no meio? desiste
+        last = time.monotonic()
+        try:
+            if not shell_alive():
+                sys.exit(2)
+        except Exception:
+            sys.exit(2)
+try:
+    files = json.load(open(out)).get("files", [])
+finally:
+    try: os.remove(out)
+    except OSError: pass
+if not files:
+    sys.exit(1)
+print("\n".join(files))

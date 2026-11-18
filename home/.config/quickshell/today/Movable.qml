@@ -10,6 +10,14 @@ Item {
     required property var ctl          // today/Widgets.qml (layout, modo edição)
     required property var win          // a janela da tela (posição em fração dela)
     property bool has: true             // tem o que mostrar (jogo, tarefas, música…)
+    // Visuais à escolha (ex.: relógio): [{ id, name }]; no modo edição aparecem
+    // setinhas embaixo do widget para trocar. Salvo em layout[wid].style
+    property var styles: []
+    readonly property string style: saved?.style ?? (styles[0]?.id ?? "")
+    function cycleStyle(d) {
+        const i = Math.max(0, styles.findIndex(s => s.id === style))
+        ctl.patch(wid, { style: styles[(i + d + styles.length) % styles.length].id })
+    }
     default property alias content: holder.data
     readonly property var saved: mv.ctl.layout[wid] ?? null
     readonly property bool placed: saved?.x !== undefined
@@ -106,6 +114,27 @@ Item {
                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
                 MouseArea { id: hideA; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mv.ctl.patch(mv.wid, { hidden: true }) }
             }
+        }
+    }
+    // Estilo (‹ nome ›), embaixo do widget
+    Rectangle {
+        visible: mv.ctl.editing && mv.styles.length > 1
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height + 14
+        width: styleRow.implicitWidth + 10; height: 34; radius: 17
+        color: ShellState.panel
+        border.width: 1; border.color: ShellState.s4
+        Row {
+            id: styleRow
+            anchors.centerIn: parent
+            spacing: 6
+            StyleArrow { dir: -1; target: mv; anchors.verticalCenter: parent.verticalCenter }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: mv.styles.find(s => s.id === mv.style)?.name ?? ""
+                color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
+            }
+            StyleArrow { dir: 1; target: mv; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     // Canto: largura (o relógio cresce junto)

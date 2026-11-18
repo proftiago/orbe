@@ -68,6 +68,24 @@ Scope {
         }
     }
 
+    // Caps Lock / Num Lock pelas luzes dos teclados (o atalho do Hyprland não
+    // dispara em tecla de trava): orbe-lockwatch avisa "caps 1", "num 0"...
+    Process {
+        id: lockWatch
+        command: ["python3", Paths.lib + "/orbe-lockwatch"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                const p = line.trim().split(" ")
+                if (p.length !== 2) return
+                Island.show("lockKey", { which: p[0] === "num" ? "numLock" : "capsLock", on: p[1] === "1" }, 1600)
+            }
+        }
+        // Caiu? volta sozinho
+        onRunningChanged: if (!running) lockRestart.restart()
+    }
+    Timer { id: lockRestart; interval: 3000; onTriggered: lockWatch.running = true }
+
     // Com o menu rápido aberto os controles já estão na tela
     function popup(kind, value, muted) {
         if (ShellState.quickSettingsOpen) return
