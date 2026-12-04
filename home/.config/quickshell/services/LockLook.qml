@@ -23,7 +23,7 @@ Singleton {
         battery: false,
         music: true,
         login: true,         // a tela de login copia tudo
-        layout: "orb"        // orb (orbe de luz no centro) | classic (relógio grande e pílula de senha)
+        layout: "orb"        // orb (orbe de luz no centro) | classic (relógio grande e pílula de senha) | minimal
     })
     property var prefs: defaults
 
@@ -34,6 +34,7 @@ Singleton {
     readonly property bool stacked: prefs.stacked
     readonly property bool left: prefs.position === "left"
     readonly property bool orb: (prefs.layout ?? "orb") === "orb"
+    readonly property bool minimal: prefs.layout === "minimal"   // hora fina, senha numa linha (lock/LockMinimal.qml)
 
     // Fontes boas para relógio grande (as que estiverem instaladas)
     readonly property var clockFonts: ["Bebas Neue", "Anton", "Oswald", "Archivo Black", "Bungee", "Orbitron",

@@ -1,0 +1,653 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,400..600&display=swap"><style>:root{
+  --navy:#1d2448; --navy2:#2b3466; --gold:#c39a2b; --gold2:#e0b84a;
+  --ink:#23263a; --muted:#666b7d; --line:#d9d4c7;
+  --beige:#f6f2ea; --beige-b:#e5ddcd;
+  --blue:#eaf1fb; --blue-b:#c9d9f0; --blue-t:#2a5b9c;
+  --red:#fbeaea; --red-b:#c0392b; --green:#1e7a3c;
+  --hl:#f5dd94;
+}
+@page{
+  size:A4; margin:20mm 18mm 20mm 18mm;
+  @top-left{content:"FAST FLUENT IDIOMAS";font:600 7.5pt Inter,sans-serif;letter-spacing:.22em;color:#b48d25;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"Ana · 7º ano · 3ª etapa · Caderno da Aluna";font:500 7.5pt Inter,sans-serif;color:#8a8fa3;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Fast Fluent Idiomas — Material exclusivo para uso didático";font:400 7pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:counter(page);font:500 7.5pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+@page opener{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12pt/1.55 "Source Serif 4",Georgia,serif;color:var(--ink)}
+b,strong{font-weight:650}
+.sans{font-family:Inter,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{page:cover;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:34mm 22mm 0;break-after:page}
+.cover .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 8pt Inter;letter-spacing:.18em;padding:2.2mm 4mm;text-transform:uppercase}
+.cover .brand{position:absolute;top:36mm;right:22mm;font:500 8.5pt Inter;letter-spacing:.42em;color:#dfe2f0}
+.cover .kicker{margin-top:30mm;font:600 8pt Inter;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.cover h1{font:600 46pt/1.02 "Source Serif 4",serif;margin:8mm 0 0;letter-spacing:-.01em}
+.cover h1 span{color:var(--gold2)}
+.cover .sub{font:italic 400 16pt/1.4 "Source Serif 4";color:#d7dbee;margin-top:6mm}
+.cover .desc{font:400 10pt/1.6 Inter;color:#c4c9e0;max-width:118mm;margin-top:12mm}
+.cover .units{margin-top:12mm;max-width:118mm;border-top:1px solid rgba(255,255,255,.18)}
+.cover .units div{font:400 9pt Inter;color:#dfe2f0;padding:2.6mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.cover .units i{font-style:normal;color:var(--gold2);display:inline-block;width:10mm}
+.cover .foot{position:absolute;bottom:18mm;left:22mm;display:flex;gap:12mm;font:400 8.5pt Inter;color:#c4c9e0}
+.cover svg.sky{position:absolute;right:10mm;bottom:0;width:105mm;opacity:.16}
+
+/* ---------- abertura de unidade ---------- */
+.opener{page:opener;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:40mm 22mm;break-before:page;break-after:page}
+.opener .num{font:300 120pt/1 "Source Serif 4";color:var(--gold2)}
+.opener .lab{font:600 9pt Inter;letter-spacing:.32em;color:var(--gold2);margin-top:4mm}
+.opener h2{font:600 40pt/1.05 "Source Serif 4";margin:5mm 0 0}
+.opener .lead{font:italic 400 15pt/1.5 "Source Serif 4";color:#d7dbee;margin-top:5mm;max-width:140mm}
+.opener .goals{margin-top:16mm;max-width:150mm}
+.opener .goals h3{font:600 8.5pt Inter;letter-spacing:.24em;color:var(--gold2);margin:0 0 3mm}
+.opener .goals li{font:400 11pt/1.5 Inter;color:#e8eaf5;margin:1.8mm 0}
+.opener .lessons{position:absolute;left:22mm;right:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.opener .lessons div{border-top:2px solid var(--gold);padding-top:3mm;font:400 9pt/1.45 Inter;color:#d7dbee}
+.opener .lessons b{display:block;font:600 8pt Inter;letter-spacing:.2em;color:var(--gold2);margin-bottom:1mm}
+.opener .lessons em{font-style:normal;color:#fff;font-weight:600;font-size:10.5pt}
+
+/* ---------- lições ---------- */
+.lesson{break-before:page}
+.kick{font:600 8pt Inter;letter-spacing:.26em;color:var(--gold);text-transform:uppercase;margin:0}
+h2.t1{font:600 22pt/1.2 "Source Serif 4";color:var(--navy);margin:2mm 0 0}
+h2.t1+.rule,.rule{width:16mm;height:2px;background:var(--gold);margin:4mm 0 6mm}
+h3{font:700 10pt Inter;color:var(--navy);margin:7mm 0 2.5mm;break-after:avoid}
+h3 .sk{display:inline-block;font:700 7pt Inter;letter-spacing:.16em;color:#fff;background:var(--navy2);padding:.6mm 2mm;border-radius:2px;margin-right:2mm;vertical-align:1px;text-transform:uppercase}
+h3 .sk.sp{background:var(--gold)}
+h3 .trk{display:inline-block;font:600 7.5pt Inter;color:var(--navy2);border:1px solid var(--navy2);border-radius:2px;padding:.3mm 1.6mm;margin-left:2mm;vertical-align:1px}
+p{margin:0 0 3mm}
+.inst{font:italic 400 11pt "Source Serif 4";color:var(--muted);margin:-1mm 0 3mm}
+
+ol.ex{margin:0 0 4mm;padding-left:8mm}
+ol.ex li{margin:1.8mm 0;padding-left:1mm}
+ol.ex.al{list-style:lower-alpha}
+.cols2{columns:2;column-gap:10mm}
+.cols2 li{break-inside:avoid}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:0 10mm;margin-bottom:4mm}
+.match ol{margin:0;padding-left:7mm}
+.match ol li{margin:1.8mm 0}
+.match ol.al{list-style:lower-alpha}
+
+/* lacunas: aluno = linha vazia; professor = destaque amarelo */
+.b{display:inline-block;min-width:16mm;padding:0 1.6mm;margin:0 .6mm;text-align:center;font:600 9.5pt/1.6 Inter;border-bottom:1px solid #8b8f9e;vertical-align:baseline}
+.b.l{min-width:34mm}
+.b.xl{min-width:62mm}
+.aluno .b{color:transparent}
+.prof .b{background:var(--hl);border-bottom:none;border-radius:3px;color:#3d3315}
+.prof .c{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:650}
+.prof .x{text-decoration:line-through;color:#a14a3e}
+
+/* linhas para escrever */
+.lines{height:calc(var(--n,3)*9mm);background:repeating-linear-gradient(transparent 0 calc(9mm - 1px),#c9c6bd calc(9mm - 1px) 9mm);margin:2mm 0 5mm}
+.prof .lines{display:none}
+.aluno .t{display:none}
+.prof .s{display:none}
+
+/* caixa do professor */
+.t{border:1.5px dashed #7d86b3;background:#f3f4fa;border-radius:4px;padding:3.5mm 4.5mm;margin:3mm 0 5mm;font-size:10.5pt;line-height:1.5;break-inside:avoid-page}
+.t::before{content:"PARA O PROFESSOR";display:block;font:700 7pt Inter;letter-spacing:.2em;color:#4d5794;margin-bottom:1.5mm}
+.t.script{break-inside:auto}
+.t.key::before{content:"GABARITO"}
+.t.script::before{content:"SCRIPT — O PROFESSOR LÊ EM VOZ ALTA"}
+.t.plan::before{content:"ROTEIRO DA AULA"}
+.t p{margin:0 0 1.5mm}
+.t ul,.t ol{margin:1mm 0;padding-left:5.5mm}
+.t li{margin:.8mm 0}
+.t .who{font:600 9pt Inter;color:var(--navy)}
+
+/* caixas */
+.box{border-radius:4px;padding:4mm 5mm;margin:3mm 0 5mm;break-inside:avoid}
+.box .h{font:700 7.5pt Inter;letter-spacing:.2em;text-transform:uppercase;margin-bottom:2mm}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:1mm 0 0;padding-left:5mm}
+.box li{margin:1mm 0}
+.est{background:var(--beige);border:1px solid var(--beige-b)}
+.est .h{color:var(--navy)}
+.dica{background:var(--blue);border:1px solid var(--blue-b)}
+.dica .h{color:var(--blue-t)}
+.erro{background:var(--red);border-left:3px solid var(--red-b)}
+.erro .h{color:var(--red-b)}
+.erro s{color:#b23b2e}
+.erro .ok{color:var(--green);font-weight:650}
+.tip{background:#fff;border:1.5px solid var(--gold);position:relative}
+.tip .h{color:#a07c1c}
+.tip .h::before{content:"";display:inline-block;width:2.4mm;height:2.4mm;background:var(--gold);border-radius:50%;margin-right:2mm;vertical-align:0}
+
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:10.5pt;line-height:1.45}
+th{background:var(--navy);color:#fff;font:600 8.5pt Inter;text-align:left;padding:2.2mm 3mm}
+td{padding:2.2mm 3mm;border-bottom:1px solid var(--line);vertical-align:top;background:#fffdf8}
+.box table td{background:#fffdf8}
+td.k{font-weight:650;white-space:nowrap}
+.ex-i{font-style:italic;color:#555a6e}
+
+/* diálogo */
+.dlg{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:4mm 5mm;margin:2mm 0 5mm}
+.dlg p{margin:0 0 1.6mm;padding-left:30mm;text-indent:-30mm}
+.dlg p b:first-child{display:inline-block;width:30mm;text-indent:0;font:600 8.5pt Inter;color:var(--navy);letter-spacing:.02em}
+.t .dlg{background:#fff;margin:1.5mm 0}
+
+/* frases */
+.phr{border-left:3px solid var(--gold);background:#fffdf7;padding:3mm 5mm;margin:2mm 0 5mm;break-inside:avoid}
+.phr .h{font:700 7.5pt Inter;letter-spacing:.2em;color:#a07c1c;text-transform:uppercase;margin-bottom:1.5mm}
+.phr table{margin:0}
+.phr td{background:transparent;padding:1.3mm 2mm 1.3mm 0;border-bottom:1px dotted #ddd5c0}
+.phr td:last-child{color:var(--muted);font-style:italic;font-size:10pt}
+
+/* role-play */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:2mm 0 5mm}
+.aluno .cards{grid-template-columns:1fr}
+.card{border:1.5px solid var(--navy);border-radius:5px;padding:3.5mm 4.5mm;font-size:11pt;break-inside:avoid}
+.card .h{font:700 7.5pt Inter;letter-spacing:.18em;color:var(--navy);margin-bottom:1.5mm}
+.card.t{border-style:dashed}
+.card ul{margin:1mm 0 0;padding-left:5mm}
+.card li{margin:.8mm 0}
+
+.cando{background:var(--navy);color:#fff;border-radius:5px;padding:4.5mm 6mm;margin:6mm 0 0;break-inside:avoid}
+.cando .h{font:700 7.5pt Inter;letter-spacing:.22em;color:var(--gold2);margin-bottom:2mm}
+.cando ul{list-style:none;margin:0;padding:0;font:400 10.5pt/1.5 Inter}
+.cando li{margin:1.4mm 0;padding-left:7mm;position:relative}
+.cando li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.2mm;height:3.2mm;border:1.3px solid var(--gold2);border-radius:2px}
+
+.sum td{font-size:10pt}
+.sum td:first-child{font:600 9pt Inter;color:var(--gold);white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.avoid{break-inside:avoid}
+.pb{break-before:page}
+.menu{border:2px solid var(--navy);border-radius:4px;padding:5mm 7mm;background:#fffdf7;margin:2mm 0 5mm;font-size:10.5pt;break-inside:avoid}
+.menu .mt{text-align:center;font:600 18pt "Source Serif 4";color:var(--navy)}
+.menu .ms{text-align:center;font:600 7.5pt Inter;letter-spacing:.25em;color:var(--gold);margin-bottom:3mm}
+.menu h4{font:700 8pt Inter;letter-spacing:.2em;color:var(--navy);margin:3.5mm 0 1mm;border-bottom:1px solid var(--line);padding-bottom:1mm}
+.menu .it{display:flex;justify-content:space-between;gap:4mm;margin:1mm 0}
+.menu .note{font:italic 9pt "Source Serif 4";color:var(--muted);margin-top:3mm;text-align:center}
+.small{font-size:10pt}
+.pron td:nth-child(2){font-family:Inter;font-weight:600;color:var(--navy)}
+.compact .box{margin:2mm 0 3mm;padding:3mm 5mm}.compact table{margin-bottom:3mm}
+table{break-inside:avoid}
+.survival .phr{margin:1.5mm 0 3mm;padding:2mm 4mm}
+.survival .phr td{font-style:normal;color:var(--ink);font-size:10pt;padding:.8mm 0}
+.survival .box{margin:1.5mm 0 3mm;padding:3mm 4mm}
+.survival h2.t1{margin-top:0}
+
+/* ---------- caderno ---------- */
+.w{display:block;border-bottom:1px solid #8b8f9e;min-height:8mm;padding:2mm 1mm 0;font:600 9.5pt/1.6 Inter;margin:1mm 0 3mm}
+.aluno .w{color:transparent}
+.prof .w{background:var(--hl);border:none;border-radius:3px;padding:1mm 2mm;min-height:0;color:#3d3315}
+.reading{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;margin:2mm 0 5mm;line-height:1.75}
+.reading .rt{font:600 15pt "Source Serif 4";color:var(--navy);margin-bottom:2mm}
+.legend div{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:10.5pt}
+.legend i{display:inline-block;width:7mm;height:5mm;border-radius:2px}
+.toc td:first-child{font:600 9pt Inter;color:var(--gold);width:10mm}
+.toc td:nth-child(2){font:600 9pt Inter;color:var(--navy);width:16mm}
+.opts{display:flex;gap:8mm;margin:.5mm 0 0 1mm;font-size:11pt}
+.score{float:right;font:600 10pt Inter;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:1mm 3mm}
+.wcards{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:2mm 0 5mm}
+.wcards div{border:1.5px solid var(--navy);border-radius:4px;padding:3mm;text-align:center;font:600 10pt Inter;color:var(--navy)}
+.aluno .cm{display:none}
+.prof .cm{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:700}
+
+/* ---- C1 review ---- */
+.lesson{break-before:auto;margin-top:10mm}
+.lesson.nova{break-before:page;margin-top:0}
+.kick,h2.t1,.rule,h3{break-after:avoid}
+.kwt li{margin:2.5mm 0 3.5mm}
+.kwt .kw{display:inline-block;font:700 9pt Inter;letter-spacing:.12em;color:#fff;background:var(--navy);padding:.4mm 2.2mm;border-radius:2px;margin:1mm 0}
+.kwt .src{display:block}
+.cloze{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;line-height:2.1;margin:2mm 0 5mm}
+.cloze sup{font:700 7pt Inter;color:var(--gold);margin-right:.5mm}
+.lvl{display:inline-block;font:700 7pt Inter;letter-spacing:.14em;color:#8a6a1f;border:1px solid var(--gold);border-radius:2px;padding:.2mm 1.6mm;margin-left:2mm;vertical-align:2px}
+table td,table th{padding:1.6mm 2.4mm;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table th{font:600 8.5pt Inter;color:var(--navy);background:var(--beige)}
+h2.t1{break-inside:avoid}.lesson>.kick{break-before:auto}
+
+.irr table td,.irr table th{padding:.75mm 2mm;line-height:1.3}.irr .box{margin-top:2mm}.irr p.small{margin-bottom:2mm}
+</style></head><body class="aluno"><section class="cover">
+  <span class="tag">Caderno da Aluna</span>
+  <div class="brand">FAST FLUENT IDIOMAS</div>
+  <div class="kicker">Material de estudo · 7º ano · 3ª etapa · aula de 2 horas</div>
+  <h1>Perfect <span>Tenses</span></h1>
+  <div class="sub">Revisão para a prova de 04/11 + preparação para a prova da 3ª etapa (24/11, Unit 8)</div>
+  <div class="desc">Primeiro, uma revisão rápida do que cai na quarta-feira: Past Simple × Present Perfect. Depois, o conteúdo novo da Unit 8: o Present Perfect Progressive e a diferença entre ele e o Present Perfect. No fim, leitura com perguntas no estilo da prova, um roteiro para responder perguntas sobre o paradidático e um simulado para treinar em casa.</div>
+  <div class="units">
+    <div><i>01</i>Revisão relâmpago: Past Simple × Present Perfect (prova 04/11)</div>
+    <div><i>02</i>Present Perfect Progressive: have / has been + -ing</div>
+    <div><i>03</i>Present Perfect × Present Perfect Progressive</div>
+    <div><i>04</i>Reading comprehension + perguntas sobre o livro</div>
+    <div><i>05</i>Simulado · 100 pontos</div>
+  </div>
+  <div class="foot"><span>Aluna: Ana</span><span>Professora: Andréa</span></div>
+</section>
+
+<section class="lesson" style="break-before:auto;margin-top:0">
+  <p class="kick">Antes de começar</p>
+  <h2 class="t1">Como usar este material</h2>
+  <div class="rule"></div>
+  <div class="legend">
+    <div><i style="background:var(--beige);border:1px solid var(--beige-b)"></i><span><b>Teoria:</b> a regra, com exemplos.</span></div>
+    <div><i style="background:var(--blue);border:1px solid var(--blue-b)"></i><span><b>Dica:</b> um atalho para acertar na prova.</span></div>
+    <div><i style="background:var(--red);border-left:3px solid var(--red-b)"></i><span><b>Erro comum:</b> o que mais tira ponto. Fique de olho!</span></div>
+  </div>
+  <p>Você tem <b>duas provas</b> pela frente. A de <b>quarta-feira, 04/11</b> cobra Past Simple, Present Perfect e Reading: é a <b>seção 01</b>, que revisa o caderno da 2ª etapa. A da <b>3ª etapa, 24/11</b>, cobra a Unit 8 do Student's Book (pp. 142–143 e 146) e do Workbook (pp. 96–99): são as <b>seções 02, 03 e 04</b>.</p>
+  <p>Leia o resumo de cada caixa de teoria, faça um exercício de cada vez e volte à teoria sempre que precisar. O <b>simulado</b> (seção 05) é para fazer em casa, sem consultar.</p>
+
+  <div class="t plan">
+    <p><b>Aula particular de 2 horas (120 min)</b></p>
+    <ul>
+      <li><b>0–10 · Warm-up (conversa):</b> “How long have you been studying at your school?” · “What have you been doing this week?” · “Have you ever been to another country?” · “When did you…?”. Anotar no caderno dela as respostas em três colunas (Past Simple / Present Perfect / have been + -ing). Retomar essa lista nas seções 02 e 03.</li>
+      <li><b>10–30 · 01 Revisão relâmpago (prova 04/11):</b> caixa-resumo (3 min), 1A e 1B em aula, correção oral explicando a palavra-chave. 1C se der tempo; senão, casa (véspera).</li>
+      <li><b>30–60 · 02 Present Perfect Progressive:</b> teoria ≈ 10 min (estrutura, os dois usos, -ing, verbos de estado). 2A, 2B, 2C e 2D em aula. 2E para casa.</li>
+      <li><b>60–65 · Intervalo.</b></li>
+      <li><b>65–90 · 03 Present Perfect × Present Perfect Progressive:</b> tabela (5 min) + a pergunta-chave “resultado ou atividade?”. 3A, 3B e 3C em aula; 3D para casa.</li>
+      <li><b>90–112 · 04 Reading:</b> estratégias (2 min), texto “The Beach Keeper” lido em voz alta por ela, perguntas a–f. Depois, o roteiro de perguntas sobre o livro: <b>perguntar o título do paradidático</b> e fazer o “Book card” oralmente.</li>
+      <li><b>112–120 · Fechamento:</b> checklist, combinar o simulado como tarefa e o plano de estudo: véspera de 04/11 → seção 01; antes de 24/11 → seções 02–04 + SB pp. 142–146 e WB pp. 96–99.</li>
+    </ul>
+    <p><b>Se faltar tempo:</b> priorizar 01 (prova mais próxima) e a tabela da seção 03. O reading pode virar tarefa, com correção na próxima aula.</p>
+  </div>
+</section>
+
+<!-- ============ 01 ============ -->
+<section class="lesson nova">
+  <p class="kick">01 · Prova de 04/11</p>
+  <h2 class="t1">Revisão relâmpago: Past Simple × Present Perfect</h2>
+  <div class="rule"></div>
+  <div class="box est"><div class="h">Resumo em uma tabela</div>
+    <table>
+      <tr><th></th><th>Past Simple</th><th>Present Perfect</th></tr>
+      <tr><td class="k">Forma</td><td>V2 (<i>played, went</i>) · <i>didn't</i> + base · <i>Did…?</i> + base</td><td><i>have / has</i> + V3 (<i>played, gone</i>) · <i>haven't / hasn't</i> · <i>Have / Has…?</i></td></tr>
+      <tr><td class="k">Quando usar</td><td>Ação terminada num momento <b>definido</b> do passado</td><td>Experiência de vida, ação sem “quando”, ou período que <b>ainda não acabou</b></td></tr>
+      <tr><td class="k">Palavras-chave</td><td><i>yesterday, last…, … ago, in 2023, when I was…, When…?</i></td><td><i>ever, never, just, already, yet, for, since, so far, this week</i></td></tr>
+      <tr><td class="k">Exemplo</td><td class="ex-i">I <b>went</b> to Salvador <b>last July</b>.</td><td class="ex-i">I<b>'ve been</b> to Salvador <b>twice</b>.</td></tr>
+    </table></div>
+  <div class="box dica"><div class="h">Dica: a pergunta que decide</div>
+    <p>A frase diz <b>quando</b> aconteceu (um momento que já acabou)? → <b>Past Simple</b>. Não diz, ou o período continua até hoje? → <b>Present Perfect</b>.</p></div>
+  <div class="box erro"><div class="h">Erro comum</div>
+    <p><s>I have watched that film last night.</s> → <span class="ok">I watched that film last night.</span> · <s>She has went home.</s> → <span class="ok">She has gone home.</span> · <s>We live here since 2020.</s> → <span class="ok">We have lived here since 2020.</span></p></div>
+
+  <div class="box est irr"><div class="h">Irregulares que mais caem (V1 · V2 · V3)</div>
+    <table>
+      <tr><td class="ex-i">be · was/were · <b>been</b></td><td class="ex-i">go · went · <b>gone</b></td><td class="ex-i">see · saw · <b>seen</b></td><td class="ex-i">eat · ate · <b>eaten</b></td></tr>
+      <tr><td class="ex-i">do · did · <b>done</b></td><td class="ex-i">take · took · <b>taken</b></td><td class="ex-i">write · wrote · <b>written</b></td><td class="ex-i">read · read · <b>read</b></td></tr>
+      <tr><td class="ex-i">make · made · <b>made</b></td><td class="ex-i">buy · bought · <b>bought</b></td><td class="ex-i">break · broke · <b>broken</b></td><td class="ex-i">give · gave · <b>given</b></td></tr>
+      <tr><td class="ex-i">have · had · <b>had</b></td><td class="ex-i">swim · swam · <b>swum</b></td><td class="ex-i">win · won · <b>won</b></td><td class="ex-i">forget · forgot · <b>forgotten</b></td></tr>
+    </table></div>
+
+  <h3><span class="sk">Practice</span> 1A · Choose the correct form</h3>
+  <ol class="ex">
+    <li>My cousin <span class="c">moved</span> / has moved to Curitiba two years ago.</li>
+    <li>I <span class="c">have never tried</span> / never tried sushi. Is it good?</li>
+    <li>We <span class="c">have known</span> / knew each other since we were six.</li>
+    <li>What time <span class="c">did you wake up</span> / have you woken up this morning?</li>
+    <li>Oh no! I <span class="c">have left</span> / left my phone at home! (estou sem ele agora)</li>
+    <li>She <span class="c">hasn't finished</span> / didn't finish her project yet.</li>
+    <li>Pelé <span class="c">scored</span> / has scored more than 1,000 goals in his career.</li>
+    <li>“<span class="c">Have you ever seen</span> / Did you ever see a whale?” “Yes! I <span class="c">saw</span> / have seen one in Arraial do Cabo in 2024.”</li>
+  </ol>
+  <div class="t key"><p>Peça a palavra-chave de cada frase: <i>ago · never · since · What time · (resultado agora) · yet · (Pelé: carreira terminada) · ever / in 2024</i>.</p></div>
+
+  <h3><span class="sk">Practice</span> 1B · Complete the chat with the Past Simple or the Present Perfect</h3>
+  <div class="cloze">
+    <b>Lia:</b> Hey! <sup>1</sup><span class="b l">Have you seen</span> (you / see) the new Spider-Man film yet?<br>
+    <b>Ana:</b> Yes, I <sup>2</sup><span class="b">have</span>! I <sup>3</sup><span class="b l">saw</span> (see) it last Friday with my dad.<br>
+    <b>Lia:</b> Lucky you! I <sup>4</sup><span class="b l">haven't had</span> (not / have) time this week. What <sup>5</sup><span class="b l">did you think</span> (you / think) of it?<br>
+    <b>Ana:</b> It <sup>6</sup><span class="b l">was</span> (be) amazing. I <sup>7</sup><span class="b l">have watched</span> (watch) all the Spider-Man films, and this is the best one.<br>
+    <b>Lia:</b> My brother <sup>8</sup><span class="b l">has already bought</span> (already / buy) tickets for Sunday. Do you want to come again?
+  </div>
+
+  <h3><span class="sk">Practice</span> 1C · Find and correct the mistake</h3>
+  <ol class="ex">
+    <li>I have visited Ouro Preto in 2023. <span class="w">I visited Ouro Preto in 2023.</span></li>
+    <li>Did she ever go to a concert? <span class="w">Has she ever been to a concert?</span></li>
+    <li>They have live in Niterói for five years. <span class="w">They have lived in Niterói for five years.</span></li>
+    <li>He didn't came to school yesterday. <span class="w">He didn't come to school yesterday.</span></li>
+    <li>We haven't eaten lunch already. <span class="w">We haven't eaten lunch yet.</span></li>
+  </ol>
+  <div class="t key"><p>5: <i>already</i> é para afirmativas; na negativa e na pergunta usa-se <i>yet</i> (no fim da frase).</p></div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section class="lesson nova">
+  <p class="kick">02 · Unit 8 · Grammar</p>
+  <h2 class="t1">Present Perfect Progressive</h2>
+  <div class="rule"></div>
+  <div class="box est"><div class="h">Estrutura: have / has + been + verbo-ing</div>
+    <table>
+      <tr><th></th><th>I / you / we / they</th><th>he / she / it</th></tr>
+      <tr><td class="k">Afirmativa (+)</td><td>I <b>have been studying</b> · I<b>'ve been studying</b></td><td>She <b>has been studying</b> · She<b>'s been studying</b></td></tr>
+      <tr><td class="k">Negativa (–)</td><td>They <b>haven't been sleeping</b> well.</td><td>He <b>hasn't been feeling</b> well.</td></tr>
+      <tr><td class="k">Pergunta (?)</td><td><b>Have</b> you <b>been waiting</b> long?</td><td><b>Has</b> it <b>been raining</b>?</td></tr>
+      <tr><td class="k">Resposta curta</td><td>Yes, I <b>have</b>. / No, I <b>haven't</b>.</td><td>Yes, it <b>has</b>. / No, it <b>hasn't</b>.</td></tr>
+      <tr><td class="k">How long…?</td><td colspan="2"><b>How long have</b> you <b>been learning</b> English? — I've been learning it <b>for</b> six years / <b>since</b> 2020.</td></tr>
+    </table>
+    <p>O nome varia nos livros: <b>Present Perfect Progressive</b> = <b>Present Perfect Continuous</b>. É a mesma coisa!</p></div>
+
+  <div class="box est"><div class="h">Quando usar: dois usos</div>
+    <p><b>1. Uma atividade que começou no passado e continua até agora</b>, com ênfase em <b>quanto tempo</b> ela dura (<i>for, since, how long, all day, all morning</i>).</p>
+    <p class="ex-i">I<b>'ve been waiting</b> for the bus for 40 minutes! (ainda estou esperando) · It<b>'s been raining</b> since Monday.</p>
+    <p><b>2. Uma atividade que acabou de parar e deixou um resultado que dá para ver ou sentir agora.</b></p>
+    <p class="ex-i">Your eyes are red. <b>Have</b> you <b>been crying</b>? · I'm so tired. I<b>'ve been running</b>. · The streets are wet. It<b>'s been raining</b>.</p></div>
+
+  <div class="box est"><div class="h">For × Since</div>
+    <table>
+      <tr><th><b>for</b> + período (quanto tempo)</th><th><b>since</b> + ponto de início (desde quando)</th></tr>
+      <tr><td class="ex-i">for two hours · for three days · for a week · for ages · for a long time</td><td class="ex-i">since 8 a.m. · since Monday · since 2022 · since I was ten · since lunch</td></tr>
+    </table></div>
+
+  <div class="box est"><div class="h">Como escrever o -ing</div>
+    <table>
+      <tr><td>Regra geral: + <b>-ing</b></td><td class="ex-i">play → playing · read → reading</td></tr>
+      <tr><td>Termina em <b>-e</b>: tira o e</td><td class="ex-i">write → writing · dance → dancing</td></tr>
+      <tr><td>Consoante-vogal-consoante (tônica): <b>dobra</b></td><td class="ex-i">swim → swimming · run → running · sit → sitting</td></tr>
+      <tr><td>Termina em <b>-ie</b>: vira <b>-ying</b></td><td class="ex-i">lie → lying · die → dying</td></tr>
+    </table></div>
+
+  <div class="box erro"><div class="h">Erro comum: verbos de estado</div>
+    <p>Verbos que indicam <b>estado</b> (não atividade) <b>não</b> vão para o -ing: <i>know, like, love, hate, want, need, believe, understand, remember, have</i> (= possuir), <i>be</i>. Use o Present Perfect simples:<br>
+    <s>I have been knowing her for years.</s> → <span class="ok">I have known her for years.</span><br>
+    <s>He has been having that phone since 2023.</s> → <span class="ok">He has had that phone since 2023.</span></p></div>
+
+  <h3><span class="sk">Practice</span> 2A · Write the Present Perfect Progressive</h3>
+  <ol class="ex">
+    <li>Tom / play video games / all afternoon <span class="w">Tom has been playing video games all afternoon.</span></li>
+    <li>We / wait / for you / since 3 p.m. <span class="w">We have been waiting for you since 3 p.m.</span></li>
+    <li>It / not rain / this week <span class="w">It hasn't been raining this week.</span></li>
+    <li>My parents / plan / a trip / for months <span class="w">My parents have been planning a trip for months.</span></li>
+    <li>you / study / for the test? <span class="w">Have you been studying for the test?</span></li>
+    <li>She / swim / since she was five <span class="w">She has been swimming since she was five.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> 2B · For or since?</h3>
+  <ol class="ex cols2">
+    <li><span class="b">for</span> two weeks</li>
+    <li><span class="b">since</span> last Saturday</li>
+    <li><span class="b">since</span> 7 o'clock</li>
+    <li><span class="b">for</span> a long time</li>
+    <li><span class="b">since</span> I was a baby</li>
+    <li><span class="b">for</span> forty minutes</li>
+    <li><span class="b">since</span> January</li>
+    <li><span class="b">for</span> ages</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> 2C · Ask and answer with “How long…?”</h3>
+  <p class="inst">Write the question. Then answer it with <b>for</b> and with <b>since</b>. (Today is Monday, 2 November, 2026.)</p>
+  <ol class="ex">
+    <li>Bia / learn the guitar (she started in November 2024)<br>
+      <span class="w">How long has Bia been learning the guitar?</span>
+      <span class="w">For two years. / Since November 2024.</span></li>
+    <li>you / live in this house (you moved in 2020)<br>
+      <span class="w">How long have you been living in this house?</span>
+      <span class="w">For six years. / Since 2020.</span></li>
+    <li>they / watch TV (they started at 6 p.m.; now it's 9 p.m.)<br>
+      <span class="w">How long have they been watching TV?</span>
+      <span class="w">For three hours. / Since 6 p.m.</span></li>
+  </ol>
+  <div class="t key"><p>Em 2, aceitar também <i>How long have you lived in this house?</i>: com <i>live, work, study</i> os dois tempos são possíveis e quase não mudam o sentido.</p></div>
+
+  <h3><span class="sk">Practice</span> 2D · What have they been doing? Explain the result</h3>
+  <p class="inst">Use the verbs: <i>cook · run · cry · paint · swim · play football</i></p>
+  <ol class="ex">
+    <li>Mia's hair is wet and she smells of chlorine. <span class="w">She has been swimming.</span></li>
+    <li>Leo is red and out of breath. <span class="w">He has been running.</span></li>
+    <li>The kitchen smells great and Dad is wearing an apron. <span class="w">He has been cooking.</span></li>
+    <li>Your hands are blue and yellow! <span class="w">You have been painting.</span></li>
+    <li>The boys' clothes are dirty and they have a ball. <span class="w">They have been playing football.</span></li>
+    <li>Her eyes are red and she has a tissue. <span class="w">She has been crying.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> 2E · About you (homework)</h3>
+  <p class="inst">Write three true sentences about things you have been doing lately. Use <b>for</b>, <b>since</b> or <b>lately / recently</b>.</p>
+  <div class="lines" style="--n:3"></div>
+  <div class="t key"><p>Resposta pessoal. Modelo: <i>I've been studying for my tests since last week. · I've been reading a mystery book lately. · My brother and I have been playing chess for a month.</i> Conferir <i>have/has + been + -ing</i> e verbos de estado.</p></div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section class="lesson">
+  <p class="kick">03 · Unit 8 · A diferença</p>
+  <h2 class="t1">Present Perfect × Present Perfect Progressive</h2>
+  <div class="rule"></div>
+  <div class="box est"><div class="h">Resultado ou atividade?</div>
+    <table>
+      <tr><th>Present Perfect (have + V3)</th><th>Present Perfect Progressive (have been + -ing)</th></tr>
+      <tr><td>Foco no <b>resultado</b>: o que foi feito, quanto, quantas vezes</td><td>Foco na <b>atividade</b>: o processo e quanto tempo ela dura</td></tr>
+      <tr><td>Ação <b>completa</b></td><td>Ação que <b>continua</b> ou acabou de parar (pode não estar completa)</td></tr>
+      <tr><td><b>How many? / How much?</b> · números · <i>three times</i></td><td><b>How long?</b> · <i>for, since, all day</i></td></tr>
+      <tr><td>Verbos de estado: <i>know, like, have, be…</i></td><td><b>Não</b> se usa com verbos de estado</td></tr>
+      <tr><td class="ex-i">I<b>'ve read</b> three books this month.</td><td class="ex-i">I<b>'ve been reading</b> this book for two weeks.</td></tr>
+      <tr><td class="ex-i">She<b>'s painted</b> her room. It's ready!</td><td class="ex-i">She<b>'s been painting</b> her room. (por isso está suja de tinta; talvez ainda não terminou)</td></tr>
+      <tr><td class="ex-i">They<b>'ve written</b> 20 pages.</td><td class="ex-i">They<b>'ve been writing</b> since 2 p.m.</td></tr>
+    </table></div>
+  <div class="box dica"><div class="h">Dica de prova</div>
+    <p>Procure as pistas: <b>número / quantidade / “pronto”</b> → Present Perfect. <b>How long / for / since / all day / resultado “sujo, cansado, molhado”</b> → Progressive. E se o verbo for de estado (<i>know, like, want, have</i>), é sempre o Present Perfect simples.</p></div>
+  <div class="box erro"><div class="h">Erro comum</div>
+    <p><s>I've been reading five books this year.</s> → <span class="ok">I've read five books this year.</span> (número = resultado)<br>
+    <s>How long have you been knowing Lia?</s> → <span class="ok">How long have you known Lia?</span> (verbo de estado)</p></div>
+
+  <h3><span class="sk">Practice</span> 3A · Choose the correct form</h3>
+  <ol class="ex">
+    <li>I'm exhausted! I <span class="c">have been studying</span> / have studied all day.</li>
+    <li>Lucas <span class="c">has scored</span> / has been scoring three goals this season.</li>
+    <li>How long <span class="c">have you been waiting</span> / have you waited? You look bored.</li>
+    <li>We <span class="c">have known</span> / have been knowing our teacher since 2024.</li>
+    <li>My mom <span class="c">has been working</span> / has worked in the garden. Her hands are dirty.</li>
+    <li>I <span class="c">have finished</span> / have been finishing my homework. Can I go out now?</li>
+    <li>She <span class="c">has drunk</span> / has been drinking four glasses of water today.</li>
+    <li>It <span class="c">has been snowing</span> / has snowed in Canada for three days. The roads are closed.</li>
+  </ol>
+  <div class="t key"><p>Pistas: <i>all day + exhausted · three goals · How long · know (estado) · hands are dirty · Can I go out now? (pronto) · four glasses · for three days</i>.</p></div>
+
+  <h3><span class="sk">Practice</span> 3B · Complete Theo's message with the Present Perfect or the Progressive</h3>
+  <div class="cloze">
+    Hi Grandma!<br>
+    Sorry I haven't called you. I <sup>1</sup><span class="b l">have been preparing</span> (prepare) for the school science fair since last week. My friends and I <sup>2</sup><span class="b l">have been building</span> (build) a small robot for ten days, and it's almost ready! So far, we <sup>3</sup><span class="b l">have used</span> (use) 200 pieces of Lego and we <sup>4</sup><span class="b l">have written</span> (write) a program with 50 lines of code.<br>
+    Our teacher <sup>5</sup><span class="b l">has helped</span> (help) us a lot. She <sup>6</sup><span class="b l">has known</span> (know) a lot about robots since she was a student!<br>
+    I'm a bit tired today because I <sup>7</sup><span class="b l">have been sleeping</span> (sleep) very little. But I'm happy: I <sup>8</sup><span class="b l">have learned</span> (learn) so much!<br>
+    Love, Theo
+  </div>
+  <div class="t key"><p>1, 2: duração (<i>since, for</i>) e ação ainda em andamento. 3, 4: números = resultado. 5: aceitar <i>has been helping</i> (ajuda contínua). 6: <i>know</i> = estado. 7: duração recente com efeito (cansado). 8: resultado.</p></div>
+
+  <h3><span class="sk">Practice</span> 3C · One situation, two sentences</h3>
+  <p class="inst">Write one sentence in the Present Perfect (result) and one in the Progressive (activity / duration).</p>
+  <ol class="ex">
+    <li>Julia started making cookies at 2 p.m. Now it's 4 p.m. There are 30 cookies on the table.<br>
+      <span class="w">She has made 30 cookies.</span> <span class="w">She has been making cookies for two hours / since 2 p.m.</span></li>
+    <li>I started reading <i>Harry Potter</i> on Monday. I'm on page 150.<br>
+      <span class="w">I have read 150 pages.</span> <span class="w">I have been reading Harry Potter since Monday.</span></li>
+    <li>The team started training at 7 a.m. They have run 10 kilometres.<br>
+      <span class="w">They have run 10 kilometres.</span> <span class="w">They have been training since 7 a.m.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> 3D · Find and correct the mistake (homework)</h3>
+  <ol class="ex">
+    <li>I have been liking this song since I heard it. <span class="w">I have liked this song since I heard it.</span></li>
+    <li>She has been eating three sandwiches today. <span class="w">She has eaten three sandwiches today.</span></li>
+    <li>How long are you learning English? <span class="w">How long have you been learning English?</span></li>
+    <li>They have been played tennis since 9 a.m. <span class="w">They have been playing tennis since 9 a.m.</span></li>
+    <li>He's been working here since three years. <span class="w">He's been working here for three years.</span></li>
+    <li>We has been waiting for the bus for twenty minutes. <span class="w">We have been waiting for the bus for twenty minutes.</span></li>
+  </ol>
+</section>
+
+<!-- ============ 04 ============ -->
+<section class="lesson">
+  <p class="kick">04 · Unit 8 · Reading</p>
+  <h2 class="t1">Reading comprehension</h2>
+  <div class="rule"></div>
+  <div class="box tip"><div class="h">Estratégias para a prova</div>
+    <ul>
+      <li><b>1. Leia as perguntas primeiro</b> e sublinhe as palavras importantes delas.</li>
+      <li><b>2. Título, imagem e cognatos</b> (<i>project, plastic, community, important</i>) mostram a ideia geral.</li>
+      <li><b>3. Não trave numa palavra:</b> entenda pelo contexto da frase.</li>
+      <li><b>4. Scanning:</b> procure nomes, números, datas e as palavras da pergunta.</li>
+      <li><b>5. True / False:</b> cuidado com <b>uma</b> palavra trocada (número, nome, <i>always × never</i>).</li>
+      <li><b>6. Observe os tempos verbais:</b> a prova da Unit 8 costuma pedir exemplos de Present Perfect e de Present Perfect Progressive retirados do texto.</li>
+    </ul></div>
+
+  <h3><span class="sk">Text</span> Read the article and answer the questions</h3>
+  <div class="reading">
+    <div class="rt">The Beach Keeper</div>
+    <p>Every Saturday morning, when most teenagers are still sleeping, thirteen-year-old Marina Costa is already on Copacabana beach with a pair of gloves and a big bag. She has been cleaning the beach since March 2025, and she isn't planning to stop.</p>
+    <p>“It all started on my birthday,” Marina says. “I went to the beach with my family and I saw a turtle with a plastic bag around its neck. A lifeguard helped it, but I was really sad. That day, I decided to do something.”</p>
+    <p>At first, Marina worked alone. But she started posting short videos online, and soon other kids wanted to help. Now she has a group of 25 volunteers. Together, they have collected more than two tonnes of rubbish, and they have found some strange things: a phone, a toy car and even a wedding ring!</p>
+    <p>Marina has also been visiting schools to talk about plastic pollution. “I've been working on this project for a long time, and I've learned that small actions really matter,” she explains. “I've never felt so useful.”</p>
+    <p>Her next goal? To clean all the beaches in Rio. “It's a big dream,” she laughs, “but we've already started!”</p>
+  </div>
+  <p class="inst">a) Write T (true) or F (false). Correct the false sentences.</p>
+  <ol class="ex">
+    <li><span class="b">F</span> Marina cleans the beach every Sunday. <span class="w">She cleans it every Saturday (morning).</span></li>
+    <li><span class="b">T</span> She started cleaning the beach in 2025.</li>
+    <li><span class="b">F</span> Marina helped the turtle. <span class="w">A lifeguard helped it.</span></li>
+    <li><span class="b">F</span> She has always worked alone. <span class="w">She worked alone at first; now she has a group of 25 volunteers.</span></li>
+  </ol>
+  <p class="inst">b) Answer the questions in English.</p>
+  <ol class="ex">
+    <li>How long has Marina been cleaning the beach? <span class="w">She has been cleaning it since March 2025.</span></li>
+    <li>What happened on her birthday? <span class="w">She saw a turtle with a plastic bag around its neck.</span></li>
+    <li>How much rubbish have the volunteers collected? <span class="w">They have collected more than two tonnes (of rubbish).</span></li>
+    <li>What is Marina's next goal? <span class="w">To clean all the beaches in Rio.</span></li>
+  </ol>
+  <p class="inst">c) Find in the text:</p>
+  <ol class="ex">
+    <li>two sentences in the Present Perfect Progressive: <span class="w">“She has been cleaning the beach since March 2025.” / “Marina has also been visiting schools…” / “I've been working on this project for a long time.”</span></li>
+    <li>two sentences in the Present Perfect: <span class="w">“they have collected more than two tonnes of rubbish” / “they have found some strange things” / “I've learned that…” / “I've never felt so useful.” / “we've already started!”</span></li>
+    <li>one sentence in the Past Simple: <span class="w">“I went to the beach…” / “I saw a turtle…” / “A lifeguard helped it.” / “I decided to do something.”</span></li>
+  </ol>
+  <p class="inst">d) The word “rubbish” (paragraph 3) means:</p>
+  <div class="opts"><span>( ) areia</span><span><span class="c">( X ) lixo</span></span><span>( ) roupa</span><span>( ) dinheiro</span></div>
+  <p class="inst" style="margin-top:4mm">e) What do the words in bold refer to?</p>
+  <ol class="ex">
+    <li>“A lifeguard helped <b>it</b>…” (paragraph 2) <span class="w">the turtle</span></li>
+    <li>“… <b>they</b> have collected more than two tonnes…” (paragraph 3) <span class="w">Marina and the (25) volunteers</span></li>
+  </ol>
+  <p class="inst">f) Why does Marina say “I've been working on this project for a long time” and not “I've worked”? Explain in Portuguese.</p>
+  <span class="w">Porque ela quer destacar a atividade e a duração (for a long time), e o projeto ainda continua.</span>
+</section>
+
+<section class="lesson">
+  <p class="kick">04 · Paradidático</p>
+  <h2 class="t1">Answering questions about a book</h2>
+  <div class="rule"></div>
+  <p>A prova vai ter <b>perguntas de compreensão sobre o paradidático</b>. Elas quase sempre seguem as perguntas abaixo. Responda <b>com frases completas</b>, repetindo as palavras da pergunta.</p>
+  <div class="box est"><div class="h">Perguntas típicas e como começar a resposta</div>
+    <table>
+      <tr><th>Pergunta</th><th>Comece assim</th></tr>
+      <tr><td class="ex-i"><b>Who</b> is the main character?</td><td class="ex-i">The main character is… He / She is…</td></tr>
+      <tr><td class="ex-i"><b>Where</b> / <b>When</b> does the story take place?</td><td class="ex-i">The story takes place in… / during…</td></tr>
+      <tr><td class="ex-i"><b>What</b> is the main problem in the story?</td><td class="ex-i">The main problem is that…</td></tr>
+      <tr><td class="ex-i"><b>Why</b> did the character…?</td><td class="ex-i">Because he / she…</td></tr>
+      <tr><td class="ex-i"><b>How</b> does the story end?</td><td class="ex-i">In the end, …</td></tr>
+      <tr><td class="ex-i"><b>What</b> has the character learned?</td><td class="ex-i">He / She has learned that…</td></tr>
+      <tr><td class="ex-i">Did you like the book? Why (not)?</td><td class="ex-i">Yes, I did. / No, I didn't, because…</td></tr>
+    </table></div>
+  <div class="box dica"><div class="h">Dica: o tempo da pergunta é o tempo da resposta</div>
+    <p><i>What <b>did</b> she <b>find</b>?</i> → <i>She <b>found</b>…</i> · <i>What <b>has</b> he <b>learned</b>?</i> → <i>He <b>has learned</b>…</i> · <i>Where <b>does</b> the story <b>take</b> place?</i> → <i>It <b>takes</b> place…</i></p></div>
+
+  <h3><span class="sk">Book card</span> Fill in about your paradidático</h3>
+  <table>
+    <tr><td class="k" style="width:34%">Title</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">Author</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">Main character(s)</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">Setting (where / when)</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">Main problem</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">How it ends</td><td><span class="w">&nbsp;</span></td></tr>
+    <tr><td class="k">My favourite part</td><td><span class="w">&nbsp;</span></td></tr>
+  </table>
+  <p class="inst" style="margin-top:4mm">Now write a short summary of the book (4–5 sentences). Use the Past Simple for the events of the story.</p>
+  <div class="lines" style="--n:5"></div>
+  <div class="t key"><p>Pergunte o título do paradidático e peça para ela trazer o livro na próxima aula: preparamos perguntas no estilo da prova com o texto real. Conferir frases completas e o tempo verbal da resposta.</p></div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section class="lesson nova">
+  <p class="kick">05 · Teste-se em casa</p>
+  <h2 class="t1">Simulado <span class="score">____ / 100</span></h2>
+  <div class="rule"></div>
+  <p class="inst">Faça sem consultar a teoria. Depois corrija e volte às seções em que errou.</p>
+
+  <h3>1 · Past Simple or Present Perfect? (3 points each · 18)</h3>
+  <ol class="ex">
+    <li>I <span class="b l">met</span> (meet) my best friend in 2022.</li>
+    <li>She <span class="b l">has never been</span> (never / be) to Rio Grande do Sul.</li>
+    <li>When <span class="b l">did you get</span> (you / get) your first phone?</li>
+    <li>We <span class="b l">have already done</span> (already / do) the science project.</li>
+    <li>My dad <span class="b l">lost</span> (lose) his keys yesterday.</li>
+    <li><span class="b">Have</span> you <span class="b l">finished</span> (finish) the book yet?</li>
+  </ol>
+
+  <h3>2 · Complete with the Present Perfect Progressive (3 points each · 15)</h3>
+  <ol class="ex">
+    <li>They <span class="b l">have been playing</span> (play) volleyball since 2 p.m.</li>
+    <li>I <span class="b l">haven't been sleeping</span> (not / sleep) well lately.</li>
+    <li>How long <span class="b l">has she been learning</span> (she / learn) Spanish?</li>
+    <li>It <span class="b l">has been raining</span> (rain) all morning.</li>
+    <li>We <span class="b l">have been waiting</span> (wait) for an hour!</li>
+  </ol>
+
+  <h3>3 · Present Perfect or Present Perfect Progressive? (3 points each · 18)</h3>
+  <ol class="ex">
+    <li>I <span class="b l">have watched</span> (watch) four episodes today.</li>
+    <li>Sorry I'm dirty. I <span class="b l">have been cleaning</span> (clean) the garage.</li>
+    <li>She <span class="b l">has had</span> (have) her cat since 2021.</li>
+    <li>How many photos <span class="b l">have you taken</span> (you / take)?</li>
+    <li>He <span class="b l">has been practising</span> (practise) the piano for two hours.</li>
+    <li>We <span class="b l">have known</span> (know) Pedro for years.</li>
+  </ol>
+
+  <h3>4 · For or since? (1 point each · 4)</h3>
+  <div class="opts"><span>a) <span class="b">since</span> 2019</span><span>b) <span class="b">for</span> ten minutes</span><span>c) <span class="b">since</span> breakfast</span><span>d) <span class="b">for</span> a month</span></div>
+
+  <h3 style="margin-top:5mm">5 · Correct the mistakes (4 points each · 16)</h3>
+  <ol class="ex">
+    <li>I have seen that film last week. <span class="w">I saw that film last week.</span></li>
+    <li>She has been knowing him since 2023. <span class="w">She has known him since 2023.</span></li>
+    <li>How long you have been waiting? <span class="w">How long have you been waiting?</span></li>
+    <li>He's been writing three e-mails this morning. <span class="w">He's written three e-mails this morning.</span></li>
+  </ol>
+</section>
+
+<section class="lesson">
+  <h3>6 · Reading (29 points)</h3>
+  <div class="reading">
+    <div class="rt">A Different Kind of Hobby</div>
+    <p>Gabriel is fourteen and he lives in Belo Horizonte. He has been learning sign language (Libras) for eight months. He started because his new classmate, Davi, is deaf, and Gabriel wanted to talk to him.</p>
+    <p>“At first, it was really hard,” Gabriel says. “I forgot the signs all the time.” But he practised every day with videos, and Davi helped him too. Since then, Gabriel has learned more than 300 signs, and the two boys have become best friends.</p>
+    <p>Gabriel has been teaching some signs to his classmates during the break, and his school has decided to offer a Libras course next year. “I've never had a hobby so important,” he says.</p>
+  </div>
+  <p class="inst">a) True (T) or False (F)? (3 points each · 9)</p>
+  <ol class="ex">
+    <li><span class="b">F</span> Gabriel has been learning Libras for two years.</li>
+    <li><span class="b">T</span> Davi helped Gabriel to learn.</li>
+    <li><span class="b">F</span> The school has already offered a Libras course.</li>
+  </ol>
+  <p class="inst">b) Answer the questions (4 points each · 12)</p>
+  <ol class="ex">
+    <li>Why did Gabriel start learning Libras? <span class="w">Because his new classmate (Davi) is deaf and he wanted to talk to him.</span></li>
+    <li>How many signs has Gabriel learned? <span class="w">He has learned more than 300 signs.</span></li>
+    <li>What has Gabriel been doing during the break? <span class="w">He has been teaching some signs to his classmates.</span></li>
+  </ol>
+  <p class="inst">c) Find in the text (2 points each · 8)</p>
+  <ol class="ex">
+    <li>a verb in the Present Perfect Progressive: <span class="w">has been learning / has been teaching</span></li>
+    <li>a verb in the Present Perfect: <span class="w">has learned / have become / has decided / have never had</span></li>
+    <li>an irregular verb in the Past Simple: <span class="w">forgot / was</span></li>
+    <li>an expression with “for”: <span class="w">for eight months</span></li>
+  </ol>
+
+  <div class="cando">
+    <div class="h">Checklist</div>
+    <ul>
+      <li>(04/11) Escolho entre Past Simple e Present Perfect pela pergunta “a frase diz quando?”.</li>
+      <li>(04/11) Sei os irregulares mais comuns nas três colunas.</li>
+      <li>(24/11) Sei formar o Present Perfect Progressive: <i>have / has been + -ing</i>.</li>
+      <li>(24/11) Uso <i>for</i> (período) e <i>since</i> (início) corretamente.</li>
+      <li>(24/11) Sei a diferença: resultado / quantidade → Present Perfect; atividade / duração → Progressive.</li>
+      <li>(24/11) Não uso verbos de estado com -ing (<i>know, like, have, want</i>).</li>
+      <li>(24/11) Sei responder perguntas sobre o paradidático com frases completas.</li>
+    </ul>
+  </div>
+  <div class="t key"><p>Pontuação: 18 + 15 + 18 + 4 + 16 + 29 = 100. Em 3.3, <i>has had</i> porque <i>have</i> = possuir (estado). Em 3.5, aceitar a grafia americana <i>practicing</i>.</p></div>
+</section>
+</body></html>

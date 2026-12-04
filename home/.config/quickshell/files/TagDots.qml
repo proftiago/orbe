@@ -20,7 +20,7 @@ Row {
         Rectangle {
             required property string modelData
             width: dots.size; height: dots.size; radius: dots.size / 2
-            color: dots.palette[modelData] ?? "#8e8e93"
+            color: Finder.tagColor(modelData)
             border.width: 1.5
             border.color: dots.ring
         }

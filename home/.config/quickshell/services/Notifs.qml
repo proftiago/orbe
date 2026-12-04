@@ -108,11 +108,11 @@ Singleton {
             else if (ShellState.dnd && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
             // App em modo silencioso: vai quieto para a central
             else if (rule === "quiet" && n.urgency !== NotificationUrgency.Critical) root.hidePopup(n)
-            // A ilha "respira" e mostra o app
+            // Aparece só o balão (com o texto e os botões). A ilha não repete
+            // a mesma notificação: antes vinham as duas ao mesmo tempo.
             else {
                 // Sem o "plim" quando o app pede (suppress-sound; ex.: Conversas com o som desligado)
                 if (n.urgency !== NotificationUrgency.Low && !n.hints?.["suppress-sound"]) Island.play("message")
-                Island.show("notif", { app: n.appName || I18n.t("Notificação"), icon: n.appIcon || n.image, summary: n.summary }, 3000)
             }
 
             // No máximo `maxPopups` balões: esconde os mais antigos

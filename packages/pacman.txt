@@ -38,6 +38,7 @@ cachyos-settings
 cachyos-v3-mirrorlist
 cachyos-v4-mirrorlist
 cachyos-zsh-config
+calibre
 cantarell-fonts
 capitaine-cursors
 cava
@@ -104,7 +105,6 @@ gvfs-mtp
 gvfs-nfs
 gvfs-smb
 hdparm
-helium-browser-bin
 hplip
 hunspell
 hunspell-en_us
@@ -196,6 +196,7 @@ poppler-qt6
 power-profiles-daemon
 pv
 python
+python-anthropic
 python-dateutil
 python-defusedxml
 python-docx
@@ -296,5 +297,4 @@ xfsprogs
 xl2tpd
 yay
 yt-dlp
-zen-browser-bin
 zenity

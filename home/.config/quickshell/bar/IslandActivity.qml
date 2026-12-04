@@ -237,7 +237,7 @@ Item {
                     anchors.centerIn: parent
                     text: I18n.t("Entrar")
                     color: "#000000"
-                    font.pixelSize: 11; font.bold: true
+                    font.pixelSize: 12; font.bold: true
                 }
             }
         }

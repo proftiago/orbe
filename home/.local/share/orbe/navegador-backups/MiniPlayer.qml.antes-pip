@@ -1,0 +1,86 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import QtQuick.Controls.Basic
+import QtWebEngine
+import QtQuick.Effects
+import QtQuick.Dialogs
+
+Rectangle {
+    id: root_miniBox
+    property alias content: miniContent
+    property alias hovered: miniHover.hovered
+    property bool moved: false
+    property real mx: 0
+    property real my: 0
+    z: 36
+    visible: win.miniUid !== null
+    width: 400; height: 225; radius: 0
+    color: "#000000"
+    x: moved ? mx : pageArea.x + pageArea.width - width - 20
+    y: moved ? my : pageArea.y + pageArea.height - height - 20
+    // o vídeo vai encaixado no cartão (máscara arredondada deixa o vídeo do motor preto)
+    Item {
+        id: miniContent
+        anchors.fill: parent
+        clip: true
+    }
+    HoverHandler { id: miniHover }
+    MouseArea {
+        anchors.fill: parent
+        z: 2
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        property real sx: 0
+        property real sy: 0
+        property real bx: 0
+        property real by: 0
+        property bool drag: false
+        onPressed: m => { const p = mapToItem(win.contentItem, m.x, m.y); sx = p.x; sy = p.y; bx = root_miniBox.x; by = root_miniBox.y; drag = false }
+        onPositionChanged: m => {
+            const p = mapToItem(win.contentItem, m.x, m.y)
+            if (!drag && Math.abs(p.x - sx) + Math.abs(p.y - sy) < 6) return
+            drag = true
+            root_miniBox.mx = Math.max(0, Math.min(win.width - root_miniBox.width, bx + p.x - sx))
+            root_miniBox.my = Math.max(0, Math.min(win.height - root_miniBox.height, by + p.y - sy))
+            root_miniBox.moved = true
+        }
+        onReleased: if (!drag && win.miniUid !== null) win.goToUid(win.miniUid)
+    }
+    Rectangle {   // botões por cima, aparecem com o mouse
+        z: 3
+        anchors { top: parent.top; right: parent.right; margins: 8 }
+        visible: miniHover.hovered
+        width: miniBtns.implicitWidth + 8; height: 32; radius: 10
+        color: Qt.rgba(0, 0, 0, 0.62)
+        Row {
+            id: miniBtns
+            anchors.centerIn: parent
+            IconBtn { small: true; glyph: "⤢"; tip: "Voltar para a aba"; onClicked: win.goToUid(win.miniUid) }
+            IconBtn {
+                small: true
+                readonly property var mt: win.miniUid !== null ? win.tabOf(win.miniUid) : null
+                glyph: mt && mt.audible ? "❚❚" : "▶"
+                tip: "Tocar / pausar"
+                onClicked: win.togglePlay(win.miniUid)
+            }
+            IconBtn { small: true; glyph: "×"; tip: "Fechar o mini player (pausa)"; onClicked: win.exitMini(true) }
+        }
+    }
+    Rectangle {      // sombra suave em volta (sem moldura)
+        z: -1
+        anchors { fill: parent; margins: -10 }
+        radius: 14
+        color: "transparent"
+        Rectangle {
+            anchors { fill: parent; margins: 6 }
+            radius: 10
+            color: Qt.rgba(0, 0, 0, 0.18)
+        }
+        Rectangle {
+            anchors { fill: parent; margins: 9 }
+            radius: 6
+            color: Qt.rgba(0, 0, 0, 0.22)
+        }
+    }
+}
+

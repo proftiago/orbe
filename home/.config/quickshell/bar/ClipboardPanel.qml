@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Item {
     id: root
@@ -156,7 +157,7 @@ Item {
                 height: 32; radius: 16
                 color: root.confirmClear ? ShellState.red : clearArea.containsMouse ? ShellState.s4 : "transparent"
                 Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Text {
                     id: clearLabel
                     anchors.centerIn: parent
@@ -250,7 +251,7 @@ Item {
                             visible: row.modelData.info !== ""
                             text: row.modelData.info
                             color: ShellState.textDim
-                            font.family: root.font; font.pixelSize: 11
+                            font.family: root.font; font.pixelSize: 12
                         }
                     }
                     // Apagar (aparece na linha escolhida)

@@ -1,0 +1,861 @@
+// Orbe Navegador: lateral de vidro (largura ajustável), abas fixas que abrem nelas
+// mesmas, espaços, barra de comando central (estilo Arc) e a nova aba do Orbe.
+// Motor: Blink (Qt WebEngine). Histórico, sessão e nova aba ficam em main.py.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import QtQuick.Controls.Basic
+import QtWebEngine
+
+Window {
+    id: win
+    width: 1400; height: 900
+    minimumWidth: 720; minimumHeight: 480
+    visible: true
+    // vidro igual ao terminal (kitty): preto translúcido, sem desfoque (regra caderno-vidro)
+    color: Qt.rgba(0, 0, 0, backend.glassOpacity)
+    title: (curItem && curItem.title ? curItem.title + " — " : "") + "Orbe Navegador"
+
+    readonly property var t: Object.assign({}, backend.theme, { fgSoft: "#ececec", fgDim: "#c8c8c8", fgFaint: "#a8a8a8" })
+    readonly property string ui: Qt.fontFamilies().indexOf("Inter") >= 0 ? "Inter" : "Geist"
+    readonly property string newTabUrl: "https://orbe.nova/"
+
+    // ---------- estado ----------
+    property var spaces: []          // [{ name, active, tabs: [{ uid, url, title, icon, loading }] }]
+    property int cur: 0
+    property var views: ({})          // uid → WebEngineView
+    property var pinTabs: ({})        // url do atalho → aba fixa { uid: "pin:<url>", url, title, icon, loading, pin: true }
+    property var activePin: null      // aba fixa em uso (null = uma aba da lista)
+    property var closed: []
+    property int uidSeq: 1
+    property bool sidebarOpen: true
+    property bool peek: false          // lateral escondida aparecendo por cima (mouse na borda esquerda)
+    property bool fullscreen: false
+    property real sideW: backend.sidebarWidth
+    property var profile: null
+    readonly property var space: spaces[cur] || ({ name: "", tabs: [], active: 0 })
+    readonly property var curTab: space.tabs[space.active] || null
+    readonly property var curItem: activePin || curTab
+    readonly property var curView: curItem ? (views[curItem.uid] || null) : null
+
+    function commit() { Qt.callLater(commitNow) }
+    function commitNow() {
+        spaces = spaces.map(s => Object.assign({}, s, { tabs: s.tabs.slice() }))
+        pinTabs = Object.assign({}, pinTabs)
+        if (activePin) activePin = pinTabs[activePin.url] || null
+        saveTimer.restart()
+    }
+    Timer {
+        id: saveTimer; interval: 800
+        onTriggered: backend.saveSession(JSON.stringify({
+            current: win.cur,
+            spaces: win.spaces.map(s => ({ name: s.name, active: s.active,
+                tabs: s.tabs.filter(x => x.url !== "about:blank").map(x => ({ url: x.url, title: x.title })) }))
+        }))
+    }
+    function tabOf(uid) {
+        if (typeof uid === "string") { for (const k in pinTabs) if (pinTabs[k].uid === uid) return pinTabs[k]; return null }
+        for (const s of spaces) for (const x of s.tabs) if (x.uid === uid) return x
+        return null
+    }
+    function isNewTab(u) { return !u || u === "orbe:nova" || u.toString().indexOf(newTabUrl) === 0 }
+    function hostOf(u) { const m = (u || "").toString().match(/^[a-z]+:\/\/([^/:?#]+)/i); return m ? m[1].replace(/^www\./, "") : "" }
+    function esc(s) { return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+
+    // ---------- abas ----------
+    function newTab(url, background, noLoad) {
+        const x = { uid: uidSeq++, url: url || "orbe:nova", title: url ? hostOf(url) : "Nova aba", icon: "", loading: false }
+        const s = spaces[cur]
+        const at = s.tabs.length ? s.active + 1 : 0
+        s.tabs.splice(at, 0, x)
+        if (!background) { s.active = at; activePin = null }
+        else if (at <= s.active && s.tabs.length > 1) s.active += 1
+        commit()
+        if (!background || noLoad) ensureView(x, noLoad)
+        return x
+    }
+    function ensureView(x, noLoad) {
+        if (!x || !profile) return null
+        if (views[x.uid]) return views[x.uid]
+        const v = viewComp.createObject(pageArea, { tabUid: x.uid })
+        const m = Object.assign({}, views); m[x.uid] = v; views = m
+        if (!noLoad) {
+            if (isNewTab(x.url)) v.loadHtml(backend.newTabHtml(), newTabUrl)
+            else v.url = x.url
+        }
+        return v
+    }
+    function dropView(uid) {
+        const v = views[uid]
+        if (v) { const m = Object.assign({}, views); delete m[uid]; views = m; v.destroy() }
+    }
+    function activate(i) {
+        const s = spaces[cur]
+        if (i < 0 || i >= s.tabs.length) return
+        s.active = i
+        activePin = null
+        commit()
+        ensureView(s.tabs[i])
+    }
+    function closeTab(i) {
+        const s = spaces[cur]
+        const x = s.tabs[i]
+        if (!x) return
+        if (!isNewTab(x.url)) { closed.push({ url: x.url, space: cur }); if (closed.length > 30) closed.shift() }
+        dropView(x.uid)
+        s.tabs.splice(i, 1)
+        if (s.active >= s.tabs.length) s.active = s.tabs.length - 1
+        else if (i < s.active) s.active -= 1
+        commit()
+        if (!s.tabs.length) newTab()
+        else if (!activePin) ensureView(s.tabs[s.active])
+    }
+    function closeCurrent() {
+        if (activePin) {        // aba fixa: descarrega (na próxima vez abre no endereço do atalho)
+            const p = activePin
+            activePin = null
+            dropView(p.uid)
+            const m = Object.assign({}, pinTabs); delete m[p.url]; pinTabs = m
+            ensureView(curTab)
+            return
+        }
+        closeTab(space.active)
+    }
+    function reopenClosed() {
+        const c = closed.pop()
+        if (!c) return
+        if (c.space !== cur && c.space < spaces.length) switchSpace(c.space)
+        newTab(c.url)
+    }
+    function switchSpace(k) {
+        if (k < 0 || k >= spaces.length) return
+        cur = k
+        activePin = null
+        commit()
+        if (!spaces[k].tabs.length) newTab()
+        else ensureView(spaces[k].tabs[spaces[k].active])
+    }
+    function navigate(text, inNewTab) {
+        const u = backend.resolve(text)
+        if (!u) { if (inNewTab) newTab(); return }
+        if (inNewTab || !curItem) { newTab(u); return }
+        const x = curItem
+        const v = ensureView(x)
+        x.url = u
+        if (v) { v.url = u; v.forceActiveFocus() }
+        commit()
+    }
+    // atalho fixo = aba fixa: abre (ou volta) nele mesmo, sem criar aba na lista
+    function openPin(p) {
+        let x = pinTabs[p.url]
+        if (!x) {
+            x = { uid: "pin:" + p.url, url: p.url, title: p.name, icon: "", loading: false, pin: true }
+            const m = Object.assign({}, pinTabs); m[p.url] = x; pinTabs = m
+        }
+        activePin = x
+        ensureView(x)
+        commit()
+    }
+
+    Connections {
+        target: backend
+        function onToast(text) { toast.show(text) }
+        function onOpenRequested(url) { win.newTab(url) }
+    }
+
+    // ---------- perfil (sessão permanente) ----------
+    WebEngineProfilePrototype {
+        id: proto
+        storageName: "orbe-navegador"
+        persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies
+        httpCacheType: WebEngineProfile.DiskHttpCache
+        persistentPermissionsPolicy: WebEngineProfile.StoreOnDisk
+    }
+    Connections {
+        target: win.profile
+        function onDownloadRequested(d) {
+            d.downloadDirectory = backend.downloadDir
+            d.accept()
+            toast.show("Baixando " + d.downloadFileName + "…")
+            d.isFinishedChanged.connect(() => {
+                if (d.isFinished && d.state === WebEngineDownloadRequest.DownloadCompleted)
+                    backend.downloaded(d.downloadFileName, d.downloadDirectory)
+            })
+        }
+        function onPresentNotification(n) { n.show() }
+    }
+    Component.onCompleted: {
+        const p = proto.instance()
+        p.httpUserAgent = backend.userAgent
+        p.clientHints.fullVersionList = { "Google Chrome": backend.chromeVersion, "Chromium": backend.chromeVersion, "Not=A?Brand": "24.0.0.0" }
+        p.clientHints.fullVersion = backend.chromeVersion
+        p.downloadPath = backend.downloadDir
+        profile = p
+        const s = JSON.parse(backend.loadSession())
+        spaces = s.spaces.map(sp => ({ name: sp.name, active: Math.max(0, sp.active || 0),
+            tabs: (sp.tabs || []).map(x => ({ uid: uidSeq++, url: x.url, title: x.title || hostOf(x.url), icon: "", loading: false })) }))
+        for (const sp of spaces) if (sp.active >= sp.tabs.length) sp.active = Math.max(0, sp.tabs.length - 1)
+        cur = Math.min(s.current || 0, spaces.length - 1)
+        if (startUrl) newTab(startUrl)
+        else if (!space.tabs.length) newTab()
+        else { commit(); ensureView(curTab) }
+    }
+
+    // ---------- atalhos ----------
+    Shortcut { sequence: "Ctrl+T"; onActivated: cmd.show(true) }
+    Shortcut { sequences: ["Ctrl+L", "Alt+D", "F6"]; onActivated: cmd.show(false) }
+    Shortcut { sequence: "Ctrl+W"; onActivated: win.closeCurrent() }
+    Shortcut { sequence: "Ctrl+Shift+T"; onActivated: win.reopenClosed() }
+    Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.activate(win.activePin ? win.space.active : (win.space.active + 1) % win.space.tabs.length) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.activate(win.activePin ? win.space.active : (win.space.active - 1 + win.space.tabs.length) % win.space.tabs.length) }
+    Shortcut { sequences: ["Ctrl+R", "F5"]; onActivated: win.curView && win.curView.reload() }
+    Shortcut { sequence: "Ctrl+Shift+R"; onActivated: win.curView && win.curView.reloadAndBypassCache() }
+    Shortcut { sequence: "Alt+Left"; onActivated: win.curView && win.curView.goBack() }
+    Shortcut { sequence: "Alt+Right"; onActivated: win.curView && win.curView.goForward() }
+    Shortcut { sequence: "Ctrl+F"; onActivated: { findBar.visible = true; findField.forceActiveFocus(); findField.selectAll() } }
+    Shortcut { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: win.curView && (win.curView.zoomFactor = Math.min(3, win.curView.zoomFactor + 0.1)) }
+    Shortcut { sequence: "Ctrl+-"; onActivated: win.curView && (win.curView.zoomFactor = Math.max(0.3, win.curView.zoomFactor - 0.1)) }
+    Shortcut { sequence: "Ctrl+0"; onActivated: win.curView && (win.curView.zoomFactor = 1) }
+    Shortcut { sequences: ["Ctrl+B", "Ctrl+S"]; onActivated: { win.sidebarOpen = !win.sidebarOpen; win.peek = false } }
+    Shortcut { sequence: "Ctrl+D"; onActivated: win.curItem && !win.curItem.pin && !win.isNewTab(win.curItem.url) && backend.addPin(win.curItem.url, win.curItem.title) }
+    Shortcut { sequence: "Ctrl+Shift+C"; onActivated: if (win.curItem && !win.isNewTab(win.curItem.url)) { clip.text = win.curItem.url; clip.selectAll(); clip.copy(); toast.show("Link copiado") } }
+    Shortcut { sequence: "F11"; onActivated: { win.fullscreen = !win.fullscreen; win.visibility = win.fullscreen ? Window.FullScreen : Window.Windowed } }
+    Shortcut { sequence: "Ctrl+Alt+1"; onActivated: win.switchSpace(0) }
+    Shortcut { sequence: "Ctrl+Alt+2"; onActivated: win.switchSpace(1) }
+    Shortcut { sequence: "Ctrl+Alt+3"; onActivated: win.switchSpace(2) }
+    Repeater {
+        model: 9
+        Item {
+            required property int index
+            Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: win.activate(index === 8 ? win.space.tabs.length - 1 : index) }
+        }
+    }
+    TextEdit { id: clip; visible: false }
+
+    // ================================================================ LATERAL (vidro)
+    Rectangle {
+        id: sidebar
+        readonly property bool floating: win.peek && !win.sidebarOpen
+        visible: (win.sidebarOpen || win.peek) && !win.fullscreen
+        z: floating ? 40 : 0
+        anchors {
+            left: parent.left; top: parent.top; bottom: parent.bottom
+        }
+        width: visible ? win.sideW : 0
+        // vidro igual ao terminal (aberta); por cima da página fica um vidro mais escuro
+        color: floating ? Qt.rgba(0.04, 0.04, 0.05, 0.94) : "transparent"
+        Rectangle {   // fio à direita quando está por cima da página
+            visible: sidebar.floating
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: 1; color: Qt.rgba(1, 1, 1, 0.14)
+        }
+        HoverHandler { id: sideHover }
+        // some sozinha quando o mouse sai (a não ser que a barra de comando esteja aberta)
+        Timer {
+            interval: 350
+            running: sidebar.floating && !sideHover.hovered && !cmd.open
+            onTriggered: win.peek = false
+        }
+
+        ColumnLayout {
+            anchors { fill: parent; margins: 12 }
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                IconBtn { glyph: "‹"; big: true; enabled: win.curView && win.curView.canGoBack; tip: "Voltar (Alt+←)"; onClicked: win.curView.goBack() }
+                IconBtn { glyph: "›"; big: true; enabled: win.curView && win.curView.canGoForward; tip: "Avançar (Alt+→)"; onClicked: win.curView.goForward() }
+                IconBtn {
+                    glyph: win.curView && win.curView.loading ? "×" : "↻"
+                    tip: win.curView && win.curView.loading ? "Parar" : "Recarregar (Ctrl+R)"
+                    onClicked: win.curView && (win.curView.loading ? win.curView.stop() : win.curView.reload())
+                }
+                Item { Layout.fillWidth: true }
+                IconBtn {
+                    glyph: sidebar.floating ? "⇥" : "⇤"
+                    tip: sidebar.floating ? "Manter a lateral aberta (Ctrl+S)" : "Esconder a lateral (Ctrl+S)"
+                    onClicked: { if (sidebar.floating) { win.sidebarOpen = true; win.peek = false } else win.sidebarOpen = false }
+                }
+            }
+
+            // endereço: só o site (estilo Arc); clicar abre a barra de comando no centro
+            Rectangle {
+                Layout.fillWidth: true
+                height: 40; radius: 12
+                color: addrMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.10)
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Text {
+                    id: lock
+                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                    text: win.curItem && win.curItem.url.indexOf("https://") === 0 && !win.isNewTab(win.curItem.url) ? "🔒︎" : "⌕"
+                    color: t.fgDim; font.pixelSize: 12
+                }
+                Text {
+                    anchors { left: lock.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    text: win.curItem && !win.isNewTab(win.curItem.url) ? win.hostOf(win.curItem.url) : "Buscar ou digitar endereço"
+                    color: win.curItem && !win.isNewTab(win.curItem.url) ? t.fg : t.fgFaint
+                    elide: Text.ElideRight
+                    font.family: win.ui; font.pixelSize: 13; font.weight: Font.Medium
+                }
+                MouseArea { id: addrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.IBeamCursor; onClicked: cmd.show(false) }
+            }
+
+            // abas fixas: se reorganizam em mais ou menos colunas conforme a largura
+            Flow {
+                id: pinFlow
+                Layout.fillWidth: true
+                readonly property int cols: Math.max(2, Math.floor((width + spacing) / (54 + spacing)))
+                readonly property real cell: (width - (cols - 1) * spacing) / cols
+                spacing: 8
+                Repeater {
+                    model: backend.pins
+                    Rectangle {
+                        id: pinCell
+                        required property var modelData
+                        required property int index
+                        readonly property var ptab: win.pinTabs[modelData.url] || null
+                        readonly property bool on: win.activePin !== null && win.activePin.url === modelData.url
+                        width: pinFlow.cell; height: 46; radius: 12
+                        color: on ? Qt.rgba(1, 1, 1, 0.30) : pinMa.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10)
+                        border.width: on ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.35)
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Image {
+                            id: pinIcon
+                            anchors.centerIn: parent
+                            width: 20; height: 20
+                            source: pinCell.ptab && pinCell.ptab.icon ? pinCell.ptab.icon : ""
+                            sourceSize: Qt.size(40, 40)
+                            visible: status === Image.Ready
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            visible: !pinIcon.visible
+                            width: 22; height: 22; radius: 7
+                            color: pinCell.modelData.color
+                            Text { anchors.centerIn: parent; text: pinCell.modelData.name.charAt(0).toUpperCase(); color: "#ffffff"; font.family: win.ui; font.pixelSize: 12; font.weight: Font.Bold }
+                        }
+                        Rectangle {
+                            visible: pinCell.ptab !== null && !pinCell.on
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
+                            width: 4; height: 4; radius: 2
+                            color: Qt.rgba(1, 1, 1, 0.7)
+                        }
+                        MouseArea {
+                            id: pinMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: m => {
+                                if (m.button === Qt.RightButton) backend.removePin(pinCell.index)
+                                else if (m.button === Qt.MiddleButton) win.newTab(pinCell.modelData.url, true)
+                                else win.openPin(pinCell.modelData)
+                            }
+                        }
+                        ToolTip.visible: pinMa.containsMouse
+                        ToolTip.delay: 450
+                        ToolTip.text: modelData.name + "  ·  botão direito tira dos atalhos"
+                    }
+                }
+            }
+
+            Text {
+                text: win.space.name.toUpperCase()
+                leftPadding: 6; topPadding: 2
+                color: t.fgFaint; font.family: win.ui; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.6
+            }
+
+            ListView {
+                id: tabList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 2
+                model: win.space.tabs
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                delegate: Rectangle {
+                    id: tabRow
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: index === win.space.active && !win.activePin
+                    width: tabList.width; height: 38; radius: 10
+                    color: on ? Qt.rgba(1, 1, 1, 0.24) : tabHover.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                    HoverHandler { id: tabHover }
+                    Item {
+                        id: fav
+                        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                        width: 16; height: 16
+                        Image {
+                            anchors.fill: parent
+                            source: tabRow.modelData.icon || ""
+                            sourceSize: Qt.size(32, 32)
+                            visible: status === Image.Ready && !tabRow.modelData.loading
+                        }
+                        Rectangle {
+                            anchors.fill: parent; radius: 4
+                            visible: !tabRow.modelData.icon && !tabRow.modelData.loading
+                            color: win.isNewTab(tabRow.modelData.url) ? Qt.rgba(1, 1, 1, 0.3) : t.blue
+                        }
+                        Rectangle {
+                            anchors.fill: parent; radius: 8
+                            visible: tabRow.modelData.loading
+                            color: "transparent"; border.width: 2; border.color: t.fgDim
+                            RotationAnimation on rotation { running: tabRow.modelData.loading; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+                            Rectangle { width: 6; height: 6; radius: 3; color: t.fg; anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: -2 } }
+                        }
+                    }
+                    Text {
+                        anchors { left: fav.right; leftMargin: 10; right: closeBtn.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        text: tabRow.modelData.title || "Nova aba"
+                        elide: Text.ElideRight
+                        color: tabRow.on ? t.fg : t.fgSoft
+                        font.family: win.ui; font.pixelSize: 13; font.weight: tabRow.on ? Font.DemiBold : Font.Normal
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        onClicked: m => m.button === Qt.MiddleButton ? win.closeTab(tabRow.index) : win.activate(tabRow.index)
+                    }
+                    IconBtn {
+                        id: closeBtn
+                        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                        visible: tabHover.hovered || tabRow.on
+                        small: true; glyph: "×"; tip: "Fechar (Ctrl+W)"
+                        onClicked: win.closeTab(tabRow.index)
+                    }
+                }
+                footer: Rectangle {
+                    width: tabList.width; height: 38; radius: 10
+                    color: ntMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                    Text {
+                        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                        text: "+   Nova aba"; color: t.fgDim; font.family: win.ui; font.pixelSize: 13
+                    }
+                    MouseArea { id: ntMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cmd.show(true) }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: win.spaces
+                    Rectangle {
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: index === win.cur
+                        Layout.fillWidth: true
+                        height: 34; radius: 10
+                        color: on ? Qt.rgba(1, 1, 1, 0.24) : spMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 8
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: modelData.name
+                            color: parent.on ? t.fg : t.fgDim
+                            font.family: win.ui; font.pixelSize: 12; font.weight: parent.on ? Font.DemiBold : Font.Normal
+                        }
+                        MouseArea { id: spMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.switchSpace(index) }
+                        ToolTip.visible: spMa.containsMouse
+                        ToolTip.delay: 600
+                        ToolTip.text: "Espaço " + modelData.name + " (Ctrl+Alt+" + (index + 1) + ")"
+                    }
+                }
+            }
+        }
+    }
+
+    // borda da lateral: arrastar muda a largura; até o fim esconde; dois cliques = padrão
+    MouseArea {
+        id: grip
+        z: 15
+        visible: sidebar.visible && win.sidebarOpen
+        x: sidebar.width - 4
+        width: 9
+        anchors { top: parent.top; bottom: parent.bottom }
+        hoverEnabled: true
+        cursorShape: Qt.SplitHCursor
+        preventStealing: true
+        property real startX: 0
+        property real startW: 0
+        property real rawW: 0
+        onPressed: m => { startX = mapToItem(null, m.x, 0).x; startW = win.sideW; rawW = startW }
+        onPositionChanged: m => {
+            if (!pressed) return
+            rawW = startW + mapToItem(null, m.x, 0).x - startX
+            win.sideW = Math.max(150, Math.min(520, rawW))
+        }
+        onReleased: {
+            if (rawW < 110) { win.sidebarOpen = false; win.peek = false; win.sideW = startW }
+            backend.setSidebarWidth(win.sideW)
+        }
+        onDoubleClicked: { win.sideW = 270; backend.setSidebarWidth(270) }
+        Rectangle {
+            anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+            width: grip.pressed ? 2 : 1
+            color: grip.pressed ? Qt.rgba(1, 1, 1, 0.45) : grip.containsMouse ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(1, 1, 1, 0.08)
+        }
+    }
+
+    // borda esquerda: com a lateral escondida, passar o mouse aqui faz ela aparecer por cima
+    Item {
+        z: 45
+        visible: !win.sidebarOpen && !win.peek && !win.fullscreen
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        width: 6
+        HoverHandler {
+            onHoveredChanged: hovered ? peekDelay.restart() : peekDelay.stop()
+        }
+        Timer { id: peekDelay; interval: 120; onTriggered: win.peek = true }
+    }
+
+    // ================================================================ PÁGINA
+    Item {
+        id: pageArea
+        anchors {
+            left: sidebar.visible && win.sidebarOpen ? sidebar.right : parent.left
+            right: parent.right; top: parent.top; bottom: parent.bottom
+        }
+        Rectangle {
+            z: 5
+            anchors { left: parent.left; top: parent.top }
+            height: 2
+            visible: win.curView && win.curView.loading
+            width: parent.width * ((win.curView ? win.curView.loadProgress : 0) / 100)
+            color: t.blue
+            Behavior on width { NumberAnimation { duration: 200 } }
+        }
+    }
+
+    Component {
+        id: viewComp
+        WebEngineView {
+            id: view
+            property var tabUid: -1
+            anchors.fill: parent
+            profile: win.profile
+            visible: win.curItem !== null && win.curItem.uid === tabUid
+            backgroundColor: win.isNewTab(url) ? "transparent" : "#ffffff"
+            settings.focusOnNavigationEnabled: true
+            settings.fullScreenSupportEnabled: true
+            settings.playbackRequiresUserGesture: false
+            settings.javascriptCanAccessClipboard: true
+            settings.javascriptCanPaste: true
+            settings.localContentCanAccessRemoteUrls: true
+            function tab() { return win.tabOf(tabUid) }
+            onUrlChanged: {
+                const x = tab(); if (!x) return
+                const u = url.toString()
+                x.url = win.isNewTab(u) ? "orbe:nova" : u
+                win.commit()
+            }
+            onTitleChanged: {
+                const x = tab(); if (!x) return
+                x.title = win.isNewTab(url.toString()) ? "Nova aba" : (title || win.hostOf(url.toString()))
+                backend.setTitle(url.toString(), title)
+                win.commit()
+            }
+            onIconChanged: { const x = tab(); if (x) { x.icon = icon.toString(); win.commit() } }
+            onLoadingChanged: r => {
+                const x = tab(); if (!x) return
+                x.loading = loading
+                win.commit()
+                if (r.status === WebEngineLoadingInfo.LoadSucceededStatus) backend.visit(url.toString(), title)
+            }
+            onNewWindowRequested: r => {
+                const bg = r.destination === WebEngineNewWindowRequest.InNewBackgroundTab
+                const x = win.newTab("about:blank", bg, true)
+                r.openIn(win.views[x.uid])
+            }
+            onFullScreenRequested: r => {
+                r.accept()
+                win.fullscreen = r.toggleOn
+                win.visibility = r.toggleOn ? Window.FullScreen : Window.Windowed
+            }
+            onPermissionRequested: p => permBar.ask(p, url)
+            onLinkHovered: u => linkTip.text = u.toString()
+            onWindowCloseRequested: {
+                if (typeof tabUid === "string") { win.closeCurrent(); return }
+                const i = win.space.tabs.findIndex(x => x.uid === tabUid)
+                if (i >= 0) win.closeTab(i)
+            }
+        }
+    }
+
+    // ================================================================ BARRA DE COMANDO (estilo Arc)
+    Item {
+        id: cmd
+        property bool open: false
+        property bool newTabMode: false
+        property var items: []
+        property int idx: 0
+        anchors.fill: parent
+        z: 50
+        visible: opacity > 0
+        opacity: open ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 130 } }
+
+        function show(nt) {
+            newTabMode = nt
+            cmdInput.text = !nt && win.curItem && !win.isNewTab(win.curItem.url) ? win.curItem.url : ""
+            open = true
+            cmdInput.forceActiveFocus()
+            cmdInput.selectAll()
+            update("")
+        }
+        function hide() { open = false; win.curView && win.curView.forceActiveFocus() }
+        function update(text) {
+            const q = text.trim().toLowerCase()
+            const out = []
+            if (!q) {
+                win.space.tabs.forEach((x, i) => { if (out.length < 6 && !win.isNewTab(x.url)) out.push({ kind: "aba", title: x.title, url: x.url, icon: x.icon, index: i }) })
+            } else {
+                const asUrl = backend.resolve(text)
+                if (asUrl.indexOf("google.com/search") < 0) out.push({ kind: "ir", title: asUrl.replace(/^https?:\/\//, ""), url: asUrl })
+                win.space.tabs.forEach((x, i) => {
+                    if (out.length < 4 && (x.title + " " + x.url).toLowerCase().indexOf(q) >= 0) out.push({ kind: "aba", title: x.title, url: x.url, icon: x.icon, index: i })
+                })
+                for (const p of backend.pins) if ((p.name + " " + p.url).toLowerCase().indexOf(q) >= 0 && out.length < 6) out.push({ kind: "fixa", title: p.name, url: p.url, pin: p })
+                for (const h of backend.suggest(q)) if (!out.find(o => o.url === h.url)) out.push(h)
+                out.push({ kind: "busca", title: text.trim(), url: text.trim() })
+            }
+            items = out.slice(0, 8)
+            idx = 0
+        }
+        function pick(s) {
+            open = false
+            if (!s) { win.navigate(cmdInput.text, newTabMode); return }
+            if (s.kind === "aba") win.activate(s.index)
+            else if (s.kind === "fixa") win.openPin(s.pin)
+            else win.navigate(s.url, newTabMode)
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.35)
+            MouseArea { anchors.fill: parent; onClicked: cmd.hide() }
+        }
+        Rectangle {
+            id: cmdCard
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(parent.height * 0.16)
+            width: Math.min(680, parent.width - 60)
+            height: cmdCol.implicitHeight
+            radius: 18
+            color: Qt.rgba(0.11, 0.11, 0.13, 1)
+            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+            scale: cmd.open ? 1 : 0.97
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: cmdCol
+                width: parent.width
+                Item {
+                    width: parent.width; height: 62
+                    Text {
+                        id: cmdIcon
+                        anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
+                        text: cmd.newTabMode ? "+" : "⌕"
+                        color: t.fgDim; font.pixelSize: cmd.newTabMode ? 22 : 18
+                    }
+                    TextField {
+                        id: cmdInput
+                        anchors { left: cmdIcon.right; leftMargin: 12; right: cmdHint.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        background: null
+                        color: "#ffffff"; font.family: win.ui; font.pixelSize: 19
+                        placeholderText: cmd.newTabMode ? "Nova aba: busque ou digite um endereço" : "Busque ou digite um endereço"
+                        placeholderTextColor: t.fgFaint
+                        selectByMouse: true
+                        onTextEdited: cmd.update(text)
+                        Keys.onDownPressed: if (cmd.items.length) cmd.idx = (cmd.idx + 1) % cmd.items.length
+                        Keys.onUpPressed: if (cmd.items.length) cmd.idx = (cmd.idx - 1 + cmd.items.length) % cmd.items.length
+                        Keys.onEscapePressed: cmd.hide()
+                        onAccepted: cmd.pick(text.trim() === "" ? null : (cmd.items.length ? cmd.items[cmd.idx] : null))
+                    }
+                    Rectangle {
+                        id: cmdHint
+                        anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+                        height: 22; radius: 6; width: hintT.implicitWidth + 14
+                        color: Qt.rgba(1, 1, 1, 0.08)
+                        Text { id: hintT; anchors.centerIn: parent; text: cmd.newTabMode ? "Ctrl T" : "Ctrl L"; color: t.fgDim; font.family: win.ui; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    }
+                }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.08); visible: cmd.items.length > 0 }
+                Column {
+                    width: parent.width
+                    topPadding: cmd.items.length ? 8 : 0
+                    bottomPadding: cmd.items.length ? 8 : 0
+                    Repeater {
+                        model: cmd.items
+                        Rectangle {
+                            id: cmdRow
+                            required property var modelData
+                            required property int index
+                            x: 8; width: cmdCol.width - 16; height: 46; radius: 12
+                            color: index === cmd.idx ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                            Item {
+                                id: rowIc
+                                anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+                                width: 20; height: 20
+                                Image { anchors.fill: parent; source: cmdRow.modelData.icon || ""; sourceSize: Qt.size(40, 40); visible: status === Image.Ready }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !cmdRow.modelData.icon
+                                    text: cmdRow.modelData.kind === "busca" ? "⌕" : cmdRow.modelData.kind === "ir" ? "↗" : cmdRow.modelData.kind === "fixa" ? "★" : cmdRow.modelData.kind === "aba" ? "▢" : "◷"
+                                    color: t.fgDim; font.pixelSize: 15
+                                }
+                            }
+                            Text {
+                                anchors { left: rowIc.right; leftMargin: 14; right: rowTag.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                textFormat: Text.StyledText
+                                elide: Text.ElideRight
+                                text: (cmdRow.modelData.kind === "busca" ? "Buscar <b>" + win.esc(cmdRow.modelData.title) + "</b>" : "<b>" + win.esc(cmdRow.modelData.title) + "</b>")
+                                      + (cmdRow.modelData.kind === "historico" || cmdRow.modelData.kind === "aba" ? "<font color='" + t.fgFaint + "'>&nbsp;&nbsp;" + win.esc(win.hostOf(cmdRow.modelData.url)) + "</font>" : "")
+                                color: t.fg; font.family: win.ui; font.pixelSize: 14
+                            }
+                            Text {
+                                id: rowTag
+                                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                                visible: cmdRow.index === cmd.idx
+                                text: cmdRow.modelData.kind === "aba" ? "Ir para a aba  ↵" : cmdRow.modelData.kind === "fixa" ? "Abrir fixa  ↵" : cmdRow.modelData.kind === "busca" ? "Google  ↵" : (cmd.newTabMode ? "Nova aba  ↵" : "Abrir  ↵")
+                                color: t.fgDim; font.family: win.ui; font.pixelSize: 12
+                            }
+                            MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: cmd.idx = cmdRow.index; onClicked: cmd.pick(cmdRow.modelData) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------- permissão ----------
+    Rectangle {
+        id: permBar
+        property var req: null
+        property string host: ""
+        z: 30
+        visible: req !== null
+        anchors { horizontalCenter: pageArea.horizontalCenter; top: pageArea.top; topMargin: 14 }
+        width: permRow.implicitWidth + 28; height: 50; radius: 25
+        color: Qt.rgba(0.08, 0.08, 0.1, 0.96)
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
+        function label(p) {
+            const T = WebEnginePermission
+            switch (p.permissionType) {
+            case T.PermissionType.MediaAudioCapture: return "usar o microfone"
+            case T.PermissionType.MediaVideoCapture: return "usar a câmera"
+            case T.PermissionType.MediaAudioVideoCapture: return "usar a câmera e o microfone"
+            case T.PermissionType.DesktopVideoCapture:
+            case T.PermissionType.DesktopAudioVideoCapture: return "compartilhar a sua tela"
+            case T.PermissionType.Geolocation: return "saber a sua localização"
+            case T.PermissionType.Notifications: return "mostrar notificações"
+            case T.PermissionType.ClipboardReadWrite: return "ler a área de transferência"
+            default: return "usar um recurso do computador"
+            }
+        }
+        function ask(p, u) { req = p; host = win.hostOf(u.toString()); permText.text = "<b>" + host + "</b> quer " + label(p) }
+        Row {
+            id: permRow
+            anchors.centerIn: parent
+            spacing: 12
+            Text { id: permText; anchors.verticalCenter: parent.verticalCenter; textFormat: Text.StyledText; color: t.fg; font.family: win.ui; font.pixelSize: 13 }
+            Btn { text: "Permitir"; primary: true; onClicked: { permBar.req.grant(); permBar.req = null } }
+            Btn { text: "Não"; onClicked: { permBar.req.deny(); permBar.req = null } }
+        }
+    }
+
+    // ---------- buscar na página ----------
+    Rectangle {
+        id: findBar
+        visible: false
+        z: 30
+        anchors { right: pageArea.right; top: pageArea.top; margins: 14 }
+        width: 340; height: 46; radius: 23
+        color: Qt.rgba(0.08, 0.08, 0.1, 0.96)
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
+        onVisibleChanged: if (!visible && win.curView) win.curView.findText("")
+        TextField {
+            id: findField
+            anchors { left: parent.left; leftMargin: 16; right: findCount.left; verticalCenter: parent.verticalCenter }
+            background: null
+            color: t.fg; font.family: win.ui; font.pixelSize: 13
+            placeholderText: "Buscar na página"
+            placeholderTextColor: t.fgFaint
+            onTextEdited: win.curView && win.curView.findText(text)
+            onAccepted: win.curView && win.curView.findText(text)
+            Keys.onEscapePressed: findBar.visible = false
+        }
+        Text {
+            id: findCount
+            anchors { right: findClose.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            text: win.curView && findField.text ? (win.curView.findTextResult.numberOfMatches > 0 ? win.curView.findTextResult.activeMatch + "/" + win.curView.findTextResult.numberOfMatches : "0") : ""
+            color: t.fgDim; font.family: win.ui; font.pixelSize: 12
+        }
+        IconBtn {
+            id: findClose
+            small: true; glyph: "×"
+            anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            onClicked: findBar.visible = false
+        }
+    }
+
+    // ---------- link sob o mouse ----------
+    Rectangle {
+        z: 25
+        visible: linkTip.text !== ""
+        anchors { left: pageArea.left; bottom: pageArea.bottom; margins: 8 }
+        width: Math.min(linkTip.implicitWidth + 20, pageArea.width * 0.6); height: 26; radius: 8
+        color: Qt.rgba(0.08, 0.08, 0.1, 0.94)
+        Text {
+            id: linkTip
+            anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            elide: Text.ElideMiddle; color: t.fgDim; font.family: win.ui; font.pixelSize: 12
+        }
+    }
+
+    // ================================================================ COMPONENTES
+    component IconBtn: Rectangle {
+        id: ib
+        property string glyph
+        property string tip: ""
+        property bool small: false
+        property bool big: false
+        signal clicked()
+        width: small ? 24 : 32; height: width; radius: small ? 7 : 9
+        color: ima.containsMouse && ib.enabled ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+        opacity: enabled ? 1 : 0.35
+        Text { anchors.centerIn: parent; anchors.verticalCenterOffset: ib.big ? -2 : 0; text: ib.glyph; color: "#ececec"; font.family: win.ui; font.pixelSize: ib.big ? 22 : ib.small ? 14 : 16 }
+        MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (ib.enabled) ib.clicked() }
+        ToolTip.visible: tip !== "" && ima.containsMouse
+        ToolTip.delay: 500
+        ToolTip.text: tip
+    }
+    component Btn: Rectangle {
+        id: b
+        property string text
+        property bool primary: false
+        signal clicked()
+        height: 32; radius: 16
+        width: bl.implicitWidth + 28
+        color: primary ? "#ffffff" : (bma.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.1))
+        Text { id: bl; anchors.centerIn: parent; text: b.text; color: b.primary ? "#000000" : "#f2f2f2"; font.family: win.ui; font.pixelSize: 13; font.weight: Font.DemiBold }
+        MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
+    }
+
+    Rectangle {
+        id: toast
+        z: 60
+        anchors.horizontalCenter: pageArea.horizontalCenter
+        y: parent.height - (shown ? height + 24 : -10)
+        property bool shown: false
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        width: toastText.implicitWidth + 32; height: 40; radius: 20
+        color: "#ffffff"
+        function show(text) { toastText.text = text; shown = true; toastHide.restart() }
+        Timer { id: toastHide; interval: 3200; onTriggered: toast.shown = false }
+        Text { id: toastText; anchors.centerIn: parent; color: "#000000"; font.family: win.ui; font.pixelSize: 13; font.weight: Font.Medium }
+    }
+}

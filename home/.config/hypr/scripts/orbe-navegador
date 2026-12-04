@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Orbe Navegador (motor Blink / Qt WebEngine): ~/.local/share/orbe/navegador
+# A primeira instância grava o que o navegador escreve em ~/.cache/orbe/navegador.log
+# (o log anterior fica em navegador.log.1). Se já houver uma aberta, a chamada só repassa o link.
+log="$HOME/.cache/orbe/navegador.log"
+mkdir -p "$(dirname "$log")"
+if ! pgrep -f "orbe/navegador/main.py" >/dev/null; then
+    [ -f "$log" ] && mv -f "$log" "$log.1"
+    exec python3 "$HOME/.local/share/orbe/navegador/main.py" "$@" >>"$log" 2>&1
+fi
+exec python3 "$HOME/.local/share/orbe/navegador/main.py" "$@"

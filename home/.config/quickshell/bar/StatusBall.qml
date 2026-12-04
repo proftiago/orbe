@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import "../services"
+import "../kit"
 
 Rectangle {
     id: root
@@ -73,7 +74,7 @@ Rectangle {
                 sweepAngle: 360 * Math.max(0.01, Math.min(1, root.level))
                 Behavior on sweepAngle { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
             }
-            Behavior on strokeColor { ColorAnimation { duration: 400 } }
+            Behavior on strokeColor { ColorAnimation { duration: Kit.durSlow } }
         }
     }
 
@@ -117,6 +118,6 @@ Rectangle {
         border.width: 2
         border.color: ShellState.panel
         scale: Notifs.count > 0 ? 1 : 0
-        Behavior on scale { SpringAnimation { spring: 5; damping: 0.22 } }
+        Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.22 } }
     }
 }

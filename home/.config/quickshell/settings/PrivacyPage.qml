@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -24,20 +25,7 @@ ColumnLayout {
         return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"
     }
 
-    component Switch_: Rectangle {
-        property bool on: false
-        signal toggled()
-        implicitWidth: 42; implicitHeight: 24; radius: 12
-        color: on ? ShellState.accent : ShellState.s4
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Rectangle {
-            width: 20; height: 20; radius: 10; y: 2
-            x: parent.on ? parent.width - width - 2 : 2
-            color: parent.on ? ShellState.onAccent : ShellState.fg
-            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }
-    }
+    component Switch_: OSwitch {}
 
     // ---- Pasta cofre ----
     Card {

@@ -14,6 +14,7 @@ progresso. Também dá para testar um comando só: `files.py call CMD '{"args"}'
 """
 import hashlib
 import datetime as dt
+import errno
 import json
 import os
 import re
@@ -40,7 +41,7 @@ THUMBS = os.path.join(HOME, ".cache/thumbnails")
 ATTRS = ("standard::name,standard::display-name,standard::type,standard::size,standard::is-hidden,"
          "standard::is-symlink,standard::content-type,standard::icon,standard::symbolic-icon,"
          "standard::target-uri,time::modified,access::can-write,access::can-execute,"
-         "trash::orig-path,trash::deletion-date,unix::mode,owner::user")
+         "trash::orig-path,trash::deletion-date,unix::mode,owner::user,time::created,time::access")
 
 _out_lock = threading.Lock()
 
@@ -142,12 +143,21 @@ TAG_INDEX = os.path.join(HOME, ".local/share/orbe/tags.json")
 _tag_lock = threading.Lock()
 
 
+def tag_ok(t):
+    """Etiquetas de cor (red, orange…) ou criadas pelo usuário ("c:nome")."""
+    return t in TAGS or bool(re.match(r"^c:[^,\n]{1,40}$", t or ""))
+
+
+def _tag_order(tags):
+    return [t for t in TAGS if t in tags] + sorted(t for t in tags if t not in TAGS)
+
+
 def get_tags(path):
     try:
         raw = os.getxattr(path, "user.xdg.tags").decode()
     except OSError:
         return []
-    return [t for t in raw.split(",") if t in TAGS]
+    return [t for t in raw.split(",") if tag_ok(t)]
 
 
 def _index():
@@ -163,13 +173,13 @@ def _save_index(idx):
 
 
 def cmd_tag(paths, tag, on=True):
-    if tag not in TAGS:
+    if not tag_ok(tag):
         raise Fail(_("Etiqueta desconhecida"))
     with _tag_lock:
         idx = _index()
         for p in paths:
             tags = [t for t in get_tags(p) if t != tag] + ([tag] if on else [])
-            tags = [t for t in TAGS if t in tags]          # ordem fixa
+            tags = _tag_order(set(tags))                    # ordem fixa
             try:
                 if tags:
                     os.setxattr(p, "user.xdg.tags", ",".join(tags).encode())
@@ -209,7 +219,7 @@ def cmd_tag_counts():
             if tags:
                 idx[p] = tags
                 for t in tags:
-                    counts[t] += 1
+                    counts[t] = counts.get(t, 0) + 1
             else:
                 idx.pop(p)
         _save_index(idx)
@@ -229,7 +239,15 @@ def list_tag(tag):
     return {"path": "tag:" + tag, "uri": "tag:" + tag, "entries": entries, "parent": None,
             "writable": False, "trash": False, "tag": tag,
             "name": _({"red": "Vermelho", "orange": "Laranja", "yellow": "Amarelo", "green": "Verde",
-                       "blue": "Azul", "purple": "Roxo", "gray": "Cinza"}[tag])}
+                       "blue": "Azul", "purple": "Roxo", "gray": "Cinza"}.get(tag, tag[2:]))}
+
+
+def cmd_tag_delete(tag):
+    """Apaga uma etiqueta criada pelo usuário de todos os arquivos."""
+    paths = [p for p, ts in _index().items() if tag in ts]
+    if paths:
+        cmd_tag(paths, tag, False)
+    return len(paths)
 
 
 # ---------------------------------------------------------------------------
@@ -251,6 +269,8 @@ def entry(info, parent, trash=False):
         "image": ctype.startswith("image/") and ctype not in ("image/x-xcf",),
         "thumb": None,
         "tags": get_tags(path) if child.get_path() else [],
+        "ctime": info.get_attribute_uint64("time::created") or mtime,
+        "atime": info.get_attribute_uint64("time::access") or mtime,
     }
     if trash:
         e["origPath"] = info.get_attribute_byte_string("trash::orig-path") or ""
@@ -262,9 +282,15 @@ def entry(info, parent, trash=False):
     return e
 
 
-def cmd_list(path, hidden=False):
+def cmd_list(path, hidden=False, counts=False):
     if path.startswith("tag:"):
         return list_tag(path[4:])
+    if path.startswith("recent:"):
+        return list_recent()
+    if path.startswith("apps:"):
+        return list_apps()
+    if path.startswith("smart:"):
+        raise Fail(_("Pasta inteligente: use a busca"))
     f = gfile(path)
     try:
         info = f.query_info("standard::type,access::can-write,standard::display-name", 0, None)
@@ -282,6 +308,14 @@ def cmd_list(path, hidden=False):
                 entries.append(e)
     except GLib.Error as err:
         raise Fail(err.message)
+    # "Mostrar informações do item": quantos itens cada pasta tem
+    if counts:
+        for e in entries:
+            if e["dir"] and e["path"].startswith("/"):
+                try:
+                    e["count"] = sum(1 for n in os.listdir(e["path"]) if hidden or not n.startswith("."))
+                except OSError:
+                    pass
     # Miniaturas que faltam: gera em segundo plano
     for e in entries:
         if e.pop("needsThumb", False):
@@ -378,6 +412,39 @@ def _size_of(paths):
     return total
 
 
+# Erros em português, sem "[Errno 13]" nem nomes de exceção (aparecem no aviso
+# do Orbe Arquivos). O nome do arquivo vai junto, só o nome, não o caminho.
+_ERRNO_PT = {
+    errno.EACCES: "Sem permissão para mexer em “{n}”",
+    errno.EPERM: "Sem permissão para mexer em “{n}”",
+    errno.ENOENT: "“{n}” não existe mais (foi movido ou apagado?)",
+    errno.EEXIST: "Já existe um item chamado “{n}” aqui",
+    errno.ENOTEMPTY: "A pasta “{n}” não está vazia",
+    errno.ENOSPC: "Disco cheio: libere espaço e tente de novo",
+    errno.EROFS: "Este disco é somente leitura",
+    errno.EXDEV: "Não dá para mover direto entre discos; copie e depois apague",
+    errno.ENAMETOOLONG: "Nome grande demais: “{n}”",
+    errno.EISDIR: "“{n}” é uma pasta",
+    errno.ENOTDIR: "“{n}” não é uma pasta",
+    errno.EBUSY: "“{n}” está em uso por outro programa",
+    errno.EIO: "Erro de leitura no disco (o pendrive saiu?)",
+    errno.ETIMEDOUT: "O dispositivo demorou demais para responder",
+    errno.EHOSTUNREACH: "Sem conexão com o dispositivo",
+    errno.ENETUNREACH: "Sem conexão com a rede",
+}
+
+
+def amigavel(err):
+    if isinstance(err, Fail):
+        return str(err)
+    if isinstance(err, OSError) and err.errno in _ERRNO_PT:
+        nome = os.path.basename(str(err.filename or "").rstrip("/")) or _("item")
+        return _(_ERRNO_PT[err.errno]).format(n=nome)
+    msg = getattr(err, "message", None) or getattr(err, "strerror", None) or str(err)
+    msg = re.sub(r"^\[Errno \d+\]\s*", "", str(msg))
+    return msg[:1].upper() + msg[1:] if msg else _("Algo deu errado")
+
+
 _job_id = 0
 
 
@@ -391,13 +458,41 @@ def start_job(fn, label):
             result = fn(jid)
             emit({"event": "jobdone", "job": jid, "label": label, "result": result})
         except Exception as err:  # noqa: BLE001
-            emit({"event": "jobdone", "job": jid, "label": label, "error": str(err)})
+            emit({"event": "jobdone", "job": jid, "label": label, "error": amigavel(err)})
     threading.Thread(target=run, daemon=True).start()
     return jid
 
 
-def cmd_transfer(sources, dest, move=False):
-    """Copia/move em segundo plano, com progresso. Devolve o id do trabalho."""
+_cancel = set()
+
+
+class Cancelled(Exception):
+    pass
+
+
+def cmd_cancel(job):
+    _cancel.add(job)
+    return True
+
+
+def cmd_conflicts(sources, dest):
+    """Nomes que já existem no destino (para perguntar Substituir / Manter os dois)."""
+    out = []
+    for s in sources:
+        name = os.path.basename(s.rstrip("/"))
+        if os.path.dirname(os.path.abspath(s)) == os.path.abspath(dest):
+            continue
+        t = os.path.join(dest, name)
+        if os.path.lexists(t):
+            out.append({"name": name, "dir": os.path.isdir(s) and os.path.isdir(t)})
+    return out
+
+
+def cmd_transfer(sources, dest, move=False, policy="keep", label=None, names=None):
+    """Copia/move em segundo plano, com progresso. Devolve o id do trabalho.
+    policy (quando o nome já existe no destino): keep = "nome (2)", replace =
+    o antigo vai para a lixeira, merge = junta as pastas, skip = pula.
+    names: {origem: nome no destino} (Duplicar usa "x cópia")."""
     if not os.path.isdir(dest):
         raise Fail(_("Destino não é uma pasta"))
     for s in sources:
@@ -411,6 +506,8 @@ def cmd_transfer(sources, dest, move=False):
         moved = []
 
         def tick(n, name):
+            if jid in _cancel:
+                raise Cancelled()
             done[0] += n
             now = time.time()
             if now - last[0] > 0.2:
@@ -427,32 +524,134 @@ def cmd_transfer(sources, dest, move=False):
                     tick(len(buf), os.path.basename(src))
             shutil.copystat(src, dst)
 
-        for s in sources:
-            if move and os.path.dirname(os.path.abspath(s)) == os.path.abspath(dest):
-                continue                                    # mover para a mesma pasta: nada
-            target = free_name(dest, os.path.basename(s.rstrip("/")))
-            if move:
-                try:
-                    os.rename(s, target)                     # mesmo disco: instantâneo
-                    moved.append([s, target])
-                    tick(_size_of([target]), os.path.basename(s))
-                    continue
-                except OSError:
-                    pass                                     # outro disco: copia e apaga
-            if os.path.islink(s):
-                os.symlink(os.readlink(s), target)
-            elif os.path.isdir(s):
-                shutil.copytree(s, target, symlinks=True, copy_function=copy_file)
-            else:
-                copy_file(s, target)
-            if move:
-                shutil.rmtree(s) if os.path.isdir(s) and not os.path.islink(s) else os.unlink(s)
-            moved.append([s, target])
+        try:
+            for s in sources:
+                same = os.path.dirname(os.path.abspath(s)) == os.path.abspath(dest)
+                if move and same:
+                    continue                                    # mover para a mesma pasta: nada
+                name = (names or {}).get(s) or os.path.basename(s.rstrip("/"))
+                target = os.path.join(dest, name)
+                merge = False
+                if os.path.lexists(target):
+                    if same or policy == "keep":
+                        target = free_name(dest, name)
+                    elif policy == "skip":
+                        continue
+                    elif policy == "merge" and os.path.isdir(s) and os.path.isdir(target):
+                        merge = True
+                    else:                                       # replace: o antigo vai para a lixeira
+                        try:
+                            gfile(target).trash(None)
+                        except GLib.Error:
+                            shutil.rmtree(target) if os.path.isdir(target) and not os.path.islink(target) else os.unlink(target)
+                if move and not merge:
+                    try:
+                        os.rename(s, target)                     # mesmo disco: instantâneo
+                        moved.append([s, target])
+                        tick(_size_of([target]), os.path.basename(s))
+                        continue
+                    except OSError:
+                        pass                                     # outro disco: copia e apaga
+                if os.path.islink(s):
+                    os.symlink(os.readlink(s), target)
+                elif os.path.isdir(s):
+                    shutil.copytree(s, target, symlinks=True, copy_function=copy_file, dirs_exist_ok=merge)
+                else:
+                    copy_file(s, target)
+                if move:
+                    shutil.rmtree(s) if os.path.isdir(s) and not os.path.islink(s) else os.unlink(s)
+                moved.append([s, target])
+        except Cancelled:
+            _cancel.discard(jid)
+            return {"pairs": moved, "move": move, "cancelled": True}
         if move:
             for src, dst in moved:
                 _tag_moved(src, dst)
         return {"pairs": moved, "move": move}
-    return start_job(work, _("Movendo" if move else "Copiando"))
+    return start_job(work, label or _("Movendo" if move else "Copiando"))
+
+
+def _copy_name(path):
+    """"foto.jpg" → "foto cópia.jpg" (como o Duplicar do Finder)."""
+    d, name = os.path.split(path.rstrip("/"))
+    base, ext = os.path.splitext(name)
+    if os.path.isdir(path) or (name.startswith(".") and ext == name):
+        base, ext = name, ""
+    w = _("cópia")
+    cand, n = f"{base} {w}{ext}", 1
+    while os.path.lexists(os.path.join(d, cand)):
+        n += 1
+        cand = f"{base} {w} {n}{ext}"
+    return cand
+
+
+def cmd_duplicate(paths):
+    if not paths:
+        raise Fail(_("Nada para duplicar"))
+    dest = os.path.dirname(paths[0].rstrip("/"))
+    return cmd_transfer(paths, dest, False, "keep", _("Duplicando itens"), {p: _copy_name(p) for p in paths})
+
+
+def cmd_alias(paths, dest=None):
+    """Atalho (link simbólico), como "Criar Atalho" do Finder."""
+    out = []
+    for p in paths:
+        d = dest or os.path.dirname(p.rstrip("/"))
+        name = os.path.basename(p.rstrip("/"))
+        t = free_name(d, name + " " + _("atalho") if d == os.path.dirname(p.rstrip("/")) else name)
+        os.symlink(os.path.abspath(p), t)
+        out.append(t)
+    return out
+
+
+def cmd_link_target(path):
+    t = os.path.realpath(path)
+    if not os.path.lexists(t):
+        raise Fail(_("O original não existe mais"))
+    return t
+
+
+def cmd_folder_with(paths, name=None):
+    """Nova pasta com os itens selecionados dentro."""
+    if not paths:
+        raise Fail(_("Nada selecionado"))
+    parent = os.path.dirname(paths[0].rstrip("/"))
+    d = free_name(parent, valid_name(name or _("Nova pasta com itens")))
+    os.mkdir(d)
+    pairs = []
+    for p in paths:
+        t = os.path.join(d, os.path.basename(p.rstrip("/")))
+        os.rename(p, t)
+        _tag_moved(p, t)
+        pairs.append([p, t])
+    return {"path": d, "pairs": pairs}
+
+
+def cmd_rename_many(pairs):
+    """Renomear vários de uma vez: [[caminho, novo nome], ...]. Confere tudo antes."""
+    plan, seen = [], set()
+    for p, n in pairs:
+        n = valid_name(n)
+        dest = os.path.join(os.path.dirname(p), n)
+        if dest in seen or (os.path.lexists(dest) and os.path.abspath(dest) != os.path.abspath(p)
+                            and dest not in [x for x, _ in pairs]):
+            raise Fail(_("Já existe “{}” aqui").format(n))
+        seen.add(dest)
+        plan.append((p, dest))
+    # Em dois passos (nomes temporários): permite trocar nomes entre si
+    tmp = []
+    for p, dest in plan:
+        if p == dest:
+            continue
+        t = p + ".orbe-ren-" + str(os.getpid())
+        os.rename(p, t)
+        tmp.append((t, p, dest))
+    done = []
+    for t, p, dest in tmp:
+        os.rename(t, dest)
+        _tag_moved(p, dest)
+        done.append([p, dest])
+    return done
 
 
 def cmd_trash(paths):
@@ -569,27 +768,158 @@ def cmd_info(paths):
 _search_gen = [0]
 
 
-def cmd_search(path, query, hidden=False):
+KINDS = {
+    "image": r"\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|jxl|raw|cr2|nef|dng)$",
+    "video": r"\.(mp4|mkv|webm|mov|avi|m4v|wmv|flv|3gp|ts)$",
+    "audio": r"\.(mp3|flac|ogg|opus|m4a|wav|aac|wma|aiff?)$",
+    "pdf": r"\.pdf$",
+    "doc": r"\.(docx?|odt|rtf|txt|md|pages|xlsx?|ods|csv|pptx?|odp|key|epub)$",
+    "archive": r"\.(zip|rar|7z|tar|gz|tgz|xz|bz2|zst)$",
+}
+
+
+def _text_of(p, limit=60000):
+    """Texto de um arquivo: texto puro, PDF (pdftotext), imagem (OCR do tesseract,
+    guardado em cache), .docx/.odt (XML de dentro do zip)."""
+    ext = os.path.splitext(p)[1].lower()
+    try:
+        if ext == ".pdf":
+            r = subprocess.run(["pdftotext", "-l", "40", "-q", p, "-"], capture_output=True, text=True, timeout=40)
+            return r.stdout[:limit]
+        if re.search(KINDS["image"], p, re.I):
+            st = os.stat(p)
+            key = hashlib.sha1(f"{p}:{st.st_mtime}:{st.st_size}".encode()).hexdigest()
+            cache = os.path.join(HOME, ".cache/orbe/ocr", key + ".txt")
+            if os.path.exists(cache):
+                return open(cache, encoding="utf-8").read()[:limit]
+            r = subprocess.run(["tesseract", p, "-", "-l", "por+eng"], capture_output=True, text=True, timeout=60)
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            with open(cache, "w", encoding="utf-8") as f:
+                f.write(r.stdout)
+            return r.stdout[:limit]
+        if ext in (".docx", ".odt", ".pptx", ".xlsx", ".ods", ".odp"):
+            import zipfile
+            with zipfile.ZipFile(p) as z:
+                names = [n for n in z.namelist() if n in ("word/document.xml", "content.xml") or re.match(r"(ppt/slides/slide\d+|xl/sharedStrings)\.xml$", n)]
+                xml = " ".join(z.read(n).decode("utf-8", "replace") for n in names)
+            return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", xml))[:limit]
+        with open(p, "rb") as f:
+            data = f.read(limit)
+        if b"\0" in data[:4000]:
+            return ""
+        return data.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return ""
+
+
+def cmd_search(path, query, hidden=False, kind=None, days=None, content=False, terms=None):
+    """Busca por nome (e, com content, dentro dos arquivos: texto, PDF, documentos
+    e texto das imagens por OCR). kind filtra o tipo; days = modificado nos
+    últimos N dias (0 = hoje)."""
     _search_gen[0] += 1
     gen = _search_gen[0]
-    q = query.lower()
+    q = query.lower().strip()
+    words = [t.lower().strip() for t in (terms or []) if t and t.strip()] or ([q] if q else [])
+    q = words[0] if words else ""
+
+    def hit(text):
+        return any(w in text for w in words)
+    kre = re.compile(KINDS[kind], re.I) if kind in KINDS else None
+    if days is not None:
+        today = dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        since = (today - dt.timedelta(days=days)).timestamp()
+    else:
+        since = None
+
+    def kind_ok(n, is_dir):
+        if kind == "folder":
+            return is_dir
+        if kre:
+            return not is_dir and bool(kre.search(n))
+        return True
+
+    def date_ok(full):
+        if since is None:
+            return True
+        try:
+            return os.lstat(full).st_mtime >= since
+        except OSError:
+            return False
 
     def work():
-        batch, found = [], 0
+        batch, found, seen = [], 0, set()
+
+        def add(full):
+            nonlocal found, batch
+            if full in seen:
+                return
+            seen.add(full)
+            batch.append(full)
+            found += 1
+            if len(batch) >= 40:
+                emit({"event": "search", "gen": gen, "paths": batch})
+                batch = []
+
         for root, dirs, files in os.walk(path):
             if gen != _search_gen[0]:
                 return                                     # outra busca começou
             if not hidden:
                 dirs[:] = [d for d in dirs if not d.startswith(".")]
-            for n in dirs + files:
-                if (hidden or not n.startswith(".")) and q in n.lower():
-                    batch.append(os.path.join(root, n))
-                    found += 1
-            if len(batch) >= 40 or found >= 1000:
-                emit({"event": "search", "gen": gen, "paths": batch})
-                batch = []
+            for n, isd in [(d, True) for d in dirs] + [(f, False) for f in files]:
+                if not hidden and n.startswith("."):
+                    continue
+                if words and not hit(n.lower()):
+                    continue
+                full = os.path.join(root, n)
+                if kind_ok(n, isd) and date_ok(full):
+                    add(full)
             if found >= 1000:
                 break
+        if batch:
+            emit({"event": "search", "gen": gen, "paths": batch})
+            batch = []
+        # Dentro dos arquivos
+        if content and q and gen == _search_gen[0] and found < 1000:
+            # Textos (ripgrep: rápido)
+            cmd = ["rg", "-l", "-i", "-F", "--max-filesize", "20M", "--no-messages"]
+            if hidden:
+                cmd.append("--hidden")
+            for w in words:
+                cmd += ["-e", w]
+            try:
+                r = subprocess.run(cmd + ["--", path], capture_output=True, text=True, timeout=60)
+                for full in r.stdout.splitlines():
+                    if gen != _search_gen[0]:
+                        return
+                    if kind_ok(os.path.basename(full), False) and date_ok(full):
+                        add(full)
+            except subprocess.SubprocessError:
+                pass
+            # PDFs, documentos e imagens (OCR): mais lentos, com limite
+            heavy, n_heavy = re.compile(r"\.(pdf|docx|odt|pptx|xlsx|ods|odp)$|" + KINDS["image"][2:-1] + "$", re.I), 0
+            for root, dirs, files in os.walk(path):
+                if gen != _search_gen[0]:
+                    return
+                if not hidden:
+                    dirs[:] = [d for d in dirs if not d.startswith(".")]
+                for n in files:
+                    full = os.path.join(root, n)
+                    if full in seen or not heavy.search(n) or not kind_ok(n, False) or not date_ok(full):
+                        continue
+                    try:
+                        if os.path.getsize(full) > 40 * 1024 * 1024:
+                            continue
+                    except OSError:
+                        continue
+                    is_img = bool(re.search(KINDS["image"], n, re.I))
+                    n_heavy += 1
+                    if n_heavy > 400 or (is_img and n_heavy > 120):
+                        continue
+                    if hit(_text_of(full).lower()):
+                        add(full)
+                if batch:
+                    emit({"event": "search", "gen": gen, "paths": batch})
+                    batch = []
         emit({"event": "search", "gen": gen, "paths": batch, "done": True})
     threading.Thread(target=work, daemon=True).start()
     return gen
@@ -625,11 +955,29 @@ def cmd_stat_many(paths):
 _vm = None
 
 
+def _luks_devices():
+    """dispositivos com LUKS (lsblk), para mostrar o cadeado e pedir a senha."""
+    try:
+        r = subprocess.run(["lsblk", "-J", "-p", "-o", "PATH,FSTYPE"], capture_output=True, text=True, timeout=3)
+        out = set()
+        def walk(items):
+            for b in items or []:
+                if (b.get("fstype") or "").startswith("crypto_LUKS"):
+                    out.add(b["path"])
+                walk(b.get("children"))
+        walk(json.loads(r.stdout).get("blockdevices"))
+        return out
+    except Exception:
+        return set()
+
+
 def volumes():
     out = []
+    luks = _luks_devices()
     for v in _vm.get_volumes():
         m = v.get_mount()
         out.append({
+            "encrypted": v.get_identifier("unix-device") in luks,
             "id": v.get_identifier("unix-device") or v.get_uuid() or v.get_name(),
             "name": v.get_name(), "icon": icon_names(v.get_symbolic_icon()) if v.get_symbolic_icon() else [],
             "mounted": m is not None, "path": m.get_root().get_path() if m else None,
@@ -645,18 +993,46 @@ def _find_volume(vid):
     raise Fail(_("Disco não encontrado"))
 
 
-def cmd_mount(id):
+def cmd_mount(id, password=None, remember=False):
+    """monta um disco. Disco criptografado (LUKS): sem senha devolve o erro PASSWORD (o app pergunta);
+    senha errada devolve WRONG_PASSWORD. remember = lembrar a senha até sair da sessão."""
     v = _find_volume(id)
     done = threading.Event()
     err = []
+    asked = []
+    op = Gio.MountOperation()
+
+    def ask_password(o, message, user, domain, flags):
+        asked.append(message)
+        if password is None or len(asked) > 1:     # sem senha, ou o gvfs pediu de novo (senha errada)
+            err.append("PASSWORD" if password is None else "WRONG_PASSWORD")
+            o.reply(Gio.MountOperationResult.ABORTED)
+            return
+        o.set_password(password)
+        o.set_password_save(Gio.PasswordSave.FOR_SESSION if remember else Gio.PasswordSave.NEVER)
+        o.reply(Gio.MountOperationResult.HANDLED)
+
+    def ask_question(o, message, choices):
+        o.set_choice(0)
+        o.reply(Gio.MountOperationResult.HANDLED)
+    op.connect("ask-password", ask_password)
+    op.connect("ask-question", ask_question)
 
     def cb(vol, res):
         try:
             vol.mount_finish(res)
         except GLib.Error as e:
-            err.append(e.message)
+            msg = e.message or ""
+            if not err:
+                low = msg.lower()
+                if password is not None and any(k in low for k in ("passphrase", "senha", "password", "no key available", "failed to activate", "incorrect")):
+                    err.append("WRONG_PASSWORD")
+                elif e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
+                    err.append("PASSWORD" if password is None else "WRONG_PASSWORD")
+                else:
+                    err.append(msg)
         done.set()
-    v.mount(Gio.MountMountFlags.NONE, Gio.MountOperation(), None, cb)
+    v.mount(Gio.MountMountFlags.NONE, op, None, cb)
     return _wait(done, err, lambda: v.get_mount().get_root().get_path() if v.get_mount() else None)
 
 
@@ -889,10 +1265,469 @@ def cmd_places():
     return {"home": HOME, "places": dirs}
 
 
+# ---------------------------------------------------------------------------
+# Recentes, Aplicativos, ações rápidas, conectar a servidor... (estilo Finder)
+# ---------------------------------------------------------------------------
+RECENT_OWN = os.path.join(HOME, ".local/state/orbe/files-recent.json")
+
+
+def _own_recent():
+    try:
+        with open(RECENT_OWN) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def cmd_note_open(paths):
+    d = _own_recent()
+    now = int(time.time())
+    for p in paths:
+        if p.startswith("/"):
+            d[p] = now
+    d = dict(sorted(d.items(), key=lambda kv: -kv[1])[:300])
+    os.makedirs(os.path.dirname(RECENT_OWN), exist_ok=True)
+    with open(RECENT_OWN + ".tmp", "w") as f:
+        json.dump(d, f)
+    os.replace(RECENT_OWN + ".tmp", RECENT_OWN)
+    return True
+
+
+def list_recent():
+    import xml.etree.ElementTree as ET
+    seen = dict(_own_recent())
+    try:
+        root = ET.parse(os.path.join(HOME, ".local/share/recently-used.xbel")).getroot()
+        for b in root.iter("bookmark"):
+            href = b.get("href", "")
+            if not href.startswith("file://"):
+                continue
+            p = urllib.parse.unquote(urllib.parse.urlparse(href).path)
+            stamp = b.get("visited") or b.get("modified") or ""
+            try:
+                t = int(dt.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
+            except ValueError:
+                t = 0
+            seen[p] = max(seen.get(p, 0), t)
+    except (OSError, ET.ParseError):
+        pass
+    entries = []
+    for p, t in sorted(seen.items(), key=lambda kv: -kv[1]):
+        if len(entries) >= 150:
+            break
+        if not os.path.isfile(p) or "/." in p:
+            continue
+        f = gfile(p)
+        try:
+            e = entry(f.query_info(ATTRS, 0, None), f.get_parent())
+        except GLib.Error:
+            continue
+        e["atime"] = t or e["atime"]
+        entries.append(e)
+    return {"path": "recent:", "uri": "recent:", "entries": entries, "parent": None, "writable": False,
+            "trash": False, "virtual": True, "name": _("Recentes")}
+
+
+def list_apps():
+    entries = []
+    for a in Gio.AppInfo.get_all():
+        if not a.should_show():
+            continue
+        fn = a.get_filename() if hasattr(a, "get_filename") else None
+        entries.append({
+            "name": a.get_display_name(), "path": fn or ("app:" + a.get_id()), "uri": "app:" + a.get_id(),
+            "app": a.get_id(), "dir": False, "size": 0, "mtime": 0, "ctime": 0, "atime": 0,
+            "type": "application/x-desktop", "desc": _("Aplicativo"),
+            "icon": icon_names(a.get_icon()) if a.get_icon() else ["application-x-executable"],
+            "hidden": False, "link": False, "image": False, "thumb": None, "tags": [],
+        })
+    entries.sort(key=lambda e: e["name"].lower())
+    return {"path": "apps:", "uri": "apps:", "entries": entries, "parent": None, "writable": False,
+            "trash": False, "virtual": True, "name": _("Aplicativos")}
+
+
+def cmd_launch(app):
+    ai = Gio.DesktopAppInfo.new(app)
+    if not ai:
+        raise Fail(_("App não encontrado"))
+    ai.launch([], None)
+    return True
+
+
+def cmd_rotate(paths, deg=-90):
+    out = []
+    for p in paths:
+        r = subprocess.run(["magick", "mogrify", "-auto-orient", "-rotate", str(deg), p], capture_output=True, text=True)
+        if r.returncode:
+            raise Fail(_("Não deu para girar “{}”").format(os.path.basename(p)))
+        out.append(p)
+    return out
+
+
+def cmd_make_pdf(paths, name=None):
+    if not paths:
+        raise Fail(_("Nada selecionado"))
+    parent = os.path.dirname(paths[0])
+    dest = free_name(parent, valid_name(name or os.path.splitext(os.path.basename(paths[0]))[0]) + ".pdf")
+
+    def work(jid):
+        emit({"event": "progress", "job": jid, "done": 0, "total": 0, "name": os.path.basename(dest)})
+        r = subprocess.run(["magick", *paths, "-auto-orient", dest], capture_output=True, text=True)
+        if r.returncode:
+            raise Fail(_("Não deu para criar o PDF"))
+        return {"path": dest}
+    return start_job(work, _("Criando PDF"))
+
+
+def cmd_convert_image(paths, fmt="jpg"):
+    fmt = {"jpg": "jpg", "png": "png", "webp": "webp", "heic": "heic"}.get(fmt, "jpg")
+
+    def work(jid):
+        out = []
+        for i, p in enumerate(paths):
+            emit({"event": "progress", "job": jid, "done": i, "total": len(paths), "name": os.path.basename(p)})
+            d = free_name(os.path.dirname(p), os.path.splitext(os.path.basename(p))[0] + "." + fmt)
+            r = subprocess.run(["magick", p, "-auto-orient", d], capture_output=True, text=True)
+            if r.returncode:
+                raise Fail(_("Não deu para converter “{}”").format(os.path.basename(p)))
+            out.append(d)
+        return {"path": out[-1] if out else None}
+    return start_job(work, _("Convertendo"))
+
+
+def cmd_meta(path):
+    """Dimensões, duração e outros detalhes (painel de prévia / Obter informações)."""
+    f = gfile(path)
+    i = f.query_info(ATTRS, 0, None)
+    ct = i.get_content_type() or ""
+    out = {"ctime": i.get_attribute_uint64("time::created"), "atime": i.get_attribute_uint64("time::access")}
+    p = f.get_path()
+    if not p:
+        return out
+    try:
+        out["comment"] = os.getxattr(p, "user.xdg.comment").decode("utf-8", "replace")
+    except OSError:
+        out["comment"] = ""
+    st = os.stat(p)
+    out["locked"] = not (st.st_mode & 0o222)
+    if ct.startswith("image/"):
+        r = subprocess.run(["magick", "identify", "-ping", "-format", "%w %h|", p + "[0]"], capture_output=True, text=True, timeout=10)
+        try:
+            w, h = r.stdout.split("|")[0].split()
+            out["dims"] = f"{w} × {h}"
+        except ValueError:
+            pass
+    elif ct.startswith(("video/", "audio/")):
+        r = subprocess.run(["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", p],
+                           capture_output=True, text=True, timeout=15)
+        try:
+            j = json.loads(r.stdout)
+            d = float(j.get("format", {}).get("duration") or 0)
+            if d:
+                out["duration"] = "%d:%02d:%02d" % (d // 3600, d % 3600 // 60, d % 60) if d >= 3600 else "%d:%02d" % (d // 60, d % 60)
+            for stv in j.get("streams", []):
+                if stv.get("codec_type") == "video" and stv.get("width"):
+                    out["dims"] = f'{stv["width"]} × {stv["height"]}'
+                    out["codecs"] = stv.get("codec_name", "")
+                    break
+            br = j.get("format", {}).get("bit_rate")
+            if br:
+                out["bitrate"] = f"{int(br) // 1000} kbps"
+        except (ValueError, KeyError):
+            pass
+    elif ct == "application/pdf":
+        r = subprocess.run(["pdfinfo", p], capture_output=True, text=True, timeout=10)
+        m = re.search(r"^Pages:\s+(\d+)", r.stdout, re.M)
+        if m:
+            out["pages"] = int(m.group(1))
+    return out
+
+
+def cmd_set_comment(path, text):
+    if text:
+        os.setxattr(path, "user.xdg.comment", text.encode())
+    else:
+        try:
+            os.removexattr(path, "user.xdg.comment")
+        except OSError:
+            pass
+    return True
+
+
+def cmd_set_locked(path, on):
+    st = os.stat(path)
+    os.chmod(path, (st.st_mode & ~0o222) if on else (st.st_mode | 0o200))
+    return True
+
+
+def cmd_dir_sizes(paths):
+    """Tamanho das pastas (Lista › Calcular todos os tamanhos), em segundo plano."""
+    def work():
+        for p in paths:
+            emit({"event": "dirsize", "path": p, "size": _size_of([p])})
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+def cmd_complete(prefix):
+    """Ir para a pasta: sugestões de pastas para o que foi digitado."""
+    prefix = os.path.expanduser(prefix or "~/")
+    d, part = os.path.split(prefix)
+    if not os.path.isdir(d or "/"):
+        return []
+    out = []
+    try:
+        for n in sorted(os.listdir(d or "/"), key=str.lower):
+            if n.lower().startswith(part.lower()) and (part.startswith(".") or not n.startswith(".")):
+                full = os.path.join(d or "/", n)
+                if os.path.isdir(full):
+                    out.append(full)
+            if len(out) >= 12:
+                break
+    except OSError:
+        pass
+    return out
+
+
+def cmd_connect(uri, user=None, password=None):
+    """Conectar ao servidor (smb://, sftp://, ftp://, dav://...), pelo gvfs."""
+    f = Gio.File.new_for_uri(uri)
+    op = Gio.MountOperation()
+    if user:
+        op.set_username(user)
+    if password:
+        op.set_password(password)
+    asked = [0]
+
+    def ask(o, msg, user_def, domain, flags):
+        asked[0] += 1
+        if asked[0] > 1 or (flags & Gio.AskPasswordFlags.NEED_PASSWORD and not password and not
+                            flags & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED):
+            o.reply(Gio.MountOperationResult.ABORTED)
+            return
+        if not user and not password and flags & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED:
+            o.set_anonymous(True)
+        o.reply(Gio.MountOperationResult.HANDLED)
+    op.connect("ask-password", ask)
+    done = threading.Event()
+    err = []
+
+    def cb(obj, res):
+        try:
+            obj.mount_enclosing_volume_finish(res)
+        except GLib.Error as e:
+            if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
+                err.append(e.message)
+        done.set()
+    f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, cb)
+    try:
+        return _wait(done, err, lambda: f.get_path() or f.get_uri())
+    except Fail as e:
+        if asked[0] and not password:
+            raise Fail("PASSWORD")
+        raise e
+
+
+def cmd_share_phone(paths):
+    ponte = os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-ponte")
+    for p in paths:
+        r = subprocess.run([ponte, "enviar", p], capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            raise Fail(_("Não deu para enviar ao celular: {}").format((r.stderr or r.stdout).strip()[:120]))
+    return True
+
+
+def cmd_trash_purge(days=30):
+    """Apaga da lixeira o que está lá há mais de N dias (Ajustes › Avançado)."""
+    t = Gio.File.new_for_uri("trash:///")
+    limit = time.time() - days * 86400
+    n = 0
+    for i in t.enumerate_children("standard::name,trash::deletion-date", 0, None):
+        d = i.get_attribute_as_string("trash::deletion-date") or ""
+        try:
+            when = dt.datetime.fromisoformat(d).timestamp()
+        except ValueError:
+            continue
+        if when < limit:
+            try:
+                t.get_child(i.get_name()).delete(None)
+                n += 1
+            except GLib.Error:
+                pass
+    return n
+
+
+def cmd_new_from(dir, kind):
+    """Novo documento (texto, Markdown...), como os modelos do Finder/Nautilus."""
+    names = {"txt": _("Novo documento") + ".txt", "md": _("Novo documento") + ".md", "html": _("Nova página") + ".html"}
+    p = free_name(dir, names.get(kind, names["txt"]))
+    open(p, "x").close()
+    return p
+
+
+
+# ---------------------------------------------------------------------------
+# IA: resumir / perguntar sobre um arquivo (API do Claude, só quando pedido)
+# ---------------------------------------------------------------------------
+AI_KEY = os.path.join(HOME, ".config/orbe/anthropic.key")
+AI_MODEL = "claude-opus-5-5"
+_ai_n = [0]
+
+
+def cmd_ai(paths, question=None):
+    """Roda em segundo plano; a resposta chega no aviso {"event": "ai", "token", "text"|"error"}."""
+    _ai_n[0] += 1
+    token = _ai_n[0]
+
+    def work():
+        try:
+            import anthropic
+            parts = []
+            for p in paths[:10]:
+                t = _text_of(p, 80000 // max(1, len(paths)))
+                if os.path.isdir(p):
+                    t = "\n".join(sorted(os.listdir(p))[:300])
+                parts.append(f"### {os.path.basename(p)}\n{t.strip() or _('(sem texto legível)')}")
+            if not any(len(x) > 40 for x in parts):
+                raise Fail(_("Não achei texto nesse arquivo para a IA ler"))
+            system = ("Você ajuda o usuário com os arquivos dele no gerenciador de arquivos. Responda em português do Brasil, "
+                      "direto, sem introdução. Use listas curtas quando ajudar. Não invente o que não está no arquivo.")
+            ask = question or "Resuma este conteúdo em até 6 tópicos curtos: do que se trata, pontos principais e o que for acionável."
+            client = anthropic.Anthropic(api_key=open(AI_KEY).read().strip(), timeout=120.0)
+            kwargs = dict(model=AI_MODEL, max_tokens=4000, system=system,
+                          messages=[{"role": "user", "content": "\n\n".join(parts) + "\n\n---\n" + ask}])
+            try:
+                resp = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+            except TypeError:
+                resp = client.messages.create(**kwargs)
+            text = "".join(getattr(b, "text", "") for b in resp.content).strip()
+            emit({"event": "ai", "token": token, "text": text})
+        except Exception as err:  # noqa: BLE001
+            emit({"event": "ai", "token": token, "error": amigavel(err) if not isinstance(err, OSError) or os.path.exists(AI_KEY) else _("Falta a chave da API em ~/.config/orbe/anthropic.key")})
+    threading.Thread(target=work, daemon=True).start()
+    return token
+
+
+def cmd_folder_summary(path):
+    """Visualização Rápida de uma pasta: tamanho total, itens e data."""
+    n_files = n_dirs = 0
+    for root, dirs, files in os.walk(path):
+        n_files += len(files)
+        n_dirs += len(dirs)
+        if n_files + n_dirs > 200000:
+            break
+    return {"size": _size_of([path]), "files": n_files, "dirs": n_dirs}
+
+
+def cmd_root_name():
+    """Nome do disco do sistema (como o "Macintosh HD")."""
+    try:
+        r = subprocess.run(["findmnt", "-no", "LABEL,SOURCE", "/"], capture_output=True, text=True, timeout=5).stdout.split()
+        label = r[0] if len(r) > 1 else ""
+    except (OSError, subprocess.SubprocessError):
+        label = ""
+    return label or (os.uname().nodename + " HD")
+
+
+def cmd_ai_search(query):
+    """Busca inteligente: a IA transforma o pedido em palavras, tipo e data."""
+    _ai_n[0] += 1
+    token = _ai_n[0]
+
+    def work():
+        try:
+            import anthropic
+            system = ("Você converte um pedido de busca de arquivos (em qualquer idioma) em filtros. Responda SÓ um JSON: "
+                      '{"terms": [3 a 10 palavras ou trechos curtos que provavelmente aparecem no NOME ou no TEXTO dos arquivos, '
+                      'incluindo sinônimos e variações em português e inglês], "kind": um de image|video|audio|pdf|doc|archive|folder ou null, '
+                      '"days": número de dias para trás se o pedido falar de tempo (hoje=0, semana=7, mês=30, ano=365) ou null}. '
+                      "Hoje é " + dt.date.today().isoformat() + ".")
+            client = anthropic.Anthropic(api_key=open(AI_KEY).read().strip(), timeout=60.0)
+            kwargs = dict(model=AI_MODEL, max_tokens=600, system=system, messages=[{"role": "user", "content": query}])
+            try:
+                resp = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+            except TypeError:
+                resp = client.messages.create(**kwargs)
+            text = "".join(getattr(b, "text", "") for b in resp.content)
+            m = re.search(r"\{.*\}", text, re.S)
+            data = json.loads(m.group(0)) if m else {}
+            emit({"event": "aiq", "token": token, "terms": [str(t) for t in data.get("terms") or []][:12],
+                  "kind": data.get("kind"), "days": data.get("days")})
+        except Exception as err:  # noqa: BLE001
+            emit({"event": "aiq", "token": token, "error": amigavel(err)})
+    threading.Thread(target=work, daemon=True).start()
+    return token
+
+
+def cmd_replace_with(path, tmp):
+    """Salva a imagem marcada no lugar da original; a original vai para a Lixeira."""
+    if not os.path.exists(tmp):
+        raise Fail(_("Nada para salvar"))
+    try:
+        gfile(path).trash(None)
+    except GLib.Error:
+        pass
+    shutil.move(tmp, path)
+    return path
+
+
+def cmd_markup_save(tmp, path, geom, copy=False):
+    """Marcação: recorta, converte para o formato certo e salva (no lugar ou como cópia)."""
+    d, name = os.path.split(path)
+    base, ext = os.path.splitext(name)
+    if copy:
+        out = free_name(d, base + " " + _("marcado") + ".png")
+    else:
+        out = path
+    fmt_ext = os.path.splitext(out)[1].lower() or ".png"
+    staged = tmp + ".out" + fmt_ext
+    r = subprocess.run(["magick", tmp, "-crop", geom, "+repage", staged], capture_output=True, text=True, timeout=120)
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    if r.returncode:
+        raise Fail(_("Não deu para salvar a marcação"))
+    if not copy:
+        try:
+            gfile(path).trash(None)
+        except GLib.Error:
+            pass
+    shutil.move(staged, out)
+    return out
+
+
+def cmd_remove_bg(paths):
+    venv = os.path.join(HOME, ".local/share/orbe/rembg-venv/bin/python")
+    if not os.path.exists(venv):
+        raise Fail(_("O removedor de fundo ainda está sendo instalado"))
+
+    def work(jid):
+        out = []
+        for i, p in enumerate(paths):
+            emit({"event": "progress", "job": jid, "done": i, "total": len(paths), "name": os.path.basename(p)})
+            d = free_name(os.path.dirname(p), os.path.splitext(os.path.basename(p))[0] + " " + _("sem fundo") + ".png")
+            code = ("import sys; from rembg import remove; from PIL import Image, ImageOps; "
+                    "im = ImageOps.exif_transpose(Image.open(sys.argv[1])); remove(im).save(sys.argv[2])")
+            r = subprocess.run([venv, "-c", code, p, d], capture_output=True, text=True, timeout=600)
+            if r.returncode:
+                raise Fail(_("Não deu para remover o fundo de “{}”").format(os.path.basename(p)))
+            out.append(d)
+        return {"path": out[-1] if out else None}
+    return start_job(work, _("Removendo fundo"))
+
 COMMANDS = {
     "list": cmd_list, "watch": cmd_watch, "mkdir": cmd_mkdir, "newfile": cmd_newfile, "rename": cmd_rename,
-    "copy": lambda sources, dest: cmd_transfer(sources, dest, False),
-    "move": lambda sources, dest: cmd_transfer(sources, dest, True),
+    "copy": lambda sources, dest, policy="keep": cmd_transfer(sources, dest, False, policy),
+    "move": lambda sources, dest, policy="keep": cmd_transfer(sources, dest, True, policy),
+    "conflicts": cmd_conflicts, "cancel": cmd_cancel, "duplicate": cmd_duplicate, "alias": cmd_alias,
+    "link_target": cmd_link_target, "folder_with": cmd_folder_with, "rename_many": cmd_rename_many,
+    "note_open": cmd_note_open, "launch": cmd_launch, "rotate": cmd_rotate, "make_pdf": cmd_make_pdf,
+    "convert_image": cmd_convert_image, "meta": cmd_meta, "set_comment": cmd_set_comment,
+    "set_locked": cmd_set_locked, "dir_sizes": cmd_dir_sizes, "complete": cmd_complete,
+    "connect": cmd_connect, "share_phone": cmd_share_phone, "trash_purge": cmd_trash_purge,
+    "new_from": cmd_new_from, "tag_delete": cmd_tag_delete, "ai_search": cmd_ai_search,
+    "replace_with": cmd_replace_with, "markup_save": cmd_markup_save, "remove_bg": cmd_remove_bg, "ai": cmd_ai, "folder_summary": cmd_folder_summary, "root_name": cmd_root_name,
     "trash": cmd_trash, "restore": cmd_restore, "delete": cmd_delete, "empty_trash": cmd_empty_trash,
     "open": cmd_open, "openwith": cmd_openwith, "set_default": cmd_set_default, "info": cmd_info,
     "search": cmd_search, "stat_many": cmd_stat_many, "volumes": lambda: volumes(),
@@ -917,7 +1752,7 @@ def handle(line):
     except (KeyError, TypeError) as err:
         emit({"id": rid, "error": _("Pedido inválido: {}").format(err)})
     except (OSError, GLib.Error) as err:
-        emit({"id": rid, "error": getattr(err, "message", None) or err.strerror or str(err)})
+        emit({"id": rid, "error": amigavel(err)})
 
 
 def serve():
@@ -952,8 +1787,35 @@ def serve():
     loop.run()
 
 
+def mac_icons_index():
+    """Índice dos ícones do tema MacTahoe (visual do Finder no app Arquivos)."""
+    out = {}
+    for variant in ("MacTahoe", "MacTahoe-dark"):
+        base = f"/usr/share/icons/{variant}"
+        idx = {}
+        for cat in ("places", "mimes", "apps", "devices", "status", "actions", "categories", "preferences"):
+            for sub in ("scalable", "48", "32", "24", "22", "16"):
+                d = os.path.join(base, cat, sub)
+                if not os.path.isdir(d):
+                    continue
+                for f in os.listdir(d):
+                    n, ext = os.path.splitext(f)
+                    if ext in (".svg", ".png") and n not in idx and not n.endswith("-symbolic"):
+                        full = os.path.join(d, f)
+                        if os.path.exists(full):
+                            idx[n] = full
+        out[variant] = idx
+    dest = os.path.join(HOME, ".cache/orbe/mactahoe-icons.json")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + ".tmp", "w") as f:
+        json.dump(out, f)
+    os.replace(dest + ".tmp", dest)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "serve":
+    if len(sys.argv) > 1 and sys.argv[1] == "macicons":
+        mac_icons_index()
+    elif len(sys.argv) > 1 and sys.argv[1] == "serve":
         serve()
     elif len(sys.argv) > 2 and sys.argv[1] == "call":
         _vm = Gio.VolumeMonitor.get()

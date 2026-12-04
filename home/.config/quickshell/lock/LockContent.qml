@@ -37,7 +37,7 @@ Item {
     // Se o wallpaper tem um assunto bem definido, o relógio fica atrás dele
     // (como no iOS) e o wallpaper aparece nítido. Senão, o fundo desfocado de sempre.
     property var depth: null
-    readonly property bool depthOn: !LockLook.orb && WallDay.depth && depth !== null && depth.good === true
+    readonly property bool depthOn: !LockLook.orb && !LockLook.minimal && WallDay.depth && depth !== null && depth.good === true
     Process {
         running: true
         command: [Paths.lib + "/orbe-depth", ShellState.wallpaperFor(content.screenRef?.name ?? "")]
@@ -60,10 +60,10 @@ Item {
         anchors.fill: parent
         source: wall
         blurEnabled: true
-        blur: content.depthOn ? 0 : 1.0
+        blur: content.depthOn ? 0 : LockLook.minimal ? 0.75 : 1.0
         blurMax: 64
-        brightness: content.depthOn ? -0.08 : LockLook.orb ? -0.3 : -0.18
-        saturation: content.depthOn ? 0 : 0.15
+        brightness: content.depthOn ? -0.08 : LockLook.orb ? -0.3 : LockLook.minimal ? -0.06 : -0.18
+        saturation: content.depthOn ? 0 : LockLook.minimal ? 0.1 : 0.15
         Behavior on blur { NumberAnimation { duration: 400 } }
         opacity: content.shown ? 1 : 0
         scale: content.shown ? 1 : 1.06
@@ -126,6 +126,7 @@ Item {
         // ---------- Ilha / Face ID ----------
         Rectangle {
             id: island
+            visible: !LockLook.minimal
             z: 3   // por cima do recorte do efeito profundidade
             readonly property string mode: content.lock.faceState
             readonly property bool big: false   // o aviso do rosto fica embaixo da senha (discreto, estilo macOS)
@@ -139,8 +140,8 @@ Item {
             property real shake: 0
             transform: Translate { x: island.shake }
 
-            Behavior on width { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
-            Behavior on height { SpringAnimation { spring: 3.5; damping: 0.3; epsilon: 0.25 } }
+            Behavior on width { SpringAnimation { spring: 3.5; damping: ShellState.reduceMotion ? 1 : 0.3; epsilon: 0.25 } }
+            Behavior on height { SpringAnimation { spring: 3.5; damping: ShellState.reduceMotion ? 1 : 0.3; epsilon: 0.25 } }
 
             onModeChanged: {
                 if (false) { showFail = true; failHide.restart(); islandShake.restart() }
@@ -174,7 +175,7 @@ Item {
                 opacity: island.big ? 1 : 0
                 scale: island.big ? 1 : 0.4
                 Behavior on opacity { NumberAnimation { duration: 260 } }
-                Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
+                Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.28 } }
 
                 // "respira" enquanto procura
                 SequentialAnimation on lineWidth {
@@ -239,7 +240,7 @@ Item {
         // Fonte, tamanho, posição e estilo vêm de Configurações › Tela de bloqueio (LockLook)
         LockClock {
             id: clockBox
-            visible: !LockLook.orb
+            visible: !LockLook.orb && !LockLook.minimal
             now: clock.date
             screenHeight: content.height
             // O que sobra entre o topo e a senha (com os widgets embaixo)
@@ -271,6 +272,7 @@ Item {
         // Widgets embaixo do relógio (como no iPhone): clima, próximo compromisso, bateria
         LockWidgets {
             id: widgets
+            visible: !LockLook.minimal
             z: 2
             now: clock.date
             plain: LockLook.orb
@@ -295,11 +297,21 @@ Item {
             }
         }
 
+        // ---------- Visual Minimal: hora fina e senha numa linha ----------
+        LockMinimal {
+            z: 2
+            anchors.fill: parent
+            visible: LockLook.minimal
+            lock: content.lock
+            now: clock.date
+            onFocusPassword: input.forceActiveFocus()
+        }
+
         // ---------- Senha ----------
         Rectangle {
             id: field
             z: 2
-            visible: !LockLook.orb
+            visible: !LockLook.orb && !LockLook.minimal
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.62
             width: 300; height: 52
@@ -350,7 +362,7 @@ Item {
                         color: ShellState.mono ? "#ffffff" : content.accent
                         scale: 0
                         Component.onCompleted: scale = 1
-                        Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
+                        Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.28 } }
                     }
                 }
             }
@@ -411,7 +423,7 @@ Item {
                 opacity: content.lock.password.length ? 1 : 0
                 scale: content.lock.password.length ? 1 : 0.6
                 Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
+                Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.28 } }
                 Text {
                     anchors.centerIn: parent
                     text: String.fromCodePoint(0xF0054)   // seta para a direita
@@ -432,7 +444,7 @@ Item {
         Row {
             id: faceHint
             z: 2
-            visible: !LockLook.orb
+            visible: !LockLook.orb && !LockLook.minimal
             readonly property string mode: content.lock.faceState
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: field.bottom
@@ -472,7 +484,7 @@ Item {
             id: media
             z: 2
             readonly property var player: Media.player
-            visible: LockLook.prefs.music && player !== null && (player.trackTitle ?? "") !== ""
+            visible: !LockLook.minimal && LockLook.prefs.music && player !== null && (player.trackTitle ?? "") !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 40
@@ -532,7 +544,7 @@ Item {
                         visible: text !== ""
                         elide: Text.ElideRight
                         font.family: ShellState.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         color: "#99ffffff"
                     }
                 }
@@ -565,7 +577,7 @@ Item {
             anchors.margins: 16
             text: I18n.t("Pré-visualização · Esc para sair")
             font.family: ShellState.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
             color: "#66ffffff"
         }
     }

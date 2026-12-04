@@ -12,6 +12,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 import "../theme"
 
 Scope {
@@ -44,6 +45,7 @@ Scope {
     property bool railSearch: false        // busca aberta no topo (lateral estreita)
     property string pageAction: ""     // ação pedida ao abrir a página (a página consome e limpa)
     property string page: "connections"
+    property bool lookMore: false          // Aparência: mostra launcher, vidro, cursor e ícones
     // Barra lateral enxuta, como no macOS: só as categorias. As que têm
     // `children` mostram no topo uma lista (com ›) que abre as subpáginas.
     // A página atual (`page`) é a única fonte da verdade; a lateral só marca
@@ -52,6 +54,7 @@ Scope {
         { id: "connections" },
         { id: "sound" },
         { id: "monitors" },
+        { id: "camera" },
         { id: "power" },
         { header: "" },
         { id: "general", children: ["about", "updates", "storage", "machine", "language", "time", "backup", "doctor"] },
@@ -62,7 +65,7 @@ Scope {
         { id: "printers" },
         { id: "apps", children: ["defaults", "automations"] },
         { header: "" },
-        { id: "privacy", children: ["security", "screentime", "camera"] }
+        { id: "privacy", children: ["security", "screentime"] }
     ]
     readonly property var pageIcons: ({
         connections: "󰖩", sound: "󰕾", monitors: "󰍹", power: "󰂄", general: "󰒓",
@@ -571,7 +574,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 1
                             Text { width: parent.width; elide: Text.ElideRight; text: app.me.name || I18n.t("Sua conta"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: I18n.t("Conta, senha e rosto"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 12 }
                         }
                         MouseArea { id: meA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.go("account") }
                     }
@@ -595,7 +598,7 @@ Scope {
                             readonly property string title: isHeader ? modelData.header : (app.tabTitles[modelData.id] ?? modelData.id)
                             width: nav.width
                             // Entre os grupos só um respiro, como no macOS
-                            height: isHeader ? (index === 0 ? 0 : side.rail ? 12 : 14) : (side.rail ? 34 : 30)
+                            height: isHeader ? (index === 0 ? 0 : side.rail ? 12 : 14) : (side.rail ? 34 : 32)
                             Rectangle {
                                 visible: navItem.isHeader && side.rail && navItem.index > 0
                                 anchors.centerIn: parent
@@ -604,9 +607,10 @@ Scope {
                             Rectangle {
                                 visible: !navItem.isHeader
                                 anchors.fill: parent
-                                radius: 8
-                                color: navItem.sel ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12) : navArea.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                radius: 9
+                                // Versão A (2026-11-21): selecionado em cápsula na cor de destaque
+                                color: navItem.sel ? ShellState.accent : navArea.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
+                                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                                 NavIcon {
                                     id: navIcon
                                     x: side.rail ? (parent.width - width) / 2 : 6
@@ -622,9 +626,9 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: navItem.title
                                     elide: Text.ElideRight
-                                    color: ShellState.fg
+                                    color: navItem.sel ? ShellState.onAccent : ShellState.fg
                                     font.family: app.font; font.pixelSize: 13
-                                    font.weight: navItem.sel ? Font.Medium : Font.Normal
+                                    font.weight: navItem.sel ? Font.DemiBold : Font.Normal
                                 }
                                 MouseArea {
                                     id: navArea
@@ -749,7 +753,7 @@ Scope {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 8; Layout.rightMargin: 8
                                 Text { text: I18n.t("Tema"); color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                                Text { text: I18n.t("Super + T: temas na ilha"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 11 }
+                                Text { text: I18n.t("Super + T: temas na ilha"); color: ShellState.textFaint; font.family: app.font; font.pixelSize: 12 }
                             }
                             Rectangle {
                                 Layout.fillWidth: true
@@ -827,16 +831,19 @@ Scope {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 0
                                         Layout.leftMargin: 20; Layout.rightMargin: 20
-                                        model: [["island", I18n.t("Ilha")], ["pill", I18n.t("Pill única")]]
+                                        model: [["island", I18n.t("A · Ilha de vidro")], ["pill", I18n.t("B · Barra completa")], ["tab", I18n.t("C · Lingueta")]]
                                         value: ShellState.barLayout
-                                        onPicked: v => ShellState.setBarLayout(v)
+                                        // O visual troca a barra e a dock juntas (posição e tamanho da dock continuam)
+                                        onPicked: v => { ShellState.setBarLayout(v); DockState.set("style", v === "pill" ? "none" : "glass") }
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         Layout.leftMargin: 20; Layout.rightMargin: 20
                                         text: ShellState.barLayout === "pill"
-                                            ? I18n.t("Áreas de trabalho, player, ilha e status juntos numa pill só, um pouco maior.")
-                                            : I18n.t("A ilha no meio, com o player e o status em bolinhas ao lado.")
+                                            ? I18n.t("Barra de ponta a ponta: áreas de trabalho e app à esquerda, hora no meio, player e status à direita. Dock sem fundo, só os ícones.")
+                                            : ShellState.barLayout === "tab"
+                                            ? I18n.t("Uma lingueta presa à borda de cima, com hora e data. Em aula mostra AO VIVO, o aluno e o tempo. Player e status nos cantos.")
+                                            : I18n.t("A ilha no meio, com o player e o status em bolinhas ao lado. Dock numa prateleira de vidro.")
                                         color: ShellState.textDim; wrapMode: Text.WordWrap
                                         font.family: app.font; font.pixelSize: 12
                                     }
@@ -845,11 +852,13 @@ Scope {
 
                             // Launcher: o que o Super+Espaço abre
                             Text {
+                                visible: app.lookMore
                                 Layout.topMargin: 12; Layout.leftMargin: 8
                                 text: I18n.t("Launcher")
                                 color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
+                                visible: app.lookMore
                                 Layout.fillWidth: true
                                 implicitHeight: lnCol.implicitHeight + 28
                                 radius: ShellState.rMd
@@ -884,11 +893,13 @@ Scope {
 
                             // Vidro: estilo dos painéis e quanto o vidro é transparente ou fosco
                             Text {
+                                visible: app.lookMore
                                 Layout.topMargin: 12; Layout.leftMargin: 8
                                 text: I18n.t("Vidro")
                                 color: ShellState.textDim; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                             Rectangle {
+                                visible: app.lookMore
                                 Layout.fillWidth: true
                                 implicitHeight: glassCol.implicitHeight + 28
                                 radius: ShellState.rMd
@@ -951,6 +962,8 @@ Scope {
                             model: app.query ? [] : (app.sections.find(s => s.id === app.page)?.groups ?? [])
                             OptionGroup {
                                 required property var modelData
+                                // Na Aparência, as opções das janelas ficam atrás do "Mostrar mais"
+                                visible: app.page !== "look" || app.lookMore
                                 title: modelData.title
                                 options: modelData.options
                             }
@@ -1045,21 +1058,29 @@ Scope {
                                                 font.family: app.font; font.pixelSize: 12
                                             }
                                         }
-                                        Rectangle {
-                                            implicitWidth: 42; implicitHeight: 24; radius: 12
-                                            color: ShellState.contrast ? ShellState.accent : ShellState.s4
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Rectangle {
-                                                width: 20; height: 20; radius: 10
-                                                y: 3; x: ShellState.contrast ? parent.width - width - 2 : 2
-                                                color: ShellState.contrast ? ShellState.onAccent : ShellState.fg
-                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                        OSwitch {
+                                            on: ShellState.contrast
+                                            onToggled: ShellState.setContrast(!ShellState.contrast)
+                                        }
+                                    }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text { text: I18n.t("Menos movimento"); color: ShellState.fg; font.family: app.font; font.pixelSize: 14 }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: I18n.t("Ilha, menus e dock abrem sem balançar, e o AO VIVO para de piscar")
+                                                color: ShellState.textDim
+                                                wrapMode: Text.WordWrap
+                                                font.family: app.font; font.pixelSize: 12
                                             }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: ShellState.setContrast(!ShellState.contrast)
-                                            }
+                                        }
+                                        OSwitch {
+                                            on: ShellState.reduceMotion
+                                            onToggled: ShellState.setReduceMotion(!ShellState.reduceMotion)
                                         }
                                     }
                                     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
@@ -1077,21 +1098,9 @@ Scope {
                                                 font.family: app.font; font.pixelSize: 12
                                             }
                                         }
-                                        Rectangle {
-                                            implicitWidth: 42; implicitHeight: 24; radius: 12
-                                            color: ShellState.dock ? ShellState.accent : ShellState.s4
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Rectangle {
-                                                width: 20; height: 20; radius: 10
-                                                y: 3; x: ShellState.dock ? parent.width - width - 2 : 2
-                                                color: ShellState.dock ? ShellState.onAccent : ShellState.fg
-                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: ShellState.setDock(!ShellState.dock)
-                                            }
+                                        OSwitch {
+                                            on: ShellState.dock
+                                            onToggled: ShellState.setDock(!ShellState.dock)
                                         }
                                     }
                                     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: ShellState.s2 }
@@ -1117,30 +1126,28 @@ Scope {
                                             Text { id: editT; anchors.centerIn: parent; text: I18n.t("Editar"); color: ShellState.fg; font.family: app.font; font.pixelSize: 13 }
                                             MouseArea { id: editA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["qs", "ipc", "call", "widgets", "edit"]) }
                                         }
-                                        Rectangle {
-                                            implicitWidth: 42; implicitHeight: 24; radius: 12
-                                            color: ShellState.widgets ? ShellState.accent : ShellState.s4
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Rectangle {
-                                                width: 20; height: 20; radius: 10
-                                                y: 3; x: ShellState.widgets ? parent.width - width - 2 : 2
-                                                color: ShellState.widgets ? ShellState.onAccent : ShellState.fg
-                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: ShellState.setWidgets(!ShellState.widgets)
-                                            }
+                                        OSwitch {
+                                            on: ShellState.widgets
+                                            onToggled: ShellState.setWidgets(!ShellState.widgets)
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // Cursor (na Aparência)
-                        ColumnLayout {
+                        // Aparência enxuta: Tema, Barra e Leitura à vista; o resto aqui
+                        OButton {
                             visible: !app.query && app.page === "look"
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.topMargin: 4
+                            glyph: app.lookMore ? "󰅃" : "󰅀"
+                            text: app.lookMore ? I18n.t("Mostrar menos") : I18n.t("Mostrar mais: janelas, launcher, vidro, cursor e ícones")
+                            onClicked: app.lookMore = !app.lookMore
+                        }
+
+                        // Cursor (na Aparência; atrás do "Mostrar mais")
+                        ColumnLayout {
+                            visible: !app.query && app.page === "look" && app.lookMore
                             Layout.fillWidth: true
                             spacing: 8
                             Text {
@@ -1224,7 +1231,7 @@ Scope {
                                                     anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6
                                                     width: animT.implicitWidth + 12; height: 18; radius: 9
                                                     color: cuCard.sel ? Qt.alpha(ShellState.onAccent, 0.2) : ShellState.s4
-                                                    Text { id: animT; anchors.centerIn: parent; text: I18n.t("animado"); color: cuCard.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 10 }
+                                                    Text { id: animT; anchors.centerIn: parent; text: I18n.t("animado"); color: cuCard.sel ? ShellState.onAccent : ShellState.fg; font.family: app.font; font.pixelSize: 12 }
                                                 }
                                                 Text {
                                                     anchors.bottom: parent.bottom; anchors.bottomMargin: 8
@@ -1238,7 +1245,7 @@ Scope {
                                                     elide: Text.ElideRight
                                                     text: cuCard.modelData.replace(/[-_]cursors?$/i, "").replace(/[-_]/g, " ")
                                                     color: cuCard.sel ? ShellState.onAccent : ShellState.fg
-                                                    font.family: app.font; font.pixelSize: 11; font.bold: cuCard.sel
+                                                    font.family: app.font; font.pixelSize: 12; font.bold: cuCard.sel
                                                 }
                                                 MouseArea {
                                                     id: ctArea
@@ -1280,9 +1287,9 @@ Scope {
                             }
                         }
 
-                        // Ícones (na Aparência)
+                        // Ícones (na Aparência; atrás do "Mostrar mais")
                         ColumnLayout {
-                            visible: !app.query && app.page === "look"
+                            visible: !app.query && app.page === "look" && app.lookMore
                             Layout.fillWidth: true
                             spacing: 8
                             Text {
@@ -1583,7 +1590,7 @@ Scope {
                             x: 20; topPadding: 12
                             text: modelData.section + "  ›  " + modelData.group
                             color: ShellState.textFaint
-                            font.family: app.font; font.pixelSize: 11
+                            font.family: app.font; font.pixelSize: 12
                         }
                         OptionRow {
                             width: parent.width

@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- caixa (módulo) em linha branca -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M54,32 L74,43 L74,65 L54,76 L34,65 L34,43 Z M34,43 L54,54 L74,43 M54,54 L54,76"/>
+</vector>

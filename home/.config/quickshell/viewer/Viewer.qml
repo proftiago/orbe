@@ -176,7 +176,7 @@ Scope {
                         Text { width: parent.width; elide: Text.ElideMiddle; text: root.cur?.name ?? ""; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                         Text {
                             text: root.items.length > 1 ? (root.index + 1) + " / " + root.items.length + "  ·  " + root.folder.replace(Quickshell.env("HOME"), "~") : root.folder.replace(Quickshell.env("HOME"), "~")
-                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }
                     Repeater {
@@ -202,7 +202,7 @@ Scope {
                                 visible: bA.containsMouse
                                 anchors.top: parent.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
                                 width: tipT.implicitWidth + 16; height: 26; radius: 13; color: ShellState.s4; z: 50
-                                Text { id: tipT; anchors.centerIn: parent; text: parent.parent.modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { id: tipT; anchors.centerIn: parent; text: parent.parent.modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             }
                         }
                     }
@@ -346,7 +346,7 @@ Scope {
                             Column {
                                 required property var modelData
                                 width: parent.width
-                                Text { text: parent.modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: parent.modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                 Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: parent.modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }

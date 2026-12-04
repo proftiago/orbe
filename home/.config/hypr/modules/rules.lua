@@ -77,13 +77,20 @@ hl.window_rule({
     no_blur = false,
     xray = true,
 })
+-- Correio e Conversas: fundo translúcido COM desfoque (vidro fosco); letras sólidas
+hl.window_rule({
+    name  = "vidro-fosco-apps",
+    match = { class = "^orbe-(correio|conversas)$" },
+    no_blur = false,
+    opacity = "1 override 1 override",
+})
 
 -- Caderno e Gestão: janelas próprias (Qt, ~/.local/share/orbe/vidro) com fundo
 -- translúcido igual ao terminal — papel de parede nítido, só escurecido (sem
 -- desfoque); letras sólidas. Sempre opacas a 100% (sem o apagado de inativa).
 hl.window_rule({
     name  = "caderno-vidro",
-    match = { class = "^orbe-(caderno|gestao)$" },
+    match = { class = "^orbe-(caderno|gestao|navegador)$" },
     no_blur = true,
     opacity = "1 override 1 override",
 })
@@ -102,6 +109,15 @@ hl.layer_rule({
     match = { namespace = "^(quickshell|notifications|orbe-keybinds|screenshot-preview|orbe-dock)$" },
     blur = true,
     ignore_alpha = 0.3,
+})
+
+-- Orbe Navegador: "janela rápida" para links vindos de outros apps (estilo Little Arc)
+hl.window_rule({
+    name   = "orbe-navegador-rapida",
+    match  = { class = "^orbe-navegador$", title = "^Orbe · janela rápida$" },
+    float  = true,
+    center = true,
+    size   = "1040 720",
 })
 
 -- Console do Claude (orbe-console): vive num workspace especial próprio

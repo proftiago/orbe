@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../services"
+import "../kit"
 
 Rectangle {
     id: nr
@@ -20,7 +21,7 @@ Rectangle {
     radius: 8
     color: selected ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12)
          : nrA.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
-    Behavior on color { ColorAnimation { duration: 110 } }
+    Behavior on color { ColorAnimation { duration: Kit.durFast } }
     readonly property bool colored: tint.a > 0
     MacIcon {
         id: ico

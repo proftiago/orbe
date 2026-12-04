@@ -1,7 +1,23 @@
 -- Variáveis de ambiente
-hl.env("XCURSOR_THEME", "WhiteSur-cursors")  -- cursor estilo macOS (WhiteSur)
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- Cursor: vem do que foi escolhido em Configurações (modules/settings.json),
+-- para todos os programas da sessão nascerem com o mesmo cursor.
+-- Sem escolha salva, usa o WhiteSur 24.
+local function cursor_salvo()
+    local ok, tema, tam = pcall(function()
+        local f = io.open((os.getenv("HOME") or "") .. "/.config/hypr/modules/settings.json", "r")
+        if not f then return nil end
+        local s = f:read("a"); f:close()
+        local c = s:match('"cursor"%s*:%s*(%b{})')
+        if not c then return nil end
+        return c:match('"theme"%s*:%s*"([^"]+)"'), c:match('"size"%s*:%s*(%d+)')
+    end)
+    if ok and tema then return tema, tam or "24" end
+    return "WhiteSur-cursors", "24"
+end
+CURSOR_TEMA, CURSOR_TAM = cursor_salvo()
+hl.env("XCURSOR_THEME", CURSOR_TEMA)
+hl.env("XCURSOR_SIZE", CURSOR_TAM)
+hl.env("HYPRCURSOR_SIZE", CURSOR_TAM)
 
 -- Força apps a usarem Wayland nativo quando possível
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")

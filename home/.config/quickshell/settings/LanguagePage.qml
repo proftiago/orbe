@@ -77,7 +77,7 @@ ColumnLayout {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.id.replace(".UTF-8", "") + (parent.modelData.generated ? "" : I18n.t(" · será instalado"))
-                        color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+                        color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                     MouseArea {
                         id: lArea

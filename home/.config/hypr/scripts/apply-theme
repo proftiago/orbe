@@ -205,6 +205,11 @@ def write_app_icons(accent):
     os.makedirs(d, exist_ok=True)
     teeth = "".join(f'<rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate({i * 45})"/>' for i in range(8))
     for name, body in APP_ICONS.items():
+        # Ícones novos (2026-11-21) em ~/.local/share/orbe/icones têm prioridade
+        novo = os.path.join(HOME, ".local/share/orbe/icones", name + ".svg")
+        if os.path.exists(novo):
+            open(os.path.join(d, name + ".svg"), "w").write(open(novo).read())
+            continue
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n'
                '  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
                '<stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>\n'
@@ -249,7 +254,7 @@ def main():
     run("pkill", "-USR1", "-x", "kitty")
     # Navegador Zen: o Pywalfox aplica a paleta (~/.cache/wal/colors.json) na hora
     run("pywalfox", "update")
-    run(os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-zen"), "accent", hexc)
+    # Zen desinstalado em 2026-11-25: run(os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-zen"), "accent", hexc)
 
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     open(CACHE, "w").write(hexc)

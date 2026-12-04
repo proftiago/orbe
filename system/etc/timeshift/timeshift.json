@@ -13,7 +13,7 @@
   "schedule_boot": "false",
   "count_monthly": "2",
   "count_weekly": "2",
-  "count_daily": "1",
+  "count_daily": "2",
   "count_hourly": "6",
   "count_boot": "5",
   "snapshot_size": "17573103708",

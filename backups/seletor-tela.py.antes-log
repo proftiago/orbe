@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Seletor de tela do portal do Hyprland (xdph: screencopy:custom_picker_binary).
+
+O Orbe Navegador mostra o próprio seletor (Aba / Janela / Tela inteira) e grava a escolha em
+$XDG_RUNTIME_DIR/orbe-navegador-tela.json pouco antes de pedir o compartilhamento. Se houver uma
+escolha recente, este script responde ao portal com ela; senão abre o seletor normal do Hyprland
+(Chrome e outros apps continuam iguais).
+"""
+import json, os, sys, time
+
+PEDIDO = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "orbe-navegador-tela.json")
+VALIDADE = 10  # segundos
+
+
+def addr(s):
+    try:
+        return int(s.strip().lower().removeprefix("0x"), 16)
+    except ValueError:
+        return None
+
+
+def janela_id(endereco):
+    """XDPH_WINDOW_SHARING_LIST: id[HC>]classe[HT>]título[HE>]endereço[HA>]..."""
+    alvo = addr(endereco)
+    for item in os.environ.get("XDPH_WINDOW_SHARING_LIST", "").split("[HA>]"):
+        if "[HE>]" not in item or "[HC>]" not in item:
+            continue
+        wid = item.split("[HC>]", 1)[0]
+        if addr(item.rsplit("[HE>]", 1)[1]) == alvo:
+            return wid
+    return None
+
+
+def escolha():
+    try:
+        p = json.load(open(PEDIDO))
+    except Exception:
+        return None
+    if time.time() - float(p.get("quando", 0)) > VALIDADE:
+        return None
+    tipo = p.get("tipo")
+    if tipo == "tela":
+        return "screen:" + p["monitor"]
+    if tipo == "janela":
+        wid = janela_id(p["endereco"])
+        return ("window:" + wid) if wid else None
+    if tipo == "regiao":
+        x, y, w, h = (int(round(v)) for v in p["ret"])
+        return f"region:{p['monitor']}@{x},{y},{w},{h}"
+    return None
+
+
+sel = escolha()
+if sel:
+    print("[SELECTION]/" + sel, flush=True)
+    sys.exit(0)
+os.execv("/usr/bin/hyprland-share-picker", ["hyprland-share-picker", *sys.argv[1:]])

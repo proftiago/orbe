@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 import "CalcEngine.js" as Engine
 
 Scope {
@@ -126,7 +127,8 @@ Scope {
         Shortcut { sequence: "Escape"; onActivated: root.historyShown ? root.historyShown = false : (root.expr ? root.clear() : root.shown = false) }
         Shortcut { sequence: "Ctrl+C"; enabled: !field.selectedText; onActivated: root.copy() }
         Shortcut { sequence: "Ctrl+H"; onActivated: root.historyShown = !root.historyShown }
-        Shortcut { sequence: "Ctrl+S"; onActivated: { root.sciWanted = !root.sciWanted; root.persist() } }
+        // Ctrl+S é "salvar" no resto do Orbe: aqui o científico fica no Ctrl+E
+        Shortcut { sequence: "Ctrl+E"; onActivated: { root.sciWanted = !root.sciWanted; root.persist() } }
         Shortcut { sequence: "Ctrl+D"; onActivated: { root.degrees = !root.degrees; root.persist() } }
 
         RowLayout {
@@ -154,7 +156,7 @@ Scope {
                         visible: !win.wide
                         label: I18n.t("Científica")
                         on: root.sciWanted
-                        tip: "Ctrl+S"
+                        tip: "Ctrl+E"
                         onClicked: { root.sciWanted = !root.sciWanted; root.persist() }
                     }
                     Chip {
@@ -344,7 +346,7 @@ Scope {
              : (ma.pressed ? "#636366" : ma.containsMouse ? (ShellState.light ? "#e6e6e8" : "#3a3a3c") : (ShellState.light ? "#f2f2f4" : "#2a2a2c"))
         scale: ma.pressed ? 0.94 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text {
             anchors.centerIn: parent
             text: k.label

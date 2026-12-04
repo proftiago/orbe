@@ -69,7 +69,7 @@ Item {
     function extractHere(members) { fm.extract(path, extractArgs(members)); fm.closeArchive() }
     function extractTo(members) { const a = extractArgs(members); delete a.dest; fm.extractTo(path, a); fm.closeArchive() }
 
-    Rectangle { anchors.fill: parent; color: ShellState.bg; opacity: 0.6 }
+    Rectangle { anchors.fill: parent; color: Finder.bg; opacity: 0.6 }
     MouseArea { anchors.fill: parent; onClicked: av.fm.closeArchive() }
 
     Rectangle {
@@ -77,8 +77,8 @@ Item {
         width: Math.min(parent.width - 40, 760)
         height: Math.min(parent.height - 40, 620)
         radius: ShellState.rXl
-        color: ShellState.s1
-        border.width: 1; border.color: ShellState.s3
+        color: Finder.s1
+        border.width: 1; border.color: Finder.s3
         MouseArea { anchors.fill: parent }        // não fecha ao clicar dentro
 
         Item {
@@ -99,20 +99,20 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                Text { text: "󰗄"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26 }
+                Text { text: "󰗄"; color: Finder.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: av.nameOf(av.path); color: ShellState.fg; font.family: av.fm.font; font.pixelSize: 17; font.bold: true }
+                    Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: av.nameOf(av.path); color: Finder.fg; font.family: av.fm.font; font.pixelSize: 17; font.bold: true }
                     Text {
                         text: av.loading ? I18n.t("Lendo…") : av.entries.filter(e => !e.dir).length + " " + I18n.t("arquivos") + "  ·  " + av.human(av.totalSize) + (av.password ? "  ·  󰌾" : "")
-                        color: ShellState.textDim; font.family: av.fm.font; font.pixelSize: 12
+                        color: Finder.text2; font.family: av.fm.font; font.pixelSize: 12
                     }
                 }
                 Rectangle {
                     implicitWidth: 34; implicitHeight: 34; radius: 17
-                    color: xA.containsMouse ? ShellState.s3 : ShellState.s2
-                    Text { anchors.centerIn: parent; text: "󰅖"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                    color: xA.containsMouse ? Finder.s3 : Finder.s2
+                    Text { anchors.centerIn: parent; text: "󰅖"; color: Finder.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                     MouseArea { id: xA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: av.fm.closeArchive() }
                 }
             }
@@ -125,28 +125,28 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 42; radius: 21
-                    color: ShellState.s0
-                    border.width: 1; border.color: av.error ? ShellState.red : passIn.activeFocus ? ShellState.accent : ShellState.s3
-                    Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰌾"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                    color: Finder.s0
+                    border.width: 1; border.color: av.error ? Finder.red : passIn.activeFocus ? Finder.accent : Finder.s3
+                    Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "󰌾"; color: Finder.text2; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
                     TextInput {
                         id: passIn
                         anchors.fill: parent; anchors.leftMargin: 42; anchors.rightMargin: 16
                         verticalAlignment: TextInput.AlignVCenter
                         echoMode: TextInput.Password
-                        color: ShellState.fg; font.family: av.fm.font; font.pixelSize: 14; clip: true
+                        color: Finder.fg; font.family: av.fm.font; font.pixelSize: 14; clip: true
                         onAccepted: { av.password = text; av.load() }
                         Keys.onEscapePressed: av.fm.closeArchive()
-                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !passIn.text; text: I18n.t("Este compactado tem senha"); color: ShellState.textFaint; font: passIn.font }
+                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !passIn.text; text: I18n.t("Este compactado tem senha"); color: Finder.text3; font: passIn.font }
                     }
                 }
                 Rectangle {
                     implicitWidth: okT.implicitWidth + 30; implicitHeight: 42; radius: 21
-                    color: okA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
-                    Text { id: okT; anchors.centerIn: parent; text: I18n.t("Abrir"); color: ShellState.onAccent; font.family: av.fm.font; font.pixelSize: 13; font.bold: true }
+                    color: okA.containsMouse ? Qt.darker(Finder.accent, 1.1) : Finder.accent
+                    Text { id: okT; anchors.centerIn: parent; text: I18n.t("Abrir"); color: Finder.accentText; font.family: av.fm.font; font.pixelSize: 13; font.bold: true }
                     MouseArea { id: okA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { av.password = passIn.text; av.load() } }
                 }
             }
-            Text { visible: av.error !== ""; text: av.error; color: ShellState.red; font.family: av.fm.font; font.pixelSize: 12 }
+            Text { visible: av.error !== ""; text: av.error; color: Finder.red; font.family: av.fm.font; font.pixelSize: 12 }
 
             // Caminho dentro do compactado
             Flow {
@@ -159,8 +159,8 @@ Item {
                         required property int index
                         readonly property bool last: modelData === av.cwd
                         width: crT.implicitWidth + 20; height: 28; radius: 14
-                        color: last ? ShellState.s3 : crA.containsMouse ? ShellState.s2 : "transparent"
-                        Text { id: crT; anchors.centerIn: parent; text: (index > 0 ? "› " : "󰗄 ") + (parent.modelData ? av.nameOf(parent.modelData) : av.nameOf(av.path)); color: ShellState.fg; font.family: av.fm.font; font.pixelSize: 12; font.bold: parent.last }
+                        color: last ? Finder.s3 : crA.containsMouse ? Finder.s2 : "transparent"
+                        Text { id: crT; anchors.centerIn: parent; text: (index > 0 ? "› " : "󰗄 ") + (parent.modelData ? av.nameOf(parent.modelData) : av.nameOf(av.path)); color: Finder.fg; font.family: av.fm.font; font.pixelSize: 12; font.bold: parent.last }
                         MouseArea { id: crA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { av.cwd = parent.modelData; av.sel = {} } }
                     }
                 }
@@ -171,7 +171,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: ShellState.rLg
-                color: ShellState.s0
+                color: Finder.s0
                 ListView {
                     id: list
                     anchors.fill: parent; anchors.margins: 6
@@ -184,17 +184,17 @@ Item {
                         readonly property bool on: !!av.sel[modelData.path]
                         width: ListView.view.width
                         height: 38; radius: ShellState.rSm
-                        color: on ? Qt.alpha(ShellState.accent, 0.22) : rA.containsMouse ? ShellState.s2 : "transparent"
+                        color: on ? Qt.alpha(Finder.accent, 0.22) : rA.containsMouse ? Finder.s2 : "transparent"
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 12
                             spacing: 10
                             Image {
                                 Layout.preferredWidth: 22; Layout.preferredHeight: 22
-                                source: ShellState.icon(row.modelData.dir ? "folder" : "text-x-generic", "text-x-generic")
+                                source: Finder.icon(row.modelData.dir ? "folder" : "text-x-generic", "text-x-generic")
                                 sourceSize: Qt.size(44, 44)
                             }
-                            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: av.nameOf(row.modelData.path); color: ShellState.fg; font.family: av.fm.font; font.pixelSize: 13 }
-                            Text { text: row.modelData.dir ? "" : av.human(row.modelData.size); color: ShellState.textDim; font.family: av.fm.font; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: av.nameOf(row.modelData.path); color: Finder.fg; font.family: av.fm.font; font.pixelSize: 13 }
+                            Text { text: row.modelData.dir ? "" : av.human(row.modelData.size); color: Finder.text2; font.family: av.fm.font; font.pixelSize: 12 }
                         }
                         MouseArea {
                             id: rA
@@ -209,7 +209,7 @@ Item {
                         anchors.centerIn: parent
                         visible: list.count === 0 && !av.loading && !av.askPassword
                         text: av.error ? "" : I18n.t("Pasta vazia")
-                        color: ShellState.textFaint; font.family: av.fm.font; font.pixelSize: 13
+                        color: Finder.text3; font.family: av.fm.font; font.pixelSize: 13
                     }
                 }
             }
@@ -222,7 +222,7 @@ Item {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: av.selList.length ? av.selList.length + " " + I18n.t("selecionado(s)") : I18n.t("Duplo clique abre · Ctrl+clique seleciona vários")
-                    color: ShellState.textFaint; font.family: av.fm.font; font.pixelSize: 12
+                    color: Finder.text3; font.family: av.fm.font; font.pixelSize: 12
                 }
                 Act { label: I18n.t("Extrair para…"); onClicked: av.extractTo(av.selList) }
                 Act {
@@ -242,8 +242,8 @@ Item {
         enabled: !av.askPassword || av.password !== ""
         opacity: enabled ? 1 : 0.4
         implicitWidth: aT.implicitWidth + 30; implicitHeight: 38; radius: 19
-        color: primary ? (aA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent) : (aA.containsMouse ? ShellState.s4 : ShellState.s2)
-        Text { id: aT; anchors.centerIn: parent; text: b.label; color: b.primary ? ShellState.onAccent : ShellState.fg; font.family: av.fm.font; font.pixelSize: 13; font.bold: true }
+        color: primary ? (aA.containsMouse ? Qt.darker(Finder.accent, 1.1) : Finder.accent) : (aA.containsMouse ? Finder.s4 : Finder.s2)
+        Text { id: aT; anchors.centerIn: parent; text: b.label; color: b.primary ? Finder.accentText : Finder.fg; font.family: av.fm.font; font.pixelSize: 13; font.bold: true }
         MouseArea { id: aA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
 }

@@ -12,6 +12,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Scope {
     id: root
@@ -258,7 +259,7 @@ Scope {
                         Layout.topMargin: 16; Layout.bottomMargin: 4; Layout.leftMargin: 12
                         text: I18n.t("Categorias")
                         color: ShellState.textFaint
-                        font.family: ShellState.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
+                        font.family: ShellState.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
                     }
                     Repeater {
                         model: root.cats
@@ -752,7 +753,7 @@ Scope {
         implicitHeight: 30
         radius: 8
         color: selected ? Qt.alpha(ShellState.fg, ShellState.light ? 0.10 : 0.12) : nvArea.containsMouse ? Qt.alpha(ShellState.fg, 0.05) : "transparent"
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 8; anchors.rightMargin: 8
@@ -775,7 +776,7 @@ Scope {
                 visible: nv.badge > 0
                 implicitWidth: Math.max(20, badgeText.implicitWidth + 12); implicitHeight: 20; radius: 10
                 color: ShellState.red
-                Text { id: badgeText; anchors.centerIn: parent; text: nv.badge; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                Text { id: badgeText; anchors.centerIn: parent; text: nv.badge; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
             }
         }
         MouseArea { id: nvArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nv.clicked() }
@@ -855,7 +856,7 @@ Scope {
         implicitHeight: 112
         radius: ShellState.rLg
         color: tArea.containsMouse ? ShellState.s1 : ShellState.s0
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         MouseArea { id: tArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openDetail(t.app) }
         AppIcon { id: tIcon; x: 16; anchors.verticalCenter: parent.verticalCenter; app: t.app; size: 60 }
         ColumnLayout {
@@ -906,8 +907,8 @@ Scope {
                 RowLayout {
                     spacing: 12
                     Stars { value: rr.app?.rating ?? 0; count: rr.app?.ratingCount ?? 0; small: true; visible: count > 0 }
-                    Text { visible: text !== ""; text: root.installsText(rr.app?.installs ?? 0); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
-                    Text { text: root.sourceLabel(rr.app?.source); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Text { visible: text !== ""; text: root.installsText(rr.app?.installs ?? 0); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    Text { text: root.sourceLabel(rr.app?.source); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
             }
             InstallBtn { app: rr.app; small: true; visible: !rr.mine }
@@ -929,7 +930,7 @@ Scope {
         color: job ? ShellState.s3
              : inst ? (ibArea.containsMouse ? ShellState.s4 : ShellState.s2)
              : (ibArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text {
             id: ibText
             anchors.centerIn: parent
@@ -1065,7 +1066,7 @@ Scope {
                     Rectangle {
                         implicitWidth: tag.implicitWidth + 20; implicitHeight: 24; radius: 12
                         color: Qt.alpha(slide.ink, 0.16)
-                        Text { id: tag; anchors.centerIn: parent; text: I18n.t("Destaque do Orbe"); color: slide.ink; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                        Text { id: tag; anchors.centerIn: parent; text: I18n.t("Destaque do Orbe"); color: slide.ink; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                     }
                     RowLayout {
                         spacing: 14

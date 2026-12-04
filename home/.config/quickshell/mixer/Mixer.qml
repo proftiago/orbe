@@ -13,6 +13,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../services"
+import "../kit"
 import "../common"
 
 Scope {
@@ -108,7 +109,8 @@ Scope {
         Shortcut { sequence: "Ctrl+3"; onActivated: root.tab = "out" }
         Shortcut { sequence: "Ctrl+4"; onActivated: root.tab = "in" }
         Shortcut { sequence: "Ctrl+5"; onActivated: root.tab = "cards" }
-        Shortcut { sequence: "M"; onActivated: { const s = Pipewire.defaultAudioSink; if (s?.audio) s.audio.muted = !s.audio.muted } }
+        // Ctrl+M (e não M sozinho: uma tecla solta tirava o som sem querer)
+        Shortcut { sequence: "Ctrl+M"; onActivated: { const s = Pipewire.defaultAudioSink; if (s?.audio) s.audio.muted = !s.audio.muted } }
         readonly property bool narrow: width < 640
 
         // Barra lateral no estilo do macOS (some na janela estreita: aí as abas aparecem)
@@ -174,7 +176,7 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: cT.implicitWidth + 10; height: 18; radius: 9
                                 color: parent.parent.sel ? Qt.alpha(ShellState.onAccent, 0.2) : ShellState.s3
-                                Text { id: cT; anchors.centerIn: parent; text: parent.parent.parent.modelData[3]; color: parent.parent.parent.sel ? ShellState.onAccent : ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { id: cT; anchors.centerIn: parent; text: parent.parent.parent.modelData[3]; color: parent.parent.parent.sel ? ShellState.onAccent : ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             }
                         }
                         MouseArea { id: tA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = parent.modelData[0] }
@@ -249,7 +251,7 @@ Scope {
                                     Text { text: cc.modelData.bus === "bluetooth" ? "󰂯" : cc.modelData.bus === "usb" ? "󰕓" : "󰋎"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
                                     Text { Layout.fillWidth: true; elide: Text.ElideRight; text: cc.modelData.desc; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
                                 }
-                                Text { text: I18n.t("Perfil"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: I18n.t("Perfil"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 6
@@ -282,15 +284,7 @@ Scope {
     // ================= peças =================
 
     // Interruptor
-    component Toggle: Rectangle {
-        id: tg
-        property bool on
-        signal toggled()
-        implicitWidth: 44; implicitHeight: 26; radius: 13
-        color: on ? ShellState.accent : ShellState.s4
-        Rectangle { width: 20; height: 20; radius: 10; anchors.verticalCenter: parent.verticalCenter; x: tg.on ? parent.width - width - 3 : 3; color: tg.on ? ShellState.onAccent : ShellState.textDim; Behavior on x { NumberAnimation { duration: 140 } } }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tg.toggled() }
-    }
+    component Toggle: OSwitch {}
 
     // Tela vazia
     component Empty: Column {

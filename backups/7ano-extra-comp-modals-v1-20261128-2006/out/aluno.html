@@ -1,0 +1,685 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,400..600&display=swap"><style>:root{
+  --navy:#1d2448; --navy2:#2b3466; --gold:#c39a2b; --gold2:#e0b84a;
+  --ink:#23263a; --muted:#666b7d; --line:#d9d4c7;
+  --beige:#f6f2ea; --beige-b:#e5ddcd;
+  --blue:#eaf1fb; --blue-b:#c9d9f0; --blue-t:#2a5b9c;
+  --red:#fbeaea; --red-b:#c0392b; --green:#1e7a3c;
+  --hl:#f5dd94;
+}
+@page{
+  size:A4; margin:20mm 18mm 20mm 18mm;
+  @top-left{content:"CURSO META 10 · AULAS PARTICULARES";font:700 7.5pt Inter,sans-serif;letter-spacing:.18em;color:#b48d25;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"Inglês 7º ano · Exercícios Extras · Caderno do Aluno";font:500 7.5pt Inter,sans-serif;color:#8a8fa3;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Curso Meta 10 — Material exclusivo para uso didático";font:400 7pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:counter(page);font:500 7.5pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+@page opener{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12pt/1.55 "Source Serif 4",Georgia,serif;color:var(--ink)}
+b,strong{font-weight:650}
+.sans{font-family:Inter,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{page:cover;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:34mm 22mm 0;break-after:page}
+.cover .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 8pt Inter;letter-spacing:.18em;padding:2.2mm 4mm;text-transform:uppercase}
+.cover .brand{position:absolute;top:36mm;right:22mm;font:500 8.5pt Inter;letter-spacing:.42em;color:#dfe2f0}
+.cover .kicker{margin-top:30mm;font:600 8pt Inter;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.cover h1{font:600 46pt/1.02 "Source Serif 4",serif;margin:8mm 0 0;letter-spacing:-.01em}
+.cover h1 span{color:var(--gold2)}
+.cover .sub{font:italic 400 16pt/1.4 "Source Serif 4";color:#d7dbee;margin-top:6mm}
+.cover .desc{font:400 10pt/1.6 Inter;color:#c4c9e0;max-width:118mm;margin-top:12mm}
+.cover .units{margin-top:12mm;max-width:118mm;border-top:1px solid rgba(255,255,255,.18)}
+.cover .units div{font:400 9pt Inter;color:#dfe2f0;padding:2.6mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.cover .units i{font-style:normal;color:var(--gold2);display:inline-block;width:10mm}
+.cover .foot{position:absolute;bottom:18mm;left:22mm;display:flex;gap:12mm;font:400 8.5pt Inter;color:#c4c9e0}
+.cover svg.sky{position:absolute;right:10mm;bottom:0;width:105mm;opacity:.16}
+
+/* ---------- abertura de unidade ---------- */
+.opener{page:opener;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:40mm 22mm;break-before:page;break-after:page}
+.opener .num{font:300 120pt/1 "Source Serif 4";color:var(--gold2)}
+.opener .lab{font:600 9pt Inter;letter-spacing:.32em;color:var(--gold2);margin-top:4mm}
+.opener h2{font:600 40pt/1.05 "Source Serif 4";margin:5mm 0 0}
+.opener .lead{font:italic 400 15pt/1.5 "Source Serif 4";color:#d7dbee;margin-top:5mm;max-width:140mm}
+.opener .goals{margin-top:16mm;max-width:150mm}
+.opener .goals h3{font:600 8.5pt Inter;letter-spacing:.24em;color:var(--gold2);margin:0 0 3mm}
+.opener .goals li{font:400 11pt/1.5 Inter;color:#e8eaf5;margin:1.8mm 0}
+.opener .lessons{position:absolute;left:22mm;right:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.opener .lessons div{border-top:2px solid var(--gold);padding-top:3mm;font:400 9pt/1.45 Inter;color:#d7dbee}
+.opener .lessons b{display:block;font:600 8pt Inter;letter-spacing:.2em;color:var(--gold2);margin-bottom:1mm}
+.opener .lessons em{font-style:normal;color:#fff;font-weight:600;font-size:10.5pt}
+
+/* ---------- lições ---------- */
+.lesson{break-before:page}
+.kick{font:600 8pt Inter;letter-spacing:.26em;color:var(--gold);text-transform:uppercase;margin:0}
+h2.t1{font:600 22pt/1.2 "Source Serif 4";color:var(--navy);margin:2mm 0 0}
+h2.t1+.rule,.rule{width:16mm;height:2px;background:var(--gold);margin:4mm 0 6mm}
+h3{font:700 10pt Inter;color:var(--navy);margin:7mm 0 2.5mm;break-after:avoid}
+h3 .sk{display:inline-block;font:700 7pt Inter;letter-spacing:.16em;color:#fff;background:var(--navy2);padding:.6mm 2mm;border-radius:2px;margin-right:2mm;vertical-align:1px;text-transform:uppercase}
+h3 .sk.sp{background:var(--gold)}
+h3 .trk{display:inline-block;font:600 7.5pt Inter;color:var(--navy2);border:1px solid var(--navy2);border-radius:2px;padding:.3mm 1.6mm;margin-left:2mm;vertical-align:1px}
+p{margin:0 0 3mm}
+.inst{font:italic 400 11pt "Source Serif 4";color:var(--muted);margin:-1mm 0 3mm}
+
+ol.ex{margin:0 0 4mm;padding-left:8mm}
+ol.ex li{margin:1.8mm 0;padding-left:1mm}
+ol.ex.al{list-style:lower-alpha}
+.cols2{columns:2;column-gap:10mm}
+.cols2 li{break-inside:avoid}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:0 10mm;margin-bottom:4mm}
+.match ol{margin:0;padding-left:7mm}
+.match ol li{margin:1.8mm 0}
+.match ol.al{list-style:lower-alpha}
+
+/* lacunas: aluno = linha vazia; professor = destaque amarelo */
+.b{display:inline-block;min-width:16mm;padding:0 1.6mm;margin:0 .6mm;text-align:center;font:600 9.5pt/1.6 Inter;border-bottom:1px solid #8b8f9e;vertical-align:baseline}
+.b.l{min-width:34mm}
+.b.xl{min-width:62mm}
+.aluno .b{color:transparent}
+.prof .b{background:var(--hl);border-bottom:none;border-radius:3px;color:#3d3315}
+.prof .c{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:650}
+.prof .x{text-decoration:line-through;color:#a14a3e}
+
+/* linhas para escrever */
+.lines{break-inside:avoid;height:calc(var(--n,3)*9mm);background:repeating-linear-gradient(transparent 0 calc(9mm - 1px),#c9c6bd calc(9mm - 1px) 9mm);margin:2mm 0 5mm}
+.prof .lines{display:none}
+.aluno .t{display:none}
+.prof .s{display:none}
+
+/* caixa do professor */
+.t{border:1.5px dashed #7d86b3;background:#f3f4fa;border-radius:4px;padding:3.5mm 4.5mm;margin:3mm 0 5mm;font-size:10.5pt;line-height:1.5;break-inside:avoid-page}
+.t::before{content:"PARA O PROFESSOR";display:block;font:700 7pt Inter;letter-spacing:.2em;color:#4d5794;margin-bottom:1.5mm}
+.t.script{break-inside:auto}
+.t.key::before{content:"GABARITO"}
+.t.script::before{content:"SCRIPT — O PROFESSOR LÊ EM VOZ ALTA"}
+.t.plan::before{content:"ROTEIRO DAS AULAS"}
+.t p{margin:0 0 1.5mm}
+.t ul,.t ol{margin:1mm 0;padding-left:5.5mm}
+.t li{margin:.8mm 0}
+.t .who{font:600 9pt Inter;color:var(--navy)}
+
+/* caixas */
+.box{border-radius:4px;padding:4mm 5mm;margin:3mm 0 5mm;break-inside:avoid}
+.box .h{font:700 7.5pt Inter;letter-spacing:.2em;text-transform:uppercase;margin-bottom:2mm}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:1mm 0 0;padding-left:5mm}
+.box li{margin:1mm 0}
+.est{background:var(--beige);border:1px solid var(--beige-b)}
+.est .h{color:var(--navy)}
+.dica{background:var(--blue);border:1px solid var(--blue-b)}
+.dica .h{color:var(--blue-t)}
+.erro{background:var(--red);border-left:3px solid var(--red-b)}
+.erro .h{color:var(--red-b)}
+.erro s{color:#b23b2e}
+.erro .ok{color:var(--green);font-weight:650}
+.tip{background:#fff;border:1.5px solid var(--gold);position:relative}
+.tip .h{color:#a07c1c}
+.tip .h::before{content:"";display:inline-block;width:2.4mm;height:2.4mm;background:var(--gold);border-radius:50%;margin-right:2mm;vertical-align:0}
+
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:10.5pt;line-height:1.45}
+th{background:var(--navy);color:#fff;font:600 8.5pt Inter;text-align:left;padding:2.2mm 3mm}
+td{padding:2.2mm 3mm;border-bottom:1px solid var(--line);vertical-align:top;background:#fffdf8}
+.box table td{background:#fffdf8}
+td.k{font-weight:650;white-space:nowrap}
+.ex-i{font-style:italic;color:#555a6e}
+
+/* diálogo */
+.dlg{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:4mm 5mm;margin:2mm 0 5mm}
+.dlg p{margin:0 0 1.6mm;padding-left:30mm;text-indent:-30mm}
+.dlg p b:first-child{display:inline-block;width:30mm;text-indent:0;font:600 8.5pt Inter;color:var(--navy);letter-spacing:.02em}
+.t .dlg{background:#fff;margin:1.5mm 0}
+
+/* frases */
+.phr{border-left:3px solid var(--gold);background:#fffdf7;padding:3mm 5mm;margin:2mm 0 5mm;break-inside:avoid}
+.phr .h{font:700 7.5pt Inter;letter-spacing:.2em;color:#a07c1c;text-transform:uppercase;margin-bottom:1.5mm}
+.phr table{margin:0}
+.phr td{background:transparent;padding:1.3mm 2mm 1.3mm 0;border-bottom:1px dotted #ddd5c0}
+.phr td:last-child{color:var(--muted);font-style:italic;font-size:10pt}
+
+/* role-play */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:2mm 0 5mm}
+.aluno .cards{grid-template-columns:1fr}
+.card{border:1.5px solid var(--navy);border-radius:5px;padding:3.5mm 4.5mm;font-size:11pt;break-inside:avoid}
+.card .h{font:700 7.5pt Inter;letter-spacing:.18em;color:var(--navy);margin-bottom:1.5mm}
+.card.t{border-style:dashed}
+.card ul{margin:1mm 0 0;padding-left:5mm}
+.card li{margin:.8mm 0}
+
+.cando{background:var(--navy);color:#fff;border-radius:5px;padding:4.5mm 6mm;margin:6mm 0 0;break-inside:avoid}
+.cando .h{font:700 7.5pt Inter;letter-spacing:.22em;color:var(--gold2);margin-bottom:2mm}
+.cando ul{list-style:none;margin:0;padding:0;font:400 10.5pt/1.5 Inter}
+.cando li{margin:1.4mm 0;padding-left:7mm;position:relative}
+.cando li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.2mm;height:3.2mm;border:1.3px solid var(--gold2);border-radius:2px}
+
+.sum td{font-size:10pt}
+.sum td:first-child{font:600 9pt Inter;color:var(--gold);white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.avoid{break-inside:avoid}
+.pb{break-before:page}
+.menu{border:2px solid var(--navy);border-radius:4px;padding:5mm 7mm;background:#fffdf7;margin:2mm 0 5mm;font-size:10.5pt;break-inside:avoid}
+.menu .mt{text-align:center;font:600 18pt "Source Serif 4";color:var(--navy)}
+.menu .ms{text-align:center;font:600 7.5pt Inter;letter-spacing:.25em;color:var(--gold);margin-bottom:3mm}
+.menu h4{font:700 8pt Inter;letter-spacing:.2em;color:var(--navy);margin:3.5mm 0 1mm;border-bottom:1px solid var(--line);padding-bottom:1mm}
+.menu .it{display:flex;justify-content:space-between;gap:4mm;margin:1mm 0}
+.menu .note{font:italic 9pt "Source Serif 4";color:var(--muted);margin-top:3mm;text-align:center}
+.small{font-size:10pt}
+.pron td:nth-child(2){font-family:Inter;font-weight:600;color:var(--navy)}
+.compact .box{margin:2mm 0 3mm;padding:3mm 5mm}.compact table{margin-bottom:3mm}
+table{break-inside:avoid}
+.survival .phr{margin:1.5mm 0 3mm;padding:2mm 4mm}
+.survival .phr td{font-style:normal;color:var(--ink);font-size:10pt;padding:.8mm 0}
+.survival .box{margin:1.5mm 0 3mm;padding:3mm 4mm}
+.survival h2.t1{margin-top:0}
+
+/* ---------- caderno ---------- */
+.w{display:block;border-bottom:1px solid #8b8f9e;min-height:8mm;padding:2mm 1mm 0;font:600 9.5pt/1.6 Inter;margin:1mm 0 3mm}
+.aluno .w{color:transparent}
+.prof .w{background:var(--hl);border:none;border-radius:3px;padding:1mm 2mm;min-height:0;color:#3d3315}
+.reading{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;margin:2mm 0 5mm;line-height:1.75}
+.reading .rt{font:600 15pt "Source Serif 4";color:var(--navy);margin-bottom:2mm}
+.legend div{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:10.5pt}
+.legend i{display:inline-block;width:7mm;height:5mm;border-radius:2px}
+.toc td:first-child{font:600 9pt Inter;color:var(--gold);width:10mm}
+.toc td:nth-child(2){font:600 9pt Inter;color:var(--navy);width:16mm}
+.opts{display:flex;gap:8mm;margin:.5mm 0 0 1mm;font-size:11pt}
+.score{float:right;font:600 10pt Inter;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:1mm 3mm}
+.wcards{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:2mm 0 5mm}
+.wcards div{border:1.5px solid var(--navy);border-radius:4px;padding:3mm;text-align:center;font:600 10pt Inter;color:var(--navy)}
+.aluno .cm{display:none}
+.prof .cm{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:700}
+
+/* apostila longa: tipografia mais compacta */
+body{font-size:10.8pt;line-height:1.45}
+.box{padding:3mm 4.5mm;margin:2.5mm 0 4mm}
+table{font-size:9.8pt;margin:1.5mm 0 3mm}
+td{padding:1.6mm 2.6mm} th{padding:1.8mm 2.6mm}
+h3{margin:5mm 0 2mm}
+ol.ex li{margin:1.3mm 0}
+.reading{padding:4mm 5mm;line-height:1.6}
+.w{min-height:7mm;margin:.5mm 0 2mm}
+.phr td{padding:1mm 2mm 1mm 0}
+.opts{font-size:10.3pt}
+.lesson.flow{break-before:auto;margin-top:8mm}
+.hd{break-inside:avoid;break-after:avoid}.hd+*{break-before:avoid}
+.cover .kicker{margin-top:22mm}.cover .desc{margin-top:8mm}.cover .units{margin-top:9mm}.cover .units div{padding:2mm 0}
+
+/* ---------- capa ilustrada (opção C, 2026-11-17) ---------- */
+.capa{page:cover;width:210mm;height:297mm;position:relative;background:#fff;padding:20mm 22mm;break-after:page;overflow:hidden}
+.capa .frame{position:absolute;inset:10mm;border:1.5px solid var(--gold);border-radius:4mm}
+.capa .top{display:flex;justify-content:space-between;align-items:center;position:relative}
+.capa .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 7.5pt Inter;letter-spacing:.18em;padding:2mm 3.5mm;text-transform:uppercase}
+.capa .brand{font:600 8.5pt Inter;letter-spacing:.42em;color:var(--navy)}
+.capa .scene{position:relative;height:110mm;margin-top:14mm}
+.capa .scene .circ{position:absolute;left:50%;top:50%;width:92mm;height:92mm;margin:-46mm 0 0 -46mm;border-radius:50%;background:var(--beige)}
+.capa .scene svg{position:absolute;width:40mm;height:40mm}
+.capa .center{text-align:center}
+.capa .kick{font:600 8pt Inter;letter-spacing:.3em;color:var(--gold);text-transform:uppercase;margin:0}
+.capa h1{font:600 56pt/1 "Source Serif 4",serif;margin:5mm 0 0;color:var(--navy);letter-spacing:-.01em}
+.capa h1 span{color:var(--gold)}
+.capa .gold{width:30mm;height:4px;background:var(--gold);margin:7mm auto}
+.capa .sub{font:italic 400 15pt "Source Serif 4";color:var(--muted)}
+.capa .meta{position:absolute;left:22mm;right:22mm;bottom:22mm;display:flex;justify-content:space-between;font:500 9.5pt Inter;color:var(--muted)}
+.capa .meta b{display:block;font:700 6.5pt Inter;letter-spacing:.2em;color:var(--gold);margin-bottom:1mm}
+
+/* ---------- sumário ---------- */
+.sumario{break-after:page}
+.sumario h2.t1{font-size:30pt}
+.sumario .grp{font:700 7.5pt Inter;letter-spacing:.2em;color:var(--gold);margin:7mm 0 1.5mm;text-transform:uppercase}
+.sumario .row{display:flex;align-items:baseline;gap:4mm;padding:2.6mm 0;border-bottom:1px solid #ece6d9;font-size:12pt}
+.sumario .row i{font:700 10pt Inter;font-style:normal;color:var(--gold);width:9mm}
+.sumario .row span{flex:1}
+.sumario .row em{font:400 9pt Inter;font-style:normal;color:var(--muted);margin-left:2mm}
+.sumario .row b{font:600 11pt Inter;color:var(--navy)}
+
+/* 7º ano final */
+.vocab td{height:9.5mm;background:#fff}
+.irr{font-size:9pt}.irr td,.irr th{padding:1.1mm 2mm}.irr td:nth-child(4){width:3mm;background:#fff;border:none}
+.irr td:nth-child(1),.irr td:nth-child(5){font-weight:650}
+h2.t1 .score{margin-top:2mm}
+.match .al li{margin:1.8mm 0}
+.sum td{padding:1.3mm 2.2mm;font-size:9.4pt}
+.cols2 .ex li{font-size:10.2pt}
+.cando li{margin:.7mm 0}.cando{padding:3.5mm 5mm;margin-top:4mm}
+.sim ol.ex li{margin:.9mm 0}.sim h3{margin:4mm 0 1.5mm}.sim .reading{padding:3mm 4.5mm;line-height:1.5}.sim p{margin-bottom:2mm}
+
+/* ---------- extras ---------- */
+.opts4{display:grid;grid-template-columns:1fr 1fr;gap:.4mm 6mm;font-size:10.2pt;margin:.8mm 0 0}
+.prof .opts4 .c{padding:0 1.2mm}
+ol.mcq>li{margin:2.4mm 0;break-inside:avoid}
+.signs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm 4mm;margin:2mm 0 3mm}
+.sign{border:2px solid var(--navy);border-radius:5px;text-align:center;padding:2.2mm 2mm;font:800 10.5pt Inter;letter-spacing:.06em;color:var(--navy);background:#fff}
+.sign i{display:block;font:500 7.5pt Inter;letter-spacing:.02em;color:var(--muted);font-style:normal;margin-top:.6mm}
+.sign.red{border-color:#b23a3a;color:#b23a3a}
+.sign.grn{border-color:#4f8a4b;color:#3f7a3b}
+.pts{font:600 7.5pt Inter;color:var(--gold);margin-left:2mm;letter-spacing:.04em}
+table.data td,table.data th{text-align:center}
+table.data td:first-child{text-align:left}
+.bank{border:1.3px dashed var(--gold);border-radius:4px;padding:1.6mm 3mm;margin:1mm 0 2.5mm;font:500 9.5pt Inter;color:var(--navy);text-align:center;word-spacing:3mm}
+.lesson.nova{break-before:page;margin-top:0}
+.b.s1{min-width:7mm;padding:0 1mm}
+.reading{break-inside:avoid}
+</style></head><body class="aluno"><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="ic-trophy" viewBox="0 0 48 48"><path fill="none" stroke="#1d2448" stroke-width="2.4" stroke-linejoin="round" d="M15 7h18v10a9 9 0 0 1-18 0zM24 26v8M16 41h16l-2-7H18z"/><path fill="none" stroke="#c39a2b" stroke-width="2.4" stroke-linecap="round" d="M15 10H8a6 6 0 0 0 7 9M33 10h7a6 6 0 0 1-7 9"/></symbol>
+<symbol id="ic-scale" viewBox="0 0 48 48"><path fill="none" stroke="#1d2448" stroke-width="2.4" stroke-linecap="round" d="M24 7v33M14 41h20M9 13h30"/><path fill="none" stroke="#c39a2b" stroke-width="2.4" stroke-linejoin="round" d="M9 13l-5 12h10zM39 13l-5 12h10z"/><path fill="none" stroke="#c39a2b" stroke-width="2.4" d="M4 25a5 4 0 0 0 10 0M34 25a5 4 0 0 0 10 0"/></symbol>
+<symbol id="ic-sign" viewBox="0 0 48 48"><circle fill="none" stroke="#1d2448" stroke-width="2.4" cx="24" cy="20" r="14"/><path fill="none" stroke="#c39a2b" stroke-width="2.4" stroke-linecap="round" d="M14 30L34 10"/><path fill="none" stroke="#1d2448" stroke-width="2.4" stroke-linecap="round" d="M24 34v9M18 43h12"/></symbol>
+</defs></svg>
+<section class="capa">
+  <div class="frame"></div>
+  <div class="top"><span class="tag">Caderno do Aluno</span><span class="brand">&nbsp;</span></div>
+  <div class="scene"><div class="circ"></div>
+    <svg style="left:22mm;top:14mm"><use href="#ic-scale"/></svg>
+    <svg style="left:64mm;top:50mm;width:44mm;height:44mm"><use href="#ic-trophy"/></svg>
+    <svg style="right:22mm;top:10mm"><use href="#ic-sign"/></svg></div>
+  <div class="center">
+    <p class="kick">Inglês · 7º ano · Reavaliação Final · 02/12</p>
+    <h1>Extra <span>Practice</span></h1>
+    <div class="gold"></div>
+    <div class="sub">comparatives, superlatives and modal verbs</div>
+  </div>
+  <div class="meta"><span><b>ALUNO(A)</b>______________________________</span><span><b>PROFESSOR</b>Tiago</span><span><b>TURMA</b>7º ano</span></div>
+</section>
+
+<section class="lesson sumario" style="break-before:auto">
+  <p class="kick">Conteúdo</p>
+  <h2 class="t1">Sumário</h2>
+  <div class="rule"></div>
+  <div class="grp">Antes de começar</div>
+  <div class="row"><i>—</i><span>Como usar este caderno</span><b>3</b></div>
+  <div class="grp">Comparatives and superlatives</div>
+  <div class="row"><i>01</i><span>Lembrete: comparatives and superlatives<em>regras, ortografia, than × the, as … as</em></span><b>4</b></div>
+  <div class="row"><i>02</i><span>Comparatives and superlatives: exercises<em>A–H</em></span><b>5</b></div>
+  <div class="grp">Modal verbs</div>
+  <div class="row"><i>03</i><span>Lembrete: modal verbs<em>must, mustn't, have to, don't have to, should, might, can, can't</em></span><b>8</b></div>
+  <div class="row"><i>04</i><span>Modal verbs: exercises<em>A–J</em></span><b>9</b></div>
+  <div class="grp">Fechamento</div>
+  <div class="row"><i>05</i><span>Mixed challenge<em>os dois assuntos juntos · 50 pontos</em></span><b>13</b></div>
+</section>
+
+<section class="lesson" style="break-before:auto">
+  <p class="kick">Antes de começar</p>
+  <h2 class="t1">Como usar este caderno</h2>
+  <div class="rule"></div>
+  <p>Este caderno é um <b>treino a mais</b> para a Reavaliação Final de inglês (<b>02/12</b>), só com dois assuntos que sempre caem: <b>comparatives and superlatives</b> e <b>modal verbs</b>. Todos os exercícios são <b>novos</b>: nenhum repete a apostila de revisão.</p>
+  <p>Cada assunto começa com um <b>lembrete</b> de uma ou duas páginas. Leia o lembrete <b>antes</b> de fazer os exercícios e volte a ele sempre que ficar em dúvida. No final, o <b>Mixed challenge</b> mistura os dois assuntos, no estilo da prova.</p>
+  <div class="legend">
+    <div><i style="background:var(--beige);border:1px solid var(--beige-b)"></i><span><b>Estrutura:</b> a regra, com a forma e exemplos.</span></div>
+    <div><i style="background:var(--blue);border:1px solid var(--blue-b)"></i><span><b>Dica:</b> um jeito rápido de decidir qual forma usar.</span></div>
+    <div><i style="background:var(--red);border-left:3px solid var(--red-b)"></i><span><b>Erro comum:</b> os deslizes que mais tiram ponto na prova.</span></div>
+    <div><i style="background:var(--navy2)"></i><span><b>Practice:</b> exercícios para fixar a regra.</span></div>
+    <div><i style="background:var(--gold)"></i><span><b>Extra:</b> mais difíceis, no estilo das questões da prova.</span></div>
+  </div>
+
+  <div class="box dica"><div class="h">Como estudar com este caderno</div>
+    <ul>
+      <li>Faça os exercícios <b>a lápis</b> e corrija com o professor. Marque com um ✗ os itens que errou.</li>
+      <li>Antes da prova, refaça <b>só os itens marcados</b> e releia o quadro <b>Erros comuns</b> de cada lembrete.</li>
+      <li>Faça o <b>Mixed challenge</b> sem consultar nada, em <b>30 minutos</b>, como se fosse a prova.</li>
+    </ul></div>
+
+  
+</section>
+<!-- ============ 01 lembrete ============ -->
+<section class="lesson">
+  <p class="kick">01 · Lembrete</p>
+  <h2 class="t1">Lembrete: comparatives and superlatives</h2>
+  <div class="rule"></div>
+  <p>Usamos o <b>comparativo</b> para comparar <b>duas</b> coisas, pessoas ou lugares (<i>mais … do que</i>). Usamos o <b>superlativo</b> para dizer qual é <b>o mais</b> de um grupo de três ou mais (<i>o mais …, a mais …</i>). A forma muda conforme o <b>tamanho do adjetivo</b>.</p>
+
+  <table>
+    <tr><th style="width:44mm">Tipo de adjetivo</th><th>Comparativo (+ than)</th><th>Superlativo (the + …)</th></tr>
+    <tr><td class="k">curto (1 sílaba)</td><td>tall → tall<b>er</b> than · cheap → cheap<b>er</b> than</td><td>the tall<b>est</b> · the cheap<b>est</b></td></tr>
+    <tr><td class="k">curto terminado em -e</td><td>safe → safe<b>r</b> · wide → wide<b>r</b></td><td>the safe<b>st</b> · the wide<b>st</b></td></tr>
+    <tr><td class="k">consoante + vogal + consoante</td><td>wet → we<b>tt</b>er · fat → fa<b>tt</b>er · sad → sa<b>dd</b>er</td><td>the we<b>tt</b>est · the fa<b>tt</b>est · the sa<b>dd</b>est</td></tr>
+    <tr><td class="k">terminado em consoante + y</td><td>funny → funn<b>ier</b> · heavy → heav<b>ier</b></td><td>the funn<b>iest</b> · the heav<b>iest</b></td></tr>
+    <tr><td class="k">longo (2 sílabas ou mais, sem -y)</td><td><b>more</b> beautiful than · <b>more</b> careful than</td><td><b>the most</b> beautiful · <b>the most</b> careful</td></tr>
+    <tr><td class="k">irregulares</td><td>good → <b>better</b> · bad → <b>worse</b> · far → <b>farther / further</b></td><td><b>the best</b> · <b>the worst</b> · <b>the farthest / furthest</b></td></tr>
+  </table>
+
+  <div class="box est"><div class="h">Estrutura na frase</div>
+    <p><b>Comparativo:</b> A + verbo + <b>adjetivo-er / more + adjetivo</b> + <b>than</b> + B<br>
+    <i>A bike is <b>cheaper than</b> a car. · Maths is <b>more difficult than</b> Art for me.</i></p>
+    <p><b>Superlativo:</b> <b>the</b> + <b>adjetivo-est / most + adjetivo</b> + <b>in</b> (lugar, grupo) / <b>of</b> (período, número)<br>
+    <i>Lucas is <b>the tallest</b> boy <b>in</b> my class. · It was <b>the best</b> day <b>of</b> my life. · She's <b>the youngest of</b> the three sisters.</i></p>
+    <p><b>Igualdade:</b> <b>as</b> + adjetivo + <b>as</b> (tão … quanto) · <b>not as</b> + adjetivo + <b>as</b> (não tão … quanto)<br>
+    <i>My phone is <b>as old as</b> yours. · The bus is <b>not as fast as</b> the train.</i></p>
+    <p><b>Inferioridade:</b> <b>less</b> + adjetivo + than (menos … do que) · <b>the least</b> + adjetivo (o menos …)<br>
+    <i>This film is <b>less boring than</b> the first one. · It's <b>the least expensive</b> option.</i></p></div>
+
+  <div class="two">
+    <div class="box dica"><div class="h">Dica: than × the</div>
+      <p><b>Duas coisas</b>? Use <b>than</b> depois do adjetivo.<br><b>Uma de um grupo</b>? Use <b>the</b> antes do adjetivo.<br>
+      Palavras-pista do superlativo: <i>in the world, in my class, of all, ever</i>.</p></div>
+    <div class="box dica"><div class="h">Dica: superlativo + ever</div>
+      <p>Muito comum na prova: <b>the + superlativo + I have ever + particípio</b>.<br>
+      <i>It's <b>the funniest</b> film I <b>have ever seen</b>.</i><br>
+      <i>one of the + superlativo + plural:</i> <i>one of <b>the biggest cities</b></i>.</p></div>
+  </div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>more cheap</s> → <span class="ok">cheaper</span> · <s>beautifuller</s> → <span class="ok">more beautiful</span> · <s>more better</s> → <span class="ok">better</span><br>
+    <s>She is taller that me.</s> → <span class="ok">She is taller <b>than</b> me.</span> (é <b>than</b>, não <i>that</i>)<br>
+    <s>He is the best student of the class.</s> → <span class="ok">He is the best student <b>in</b> the class.</span><br>
+    <s>funnyer · heavyest</s> → <span class="ok">funnier · heaviest</span> · <s>weter · sadest</s> → <span class="ok">wetter · saddest</span><br>
+    <s>My bag is as heavy than yours.</s> → <span class="ok">My bag is as heavy <b>as</b> yours.</span></p></div>
+</section>
+
+<!-- ============ 02 exercícios ============ -->
+<section class="lesson flow">
+  <div class="hd"><p class="kick">02 · Exercícios</p>
+  <h2 class="t1">Comparatives and superlatives: exercises</h2>
+  <div class="rule"></div>
+  <h3><span class="sk">Practice</span> A · Write the comparative and the superlative. Watch the spelling!</h3></div>
+  <table>
+    <tr><th>Adjective</th><th>Comparative</th><th>Superlative</th><th>Adjective</th><th>Comparative</th><th>Superlative</th></tr>
+    <tr><td class="k">cheap</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">popular</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+    <tr><td class="k">wet</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">far</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+    <tr><td class="k">funny</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">strong</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+    <tr><td class="k">safe</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">careful</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+    <tr><td class="k">heavy</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">sad</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+    <tr><td class="k">beautiful</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td><td class="k">bad</td><td><span class="b">&nbsp;</span></td><td><span class="b">&nbsp;</span></td></tr>
+  </table>
+
+  <h3><span class="sk">Practice</span> B · Circle the correct option.</h3>
+  <ol class="ex">
+    <li>My cat is <span>lazier</span> / more lazy than my dog.</li>
+    <li>Saturday is <span>the best</span> / the better day of the week.</li>
+    <li>A plane is faster <span>than</span> / that a train.</li>
+    <li>Gabriel is the tallest boy <span>in</span> / of our school.</li>
+    <li>This exercise is <span>more difficult</span> / difficulter than the last one.</li>
+    <li>My grandpa is the oldest <span>of</span> / in the four brothers.</li>
+    <li>I think History is <span>as</span> / so interesting as Geography.</li>
+    <li>Yesterday was the <span>rainiest</span> / most rainy day of the month.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Complete with the comparative form + <i>than</i>.</h3>
+  <ol class="ex">
+    <li>An elephant is <span class="b l">&nbsp;</span> a horse. (heavy)</li>
+    <li>My new school is <span class="b l">&nbsp;</span> my old school. (big)</li>
+    <li>Walking is <span class="b l">&nbsp;</span> sitting on the sofa all day. (healthy)</li>
+    <li>For me, chess is <span class="b l">&nbsp;</span> football. (exciting)</li>
+    <li>My test score was <span class="b l">&nbsp;</span> yours. I need to study more. (bad)</li>
+    <li>My house is <span class="b l">&nbsp;</span> from school <b>than</b> your house. (far)</li>
+    <li>Lemonade is <span class="b l">&nbsp;</span> soda at the school cafeteria. (cheap)</li>
+    <li>Today is <span class="b l">&nbsp;</span> yesterday. Take an umbrella! (wet)</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Complete with the superlative and <i>in</i> or <i>of</i>.</h3>
+  <ol class="ex">
+    <li>The Nile is <span class="b xl">&nbsp;</span> river <span class="b">&nbsp;</span> Africa. (long)</li>
+    <li>December is <span class="b xl">&nbsp;</span> month <span class="b">&nbsp;</span> the year in shops. (busy)</li>
+    <li>Marina is <span class="b xl">&nbsp;</span> student <span class="b">&nbsp;</span> our group. (organized)</li>
+    <li>That was <span class="b xl">&nbsp;</span> game <span class="b">&nbsp;</span> the season! (bad)</li>
+    <li>The blue whale is <span class="b xl">&nbsp;</span> animal <span class="b">&nbsp;</span> the world. (large)</li>
+    <li>Pedro is <span class="b xl">&nbsp;</span> <span class="b">&nbsp;</span> my three cousins. (funny)</li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> E · Rewrite the sentences with <i>as … as</i> or <i>not as … as</i>. Keep the meaning.</h3>
+  <ol class="ex">
+    <li>Ana is 12. Bia is 12 too. (old) <span class="w">&nbsp;</span></li>
+    <li>The library is quieter than the cafeteria. (noisy) <span class="w">&nbsp;</span></li>
+    <li>My bike is slower than your bike. (fast) <span class="w">&nbsp;</span></li>
+    <li>Rice costs R$ 8. Beans cost R$ 8 too. (expensive) <span class="w">&nbsp;</span></li>
+    <li>Science is easier than Maths for me. (difficult) <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> F · Look at the table. Write sentences with the words given.</h3>
+  <table class="data">
+    <tr><th>Phone</th><th>Price</th><th>Weight</th><th>Battery</th><th>Camera</th></tr>
+    <tr><td class="k">Zap X</td><td>R$ 900</td><td>150 g</td><td>1 day</td><td>★★</td></tr>
+    <tr><td class="k">Nova 5</td><td>R$ 1,500</td><td>180 g</td><td>2 days</td><td>★★★</td></tr>
+    <tr><td class="k">Ultra Pro</td><td>R$ 4,000</td><td>210 g</td><td>3 days</td><td>★★★★★</td></tr>
+  </table>
+  <ol class="ex">
+    <li>Zap X / Nova 5 / cheap <span class="w">&nbsp;</span></li>
+    <li>Ultra Pro / expensive (superlative) <span class="w">&nbsp;</span></li>
+    <li>Nova 5 / Zap X / heavy <span class="w">&nbsp;</span></li>
+    <li>Zap X / light (superlative) <span class="w">&nbsp;</span></li>
+    <li>Ultra Pro / camera / good (superlative) <span class="w">&nbsp;</span></li>
+    <li>Zap X / camera / Nova 5 / bad <span class="w">&nbsp;</span></li>
+    <li>Which phone would you buy? Why? Use a comparative or a superlative. <span class="w">&nbsp;</span></li>
+  </ol>
+
+  
+  <h3><span class="sk sp">Extra</span> G · Find and correct the mistake in each sentence.</h3>
+  <ol class="ex">
+    <li>Winter in the south is more cold than in the north. <span class="w">&nbsp;</span></li>
+    <li>This is the most good pizza in the city. <span class="w">&nbsp;</span></li>
+    <li>My brother is more young than me. <span class="w">&nbsp;</span></li>
+    <li>It's the bigest shopping mall in town. <span class="w">&nbsp;</span></li>
+    <li>Your bag is heavyer than mine. <span class="w">&nbsp;</span></li>
+    <li>She is the most intelligent girl of the school. <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> H · Write about you. Use the words in brackets.</h3>
+  <ol class="ex">
+    <li>(the best · ever) <span class="w">&nbsp;</span></li>
+    <li>(more … than) — compare two school subjects. <span class="w">&nbsp;</span></li>
+    <li>(not as … as) — compare you and a person in your family. <span class="w">&nbsp;</span></li>
+    <li>(the most … in) — talk about a place in your city. <span class="w">&nbsp;</span></li>
+  </ol>
+</section>
+<!-- ============ 03 lembrete ============ -->
+<section class="lesson nova">
+  <p class="kick">03 · Lembrete</p>
+  <h2 class="t1">Lembrete: modal verbs</h2>
+  <div class="rule"></div>
+  <p>Os <b>modal verbs</b> (verbos modais) aparecem <b>antes do verbo principal</b> e mudam o sentido da frase: mostram <b>obrigação</b>, <b>proibição</b>, <b>conselho</b>, <b>possibilidade</b>, <b>habilidade</b> ou <b>permissão</b>.</p>
+
+  <table>
+    <tr><th style="width:30mm">Modal</th><th style="width:46mm">Sentido</th><th>Exemplo</th></tr>
+    <tr><td class="k">must</td><td>obrigação forte; regra ou opinião de quem fala</td><td>You <b>must</b> wear a seat belt. · I <b>must</b> study tonight.</td></tr>
+    <tr><td class="k">mustn't</td><td><b>proibição</b>: é proibido, não faça</td><td>You <b>mustn't</b> feed the animals at the zoo.</td></tr>
+    <tr><td class="k">have to / has to</td><td>obrigação que vem de fora (regra, lei, horário)</td><td>I <b>have to</b> be at school at 7. · He <b>has to</b> wear glasses.</td></tr>
+    <tr><td class="k">don't / doesn't have to</td><td><b>não é necessário</b>, mas pode</td><td>You <b>don't have to</b> bring food. There's a snack bar.</td></tr>
+    <tr><td class="k">should</td><td>conselho, recomendação</td><td>You <b>should</b> drink more water.</td></tr>
+    <tr><td class="k">shouldn't</td><td>conselho negativo: não é uma boa ideia</td><td>You <b>shouldn't</b> play video games all night.</td></tr>
+    <tr><td class="k">might</td><td>possibilidade: talvez</td><td>Take a jacket. It <b>might</b> get cold later.</td></tr>
+    <tr><td class="k">can</td><td>habilidade · permissão · possibilidade</td><td>She <b>can</b> play the guitar. · You <b>can</b> sit here.</td></tr>
+    <tr><td class="k">can't</td><td>não consegue · não tem permissão</td><td>I <b>can't</b> find my keys. · You <b>can't</b> park here.</td></tr>
+  </table>
+
+  <div class="box est"><div class="h">Estrutura: modal + verbo na forma base (sem to)</div>
+    <p><b>(+)</b> She <b>can swim</b>. · You <b>should rest</b>. · It <b>might rain</b>. <span style="color:var(--muted)">→ sem <i>-s</i> no he/she/it e sem <i>to</i> depois do modal</span><br>
+    <b>(−)</b> She <b>can't</b> swim. · You <b>shouldn't</b> go. · It <b>might not</b> rain. <span style="color:var(--muted)">→ só acrescente <i>not</i></span><br>
+    <b>(?)</b> <b>Can</b> she swim? · <b>Should</b> I go? · <b>Must</b> we stay? <span style="color:var(--muted)">→ o modal vai para o início</span></p>
+    <p style="margin-top:2mm"><b>Have to é diferente:</b> muda com a pessoa e usa <b>do / does</b> na negativa e na pergunta.<br>
+    <i>He <b>has to</b> work. · He <b>doesn't have to</b> work. · <b>Does</b> he <b>have to</b> work? — Yes, he <b>does</b>.</i></p></div>
+
+  <div class="two">
+    <div class="box dica"><div class="h">Dica: mustn't × don't have to</div>
+      <p><b>mustn't</b> = <b>não pode</b>, é proibido.<br><b>don't have to</b> = <b>não precisa</b>, você escolhe.<br>
+      <i>You <b>mustn't</b> cheat on the test.</i><br><i>You <b>don't have to</b> use a pen. A pencil is OK.</i></p></div>
+    <div class="box dica"><div class="h">Dica: qual modal usar?</div>
+      <p>É uma regra ou lei? → <b>must / have to</b><br>É proibido? → <b>mustn't / can't</b><br>
+      É um conselho? → <b>should / shouldn't</b><br>Talvez aconteça? → <b>might</b><br>Sabe fazer? Tem permissão? → <b>can</b></p></div>
+  </div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>He musts study.</s> → <span class="ok">He must study.</span> · <s>She can to dance.</s> → <span class="ok">She can dance.</span><br>
+    <s>You should eating more fruit.</s> → <span class="ok">You should eat more fruit.</span><br>
+    <s>Do I should call him?</s> → <span class="ok">Should I call him?</span> · <s>Can you to help me?</s> → <span class="ok">Can you help me?</span><br>
+    <s>She don't have to go.</s> → <span class="ok">She doesn't have to go.</span> · <s>He have to wear a uniform.</s> → <span class="ok">He has to wear a uniform.</span></p></div>
+</section>
+
+<!-- ============ 04 exercícios ============ -->
+<section class="lesson flow">
+  <div class="hd"><p class="kick">04 · Exercícios</p>
+  <h2 class="t1">Modal verbs: exercises</h2>
+  <div class="rule"></div>
+  <h3><span class="sk">Practice</span> A · What does each sentence express? Write the letter.</h3>
+  <p class="small"><b>a</b> obligation · <b>b</b> prohibition · <b>c</b> no obligation · <b>d</b> advice · <b>e</b> possibility · <b>f</b> ability · <b>g</b> permission</p></div>
+  <ol class="ex">
+    <li>( <span class="b s1">&nbsp;</span> ) My little brother can read now.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) You mustn't swim after the red flag goes up.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) You should wear sunscreen at the beach.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) I'm not sure. The shop might be closed today.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) We don't have to wear a uniform on Fridays.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) All visitors have to show an ID at the door.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) "You can use my pencil if you want."</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · What do these signs mean? Write a sentence with <i>must, mustn't, can</i> or <i>don't have to</i>.</h3>
+  <div class="signs">
+    <div class="sign red">1 · NO PHONES<i>in the exam room</i></div>
+    <div class="sign">2 · WASH YOUR HANDS<i>hospital entrance</i></div>
+    <div class="sign grn">3 · FREE ENTRY<i>city museum</i></div>
+    <div class="sign red">4 · DON'T FEED THE MONKEYS<i>zoo</i></div>
+    <div class="sign grn">5 · WI-FI FOR STUDENTS<i>school library</i></div>
+    <div class="sign">6 · HELMET REQUIRED<i>bike park</i></div>
+  </div>
+  <ol class="ex">
+    <li><span class="w">&nbsp;</span></li>
+    <li><span class="w">&nbsp;</span></li>
+    <li><span class="w">&nbsp;</span></li>
+    <li><span class="w">&nbsp;</span></li>
+    <li><span class="w">&nbsp;</span></li>
+    <li><span class="w">&nbsp;</span></li>
+  </ol>
+
+  
+  <h3><span class="sk">Practice</span> C · Circle the correct option.</h3>
+  <ol class="ex">
+    <li>Penguins <span>can't</span> / mustn't fly, but they can swim very well.</li>
+    <li>You have a test tomorrow. You <span>should</span> / might go to bed early.</li>
+    <li>Look at those dark clouds. It <span>might</span> / should rain.</li>
+    <li>In Brazil, you <span>have to</span> / can be 18 to get a driver's license.</li>
+    <li>You <span>mustn't</span> / don't have to cross the street when the light is red.</li>
+    <li>"<span>Can</span> / Should I open the window?" "Sure, go ahead."</li>
+    <li>My dad <span>doesn't have to</span> / mustn't work on Sundays. He's free.</li>
+    <li>You <span>shouldn't</span> / can't eat so much sugar. It's bad for your teeth.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Complete with the correct form of <i>have to</i>: <i>have to, has to, don't have to, doesn't have to, do … have to, does … have to</i>.</h3>
+  <ol class="ex">
+    <li>My mother is a nurse. She <span class="b l">&nbsp;</span> work at night twice a week.</li>
+    <li>It's Saturday! I <span class="b l">&nbsp;</span> get up early.</li>
+    <li><span class="b">&nbsp;</span> you <span class="b l">&nbsp;</span> wear a uniform at your school?</li>
+    <li>Leo is lucky. He <span class="b l">&nbsp;</span> take the bus. He lives next to the school.</li>
+    <li>We <span class="b l">&nbsp;</span> finish the project by Friday. The teacher was clear.</li>
+    <li><span class="b">&nbsp;</span> your sister <span class="b l">&nbsp;</span> study on weekends?</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> E · <i>mustn't</i> or <i>don't / doesn't have to</i>?</h3>
+  <ol class="ex">
+    <li>You <span class="b l">&nbsp;</span> talk during the exam. It's against the rules.</li>
+    <li>You <span class="b l">&nbsp;</span> bring a dictionary. We have some in class.</li>
+    <li>Children <span class="b l">&nbsp;</span> play with matches. It's dangerous.</li>
+    <li>She <span class="b l">&nbsp;</span> cook tonight. We're going to a restaurant.</li>
+    <li>You <span class="b l">&nbsp;</span> touch the paintings in the museum.</li>
+    <li>We <span class="b l">&nbsp;</span> hurry. The film starts in an hour.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> F · Give advice. Use <i>should</i> or <i>shouldn't</i>.</h3>
+  <ol class="ex">
+    <li>"I got a sunburn at the beach." <span class="w">&nbsp;</span></li>
+    <li>"I can't sleep at night." <span class="w">&nbsp;</span></li>
+    <li>"I have a sore throat." <span class="w">&nbsp;</span></li>
+    <li>"I forgot my best friend's birthday." <span class="w">&nbsp;</span></li>
+    <li>"I always get bad grades in Maths." <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> G · What might happen? Write a sentence with <i>might</i>.</h3>
+  <ol class="ex">
+    <li>Tom didn't study for the test. <span class="w">&nbsp;</span></li>
+    <li>The sky is very dark. <span class="w">&nbsp;</span></li>
+    <li>Julia is coughing and sneezing. <span class="w">&nbsp;</span></li>
+    <li>The traffic is terrible today. <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> H · Rewrite as instructed.</h3>
+  <ol class="ex">
+    <li>She can ride a horse. (negative) <span class="w">&nbsp;</span></li>
+    <li>I should call the doctor. (question) <span class="w">&nbsp;</span></li>
+    <li>He has to clean his room. (negative) <span class="w">&nbsp;</span></li>
+    <li>You can speak French. (question) <span class="w">&nbsp;</span></li>
+    <li>They have to leave now. (question) <span class="w">&nbsp;</span></li>
+    <li>It might snow tomorrow. (negative) <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> I · Find and correct the mistake in each sentence.</h3>
+  <ol class="ex">
+    <li>My sister cans speak three languages. <span class="w">&nbsp;</span></li>
+    <li>You must to turn off the lights. <span class="w">&nbsp;</span></li>
+    <li>Do I should take an umbrella? <span class="w">&nbsp;</span></li>
+    <li>He don't have to work today. <span class="w">&nbsp;</span></li>
+    <li>You should going to the dentist. <span class="w">&nbsp;</span></li>
+    <li>She have to take the bus every day. <span class="w">&nbsp;</span></li>
+  </ol>
+
+  <h3><span class="sk sp">Extra</span> J · Read the email and answer.</h3>
+  <div class="reading"><div class="rt">School trip to the aquarium</div>
+    <p>Dear parents and students,</p>
+    <p>Our trip to the aquarium is next Thursday. Students <b>must</b> be at school at 7:30, because the bus leaves at 7:45 and it <b>can't</b> wait. Everybody <b>has to</b> bring the signed permission form. Students <b>don't have to</b> bring money: the ticket and lunch are included. You <b>should</b> bring a water bottle and a cap, because we are going to walk a lot. It <b>might</b> be cold inside the aquarium, so a light jacket is a good idea. Remember: you <b>mustn't</b> touch the glass or use the camera flash, because it scares the fish. You <b>can</b> buy souvenirs in the gift shop if you want.</p>
+    <p>See you on Thursday! — Ms. Carvalho</p>
+  </div>
+  <p><b>1.</b> True (T) or False (F)?</p>
+  <ol class="ex">
+    <li>( <span class="b s1">&nbsp;</span> ) Students have to pay for lunch.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) The bus leaves at 7:45.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) Students can use the camera flash in the aquarium.</li>
+    <li>( <span class="b s1">&nbsp;</span> ) Buying souvenirs is optional.</li>
+  </ol>
+  <p><b>2.</b> Answer the questions.</p>
+  <ol class="ex">
+    <li>What do all students have to bring? <span class="w">&nbsp;</span></li>
+    <li>Why should students take a light jacket? <span class="w">&nbsp;</span></li>
+    <li>Find in the email one modal of prohibition and one of possibility. <span class="w">&nbsp;</span></li>
+  </ol>
+</section>
+<!-- ============ 05 mixed ============ -->
+<section class="lesson sim" style="break-before:auto;margin-top:10mm">
+  <p class="kick">05 · Mixed challenge · 30 minutos</p>
+  <h2 class="t1">Mixed challenge <span class="score">____ / 50</span></h2>
+  <div class="rule"></div>
+  <p class="inst">Faça sem consultar o caderno, em 30 minutos. Depois corrija e volte ao lembrete do que errou.</p>
+
+  <h3>1 · Choose the correct option <span class="pts">20 points · 2 each</span></h3>
+  <ol class="ex mcq">
+    <li>Russia is ___ country in the world.
+      <div class="opts4"><span>a) the bigger</span><span>b) the biggest</span><span>c) the most big</span><span>d) bigger than</span></div></li>
+    <li>You ___ eat or drink in the computer lab. It's a school rule.
+      <div class="opts4"><span>a) don't have to</span><span>b) might</span><span>c) mustn't</span><span>d) should</span></div></li>
+    <li>My English is ___ than last year.
+      <div class="opts4"><span>a) more good</span><span>b) gooder</span><span>c) best</span><span>d) better</span></div></li>
+    <li>"I have a headache." "You ___ take a break from the computer."
+      <div class="opts4"><span>a) should</span><span>b) mustn't</span><span>c) can't</span><span>d) don't have to</span></div></li>
+    <li>This is ___ book I have ever read.
+      <div class="opts4"><span>a) the more boring</span><span>b) the most boring</span><span>c) most boring</span><span>d) boringest</span></div></li>
+    <li>I don't know where Rafa is. He ___ be at the gym.
+      <div class="opts4"><span>a) must to</span><span>b) might</span><span>c) has to</span><span>d) can to</span></div></li>
+    <li>Our classroom is not as big ___ the library.
+      <div class="opts4"><span>a) than</span><span>b) that</span><span>c) as</span><span>d) of</span></div></li>
+    <li>___ your brother have to wear glasses?
+      <div class="opts4"><span>a) Do</span><span>b) Does</span><span>c) Is</span><span>d) Has</span></div></li>
+    <li>Summer is ___ season of the year in Rio.
+      <div class="opts4"><span>a) the hottest</span><span>b) the hotest</span><span>c) the most hot</span><span>d) hotter</span></div></li>
+    <li>You ___ come to the party if you don't want to. It's OK.
+      <div class="opts4"><span>a) mustn't</span><span>b) can't</span><span>c) don't have to</span><span>d) should</span></div></li>
+  </ol>
+
+  <div style="break-inside:avoid">
+  <h3>2 · Complete the dialogue <span class="pts">16 points · 2 each</span></h3>
+  <p class="small">Use the words in brackets. Use comparatives, superlatives or modals.</p>
+  <div class="reading">
+    <p><b>Mia:</b> Which school club should I join, the theatre club or the robotics club?<br>
+    <b>Caio:</b> Well, the robotics club is <span class="b l">&nbsp;</span> (expensive) the theatre club, but it's <span class="b l">&nbsp;</span> (popular) club in the school.<br>
+    <b>Mia:</b> Do I <span class="b l">&nbsp;</span> (obligation) buy my own robot kit?<br>
+    <b>Caio:</b> No, you <span class="b l">&nbsp;</span> (no obligation). The school has kits. But you <span class="b l">&nbsp;</span> (prohibition) take them home.<br>
+    <b>Mia:</b> And the theatre club?<br>
+    <b>Caio:</b> It's <span class="b l">&nbsp;</span> (funny) than robotics, I think. But you <span class="b l">&nbsp;</span> (advice) visit both before you decide. The theatre club <span class="b l">&nbsp;</span> (possibility) have a show in December!</p>
+  </div>
+  </div>
+
+  <h3>3 · Write <span class="pts">14 points</span></h3>
+  <p><b>A.</b> Compare two places you know (your city, a beach, a shopping mall…). Write <b>three sentences</b>: one comparative, one superlative and one with <i>as … as</i> or <i>not as … as</i>. <span class="pts">6 points</span></p>
+  <div class="lines" style="--n:3"></div>
+  
+  <p><b>B.</b> A new student is starting at your school next week. Write <b>four rules or tips</b> for him or her. Use <i>must / mustn't, have to / don't have to, should / shouldn't, can / can't</i> (at least three different modals). <span class="pts">8 points</span></p>
+  <div class="lines" style="--n:4"></div>
+  
+  
+</section>
+</body></html>

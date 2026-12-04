@@ -86,8 +86,8 @@ MouseArea {
         width: Math.abs(rb.cur.x - rb.start.x)
         height: Math.abs(rb.cur.y - rb.start.y)
         radius: ShellState.rXs
-        color: Qt.alpha(ShellState.accent, 0.14)
-        border.color: Qt.alpha(ShellState.accent, 0.7)
+        color: Qt.alpha(Finder.accent, 0.14)
+        border.color: Qt.alpha(Finder.accent, 0.7)
         border.width: 1
     }
 }

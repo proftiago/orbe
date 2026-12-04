@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Orbe Navegador (motor Blink / Qt WebEngine): ~/.local/share/orbe/navegador
+exec python3 "$HOME/.local/share/orbe/navegador/main.py" "$@"

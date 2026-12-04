@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: root
@@ -119,7 +120,7 @@ ColumnLayout {
         implicitHeight: 28
         radius: 14
         color: pillArea.containsMouse ? ShellState.s5 : ShellState.s4
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Row {
             id: pillRow
             anchors.centerIn: parent
@@ -135,7 +136,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 text: pill.text
                 color: ShellState.fg
-                font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
+                font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
             }
         }
         MouseArea {

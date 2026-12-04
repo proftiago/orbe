@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/app_com_obvia_park_fundo"/>
+    <foreground android:drawable="@drawable/app_com_obvia_park_frente"/>
+    <monochrome android:drawable="@drawable/app_com_obvia_park_frente"/>
+</adaptive-icon>

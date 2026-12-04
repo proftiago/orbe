@@ -22,7 +22,7 @@ Singleton {
     property var soundsOff: ({})       // eventos com o som desligado, um a um (Configurações › Som): { message: true… }
     property bool contrast: false      // mais contraste: textos secundários mais claros (Aparência)
     property bool dock: false          // barra de apps embaixo (dock/Dock.qml), ligada na Aparência
-    property string barLayout: "island" // "island" (ilha + bolinhas) ou "pill" (tudo numa pill só), na Aparência
+    property string barLayout: "island" // "island" (ilha + bolinhas), "pill" (tudo numa pill só) ou "tab" (lingueta presa à borda), na Aparência
     property string launcherStyle: "classic" // Super+Espaço: "classic" | "spotlight" | "launchpad" | "vicinae" (Aparência › Launcher)
     property bool widgets: true        // widgets na área de trabalho (today/Widgets.qml)
     property bool autoLight: false     // tema claro de dia e escuro à noite (o "par" do tema em themes.json)
@@ -30,7 +30,7 @@ Singleton {
     property string nightTheme: ""
     property real glassAlpha: 0.40     // estilo Vidro: 0.32 (transparente) a 0.90 (fosco); abaixo de 0.3 o Hyprland não desfoca
     function savePrefs() { prefsFile.setText(JSON.stringify({ clock24: clock24, uiFont: uiFont, sounds: sounds, soundsOff: soundsOff, style: style, contrast: contrast, dock: dock, widgets: widgets, theme: theme, autoLight: autoLight,
-                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout, launcherStyle: launcherStyle })) }
+                                                              dayTheme: dayTheme, nightTheme: nightTheme, glassAlpha: glassAlpha, barLayout: barLayout, launcherStyle: launcherStyle, reduceMotion: reduceMotion })) }
 
     // ---------- Tema (services/themes.json) ----------
     // Cores de toda a interface. Níveis: bg (fundo das janelas), s0..s5
@@ -102,7 +102,7 @@ Singleton {
     readonly property color textFaint: contrast ? Qt.tint(t.fgFaint, Qt.alpha(t.fg, 0.5)) : t.fgFaint  // dicas, textos de fundo
     function setContrast(on) { contrast = on; savePrefs() }
     function setDock(on) { dock = on; savePrefs() }
-    function setBarLayout(l) { barLayout = l === "pill" ? "pill" : "island"; savePrefs() }
+    function setBarLayout(l) { barLayout = ["pill", "tab"].includes(l) ? l : "island"; savePrefs() }
     // O Vicinae é um programa à parte: o serviço dele só fica ligado quando escolhido
     function setLauncherStyle(l) {
         launcherStyle = ["classic", "spotlight", "launchpad", "vicinae"].includes(l) ? l : "classic"
@@ -159,12 +159,16 @@ Singleton {
     readonly property int rXl: 24 + rBump
     // Mola única do shell (ilha, barra, dock, notificações, workspaces): tudo se
     // move do mesmo jeito. Abrir: com um balanço; fechar: firme; Pop: toques e hover.
-    readonly property real springOpen: 4
-    readonly property real dampOpen: 0.3
-    readonly property real springClose: 6
-    readonly property real dampClose: 0.62
-    readonly property real springPop: 5
-    readonly property real dampPop: 0.25
+    // Menos movimento (Aparência › Leitura): as molas param sem balançar e
+    // mais rápido; o que pisca ou pulsa fica parado.
+    property bool reduceMotion: false
+    function setReduceMotion(on) { reduceMotion = on; savePrefs() }
+    readonly property real springOpen: reduceMotion ? 9 : 4
+    readonly property real dampOpen: reduceMotion ? 1 : 0.3
+    readonly property real springClose: reduceMotion ? 9 : 6
+    readonly property real dampClose: reduceMotion ? 1 : 0.62
+    readonly property real springPop: reduceMotion ? 9 : 5
+    readonly property real dampPop: reduceMotion ? 1 : 0.25
     // Contorno da ilha e dos menus: no claro separa o menu do fundo (sem ele fica tudo chapado)
     readonly property int panelBorder: light && style !== "glass" ? 1 : 0
     readonly property color panelEdge: Qt.alpha(t.fg, 0.16)
@@ -245,6 +249,9 @@ Singleton {
         interval: 800
         // Tema + destaque no terminal, GTK/Qt, bordas e ícones (hypr/scripts/orbe-theme)
         onTriggered: {
+            // Os apps fora da casca (Correio, Conversas) leem tema, destaque e fonte daqui
+            lookFile.setText(JSON.stringify({ theme: root.theme, accent: root.accent.toString().slice(0, 7),
+                                              mono: root.mono, uiFont: root.uiFont }))
             themeApply.command = [Paths.lib + "/orbe-theme",
                                   root.theme, root.accent.toString().slice(0, 7)]
             themeApply.running = true
@@ -252,6 +259,8 @@ Singleton {
     }
     // Sobe quando o orbe-theme termina: as pastas (MacTahoe-accent) foram recoloridas
     property int iconRev: 0
+    FileView { id: lookFile; path: Quickshell.env("HOME") + "/.cache/orbe/look.json"; printErrors: false }
+    onUiFontChanged: themeSync.restart()
     Process { id: themeApply; onExited: { folderList.reload(); root.iconRev++ } }
     readonly property string folderDir: Quickshell.env("HOME") + "/.local/share/icons/MacTahoe-accent/places/scalable/"
     property var folderNames: ({})
@@ -273,6 +282,13 @@ Singleton {
     }
     Process { id: uniformJob; command: ["python3", "-I", Paths.lib + "/orbe-uniform-icons"]; running: true }
     function refreshUniformIcons() { uniformJob.running = false; uniformJob.running = true }
+    // App novo instalado (ou removido): o Quickshell atualiza a lista de .desktop; gera os ícones de novo
+    // depois de uns segundos (o pacman copia o ícone junto, e várias instalações seguidas viram uma só)
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { uniformDebounce.restart() }
+    }
+    Timer { id: uniformDebounce; interval: 4000; onTriggered: root.refreshUniformIcons() }
 
     // Ícone do tema; pastas vêm do SVG recolorido (muda na hora com o tema)
     function icon(name, fallback) {
@@ -303,6 +319,7 @@ Singleton {
             if (pr.sounds !== undefined) sounds = pr.sounds
             if (pr.style && pr.style in styles) style = pr.style
             if (pr.contrast !== undefined) contrast = pr.contrast
+            if (pr.reduceMotion !== undefined) reduceMotion = pr.reduceMotion
             if (pr.dock !== undefined) dock = pr.dock
             if (pr.widgets !== undefined) widgets = pr.widgets
             if (pr.theme) theme = pr.theme
@@ -332,7 +349,7 @@ Singleton {
         function scale(v: real): void { root.setUiScale(v) }
         // qs ipc call theme setStyle black | glass | soft
         function setStyle(name: string): void { root.setStyle(name) }
-        // qs ipc call theme barLayout island | pill
+        // qs ipc call theme barLayout island | pill | tab
         function barLayout(name: string): void { root.setBarLayout(name) }
         // qs ipc call theme launcher classic | spotlight | launchpad | vicinae
         function launcher(name: string): void { root.setLauncherStyle(name) }

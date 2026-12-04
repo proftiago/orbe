@@ -36,8 +36,8 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, stage.width - 60); elide: Text.ElideMiddle
-                    text: gal.e?.name ?? ""
-                    color: ShellState.fg; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
+                    text: gal.fm.label(gal.e)
+                    color: Finder.fg; font.family: gal.fm.font; font.pixelSize: 16; font.bold: true
                 }
                 TagDots {
                     anchors.verticalCenter: parent.verticalCenter
@@ -49,7 +49,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: gal.e ? gal.fm.kind(gal.e) + (gal.e.dir ? "" : "  ·  " + gal.fm.human(gal.e.size)) + "  ·  " + gal.fm.when(gal.e.mtime) : ""
-                color: ShellState.textDim; font.family: gal.fm.font; font.pixelSize: 12
+                color: Finder.text2; font.family: gal.fm.font; font.pixelSize: 12
             }
         }
         MouseArea {
@@ -77,8 +77,8 @@ Item {
             required property var modelData
             readonly property bool sel: gal.fm.isSel(modelData)
             width: 84; height: 84; radius: ShellState.rMd
-            color: sel ? Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.18) : m2.containsMouse ? ShellState.s1 : "transparent"
-            border.width: sel ? 2 : 0; border.color: ShellState.accent
+            color: sel ? Qt.rgba(Finder.accent.r, Finder.accent.g, Finder.accent.b, 0.18) : m2.containsMouse ? Finder.s1 : "transparent"
+            border.width: sel ? 2 : 0; border.color: Finder.accent
             FileIcon { anchors.centerIn: parent; size: 64; e: th.modelData }
             ItemMouse { id: m2; anchors.fill: parent; e: th.modelData; fm: gal.fm; menu: gal.menu; root: gal.root }
             FolderDrop { anchors.fill: parent; e: th.modelData; fm: gal.fm; root: gal.root }

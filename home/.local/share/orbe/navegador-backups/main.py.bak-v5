@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Orbe Navegador: navegador do Orbe (motor Blink, pelo Qt WebEngine).
+
+Abas na lateral de vidro, espaços (Fast Fluent / Pessoal / Estudos), atalhos
+fixos e uma nova aba com o seu dia (agenda, quem está esperando, mais visitados).
+
+    orbe-navegador [URL]     abre (ou manda a URL para a janela já aberta)
+
+Sessão e dados: ~/.local/share/orbe-navegador (perfil, abas, histórico)
+Configuração: ~/.config/orbe/navegador.json (atalhos fixos, nomes dos espaços)
+"""
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+from datetime import datetime
+
+from PyQt6.QtCore import QObject, QUrl, pyqtSignal, pyqtSlot, pyqtProperty, QTimer, Qt
+from PyQt6.QtGui import QIcon
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
+from PyQt6.QtWebEngineQuick import QtWebEngineQuick
+from PyQt6.QtWidgets import QApplication
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser("~")
+DATA = os.path.join(HOME, ".local/share/orbe-navegador")
+SESSION = os.path.join(DATA, "sessao.json")
+HISTORY = os.path.join(DATA, "historico.json")
+CONFIG = os.path.join(HOME, ".config/orbe/navegador.json")
+THEMES = os.path.join(HOME, ".config/quickshell/services/themes.json")
+CALENDAR = os.path.join(HOME, ".cache/orbe/calendar.json")
+WEATHER = os.path.join(HOME, ".cache/orbe/weather.json")
+CORREIO = os.path.join(HOME, ".local/state/orbe/correio.json")      # escrito pelo Orbe Correio
+CONVERSAS = os.path.join(HOME, ".local/state/orbe/conversas.json")  # escrito pelo Orbe Conversas
+SOCKET = "orbe-navegador"
+APP_ICON = "orbe-navegador"
+
+DEFAULT_PINS = [
+    {"name": "Gmail", "url": "https://mail.google.com/", "color": "#5b6cff"},
+    {"name": "Caderno", "url": "https://caderno-tiago.netlify.app/", "color": "#ff5a4f"},
+    {"name": "Gestão", "url": "https://gestao.fastfluent.com.br/", "color": "#3b5bff"},
+    {"name": "Portal", "url": "https://tasks.fastfluent.com.br/", "color": "#30d158"},
+    {"name": "YouTube", "url": "https://www.youtube.com/", "color": "#ff3b3b"},
+    {"name": "Agenda", "url": "https://calendar.google.com/", "color": "#ffb020"},
+    {"name": "Drive", "url": "https://drive.google.com/", "color": "#34c759"},
+    {"name": "Site", "url": "https://fastfluent.com.br/", "color": "#e8a830"},
+]
+DEFAULT_SPACES = ["Fast Fluent", "Pessoal", "Estudos"]
+
+
+def jload(p, d):
+    try:
+        return json.load(open(p))
+    except Exception:
+        return d
+
+
+def jsave(p, data):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+def load_theme():
+    try:
+        data = json.load(open(THEMES))
+        tid = "noir"
+        sdir = os.path.join(HOME, ".local/state/quickshell/by-shell")
+        for d in sorted(os.listdir(sdir), key=lambda d: os.path.getmtime(os.path.join(sdir, d)), reverse=True):
+            p = os.path.join(sdir, d, "prefs.json")
+            if os.path.exists(p):
+                tid = json.load(open(p)).get("theme", tid)
+                break
+        return data["themes"].get(tid) or data["themes"]["noir"]
+    except Exception:
+        return {"bg": "#000000", "fg": "#ffffff", "accent": "#ffffff", "blue": "#0a84ff", "green": "#30d158", "red": "#ff453a"}
+
+
+def chrome_version():
+    try:
+        out = subprocess.run(["google-chrome-stable", "--version"], capture_output=True, text=True, timeout=5).stdout
+        m = re.search(r"(\d+\.\d+\.\d+\.\d+)", out)
+        if m:
+            return m[1]
+    except Exception:
+        pass
+    return "157.0.8103.78"
+
+
+CHROME = chrome_version()
+USER_AGENT = (f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+              f"Chrome/{CHROME.split('.')[0]}.0.0.0 Safari/537.36")
+
+DOMAIN = re.compile(r"^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(/.*)?$", re.I)
+
+
+class Backend(QObject):
+    toast = pyqtSignal(str)
+    openRequested = pyqtSignal(str)
+    themeChanged = pyqtSignal()
+    pinsChanged = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self._theme = load_theme()
+        self.cfg = jload(CONFIG, {})
+        self.cfg.setdefault("pins", DEFAULT_PINS)
+        self.cfg.setdefault("spaces", DEFAULT_SPACES)
+        if not os.path.exists(CONFIG):
+            jsave(CONFIG, self.cfg)
+        self._history = jload(HISTORY, {})
+        self._histDirty = False
+        self._histTimer = QTimer(self, interval=5000, timeout=self._flushHistory)
+        self._histTimer.start()
+        self._themeTimer = QTimer(self, interval=5000, timeout=self._checkTheme)
+        self._themeTimer.start()
+
+    # ------------------------------------------------------------ básico
+    @pyqtProperty("QVariantMap", notify=themeChanged)
+    def theme(self):
+        return self._theme
+
+    def _checkTheme(self):
+        t = load_theme()
+        if t != self._theme:
+            self._theme = t
+            self.themeChanged.emit()
+
+    @pyqtProperty(str, constant=True)
+    def userAgent(self):
+        return USER_AGENT
+
+    @pyqtProperty(str, constant=True)
+    def chromeVersion(self):
+        return CHROME
+
+    @pyqtProperty(str, constant=True)
+    def dataPath(self):
+        return DATA
+
+    @pyqtProperty(str, constant=True)
+    def downloadDir(self):
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
+        return d or os.path.join(HOME, "Downloads")
+
+    # ------------------------------------------------------------ sessão
+    @pyqtSlot(result=str)
+    def loadSession(self):
+        s = jload(SESSION, None)
+        if not s or not s.get("spaces"):
+            s = {"current": 0, "spaces": [{"name": n, "tabs": [], "active": 0} for n in self.cfg["spaces"]]}
+        return json.dumps(s)
+
+    @pyqtSlot(str)
+    def saveSession(self, text):
+        try:
+            jsave(SESSION, json.loads(text))
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------ vidro igual ao terminal
+    @pyqtProperty(float, constant=True)
+    def glassOpacity(self):
+        """A mesma transparência do kitty (background_opacity do tema), sem desfoque."""
+        try:
+            for line in open(os.path.join(HOME, ".config/kitty/colors.conf")):
+                if line.split()[:1] == ["background_opacity"]:
+                    return float(line.split()[1])
+        except (OSError, ValueError, IndexError):
+            pass
+        return 0.7
+
+    # ------------------------------------------------------------ lateral
+    @pyqtProperty(float, constant=True)
+    def sidebarWidth(self):
+        return float(self.cfg.get("sidebarWidth", 270))
+
+    @pyqtSlot(float)
+    def setSidebarWidth(self, w):
+        self.cfg["sidebarWidth"] = round(w)
+        jsave(CONFIG, self.cfg)
+
+    # ------------------------------------------------------------ atalhos fixos
+    @pyqtProperty("QVariantList", notify=pinsChanged)
+    def pins(self):
+        return self.cfg["pins"]
+
+    @pyqtSlot(str, str)
+    def addPin(self, url, title):
+        if any(p["url"] == url for p in self.cfg["pins"]):
+            self.toast.emit("Já está nos atalhos")
+            return
+        palette = ["#5b6cff", "#ff5a4f", "#3b5bff", "#30d158", "#ff3b3b", "#ffb020", "#bf5af2", "#64d2ff"]
+        name = (title or urllib.parse.urlparse(url).hostname or url).split(" ")[0][:14]
+        self.cfg["pins"].append({"name": name, "url": url, "color": palette[len(self.cfg["pins"]) % len(palette)]})
+        jsave(CONFIG, self.cfg)
+        self.pinsChanged.emit()
+        self.toast.emit("Fixado nos atalhos: " + name)
+
+    @pyqtSlot(int)
+    def removePin(self, i):
+        if 0 <= i < len(self.cfg["pins"]):
+            p = self.cfg["pins"].pop(i)
+            jsave(CONFIG, self.cfg)
+            self.pinsChanged.emit()
+            self.toast.emit("Tirado dos atalhos: " + p["name"])
+
+    # ------------------------------------------------------------ endereço
+    @pyqtSlot(str, result=str)
+    def resolve(self, text):
+        t = text.strip()
+        if not t:
+            return ""
+        if re.match(r"^[a-z][a-z0-9+.-]*://", t, re.I) or t.startswith(("about:", "file:", "data:")):
+            return t
+        if t.startswith("localhost") or re.match(r"^\d+\.\d+\.\d+\.\d+(:\d+)?", t):
+            return "http://" + t
+        if " " not in t and DOMAIN.match(t):
+            return "https://" + t
+        return "https://www.google.com/search?q=" + urllib.parse.quote_plus(t)
+
+    @pyqtSlot(str, str)
+    def visit(self, url, title):
+        if not url.startswith("http") or url.startswith("https://orbe.nova"):
+            return
+        key = url.split("#")[0]
+        h = self._history.get(key) or {"title": "", "n": 0, "t": 0}
+        h["n"] += 1
+        h["t"] = int(time.time())
+        if title:
+            h["title"] = title[:200]
+        self._history[key] = h
+        self._histDirty = True
+
+    @pyqtSlot(str, str)
+    def setTitle(self, url, title):
+        key = url.split("#")[0]
+        if key in self._history and title:
+            self._history[key]["title"] = title[:200]
+            self._histDirty = True
+
+    def _flushHistory(self):
+        if not self._histDirty:
+            return
+        if len(self._history) > 4000:
+            keep = sorted(self._history.items(), key=lambda kv: kv[1]["t"], reverse=True)[:3000]
+            self._history = dict(keep)
+        jsave(HISTORY, self._history)
+        self._histDirty = False
+
+    @pyqtSlot(str, result="QVariantList")
+    def suggest(self, text):
+        t = text.strip().lower()
+        if not t:
+            return []
+        out = []
+        now = time.time()
+        for url, h in self._history.items():
+            hay = (url + " " + h.get("title", "")).lower()
+            if t in hay:
+                score = h["n"] * 2 + (10 if url.lower().split("//")[-1].startswith(t) else 0) - (now - h["t"]) / 86400 / 7
+                out.append((score, url, h.get("title", "")))
+        out.sort(reverse=True)
+        return [{"kind": "historico", "url": u, "title": ti or u} for _, u, ti in out[:6]]
+
+    @pyqtSlot()
+    def clearHistory(self):
+        self._history = {}
+        self._histDirty = True
+        self._flushHistory()
+        self.toast.emit("Histórico apagado")
+
+    # ------------------------------------------------------------ downloads
+    @pyqtSlot(str, str)
+    def downloaded(self, name, folder):
+        path = os.path.join(folder, name)
+        subprocess.Popen(["notify-send", "-a", "Orbe Navegador", "-i", APP_ICON, "Download concluído", name],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.toast.emit("Baixado: " + name)
+
+    @pyqtSlot(str)
+    def openPath(self, path):
+        subprocess.Popen(["xdg-open", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # ------------------------------------------------------------ nova aba
+    @pyqtSlot(result=str)
+    def newTabHtml(self):
+        t = self._theme
+        now = datetime.now()
+        h = now.hour
+        greet = "Bom dia" if 5 <= h < 12 else "Boa tarde" if h < 18 else "Boa noite"
+        dias = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+        meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+        date = f"{dias[now.weekday()]}, {now.day} de {meses[now.month - 1]}"
+        w = jload(WEATHER, {})
+        if w.get("temp") is not None and time.time() - w.get("time", 0) < 6 * 3600:
+            date += f" · {w['temp']}° {html.escape(str(w.get('desc', '')).lower())}"
+        # agenda de hoje
+        start = datetime.combine(now.date(), datetime.min.time()).timestamp() * 1000
+        evs = [e for e in jload(CALENDAR, {}).get("events", []) if not e.get("allDay") and start <= e["start"] < start + 86400_000]
+        evs.sort(key=lambda e: e["start"])
+        nowms = time.time() * 1000
+        ag = "".join(
+            f'<div class="ev{" past" if e["end"] < nowms else ""}"><i></i><div><b>{html.escape(e.get("title", ""))}</b>'
+            f'<span>{datetime.fromtimestamp(e["start"] / 1000).strftime("%H:%M")}'
+            f'{" · " + html.escape(e["location"][:40]) if e.get("location") else ""}</span></div></div>'
+            for e in evs[:5]) or '<div class="empty">Nada na agenda hoje</div>'
+        # esperando você
+        cor = jload(CORREIO, {})
+        con = jload(CONVERSAS, {})
+        wait = []
+        if "pessoas" in cor:
+            n = cor["pessoas"]
+            wait.append(("Correio", f"{n} pessoa{'s' if n != 1 else ''}" if n else "em dia"))
+        if "unread" in con:
+            n = con["unread"]
+            wait.append(("Conversas", f"{n} não lida{'s' if n != 1 else ''}" if n else "em dia"))
+        wt = "".join(f'<div class="row"><span>{a}</span><b>{b}</b></div>' for a, b in wait) or '<div class="empty">Abra o Correio e o Conversas para ver aqui</div>'
+        # mais visitados
+        top = sorted(self._history.items(), key=lambda kv: kv[1]["n"], reverse=True)
+        seen, tops = set(), []
+        for url, hh in top:
+            host = urllib.parse.urlparse(url).hostname or ""
+            if host and host not in seen and "google.com/search" not in url:
+                seen.add(host)
+                tops.append((url, hh.get("title") or host, host))
+            if len(tops) >= 5:
+                break
+        mv = "".join(f'<a class="row" href="{html.escape(u)}"><span>{html.escape(ti[:38])}</span><em>{html.escape(ho)}</em></a>' for u, ti, ho in tops) \
+            or '<div class="empty">Os sites que você mais usa aparecem aqui</div>'
+        pins = "".join(
+            f'<a class="pin" href="{html.escape(p["url"])}"><span class="ic" style="background:{p["color"]}">{html.escape(p["name"][:1])}</span><span class="nm">{html.escape(p["name"])}</span></a>'
+            for p in self.cfg["pins"][:8])
+        clock = now.strftime("%H:%M")
+        return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Nova aba</title>
+<style>
+:root {{ color-scheme: dark; }}
+* {{ box-sizing: border-box; }}
+html, body {{ margin: 0; height: 100%; background: transparent; color: #f2f2f2; font: 14px/1.45 Inter, Geist, sans-serif; }}
+.wrap {{ min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 9vh 6vw 4vh; }}
+.date {{ color: #e0e0e0; font-size: 15px; }}
+.clock {{ font-size: 104px; font-weight: 250; letter-spacing: -0.04em; line-height: 1; margin-top: 10px; }}
+.hi {{ font-size: 22px; font-weight: 600; margin-top: 10px; }}
+form {{ margin-top: 32px; width: min(640px, 90%); }}
+form input {{ width: 100%; height: 54px; border-radius: 27px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.38); color: #fff; font: 16px Inter, sans-serif; padding: 0 24px; outline: none; }}
+form input:focus {{ border-color: rgba(255,255,255,.35); background: rgba(0,0,0,.5); }}
+.pins {{ display: flex; gap: 18px; margin-top: 30px; flex-wrap: wrap; justify-content: center; }}
+.pin {{ display: flex; flex-direction: column; align-items: center; gap: 8px; width: 78px; text-decoration: none; color: #e0e0e0; font-size: 12px; }}
+.pin .ic {{ width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }}
+.pin:hover .ic {{ transform: translateY(-2px); transition: transform .15s; }}
+.cards {{ margin-top: auto; padding-top: 40px; width: 100%; max-width: 1180px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }}
+@media (max-width: 900px) {{ .cards {{ grid-template-columns: 1fr; }} }}
+.card {{ border-radius: 20px; background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.08); padding: 18px; }}
+.card h2 {{ margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .14em; color: #c2c2c2; text-transform: uppercase; }}
+.ev {{ display: flex; gap: 10px; align-items: center; margin-top: 10px; }}
+.ev i {{ width: 4px; height: 30px; border-radius: 2px; background: {t.get('blue', '#0a84ff')}; flex: none; }}
+.ev b {{ display: block; font-weight: 600; }} .ev span {{ font-size: 12px; color: #c2c2c2; }}
+.ev.past {{ opacity: .45; }}
+.row {{ display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; color: #f2f2f2; text-decoration: none; }}
+.row b {{ font-weight: 600; }} .row em {{ font-style: normal; color: #a3a3a3; font-size: 12px; }}
+a.row:hover span {{ text-decoration: underline; }}
+.empty {{ color: #a3a3a3; font-size: 13px; }}
+</style></head><body><div class="wrap">
+<div class="date">{date}</div>
+<div class="clock" id="clock">{clock}</div>
+<div class="hi">{greet}, Tiago</div>
+<form action="https://www.google.com/search" method="get"><input name="q" placeholder="Buscar no Google ou digitar endereço" autocomplete="off"></form>
+<div class="pins">{pins}</div>
+<div class="cards">
+<div class="card"><h2>Agenda de hoje</h2>{ag}</div>
+<div class="card"><h2>Esperando você</h2>{wt}</div>
+<div class="card"><h2>Mais visitados</h2>{mv}</div>
+</div></div>
+<script>
+setInterval(() => {{ const d = new Date(); document.getElementById('clock').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }}, 5000);
+document.querySelector('form').addEventListener('submit', e => {{
+  const v = e.target.q.value.trim();
+  if (/^[^\\s]+\\.[a-z]{{2,}}(\\/.*)?$/i.test(v)) {{ e.preventDefault(); location.href = (/^https?:/.test(v) ? '' : 'https://') + v; }}
+}});
+</script></body></html>"""
+
+
+def main():
+    url_arg = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
+    sock = QLocalSocket()
+    sock.connectToServer(SOCKET)
+    if sock.waitForConnected(300):
+        sock.write(("open " + url_arg).encode())
+        sock.waitForBytesWritten(300)
+        return 0
+
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (flags + " --blink-settings=preferredColorScheme=0").strip()
+    QtWebEngineQuick.initialize()
+    app = QApplication(sys.argv)
+    app.setApplicationName("orbe-navegador")
+    app.setDesktopFileName("orbe-navegador")
+    app.setWindowIcon(QIcon.fromTheme(APP_ICON))
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    except AttributeError:
+        pass
+    QQuickWindow.setDefaultAlphaBuffer(True)   # vidro fosco
+
+    backend = Backend()
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.rootContext().setContextProperty("startUrl", url_arg)
+    engine.load(QUrl.fromLocalFile(os.path.join(HERE, "Main.qml")))
+    if not engine.rootObjects():
+        return 1
+    win = engine.rootObjects()[0]
+
+    server = QLocalServer()
+    QLocalServer.removeServer(SOCKET)
+    server.listen(SOCKET)
+
+    def incoming():
+        c = server.nextPendingConnection()
+        c.waitForReadyRead(300)
+        msg = bytes(c.readAll()).decode(errors="ignore")
+        c.disconnectFromServer()
+        url = msg[5:].strip() if msg.startswith("open ") else ""
+        win.setProperty("visible", True)
+        win.raise_()
+        win.requestActivate()
+        if url:
+            backend.openRequested.emit(url)
+    server.newConnection.connect(incoming)
+    app.aboutToQuit.connect(backend._flushHistory)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

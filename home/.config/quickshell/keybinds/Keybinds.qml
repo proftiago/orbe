@@ -10,6 +10,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../services"
+import "../kit"
 
 Scope {
     id: root
@@ -210,7 +211,7 @@ Scope {
                     implicitHeight: 44
                     radius: 22
                     color: editArea.containsMouse ? ShellState.s4 : ShellState.s2
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Row {
                         id: editRow
                         anchors.centerIn: parent

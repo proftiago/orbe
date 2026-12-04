@@ -26,7 +26,7 @@ ColumnLayout {
             spacing: 16
             Rectangle {
                 implicitWidth: 52; implicitHeight: 52; radius: 26
-                color: Health.doctor === null ? ShellState.s2 : page.problems ? "#3a2a12" : "#12301c"
+                color: Health.doctor === null ? ShellState.s2 : page.problems ? Qt.alpha(ShellState.orange, 0.16) : Qt.alpha(ShellState.green, 0.16)   // tinta do tema (antes: escuro fixo, ruim nos temas claros)
                 Text {
                     anchors.centerIn: parent
                     text: Health.doctorRunning && Health.doctor === null ? "󰑓" : page.problems ? "󰀦" : "󰄬"

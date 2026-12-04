@@ -16,7 +16,7 @@ import sys
 from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtWidgets import QApplication, QMainWindow
+from PyQt6.QtWidgets import QApplication, QFileDialog, QMainWindow
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
@@ -104,6 +104,7 @@ window.dispatchEvent(new KeyboardEvent('keydown', {
 INSERIR_CSS = """
 (() => {
   if (document.getElementById('orbe-vidro')) return;
+  if (window.opener) return;   // janelas abertas pelo app (recibo): sem vidro
   const s = document.createElement('style');
   s.id = 'orbe-vidro';
   s.textContent = %s;
@@ -129,10 +130,73 @@ class Pagina(QWebEnginePage):
         return super().acceptNavigationRequest(url, tipo, principal)
 
     def createWindow(self, _tipo):
-        # target=_blank: abre o endereço no navegador padrão.
-        temp = QWebEnginePage(self.profile(), self)
-        temp.urlChanged.connect(lambda u: (QDesktopServices.openUrl(u), temp.deleteLater()))
-        return temp
+        # target=_blank com endereço de fora → navegador padrão.
+        # window.open('') escrito pelo próprio app (ex.: recibo) → janela própria.
+        return Popup(self.profile(), self.hosts).view.page()
+
+
+POPUPS = []
+
+
+class Popup:
+    """Janela comum (sem vidro) para páginas abertas pelo app, como o recibo.
+    window.print() salva em PDF (Downloads) e abre o arquivo."""
+
+    def __init__(self, perfil, hosts):
+        self.hosts = hosts
+        self.feito = False
+        self.view = QWebEngineView()
+        self.view.setPage(QWebEnginePage(perfil, self.view))
+        self.view.page().setBackgroundColor(Qt.GlobalColor.white)
+        self.view.page().runJavaScript("document.documentElement.classList.remove('dark')")
+        self.view.page().loadFinished.connect(lambda _ok: self.view.page().runJavaScript(
+            "document.getElementById('orbe-vidro')?.remove();"
+            "document.documentElement.classList.remove('dark');"
+            "document.documentElement.style.colorScheme='light'"))
+        self.view.resize(860, 1000)
+        pg = self.view.page()
+        pg.urlChanged.connect(self.mudou)
+        pg.titleChanged.connect(lambda t: (self.view.setWindowTitle(t), self.mostrar()))
+        pg.loadFinished.connect(lambda _ok: self.mostrar())
+        pg.windowCloseRequested.connect(self.fechar)
+        self.view.printRequested.connect(self.imprimir)
+        pg.pdfPrintingFinished.connect(self.pdf_pronto)
+        POPUPS.append(self)
+        QTimer.singleShot(1500, self.mostrar)
+
+    def mudou(self, u):
+        if self.feito or u.scheme() not in ("http", "https"):
+            return
+        h = u.host()
+        if not (h in self.hosts or h.endswith(".supabase.co")):
+            self.feito = True
+            QDesktopServices.openUrl(u)
+            QTimer.singleShot(0, self.fechar)
+
+    def mostrar(self):
+        if self.feito or self.view.isVisible() or self not in POPUPS:
+            return
+        self.view.show()
+        self.view.raise_()
+        self.view.activateWindow()
+
+    def imprimir(self):
+        nome = "".join(c for c in (self.view.title() or "documento") if c not in '/\\:*?"<>|').strip()
+        pasta = os.path.expanduser("~/Downloads")
+        caminho, _ = QFileDialog.getSaveFileName(self.view, "Salvar em PDF", os.path.join(pasta, nome + ".pdf"), "PDF (*.pdf)")
+        if caminho:
+            self.view.page().printToPdf(caminho)
+
+    def pdf_pronto(self, caminho, ok):
+        if ok:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(caminho))
+
+    def fechar(self):
+        self.feito = True
+        self.view.close()
+        self.view.deleteLater()
+        if self in POPUPS:
+            POPUPS.remove(self)
 
 
 def script(nome, codigo, ponto):

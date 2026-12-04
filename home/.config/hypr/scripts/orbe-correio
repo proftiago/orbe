@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Orbe Correio (e-mail rápido, Gmail): ~/.local/share/orbe/correio
+exec python3 "$HOME/.local/share/orbe/correio/main.py" "$@"

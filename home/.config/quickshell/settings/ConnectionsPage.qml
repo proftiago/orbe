@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../bar"
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -110,22 +111,9 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                 }
             }
-            Rectangle {
-                implicitWidth: 52; implicitHeight: 30; radius: 15
-                color: Devices.proximityLock ? ShellState.accent : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Rectangle {
-                    width: 24; height: 24; radius: 12
-                    y: 3
-                    x: Devices.proximityLock ? parent.width - width - 3 : 3
-                    color: Devices.proximityLock ? ShellState.onAccent : ShellState.textDim
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Devices.setProximityLock(!Devices.proximityLock)
-                }
+            OSwitch {
+                on: Devices.proximityLock
+                onToggled: Devices.setProximityLock(!Devices.proximityLock)
             }
         }
         RowLayout {

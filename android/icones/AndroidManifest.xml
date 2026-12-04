@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.orbe.icones" android:versionCode="2" android:versionName="0.2">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36" />
+    <application android:label="Orbe Ícones" android:icon="@mipmap/ic_launcher">
+        <!-- pacote de ícones: launchers acham por estas ações (ADW/Nova/Lawnchair) e leem res/xml/appfilter.xml -->
+        <activity android:name=".Info" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <action android:name="com.novalauncher.THEME" />
+                <action android:name="com.gau.go.launcherex.theme" />
+                <action android:name="com.anddoes.launcher.THEME" />
+                <action android:name="com.teslacoilsw.launcher.THEME" />
+                <action android:name="app.lawnchair.icons.THEMED_ICON" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="com.fede.launcher.THEME_ICONPACK" />
+                <category android:name="com.anddoes.launcher.THEME" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

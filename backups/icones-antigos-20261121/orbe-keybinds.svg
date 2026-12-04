@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
+
+  <rect x="132" y="146" width="248" height="232" rx="44" fill="#3a3a3f"/>
+  <rect x="132" y="132" width="248" height="220" rx="44" fill="#ececef"/>
+  <text x="256" y="290" font-family="Rubik, sans-serif" font-size="150" font-weight="600"
+        text-anchor="middle" fill="#141416">K</text>
+  <rect x="196" y="316" width="120" height="12" rx="6" fill="#ffffff"/>
+</svg>

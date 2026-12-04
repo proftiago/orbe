@@ -7,6 +7,7 @@
 // "+": adicionar do catálogo ou qualquer site.
 // Atalhos: Ctrl+1…9 escolhe · Ctrl+Tab próximo · Ctrl+R recarrega · Ctrl+N adiciona
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Layouts
 import QtQuick.Window
 import QtWebEngine
@@ -25,7 +26,8 @@ Window {
     }
     title: (totalUnread > 0 ? "(" + totalUnread + ") " : "") + (backend.pt ? "Orbe Conversas" : "Orbe Messages")
     readonly property var t: backend.theme
-    color: t.bg
+    // vidro fosco: fundo translúcido; o Hyprland desfoca o que está atrás (regra vidro-fosco-apps)
+    color: Qt.alpha(t.bg, 0.42)
 
     property int current: 0
     readonly property var services: backend.services
@@ -78,9 +80,14 @@ Window {
                 profile: pw.prof
                 onWindowCloseRequested: pw.destroy()
                 onNewWindowRequested: r => win.openPopup(r, pw.prof)
-                onPermissionRequested: p => p.grant()
+                onPermissionRequested: p => win.askPermission(p, pv.title || "")
                 onFileDialogRequested: r => win.pickFiles(r)
+                onContextMenuRequested: r => pov.contextMenu(r, pv)
+                onJavaScriptDialogRequested: r => pov.jsDialog(r)
+                onAuthenticationDialogRequested: r => pov.auth(r)
+                onTooltipRequested: r => pov.tooltip(r, pv)
             }
+            WebOverlay { id: pov }
             onClosing: pw.destroy()
         }
     }
@@ -145,6 +152,35 @@ Window {
     Component.onCompleted: syncPages()
     // Toca som? (o geral e o do serviço; "silent" só tira o som, a notificação continua)
     function soundFor(svc) { return backend.soundOn && !(svc?.silent ?? false) }
+    // ---- Permissões dos sites ----
+    // Antes: tudo liberado sem perguntar. Agora só notificações e área de
+    // transferência passam direto; o resto aparece num aviso (Permitir/Negar)
+    // e a resposta fica guardada pelo perfil (persistentPermissionsPolicy).
+    property var permQueue: []        // [{ p, who }]
+    function permLabel(t) {
+        const P = WebEnginePermission.PermissionType
+        if (t === P.MediaAudioCapture) return tr("usar o microfone", "use the microphone")
+        if (t === P.MediaVideoCapture) return tr("usar a câmera", "use the camera")
+        if (t === P.MediaAudioVideoCapture) return tr("usar a câmera e o microfone", "use the camera and microphone")
+        if (t === P.Geolocation) return tr("saber a sua localização", "know your location")
+        if (t === P.DesktopVideoCapture || t === P.DesktopAudioVideoCapture) return tr("ver e transmitir a sua tela", "see and share your screen")
+        if (t === P.MouseLock) return tr("prender o mouse", "lock the mouse")
+        if (t === P.LocalFontsAccess) return tr("ler as fontes do computador", "read your computer's fonts")
+        return tr("usar um recurso do computador", "use a computer feature")
+    }
+    function askPermission(p, who) {
+        const P = WebEnginePermission.PermissionType
+        if (p.permissionType === P.Notifications || p.permissionType === P.ClipboardReadWrite) { p.grant(); return }
+        const host = p.origin.toString().replace(/^https?:\/\//, "").replace(/\/.*$/, "")
+        permQueue = permQueue.concat([{ p: p, who: who || host }])
+        win.show(); win.raise()
+    }
+    function answerPermission(ok) {
+        const q = permQueue.slice(), it = q.shift()
+        if (it) { if (ok) it.p.grant(); else it.p.deny() }
+        permQueue = q
+    }
+
     function svcById(id) { return services.find(s => s.id === id) ?? null }
     function viewAt(i) { return services[i] ? views[services[i].id] ?? null : null }
 
@@ -176,11 +212,8 @@ Window {
             objectName: "bar"
             z: 10
             Layout.fillWidth: true
-            Layout.preferredHeight: 52
-            gradient: Gradient {
-                GradientStop { position: 0; color: win.t.s1 }
-                GradientStop { position: 1; color: win.t.s0 }
-            }
+            Layout.preferredHeight: 60
+            color: Qt.alpha(win.t.s0, 0.35)
             property int dragFrom: -1      // aba sendo arrastada
             property int dropIdx: -1       // onde ela vai cair
             // Posição de destino: quantas outras abas ficam à esquerda do centro da arrastada
@@ -208,12 +241,26 @@ Window {
                 if (it.x < tabsFlick.contentX) tabsFlick.contentX = it.x
                 else if (it.x + it.width > tabsFlick.contentX + tabsFlick.width) tabsFlick.contentX = it.x + it.width - tabsFlick.width
             }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.s2 }
+            // Versão B: abas e botões numa cápsula flutuante, centralizada
+            Rectangle {
+                anchors.centerIn: dock
+                width: dock.width; height: dock.height; radius: dock.radius
+                anchors.verticalCenterOffset: 4
+                color: Qt.rgba(0, 0, 0, 0.35)
+            }
+            Rectangle {
+                id: dock
+                anchors.centerIn: parent
+                height: 46; radius: 23
+                width: Math.min(tabRow.width + tools.width + 28, bar.width - 24)
+                color: Qt.rgba(1, 1, 1, 0.075)
+                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             Flickable {
                 id: tabsFlick
-                anchors.left: parent.left; anchors.leftMargin: 8
-                anchors.right: tools.left; anchors.rightMargin: 8
+                anchors.left: parent.left; anchors.leftMargin: 5
+                anchors.right: tools.left; anchors.rightMargin: 6
                 anchors.top: parent.top; anchors.bottom: parent.bottom
                 contentWidth: tabRow.width; contentHeight: height
                 clip: true
@@ -279,15 +326,15 @@ Window {
                             }
                             Rectangle {
                                 id: chip
-                                y: 8
-                                width: parent.width; height: parent.height - 16
+                                y: 5
+                                width: parent.width; height: parent.height - 10
                                 radius: height / 2
                                 transform: Translate { x: tab.shift; Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
                                 color: tabArea.drag.active ? win.t.s3
-                                     : tab.active ? win.tint(tab.tone, 0.17)
+                                     : tab.active ? "#ffffff"
                                      : tabArea.containsMouse ? win.t.s2 : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
-                                border.width: tab.active || tabArea.drag.active ? 1 : 0
+                                border.width: tabArea.drag.active ? 1 : 0
                                 border.color: tabArea.drag.active ? win.t.s5 : win.tint(tab.tone, 0.42)
                                 opacity: tab.modelData.muted && !tab.active ? 0.5 : 1
                                 scale: tabArea.drag.active ? 1.05 : tabArea.pressed ? 0.97 : 1
@@ -300,9 +347,9 @@ Window {
                                     spacing: 8
                                     // Ícone num círculo com a cor da aba
                                     Rectangle {
-                                        width: 24; height: 24; radius: 12
+                                        width: 26; height: 26; radius: 13
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: win.tint(tab.tone, tab.active ? 0.30 : 0.16)
+                                        color: tab.active ? tab.tone : win.tint(tab.tone, 0.22)
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                     Item {
                                         width: 15; height: 15
@@ -319,7 +366,7 @@ Window {
                                             anchors.centerIn: parent
                                             visible: !fav.visible
                                             text: tab.modelData.name.charAt(0).toUpperCase()
-                                            color: tab.tone; font.pixelSize: 12; font.bold: true
+                                            color: tab.active ? "#ffffff" : tab.tone; font.pixelSize: 12; font.bold: true
                                         }
                                     }
                                     }
@@ -329,7 +376,7 @@ Window {
                                         width: Math.min(implicitWidth, 130)
                                         elide: Text.ElideRight
                                         text: tab.modelData.name
-                                        color: tab.active ? win.t.fg : win.t.fgSoft
+                                        color: tab.active ? "#1d1f26" : win.t.fgSoft
                                         font.pixelSize: 13; font.weight: tab.active ? Font.DemiBold : Font.Medium
                                     }
                                     // Renomear direto na aba
@@ -424,7 +471,7 @@ Window {
                 Rectangle {
                     id: activeLine
                     readonly property var it: { win.services; tabRow.width; return tabsRep.itemAt(win.current) }
-                    visible: it !== null && bar.dragFrom < 0
+                    visible: false   // versão B: a aba ativa é a pílula branca
                     x: it ? it.x + 16 : 0
                     width: it ? Math.max(12, it.width - 32) : 0
                     y: tabRow.height - 5; height: 3; radius: 1.5
@@ -438,13 +485,13 @@ Window {
             // Som de todos + adicionar
             Row {
                 id: tools
-                anchors.right: parent.right; anchors.rightMargin: 8
+                anchors.right: parent.right; anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 // Zoom: −  80%  +
                 Rectangle {
                     width: zoomRow.implicitWidth + 8; height: 34; radius: 17
-                    color: win.t.s2
+                    color: Qt.rgba(1, 1, 1, 0.06)
                     Row {
                         id: zoomRow
                         anchors.centerIn: parent
@@ -462,12 +509,22 @@ Window {
                 Rectangle {
                     width: 34; height: 34; radius: 17
                     color: soundArea.containsMouse ? win.t.s2 : "transparent"
-                    Text { anchors.centerIn: parent; text: "♪"; color: backend.soundOn ? win.t.fgDim : win.t.fgFaint; font.pixelSize: 17 }
-                    Rectangle {   // risco: som desligado
-                        visible: !backend.soundOn
+                    // Sino (som ligado) / sino riscado (desligado), no mesmo traço dos outros ícones
+                    Shape {
                         anchors.centerIn: parent
-                        width: 20; height: 2; radius: 1; rotation: -45
-                        color: win.t.red
+                        width: 18; height: 18
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeColor: backend.soundOn ? win.t.fgDim : win.t.fgFaint
+                            strokeWidth: 1.7; fillColor: "transparent"
+                            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                            PathSvg { path: "M4.5 13 V8.5 a4.5 4.5 0 0 1 9 0 V13 l1.5 1.5 H3 Z M7.3 16.3 a1.8 1.8 0 0 0 3.4 0" }
+                        }
+                        ShapePath {
+                            strokeColor: backend.soundOn ? "transparent" : win.t.fgDim
+                            strokeWidth: 1.9; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                            PathSvg { path: "M2.5 2.5 L15.5 15.5" }
+                        }
                     }
                     MouseArea { id: soundArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: backend.setSoundOn(!backend.soundOn) }
                     Rectangle {
@@ -492,6 +549,7 @@ Window {
                     Text { anchors.centerIn: parent; text: "+"; color: win.t.fgDim; font.pixelSize: 19 }
                     MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.adding = true }
                 }
+            }
             }
         }
 
@@ -532,7 +590,8 @@ Window {
                         p.httpUserAgent = backend.userAgent
                         // Se apresenta como Google Chrome também nas "client hints"
                         // (sem isso o motor diz "QtWebEngine" e o Google recusa o login)
-                        p.clientHints.fullVersionList = { "Google Chrome": "140.0.7339.80", "Chromium": "140.0.7339.80", "Not=A?Brand": "24.0.0.0" }
+                        p.clientHints.fullVersionList = { "Google Chrome": backend.chromeVersion, "Chromium": backend.chromeVersion, "Not=A?Brand": "24.0.0.0" }
+                        p.clientHints.fullVersion = backend.chromeVersion
                         p.downloadPath = backend.downloadDir
                         prof = p
                     }
@@ -569,7 +628,7 @@ Window {
                         settings.playbackRequiresUserGesture: false
                         // Sem som: cala o "plim" do próprio site enquanto ele está em segundo
                         // plano; aberto na tela, áudios e chamadas tocam normalmente
-                        audioMuted: !win.soundFor(page.modelData) && !(win.visible && win.active && page.visible)
+                        audioMuted: !(win.visible && win.active && page.visible) && (backend.quiet || !win.soundFor(page.modelData))   // em aula: só a página que você está vendo toca som
                         // Não lidas pelo título ("(3) WhatsApp", "Telegram (3)", "Caixa de entrada (12)")
                         onTitleChanged: {
                             const m = title.match(/\((\d+)\)/) || title.match(/^(\d+)\s/)
@@ -577,13 +636,18 @@ Window {
                             const u = Object.assign({}, win.unread); u[page.modelData.id] = n; win.unread = u
                             backend.setUnread(page.modelData.id, n)
                         }
-                        // Notificações, microfone e câmera (chamadas): libera
-                        onPermissionRequested: p => p.grant()
+                        // Notificações e área de transferência: liberadas. Câmera, microfone,
+                        // localização, tela…: pergunta uma vez por site (fica guardado)
+                        onPermissionRequested: p => win.askPermission(p, page.modelData.name || "")
                         // Anexos: seletor próprio, com vários arquivos de uma vez
                         onFileDialogRequested: r => win.pickFiles(r)
                         // Links para fora abrem no navegador padrão
                         onNewWindowRequested: r => win.route(r, web, page.prof, page.modelData.url)
-                        onContextMenuRequested: r => { r.accepted = false }
+                        // Menu, avisos, login e dicas no estilo do sistema (ver WebOverlay)
+                        onContextMenuRequested: r => overlay.contextMenu(r, web)
+                        onJavaScriptDialogRequested: r => overlay.jsDialog(r)
+                        onAuthenticationDialogRequested: r => overlay.auth(r)
+                        onTooltipRequested: r => overlay.tooltip(r, web)
                     }
                     }
                     // O Google recusou o login aqui dentro: oferece abrir como app do Chrome
@@ -773,6 +837,34 @@ Window {
         MouseArea { id: miArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (!mi.enabled) return; mi.picked(); win.menuFor = "" } }
     }
 
+    // ---- Pedido de permissão de um site ----
+    Rectangle {
+        anchors.fill: parent
+        z: 60
+        visible: win.permQueue.length > 0
+        color: Qt.rgba(0, 0, 0, 0.55)
+        MouseArea { anchors.fill: parent }
+        Dialog {
+            visible: win.permQueue.length > 0
+            width: 400
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap
+                text: (win.permQueue[0]?.who ?? "") + " " + win.tr("quer", "wants to") + " " + win.permLabel(win.permQueue[0]?.p?.permissionType)
+                color: win.t.fg; font.pixelSize: 16; font.bold: true
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap
+                text: win.tr("A resposta fica guardada para este site.", "Your answer is remembered for this site.")
+                color: win.t.fgDim; font.pixelSize: 13
+            }
+            Row {
+                anchors.right: parent.right; spacing: 8
+                Btn { label: win.tr("Negar", "Deny"); onPicked: win.answerPermission(false) }
+                Btn { label: win.tr("Permitir", "Allow"); primary: true; onPicked: win.answerPermission(true) }
+            }
+        }
+    }
+
     // ---- Diálogos (renomear, remover, adicionar) ----
     Rectangle {
         anchors.fill: parent
@@ -866,5 +958,258 @@ Window {
         color: b.danger ? win.t.red : b.primary ? win.t.accent : (bArea.containsMouse ? win.t.s4 : win.t.s3)
         Text { id: bt; anchors.centerIn: parent; text: b.label; color: b.primary || b.danger ? (Qt.colorEqual(win.t.accent, "#ffffff") && b.primary ? "#000000" : "#ffffff") : win.t.fg; font.pixelSize: 13; font.bold: true }
         MouseArea { id: bArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.picked() }
+    }
+
+    // ---- Janelas das páginas no estilo do sistema ----
+    // Menu do clique direito (copiar, colar…), avisos dos sites (alert/confirm/prompt,
+    // "sair da página?"), login com senha do site e dicas do mouse. Antes eram as
+    // janelas pretas e quadradas padrão do Qt. Uma cópia fica na janela principal
+    // e outra em cada janelinha de login/foto.
+    WebOverlay { id: overlay; z: 70 }
+    component WebOverlay: Item {
+        id: ov
+        anchors.fill: parent
+        // menu
+        property var menuItems: []
+        property real mx: 0
+        property real my: 0
+        property bool menuShown: false
+        property var menuView: null
+        // avisos (fila: um de cada vez)
+        property var dq: []
+        readonly property var cur: dq.length ? dq[0] : null
+        // dica
+        property string tip: ""
+        property real tx: 0
+        property real ty: 0
+        property real menuW: 220
+        TextMetrics { id: tmL; font.pixelSize: 13; font.bold: true }
+        TextMetrics { id: tmK; font.pixelSize: 11 }
+
+        function hostOf(u) { return String(u).replace(/^[a-z]+:\/\//i, "").replace(/[/:?#].*$/, "") }
+        function act(view, a) { return () => view.triggerWebAction(a) }
+        function contextMenu(r, view) {
+            r.accepted = true
+            const F = r.editFlags, C = ContextMenuRequest
+            const it = []
+            const sep = () => { if (it.length && !it[it.length - 1].sep) it.push({ sep: true }) }
+            for (const w of (r.spellCheckerSuggestions ?? []).slice(0, 4))
+                it.push({ label: w, bold: true, run: () => view.replaceMisspelledWord(w) })
+            sep()
+            const link = r.linkUrl.toString()
+            if (link && !/^javascript:/i.test(link)) {
+                it.push({ label: win.tr("Abrir link no navegador", "Open link in browser"), run: () => backend.openExternal(link) })
+                it.push({ label: win.tr("Copiar endereço do link", "Copy link address"), run: act(view, WebEngineView.CopyLinkToClipboard) })
+                sep()
+            }
+            if (r.mediaType === C.MediaTypeImage) {
+                it.push({ label: win.tr("Copiar imagem", "Copy image"), run: act(view, WebEngineView.CopyImageToClipboard) })
+                it.push({ label: win.tr("Salvar imagem", "Save image"), run: act(view, WebEngineView.DownloadImageToDisk) })
+                sep()
+            } else if (r.mediaType === C.MediaTypeVideo || r.mediaType === C.MediaTypeAudio) {
+                it.push({ label: win.tr("Salvar mídia", "Save media"), run: act(view, WebEngineView.DownloadMediaToDisk) })
+                sep()
+            }
+            if (r.isContentEditable) {
+                it.push({ label: win.tr("Desfazer", "Undo"), key: "Ctrl+Z", enabled: !!(F & C.CanUndo), run: act(view, WebEngineView.Undo) })
+                it.push({ label: win.tr("Refazer", "Redo"), key: "Ctrl+Shift+Z", enabled: !!(F & C.CanRedo), run: act(view, WebEngineView.Redo) })
+                sep()
+                it.push({ label: win.tr("Recortar", "Cut"), key: "Ctrl+X", enabled: !!(F & C.CanCut), run: act(view, WebEngineView.Cut) })
+                it.push({ label: win.tr("Copiar", "Copy"), key: "Ctrl+C", enabled: !!(F & C.CanCopy), run: act(view, WebEngineView.Copy) })
+                it.push({ label: win.tr("Colar", "Paste"), key: "Ctrl+V", enabled: !!(F & C.CanPaste), run: act(view, WebEngineView.Paste) })
+                it.push({ label: win.tr("Colar sem formatação", "Paste as plain text"), key: "Ctrl+Shift+V", enabled: !!(F & C.CanPaste), run: act(view, WebEngineView.PasteAndMatchStyle) })
+                sep()
+                it.push({ label: win.tr("Selecionar tudo", "Select all"), key: "Ctrl+A", enabled: !!(F & C.CanSelectAll), run: act(view, WebEngineView.SelectAll) })
+            } else if (r.selectedText) {
+                const q = r.selectedText.trim()
+                it.push({ label: win.tr("Copiar", "Copy"), key: "Ctrl+C", run: act(view, WebEngineView.Copy) })
+                it.push({ label: win.tr("Pesquisar no Google: “", "Search Google for “") + (q.length > 22 ? q.slice(0, 22) + "…" : q) + "”",
+                          run: () => backend.openExternal("https://www.google.com/search?q=" + encodeURIComponent(q)) })
+                sep()
+                it.push({ label: win.tr("Selecionar tudo", "Select all"), key: "Ctrl+A", run: act(view, WebEngineView.SelectAll) })
+            } else if (!it.length) {
+                it.push({ label: win.tr("Voltar", "Back"), enabled: view.canGoBack, run: act(view, WebEngineView.Back) })
+                it.push({ label: win.tr("Recarregar", "Reload"), key: "Ctrl+R", run: act(view, WebEngineView.Reload) })
+                sep()
+                it.push({ label: win.tr("Selecionar tudo", "Select all"), key: "Ctrl+A", run: act(view, WebEngineView.SelectAll) })
+            }
+            while (it.length && it[it.length - 1].sep) it.pop()
+            if (!it.length) return
+            let w = 0
+            for (const m of it) {
+                if (m.sep) continue
+                tmL.text = m.label; tmK.text = m.key ?? ""
+                w = Math.max(w, tmL.advanceWidth + (m.key ? tmK.advanceWidth + 32 : 0) + 36)
+            }
+            menuW = Math.max(200, Math.min(360, Math.ceil(w)))
+            const p = view.mapToItem(ov, r.position.x, r.position.y)
+            menuItems = it; menuView = view; mx = p.x; my = p.y
+            tip = ""
+            menuShown = true
+            menuBox.forceActiveFocus()
+        }
+        function closeMenu() {
+            if (!menuShown) return
+            menuShown = false
+            menuView?.forceActiveFocus()
+        }
+        function jsDialog(r) {
+            r.accepted = true
+            dq = dq.concat([{ js: r, type: r.type, msg: r.message, def: r.defaultText, from: hostOf(r.securityOrigin) }])
+            ov.Window.window?.show(); ov.Window.window?.raise()
+        }
+        function auth(r) {
+            r.accepted = true
+            dq = dq.concat([{ auth: r, realm: r.realm, from: r.proxyHost || hostOf(r.url) }])
+            ov.Window.window?.show(); ov.Window.window?.raise()
+        }
+        function answer(ok) {
+            const d = cur
+            if (!d) return
+            if (d.js) { if (ok) d.js.dialogAccept(field.text); else d.js.dialogReject() }
+            else if (d.auth) { if (ok) d.auth.dialogAccept(userIn.text, passIn.text); else d.auth.dialogReject() }
+            dq = dq.slice(1)
+        }
+        function tooltip(r, view) {
+            r.accepted = true
+            if (r.type === TooltipRequest.Hide || !r.text || menuShown) { tip = ""; return }
+            const c = backend.cursorPos(), g = ov.mapFromGlobal(c.x, c.y)
+            const p = (g.x >= 0 && g.y >= 0 && g.x <= ov.width && g.y <= ov.height) ? g : view.mapToItem(ov, r.x, r.y)
+            tip = r.text; tx = p.x; ty = p.y
+        }
+
+        // ---- menu ----
+        MouseArea {
+            anchors.fill: parent
+            visible: ov.menuShown
+            acceptedButtons: Qt.AllButtons
+            onPressed: ov.closeMenu()
+            onWheel: ov.closeMenu()
+        }
+        Rectangle {
+            id: menuBox
+            visible: ov.menuShown
+            focus: ov.menuShown
+            Keys.onEscapePressed: ov.closeMenu()
+            x: ov.mx + width + 8 > ov.width ? Math.max(8, ov.mx - width) : ov.mx
+            y: ov.my + height + 8 > ov.height ? Math.max(8, ov.my - height) : ov.my
+            width: ov.menuW
+            height: ctxCol.implicitHeight + 12
+            radius: 14
+            color: win.t.s1; border.color: win.t.s4
+            transformOrigin: Item.TopLeft
+            onVisibleChanged: if (visible) ctxOpen.restart()
+            ParallelAnimation {
+                id: ctxOpen
+                NumberAnimation { target: menuBox; property: "opacity"; from: 0; to: 1; duration: 130; easing.type: Easing.OutCubic }
+                NumberAnimation { target: menuBox; property: "scale"; from: 0.95; to: 1; duration: 150; easing.type: Easing.OutCubic }
+            }
+            Rectangle { z: -1; anchors.fill: parent; anchors.topMargin: 6; anchors.leftMargin: 2; anchors.rightMargin: -2; anchors.bottomMargin: -8; radius: 16; color: Qt.rgba(0, 0, 0, 0.35) }
+            Column {
+                id: ctxCol
+                x: 6; y: 6
+                width: menuBox.width - 12
+                Repeater {
+                    model: ov.menuItems
+                    Item {
+                        id: row
+                        required property var modelData
+                        readonly property bool on: modelData.enabled ?? true
+                        width: ctxCol.width
+                        height: modelData.sep ? 9 : 32
+                        implicitWidth: modelData.sep ? 0 : lab.implicitWidth + (keyLab.text ? keyLab.implicitWidth + 40 : 0) + 28
+                        Rectangle { visible: !!row.modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.t.s3 }
+                        Rectangle {
+                            visible: !row.modelData.sep
+                            anchors.fill: parent; radius: 9
+                            color: rowArea.containsMouse && row.on ? win.t.s3 : "transparent"
+                            opacity: row.on ? 1 : 0.4
+                            Text {
+                                id: lab
+                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 24 - (keyLab.text ? keyLab.implicitWidth + 16 : 0)
+                                elide: Text.ElideRight
+                                text: row.modelData.label ?? ""
+                                color: win.t.fg; font.pixelSize: 13; font.bold: !!row.modelData.bold
+                            }
+                            Text {
+                                id: keyLab
+                                anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                                text: row.modelData.key ?? ""
+                                color: win.t.fgFaint; font.pixelSize: 11
+                            }
+                            MouseArea {
+                                id: rowArea
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: row.on ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: { if (!row.on) return; const f = row.modelData.run; ov.closeMenu(); f() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- dica do mouse ----
+        Rectangle {
+            visible: ov.tip !== ""
+            x: Math.max(8, Math.min(ov.tx, ov.width - width - 8))
+            y: ov.ty + 22 + height > ov.height ? ov.ty - height - 8 : ov.ty + 22
+            width: Math.min(360, tipT.implicitWidth + 22); height: tipT.implicitHeight + 12; radius: 9
+            color: win.t.s2; border.color: win.t.s4
+            Text { id: tipT; x: 11; y: 6; width: Math.min(338, implicitWidth); wrapMode: Text.WordWrap; text: ov.tip; color: win.t.fg; font.pixelSize: 12 }
+        }
+
+        // ---- avisos do site e login com senha ----
+        Rectangle {
+            anchors.fill: parent
+            visible: ov.cur !== null
+            color: Qt.rgba(0, 0, 0, 0.55)
+            MouseArea { anchors.fill: parent }
+            Dialog {
+                id: jsDlg
+                visible: ov.cur !== null
+                width: Math.min(420, ov.width - 40)
+                focus: visible
+                onVisibleChanged: if (visible) { field.text = ov.cur?.def ?? ""; userIn.text = ""; passIn.text = ""; Qt.callLater(() => (ov.cur?.auth ? userIn : ov.cur?.type === JavaScriptDialogRequest.DialogTypePrompt ? field : jsDlg).forceActiveFocus()) }
+                Keys.onEscapePressed: ov.answer(false)
+                Keys.onReturnPressed: ov.answer(true)
+                readonly property bool isUnload: ov.cur?.type === JavaScriptDialogRequest.DialogTypeBeforeUnload
+                readonly property bool isAlert: ov.cur?.type === JavaScriptDialogRequest.DialogTypeAlert
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: ov.cur?.auth ? win.tr("Entrar em ", "Sign in to ") + (ov.cur?.from ?? "")
+                        : jsDlg.isUnload ? win.tr("Sair desta página?", "Leave this page?")
+                        : ov.cur?.from ? ov.cur.from + win.tr(" diz", " says") : win.tr("Aviso da página", "This page says")
+                    color: win.t.fg; font.pixelSize: 16; font.bold: true
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    visible: text !== ""
+                    text: ov.cur?.auth ? (ov.cur?.realm ?? "")
+                        : jsDlg.isUnload ? win.tr("O que você escreveu pode não ser salvo.", "Changes you made may not be saved.")
+                        : (ov.cur?.msg ?? "")
+                    color: win.t.fgDim; font.pixelSize: 13
+                }
+                Field {
+                    visible: ov.cur?.type === JavaScriptDialogRequest.DialogTypePrompt && !ov.cur?.auth
+                    TextInput { id: field; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 13; verticalAlignment: TextInput.AlignVCenter; onAccepted: ov.answer(true); Keys.onEscapePressed: ov.answer(false) }
+                }
+                Field {
+                    visible: !!ov.cur?.auth
+                    TextInput { id: userIn; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 13; verticalAlignment: TextInput.AlignVCenter; KeyNavigation.tab: passIn; Keys.onEscapePressed: ov.answer(false)
+                        Text { visible: !parent.text; text: win.tr("Usuário", "Username"); color: win.t.fgFaint; font: parent.font; anchors.verticalCenter: parent.verticalCenter } }
+                }
+                Field {
+                    visible: !!ov.cur?.auth
+                    TextInput { id: passIn; anchors.fill: parent; anchors.margins: 10; color: win.t.fg; font.pixelSize: 13; verticalAlignment: TextInput.AlignVCenter; echoMode: TextInput.Password; onAccepted: ov.answer(true); Keys.onEscapePressed: ov.answer(false)
+                        Text { visible: !parent.text; text: win.tr("Senha", "Password"); color: win.t.fgFaint; font: parent.font; anchors.verticalCenter: parent.verticalCenter } }
+                }
+                Row {
+                    anchors.right: parent.right; spacing: 8
+                    Btn { visible: !jsDlg.isAlert || !!ov.cur?.auth; label: jsDlg.isUnload ? win.tr("Ficar", "Stay") : win.tr("Cancelar", "Cancel"); onPicked: ov.answer(false) }
+                    Btn { label: jsDlg.isUnload ? win.tr("Sair", "Leave") : ov.cur?.auth ? win.tr("Entrar", "Sign in") : "OK"; primary: true; onPicked: ov.answer(true) }
+                }
+            }
+        }
     }
 }

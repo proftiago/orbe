@@ -3,6 +3,7 @@
 // com o mouse em cima, como os botões da barra do ML4W.
 import QtQuick
 import "../services"
+import "../kit"
 
 Rectangle {
     id: btn
@@ -23,7 +24,7 @@ Rectangle {
     implicitHeight: 26
     radius: 13
     color: hot ? tint : Qt.alpha(tint, 0)
-    Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutQuint } }
+    Behavior on color { ColorAnimation { duration: Kit.durBase; easing.type: Easing.OutQuint } }
     anchors.verticalCenter: parent?.verticalCenter
 
     Row {
@@ -36,14 +37,14 @@ Rectangle {
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 15
             color: btn.hot ? ShellState.bg : btn.warn ? ShellState.red : btn.lit ? btn.tint : btn.dim ? ShellState.textFaint : ShellState.fg
-            Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutQuint } }
+            Behavior on color { ColorAnimation { duration: Kit.durBase; easing.type: Easing.OutQuint } }
         }
         Text {
             visible: btn.label !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: btn.label
             font.family: ShellState.uiFont
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.DemiBold
             color: btn.hot ? ShellState.bg : btn.warn ? ShellState.red : ShellState.fg
         }
@@ -57,7 +58,7 @@ Rectangle {
         border.width: 1.5
         border.color: ShellState.bg
         scale: btn.badge ? 1 : 0
-        Behavior on scale { SpringAnimation { spring: 5; damping: 0.22 } }
+        Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.22 } }
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

@@ -214,7 +214,7 @@ Item {
                     color: orb.glow
                     scale: 0
                     Component.onCompleted: scale = 1
-                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.28 } }
+                    Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.28 } }
                 }
             }
         }

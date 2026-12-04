@@ -11,6 +11,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Scope {
     id: root
@@ -146,7 +147,7 @@ Scope {
         signal clicked()
         width: 30; height: 30; radius: 15
         color: a.containsMouse ? "#ffffff" : "#d9000000"
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text {
             anchors.centerIn: parent
             text: b.glyph

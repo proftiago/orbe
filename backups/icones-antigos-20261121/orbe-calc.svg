@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
+  <rect x="112" y="104" width="288" height="78" rx="24" fill="#ececef"/>
+  <rect x="300" y="132" width="72" height="22" rx="11" fill="#5a5a62"/>
+  <g fill="#3a3a41">
+    <circle cx="148" cy="246" r="34"/><circle cx="228" cy="246" r="34"/><circle cx="308" cy="246" r="34"/>
+    <circle cx="148" cy="326" r="34"/><circle cx="228" cy="326" r="34"/><circle cx="308" cy="326" r="34"/>
+  </g>
+  <rect x="114" y="372" width="228" height="68" rx="34" fill="#3a3a41"/>
+  <circle cx="380" cy="246" r="34" fill="#edc278" opacity="0.35"/>
+  <rect x="346" y="292" width="68" height="148" rx="34" fill="#edc278"/>
+  <g stroke="#2a2410" stroke-width="10" stroke-linecap="round"><line x1="364" y1="356" x2="396" y2="356"/><line x1="364" y1="376" x2="396" y2="376"/></g>
+  <g stroke="#edc278" stroke-width="9" stroke-linecap="round"><line x1="366" y1="246" x2="394" y2="246"/><line x1="380" y1="232" x2="380" y2="260"/></g>
+</svg>

@@ -246,7 +246,7 @@ Scope {
                                             anchors.top: parent.bottom; anchors.topMargin: 14
                                             width: Math.min(260, nameT.implicitWidth + 20); height: 26; radius: 13
                                             color: ShellState.s2; z: 10
-                                            Text { id: nameT; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideRight; text: thumb.client.title; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                            Text { id: nameT; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideRight; text: thumb.client.title; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                         }
                                     }
                                 }

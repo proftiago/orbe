@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/app_com_miui_huanji_fundo"/>
+    <foreground android:drawable="@drawable/app_com_miui_huanji_frente"/>
+    <monochrome android:drawable="@drawable/app_com_miui_huanji_frente"/>
+</adaptive-icon>

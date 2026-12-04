@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell
 import "../services"
+import "../kit"
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
@@ -36,7 +37,8 @@ PanelWindow {
         height: 12
         radius: 6
         color: ShellState.bg
-        opacity: hover.hovered ? 1 : 0.55
+        // some com o Launchpad aberto nesta tela
+        opacity: LaunchpadState.open && (LaunchpadState.screen?.name ?? "") === root.screen.name ? 0 : hover.hovered ? 1 : 0.55
         Behavior on opacity { NumberAnimation { duration: 180 } }
 
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
@@ -65,7 +67,7 @@ PanelWindow {
                     radius: 2.5
                     color: focused ? "#ffffff" : occupied ? ShellState.textDim : ShellState.s5
                     Behavior on width { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
-                    Behavior on color { ColorAnimation { duration: 200 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durBase } }
 
                     MouseArea {
                         anchors.fill: parent

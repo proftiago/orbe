@@ -301,7 +301,7 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text { text: Media.fmt(mediaW.p?.position ?? 0); color: "#b3ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: Media.fmt(mediaW.p?.position ?? 0); color: "#b3ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                 Rectangle {
                                     Layout.fillWidth: true
                                     implicitHeight: 4; radius: 2
@@ -314,7 +314,7 @@ Scope {
                                         onClicked: m => mediaW.p.position = mediaW.p.length * Math.max(0, Math.min(1, (m.x - 8) / parent.width))
                                     }
                                 }
-                                Text { text: Media.fmt(mediaW.p?.length ?? 0); color: "#b3ffffff"; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: Media.fmt(mediaW.p?.length ?? 0); color: "#b3ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             }
                         }
                     }

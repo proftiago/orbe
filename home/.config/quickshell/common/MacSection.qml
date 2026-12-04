@@ -10,5 +10,5 @@ Text {
     leftPadding: 8
     elide: Text.ElideRight
     color: ShellState.textFaint
-    font.family: ShellState.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
+    font.family: ShellState.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
 }

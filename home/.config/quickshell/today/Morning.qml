@@ -51,7 +51,7 @@ Scope {
             scale: root.shown ? 1 : 0.94
             transformOrigin: Item.Top
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.25 } }
+            Behavior on scale { SpringAnimation { spring: 4.5; damping: ShellState.reduceMotion ? 1 : 0.25 } }
             focus: root.shown
             Keys.onEscapePressed: root.shown = false
             HoverHandler { id: hover; onHoveredChanged: if (!hovered) hideLater.restart() }
@@ -85,7 +85,7 @@ Scope {
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             Text { text: (Info.weather?.temp ?? "") + "°"; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
-                            Text { text: Info.weather && Info.weather.max !== undefined ? Info.weather.max + "° / " + Info.weather.min + "°" : ""; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { text: Info.weather && Info.weather.max !== undefined ? Info.weather.max + "° / " + Info.weather.min + "°" : ""; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -134,7 +134,7 @@ Scope {
                         spacing: 10
                         Text { text: "󰄱"; color: Today.overdue(parent.modelData) ? ShellState.orange : ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: parent.modelData.text; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
-                        Text { visible: Today.overdue(parent.modelData); text: I18n.t("atrasada"); color: ShellState.orange; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                        Text { visible: Today.overdue(parent.modelData); text: I18n.t("atrasada"); color: ShellState.orange; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     }
                 }
 
@@ -150,7 +150,7 @@ Scope {
                         Text { text: "󰑴"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
                         Column {
                             Layout.fillWidth: true
-                            Text { text: I18n.t("Aulas do mês"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { text: I18n.t("Aulas do mês"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             Text {
                                 text: (Today.month?.done ?? 0) + " " + I18n.t("de") + " " + (Today.month?.classes ?? 0) + " " + I18n.t("dadas")
                                 color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true
@@ -158,7 +158,7 @@ Scope {
                         }
                         Column {
                             visible: !!Today.month?.priced && !ScreenShare.active
-                            Text { anchors.right: parent.right; text: I18n.t("no mês"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { anchors.right: parent.right; text: I18n.t("no mês"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             Text { anchors.right: parent.right; text: Today.money(Today.month?.total ?? 0); color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
                         }
                     }
@@ -172,7 +172,7 @@ Scope {
         property string title
         text: title
         color: ShellState.textFaint
-        font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
+        font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
         topPadding: 2
     }
 }

@@ -15,6 +15,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import "../services"
+import "../kit"
 
 Rectangle {
     id: root
@@ -45,6 +46,10 @@ Rectangle {
 
     // ---------- Rodapé: você e energia ----------
     property bool powerMenu: false
+    // "Mais": os painéis que antes só abriam por atalho, cada um com o atalho na dica
+    property bool moreMenu: false
+    onPowerMenuChanged: if (powerMenu) moreMenu = false
+    onMoreMenuChanged: if (moreMenu) powerMenu = false
     readonly property string userName: {
         const u = Quickshell.env("USER") || ""
         const line = gecos.text().split("\n").find(l => l.startsWith(u + ":")) ?? ""
@@ -60,7 +65,7 @@ Rectangle {
         uptimeText = I18n.t("ligado há ") + (h > 0 ? h + " h " + m + " min" : m + " min")
     }
     function power(cmd) {
-        powerMenu = false
+        powerMenu = false; moreMenu = false
         if (cmd === "lock") runAfterClose("loginctl lock-session")
         else if (cmd === "suspend") runAfterClose("systemctl suspend")
         else if (cmd === "logout") run("hyprctl dispatch 'hl.dsp.exit()'")
@@ -130,7 +135,7 @@ Rectangle {
     }
     onActiveChanged: {
         if (active) { readBrightness(); readUptime(); armed = "" }
-        else { editing = false; selected = -1; powerMenu = false }
+        else { editing = false; selected = -1; powerMenu = false; moreMenu = false }
     }
     Timer { id: brightApply; interval: 40; onTriggered: root.run("brightnessctl -e4 -q set " + Math.max(1, Math.round(root.brightness * 100)) + "%") }
 
@@ -245,7 +250,7 @@ Rectangle {
     function hasToggle(id) { return id === "wifi" || (id === "bluetooth" && !!adapter) }
     function tileToggle(id) {
         if (id === "wifi") { wifiOn = !wifiOn; run("nmcli radio wifi " + (wifiOn ? "on" : "off")); repoll.restart() }
-        else if (id === "bluetooth" && adapter) adapter.enabled = !adapter.enabled
+        else if (id === "bluetooth" && adapter) run(btOn ? "bluetoothctl power off" : "rfkill unblock bluetooth; sleep 0.4; bluetoothctl power on")
     }
     function tileAction(id) {
         switch (id) {
@@ -337,9 +342,14 @@ Rectangle {
         implicitHeight: 50
         radius: ShellState.rMd
         color: Qt.alpha(ShellState.fg, area.containsMouse ? 0.075 : 0.035)
-        border.width: isSelected ? 2 : 1
-        border.color: isSelected ? ShellState.fg : Qt.alpha(ShellState.fg, 0.07)
-        Behavior on color { ColorAnimation { duration: 160 } }
+        border.width: isSelected || activeFocus ? 2 : 1
+        border.color: isSelected ? ShellState.fg : activeFocus ? ShellState.accent : Qt.alpha(ShellState.fg, 0.07)
+        Behavior on color { ColorAnimation { duration: Kit.durBase } }
+        // Teclado: Tab chega no botão; Espaço liga/desliga, Enter abre a lista
+        activeFocusOnTab: true
+        Keys.onSpacePressed: tile.split ? root.tileToggle(tile.tid) : tile.pressed()
+        Keys.onReturnPressed: tile.pressed()
+        Keys.onEnterPressed: tile.pressed()
         scale: area.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 
@@ -351,7 +361,7 @@ Rectangle {
             x: tile.big ? 9 : (tile.width - width) / 2
             anchors.verticalCenter: parent.verticalCenter
             color: tile.on ? ShellState.accent : Qt.alpha(ShellState.fg, dotArea.containsMouse ? 0.14 : 0.08)
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: Kit.durBase } }
             scale: dotArea.pressed ? 0.9 : 1
             Behavior on scale { NumberAnimation { duration: 120 } }
             // Aceso vira um orbe: luz de cima à esquerda, sombra na borda de baixo
@@ -388,7 +398,7 @@ Rectangle {
                 font.pixelSize: 16
                 text: root.tileIcon(tile.tid)
                 color: tile.on ? ShellState.onAccent : ShellState.textDim
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: Kit.durBase } }
             }
             // Só nos botões com lista: o círculo é o liga/desliga
             MouseArea {
@@ -418,7 +428,7 @@ Rectangle {
                 visible: text !== ""
                 text: root.tileSub(tile.tid)
                 color: ShellState.textFaint
-                font.family: root.font; font.pixelSize: 10
+                font.family: root.font; font.pixelSize: 12
             }
         }
         // Setinha: abre a lista (Wi-Fi, Bluetooth)
@@ -461,7 +471,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: root.tileLabel(tile.tid) + (tile.adding || root.tileSub(tile.tid) === "" ? "" : " · " + root.tileSub(tile.tid))
                 color: ShellState.fg
-                font.family: root.font; font.pixelSize: 11
+                font.family: root.font; font.pixelSize: 12
             }
         }
         MouseArea {
@@ -500,7 +510,7 @@ Rectangle {
             horizontalAlignment: Text.AlignRight
             text: Math.round(sl.v * 100) + "%"
             color: ShellState.textDim
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
             font.features: { "tnum": 1 }
         }
         Item {
@@ -570,9 +580,14 @@ Rectangle {
         implicitWidth: 30; implicitHeight: 30
         radius: ShellState.rSm
         color: isArmed ? Qt.alpha(ShellState.red, 0.2) : rbArea.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
-        border.width: isArmed ? 1 : 0
-        border.color: Qt.alpha(ShellState.red, 0.6)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        border.width: isArmed ? 1 : activeFocus ? 2 : 0
+        border.color: activeFocus && !isArmed ? ShellState.accent : Qt.alpha(ShellState.red, 0.6)
+        activeFocusOnTab: true
+        Keys.onSpacePressed: rb.activated()
+        Keys.onReturnPressed: rb.activated()
+        Keys.onEnterPressed: rb.activated()
+        onActiveFocusChanged: if (activeFocus && tip) { placeTip(); tipDelay.restart() } else if (!activeFocus) { tipDelay.stop(); tipBox.show = false }
+        Behavior on color { ColorAnimation { duration: Kit.durBase } }
         scale: rbArea.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 120 } }
         Glyph { anchors.centerIn: parent; text: rb.icon; color: rb.isArmed ? ShellState.red : rbArea.containsMouse ? ShellState.fg : ShellState.textDim; font.pixelSize: 15 }
@@ -599,7 +614,7 @@ Rectangle {
                 text: rb.tip
                 color: ShellState.fg
                 font.family: root.font
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
         function placeTip() {
@@ -657,7 +672,7 @@ Rectangle {
             text: root.selected < 0 ? I18n.t("Toque num controle para mover, mudar o tamanho ou remover")
                                     : root.tileLabel(ShellState.qsTiles[root.selected]?.id ?? "")
             color: ShellState.textDim
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
             wrapMode: Text.Wrap
         }
 
@@ -683,7 +698,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.t
                         color: ShellState.textDim
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                         elide: Text.ElideRight
                         width: Math.min(implicitWidth, 120)
                     }
@@ -738,7 +753,7 @@ Rectangle {
                                         : usbRow.modelData.mounted && usbRow.modelData.free > 0 ? I18n.t("%1 livres de %2").arg(Usb.fmt(usbRow.modelData.free)).arg(Usb.fmt(usbRow.modelData.size))
                                         : usbRow.modelData.encrypted ? I18n.t("Criptografado") + (usbRow.modelData.size ? " · " + Usb.fmt(usbRow.modelData.size) : "")
                                         : Usb.fmt(usbRow.modelData.size)
-                                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11
+                                    color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                                 }
                             }
                             UsbBtn { glyph: "󰉋"; tip: I18n.t("Abrir"); onActivated: { Usb.open(usbRow.modelData.id); if (!usbRow.modelData.encrypted || usbRow.modelData.mounted) root.closeRequested() } }
@@ -857,7 +872,7 @@ Rectangle {
             text: I18n.t("<u>Restaurar padrão</u>")
             textFormat: Text.StyledText
             color: ShellState.textFaint
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ShellState.saveTiles(ShellState.defaultTiles); root.selected = -1 } }
         }
 
@@ -880,8 +895,8 @@ Rectangle {
             RowLayout {
                 id: footMain
                 width: parent.width
-                y: root.powerMenu ? -parent.height : 6
-                opacity: root.powerMenu ? 0 : 1
+                y: root.powerMenu || root.moreMenu ? -parent.height : 6
+                opacity: root.powerMenu || root.moreMenu ? 0 : 1
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 spacing: 4
@@ -905,8 +920,9 @@ Rectangle {
                     Layout.leftMargin: 6
                     spacing: 0
                     Text { text: root.userName; color: ShellState.fg; font.family: root.font; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { text: root.uptimeText; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 10 }
+                    Text { text: root.uptimeText; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 12 }
                 }
+                RoundButton { tip: I18n.t("Mais: emojis, área de transferência, temas…"); icon: "󰍜"; onActivated: { root.armed = ""; root.moreMenu = true } }
                 RoundButton { tip: I18n.t("Editar controles"); icon: "󰏫"; onActivated: { root.editing = true; root.selected = -1 } }
                 RoundButton { tip: I18n.t("Configurações"); icon: "󰒓"; onActivated: root.runAfterClose("qs ipc call settings open") }
                 RoundButton { tip: I18n.t("Print de uma área"); icon: "󰹑"; onActivated: root.runAfterClose(root.scripts + "screenshot.sh area") }
@@ -914,11 +930,80 @@ Rectangle {
                     implicitWidth: 30; implicitHeight: 30; radius: 15
                     color: Qt.alpha(ShellState.red, pwArea.containsMouse ? 0.22 : 0.1)
                     border.width: 1; border.color: Qt.alpha(ShellState.red, pwArea.containsMouse ? 0.6 : 0.3)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durBase } }
                     scale: pwArea.pressed ? 0.92 : 1
                     Behavior on scale { NumberAnimation { duration: 120 } }
                     Glyph { anchors.centerIn: parent; text: "󰐥"; color: ShellState.red; font.pixelSize: 15 }
                     MouseArea { id: pwArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.armed = ""; root.powerMenu = true } }
+                }
+            }
+
+            // Mais: painéis da ilha e guias (com o atalho de cada um)
+            RowLayout {
+                width: parent.width
+                y: root.moreMenu ? 6 : parent.height
+                opacity: root.moreMenu ? 1 : 0
+                visible: opacity > 0
+                Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                spacing: 4
+                Repeater {
+                    model: [
+                        { g: "󰅌", t: I18n.t("Área de transferência") + " · Super+Shift+V", cmd: "qs ipc call island clipboard" },
+                        { g: "󰞅", t: I18n.t("Emojis") + " · Super+.", cmd: "qs ipc call island emoji" },
+                        { g: "󰏘", t: I18n.t("Temas") + " · Super+T", cmd: "qs ipc call island themes" },
+                        { g: "󰸌", t: I18n.t("Estilo e cores") + " · " + I18n.t("clique direito na ilha"), cmd: "qs ipc call island style" },
+                        { g: "󰍛", t: I18n.t("Monitor do sistema") + " · Ctrl+Shift+Esc", cmd: "qs ipc call island system" },
+                        { g: "󰖟", t: I18n.t("Criar web app"), cmd: "qs ipc call island webapps ''" },
+                        { g: "󰌌", t: I18n.t("Guia de atalhos") + " · Super+K", cmd: "qs ipc call keybinds toggle" }
+                    ]
+                    Rectangle {
+                        id: mchip
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitHeight: 30; radius: 15
+                        color: Qt.alpha(ShellState.fg, mcArea.containsMouse || activeFocus ? 0.09 : 0.04)
+                        border.width: activeFocus ? 2 : 1
+                        border.color: activeFocus ? ShellState.accent : Qt.alpha(ShellState.fg, 0.07)
+                        Behavior on color { ColorAnimation { duration: Kit.durBase } }
+                        scale: mcArea.pressed ? 0.94 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        activeFocusOnTab: root.moreMenu
+                        function go() { root.moreMenu = false; root.runAfterClose(modelData.cmd) }
+                        Keys.onReturnPressed: go()
+                        Keys.onSpacePressed: go()
+                        Glyph {
+                            anchors.centerIn: parent
+                            text: mchip.modelData.g
+                            font.pixelSize: 15
+                            color: mcArea.containsMouse ? ShellState.fg : ShellState.textDim
+                        }
+                        // Nome + atalho num balão; os das pontas encostam na borda
+                        Rectangle {
+                            visible: mcArea.containsMouse || mchip.activeFocus
+                            z: 10
+                            y: -height - 6
+                            x: mchip.index === 0 ? 0 : mchip.index === 6 ? mchip.width - width : (mchip.width - width) / 2
+                            width: mcTip.implicitWidth + 18; height: 24; radius: 12
+                            color: ShellState.s3
+                            border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.08)
+                            Text { id: mcTip; anchors.centerIn: parent; text: mchip.modelData.t; color: ShellState.fg; font.family: root.font; font.pixelSize: 12 }
+                        }
+                        MouseArea {
+                            id: mcArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mchip.go()
+                        }
+                    }
+                }
+                Rectangle {   // voltar
+                    implicitWidth: 30; implicitHeight: 30; radius: 15
+                    color: Qt.alpha(ShellState.fg, mbArea.containsMouse ? 0.09 : 0)
+                    Glyph { anchors.centerIn: parent; text: "󰅖"; color: ShellState.textDim; font.pixelSize: 14 }
+                    MouseArea { id: mbArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.moreMenu = false }
                 }
             }
 
@@ -948,7 +1033,7 @@ Rectangle {
                         color: isArmed ? Qt.alpha(ShellState.red, 0.22) : Qt.alpha(ShellState.fg, pcArea.containsMouse ? 0.09 : 0.04)
                         border.width: 1
                         border.color: isArmed ? Qt.alpha(ShellState.red, 0.6) : Qt.alpha(ShellState.fg, 0.07)
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Kit.durBase } }
                         scale: pcArea.pressed ? 0.94 : 1
                         Behavior on scale { NumberAnimation { duration: 120 } }
                         Glyph {
@@ -967,7 +1052,7 @@ Rectangle {
                             width: pcTip.implicitWidth + 18; height: 24; radius: 12
                             color: ShellState.s3
                             border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.08)
-                            Text { id: pcTip; anchors.centerIn: parent; text: pchip.modelData.t; color: ShellState.fg; font.family: root.font; font.pixelSize: 11 }
+                            Text { id: pcTip; anchors.centerIn: parent; text: pchip.modelData.t; color: ShellState.fg; font.family: root.font; font.pixelSize: 12 }
                         }
                         MouseArea {
                             id: pcArea
@@ -998,7 +1083,7 @@ Rectangle {
             visible: root.armed !== ""
             text: I18n.t("Clique de novo para ") + ({ logout: I18n.t("sair"), reboot: I18n.t("reiniciar"), poweroff: I18n.t("desligar") })[root.armed]
             color: ShellState.red
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
         }
 
     }

@@ -38,3 +38,8 @@ PanelHost 1.0 PanelHost.qml
 LaunchpadWindow 1.0 LaunchpadWindow.qml
 GlassPane 1.0 GlassPane.qml
 SpotlightWindow 1.0 SpotlightWindow.qml
+IslandHub 1.0 IslandHub.qml
+Fillets 1.0 Fillets.qml
+TabStart 1.0 TabStart.qml
+TabStatus 1.0 TabStatus.qml
+LaunchpadGrid 1.0 LaunchpadGrid.qml

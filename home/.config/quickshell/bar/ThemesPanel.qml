@@ -168,6 +168,6 @@ Column {
         text: I18n.t("Role para os lados · clique ou Enter aplica · Esc volta")
         color: ShellState.textFaint
         font.family: ShellState.uiFont
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 }

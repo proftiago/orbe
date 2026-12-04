@@ -17,11 +17,40 @@ Singleton {
     // ---------- Atividade passageira ----------
     // { kind, ...dados }; `sticky` só sai com clique (timer acabou)
     property var activity: null
+    // ---------- Aula / tela compartilhada ----------
+    // Com Não perturbe (os modos de foco, incluindo o Aula automático) ou com a
+    // tela compartilhada, a ilha — que fica no centro, onde o aluno olha — só
+    // mostra o que a pessoa provocou ou é urgente. O resto (atualizações, chuva,
+    // resumo semanal, música, saudação…) espera numa fila e aparece depois.
+    readonly property var quietOk: ({
+        volume: 1, brightness: 1, lockKey: 1, charging: 1, lowBattery: 1, timerDone: 1, focus: 1,
+        event: 1, sharing: 1, pomodoro: 1, shot: 1, recorded: 1, ocr: 1, display: 1, reminder: 1,
+        noteSaved: 1, sent: 1, dropHint: 1, device: 1, usb: 1, notif: 1
+    })
+    function isQuiet() { return ShellState.dnd || ScreenShare.active }
+    property var pending: []              // [{ kind, data, ms, t }]
     function show(kind, data, ms) {
         if (activity?.kind === "timerDone" && kind !== "timerDone") return   // o alarme tem prioridade
+        if (isQuiet() && !quietOk[kind]) {
+            pending = pending.filter(p => p.kind !== kind).concat([{ kind: kind, data: data, ms: ms, t: Date.now() }]).slice(-4)
+            return
+        }
         activity = Object.assign({ kind: kind }, data || {})
         if (ms > 0) hideTimer.arm(ms)
         else hideTimer.stop()
+    }
+    // Acabou a aula: mostra o que ficou guardado (um de cada vez, o que tiver
+    // menos de 2 h), sem atropelar uma atividade que esteja na tela
+    Timer {
+        interval: 5000; repeat: true
+        running: root.pending.length > 0
+        onTriggered: {
+            if (root.isQuiet() || root.activity) return
+            const fresh = root.pending.filter(p => Date.now() - p.t < 2 * 3600000)
+            const next = fresh.shift()
+            root.pending = fresh
+            if (next) root.show(next.kind, next.data, Math.max(next.ms || 0, 3500))
+        }
     }
     function dismiss() { activity = null; hideTimer.stop() }
     Timer {

@@ -7,6 +7,7 @@ import QtQuick.Effects
 Item {
     id: gp
     property Item backdrop: null
+    property point backdropOffset: Qt.point(0, 0)   // onde a janela começa dentro da foto (barra/dock reservam espaço)
     property real radius: 26
     property real frost: 0.08     // branco por cima (vidro mais leitoso)
     property real dim: 0          // escurece por baixo (para textos)
@@ -21,7 +22,7 @@ Item {
     ShaderEffectSource {
         id: gsrc
         sourceItem: gp.backdrop
-        sourceRect: Qt.rect(gp.x, gp.y, gp.width, gp.height)
+        sourceRect: Qt.rect(gp.x + gp.backdropOffset.x, gp.y + gp.backdropOffset.y, gp.width, gp.height)
         visible: false
     }
     Rectangle { id: gmask; anchors.fill: parent; radius: gp.radius; visible: false; layer.enabled: true }

@@ -17,6 +17,7 @@ local function session_start(id, cmd)
 end
 
 hl.on("hyprland.start", function()
+    hl.exec_cmd("hyprctl setcursor " .. CURSOR_TEMA .. " " .. CURSOR_TAM)  -- reaplica o cursor salvo
     session_start("polkit", "systemctl --user start hyprpolkitagent") -- janelas de senha
     session_start("wallpaper", "awww-daemon")                          -- papel de parede
     session_start("livewall", ORBE_LIB .. "/live-wallpaper restore")   -- wallpaper animado
@@ -27,4 +28,5 @@ hl.on("hyprland.start", function()
     session_start("cliphist", "wl-paste --type text  --watch cliphist store")
     session_start("cliphist", "wl-paste --type image --watch cliphist store")
     session_start("conversas", ORBE_LIB .. "/orbe-conversas --hidden")
+    session_start("correio", ORBE_LIB .. "/orbe-correio --hidden")       -- avisos de e-mail novo
 end)

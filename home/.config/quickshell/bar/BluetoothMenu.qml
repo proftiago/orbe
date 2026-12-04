@@ -9,6 +9,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
 import "../services"
+import "../kit"
 
 Rectangle {
     id: root
@@ -103,7 +104,7 @@ Rectangle {
         radius: 16
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
                        : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text {
             id: pbText
             anchors.centerIn: parent
@@ -126,10 +127,19 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: 48 + (open ? actions.implicitHeight + 8 : 0)
         radius: ShellState.rLg
-        color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
+        color: open ? ShellState.s2 : rowArea.containsMouse || activeFocus ? ShellState.s1 : "transparent"
+        border.width: activeFocus ? 2 : 0
+        border.color: ShellState.accent
         clip: true
+        // Teclado: Tab/↑↓ andam pelos aparelhos, Enter conecta, Espaço abre as opções
+        activeFocusOnTab: true
+        Keys.onReturnPressed: row.activated()
+        Keys.onEnterPressed: row.activated()
+        Keys.onSpacePressed: if (row.dev.paired || row.dev.bonded) root.expanded = root.expanded === row.dev.address ? "" : row.dev.address
+        Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
+        Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
         Behavior on implicitHeight { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
 
         MouseArea {
             id: rowArea
@@ -168,7 +178,7 @@ Rectangle {
                     : row.dev.connected ? I18n.t("Conectado") + (row.dev.batteryAvailable ? "  ·  󰁹 " + Math.round(row.dev.battery * 100) + "%" : "")
                     : row.dev.paired ? I18n.t("Salvo") : ""
                 color: row.dev.connected ? ShellState.green : ShellState.textDim
-                font.family: root.font; font.pixelSize: 11
+                font.family: root.font; font.pixelSize: 12
             }
         }
         Glyph {
@@ -246,19 +256,9 @@ Rectangle {
                     onClicked: if (root.adapter) root.adapter.discovering = !root.adapter.discovering
                 }
             }
-            Rectangle {
-                implicitWidth: 44; implicitHeight: 26
-                radius: 13
-                color: root.enabled_ ? ShellState.accent : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Rectangle {
-                    width: 20; height: 20; radius: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.enabled_ ? parent.width - width - 3 : 3
-                    color: root.enabled_ ? ShellState.onAccent : ShellState.textDim
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
-                }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setPower(!root.enabled_) }
+            OSwitch {
+                on: root.enabled_
+                onToggled: root.setPower(!root.enabled_)
             }
         }
 
@@ -326,7 +326,7 @@ Rectangle {
             visible: root.status !== ""
             text: root.status
             color: ShellState.red
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
             wrapMode: Text.Wrap
         }
     }

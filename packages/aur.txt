@@ -4,7 +4,7 @@ catppuccin-cursors-mocha
 google-chrome
 howdy-next
 hunspell-pt-br
-hype
+luciole-git
 mactahoe-icon-theme-git
 nordzy-cursors
 oreo-cursors-bin

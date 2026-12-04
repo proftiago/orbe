@@ -14,6 +14,7 @@ import QtQuick.Pdf
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 import "../common"
 
 Scope {
@@ -291,7 +292,7 @@ Scope {
                             anchors.centerIn: parent
                             text: Math.round(root.scale * 100) + "%"
                             color: root.popup === "zoom" ? ShellState.accent : ShellState.fg
-                            font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true
+                            font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -546,7 +547,7 @@ Scope {
                                 visible: win.width > 900
                                 text: pg.index + 1
                                 color: ShellState.textFaint
-                                font.family: ShellState.uiFont; font.pixelSize: 11
+                                font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                         }
                     }
@@ -709,7 +710,7 @@ Scope {
                                 Layout.maximumWidth: prCol.width - 40
                                 elide: Text.ElideMiddle
                                 text: root.path.replace(/^.*\//, "") + " · " + root.pages.length + " " + I18n.t("páginas") + (root.annots.length ? " · " + I18n.t("com as anotações") : "")
-                                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11
+                                color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                         }
                     }
@@ -775,7 +776,7 @@ Scope {
                             PrPill { text: I18n.t("Frente e verso"); on: root.duplex; onPicked: root.duplex = true }
                         }
                     }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: I18n.t("Papel A4, ajustado à página."); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: I18n.t("Papel A4, ajustado à página."); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     RowLayout {
                         Layout.fillWidth: true
                         Item { Layout.fillWidth: true }
@@ -813,7 +814,7 @@ Scope {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: I18n.t("Enter salva · Shift+Enter nova linha"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Text { Layout.fillWidth: true; text: I18n.t("Enter salva · Shift+Enter nova linha"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     Btn { text: I18n.t("Apagar"); small: true; onClicked: { root.annots = root.annots.filter(a => a !== noteEditor.target); root.dirty = true; noteEditor.visible = false } }
                     Btn { text: "OK"; small: true; primary: true; onClicked: noteEditor.commit() }
                 }
@@ -854,7 +855,7 @@ Scope {
         signal clicked()
         implicitWidth: 38; implicitHeight: 38; radius: ShellState.rSm
         color: selected ? ShellState.accent : ibArea.containsMouse ? ShellState.s3 : "transparent"
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text { anchors.centerIn: parent; opacity: ib.enabled ? 1 : 0.35; text: ib.glyph; color: ib.selected ? ShellState.onAccent : ib.active ? ShellState.accent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
         MouseArea {
             id: ibArea
@@ -883,7 +884,7 @@ Scope {
                 anchors.centerIn: parent
                 spacing: 8
                 Text { text: ib.tip; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12 }
-                Text { visible: ib.keys !== ""; text: ib.keys; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                Text { visible: ib.keys !== ""; text: ib.keys; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             }
         }
     }

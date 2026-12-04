@@ -6,6 +6,7 @@
 import QtQuick
 import Quickshell
 import "../services"
+import "../kit"
 
 Column {
     id: root
@@ -94,7 +95,7 @@ Column {
             color: area.containsMouse ? ShellState.fg : ShellState.textDim
             font.family: Theme.font
             font.pixelSize: 18
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Kit.durFast } }
             Rectangle {
                 anchors.fill: parent
                 radius: ShellState.rLg
@@ -164,7 +165,7 @@ Column {
                         : root.locale.dayName(day.d.getDay(), Locale.NarrowFormat).toUpperCase()
                     color: day.isToday ? root.accent : day.d.getDate() === 1 ? ShellState.fg : ShellState.textDim
                     font.family: Theme.font
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.bold: true
                 }
                 Item {
@@ -265,7 +266,7 @@ Column {
             horizontalAlignment: Text.AlignHCenter
             text: "+" + (parent.dayEvents.length - 4) + " " + I18n.t("mais")
             color: ShellState.textDim
-            font.family: Theme.font; font.pixelSize: 11
+            font.family: Theme.font; font.pixelSize: 12
         }
     }
 

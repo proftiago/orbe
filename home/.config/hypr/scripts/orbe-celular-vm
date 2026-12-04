@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Passa o celular (Xiaomi/Android, em qualquer modo) para a VM do Windows.
+# Durante um flash o celular reconecta várias vezes com IDs diferentes
+# (sistema 2717:*, fastboot 18d1:d00d, fastbootd/adb 18d1:*, EDL 05c6:9008),
+# então um vigia anexa cada aparição à VM automaticamente.
+#
+#   orbe-celular-vm ligar      começa a passar o celular para a VM
+#   orbe-celular-vm desligar   para e devolve o celular ao PC
+#   orbe-celular-vm estado
+VM=windows11
+URI=qemu:///system
+VENDORS="18d1 2717 05c6"
+RUN=${XDG_RUNTIME_DIR:-/tmp}
+PIDF="$RUN/orbe-celular-vm.pid"
+LOG="$RUN/orbe-celular-vm.log"
+
+xml() { echo "<hostdev mode='subsystem' type='usb' managed='yes'><source><address bus='$1' device='$2'/></source></hostdev>"; }
+anexados() { virsh -c "$URI" dumpxml "$VM" 2>/dev/null | grep -oP "<address bus='\d+' device='\d+'/>" | grep -oP "\d+" | paste - -; }
+
+vigia() {
+    echo $$ > "$PIDF"
+    while [ "$(virsh -c "$URI" domstate "$VM" 2>/dev/null)" = running ]; do
+        # o celular reconecta com outro número a cada troca de modo: solta os que sumiram
+        anexados | while read -r b n; do
+            existe=0
+            for d in /sys/bus/usb/devices/*; do
+                [ -f "$d/busnum" ] && [ "$(cat "$d/busnum")" = "$b" ] && [ "$(cat "$d/devnum")" = "$n" ] && { existe=1; break; }
+            done
+            [ $existe = 0 ] && { f=$(mktemp); xml "$b" "$n" > "$f"; virsh -c "$URI" detach-device "$VM" "$f" --live >/dev/null 2>&1; rm -f "$f"; }
+        done
+        for d in /sys/bus/usb/devices/*; do
+            [ -f "$d/idVendor" ] || continue
+            v=$(cat "$d/idVendor"); case " $VENDORS " in *" $v "*) ;; *) continue ;; esac
+            b=$(cat "$d/busnum"); n=$(cat "$d/devnum")
+            anexados | grep -qx "$b	$n" && continue
+            f=$(mktemp); xml "$b" "$n" > "$f"
+            if virsh -c "$URI" attach-device "$VM" "$f" --live >/dev/null 2>&1; then
+                echo "$(date +%T) anexado $v:$(cat "$d/idProduct") ($(cat "$d/product" 2>/dev/null)) bus $b dev $n" >> "$LOG"
+                notify-send -a Celular -i phone -t 2500 "Celular no Windows" "$(cat "$d/product" 2>/dev/null)"
+            fi
+            rm -f "$f"
+        done
+        sleep 1
+    done
+    rm -f "$PIDF"
+}
+
+case "$1" in
+    ligar|"")
+        [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && { echo "já está ligado"; exit 0; }
+        [ "$(virsh -c "$URI" domstate "$VM" 2>/dev/null)" = running ] || { echo "ligue a VM primeiro"; exit 1; }
+        setsid "$0" _vigia </dev/null >/dev/null 2>&1 &
+        echo "ligado: o celular vai para o Windows sempre que conectar" ;;
+    desligar)
+        [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"
+        anexados | while read -r b n; do f=$(mktemp); xml "$b" "$n" > "$f"; virsh -c "$URI" detach-device "$VM" "$f" --live >/dev/null 2>&1; rm -f "$f"; done
+        echo "desligado: celular de volta no PC" ;;
+    estado) [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && echo ligado || echo desligado; tail -5 "$LOG" 2>/dev/null ;;
+    _vigia) vigia ;;
+    *) echo "uso: $0 ligar|desligar|estado" >&2; exit 2 ;;
+esac

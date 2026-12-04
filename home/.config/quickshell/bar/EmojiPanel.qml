@@ -204,7 +204,7 @@ Item {
                     font.family: "Noto Color Emoji"
                     font.pixelSize: 25
                     scale: cellArea.containsMouse ? 1.18 : 1
-                    Behavior on scale { SpringAnimation { spring: 7; damping: 0.35 } }
+                    Behavior on scale { SpringAnimation { spring: 7; damping: ShellState.reduceMotion ? 1 : 0.35 } }
                 }
                 MouseArea {
                     id: cellArea

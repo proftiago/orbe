@@ -1,7 +1,10 @@
 [Unit]
-Description=Orbe: backup diário da configuração no GitHub
+Description=Backup criptografado do PC para o Google Drive (restic)
+Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/.config/hypr/scripts/orbe-backup
+ExecStart=%h/.local/bin/orbe-backup
+Nice=10
+IOSchedulingClass=idle

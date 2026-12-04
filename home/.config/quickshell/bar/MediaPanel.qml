@@ -7,6 +7,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Rectangle {
     id: root
@@ -23,9 +24,16 @@ Rectangle {
     color: ShellState.panel
 
     // Atualiza a posição na hora de abrir (e o Media segue atualizando)
-    onActiveChanged: if (active) p?.positionChanged()
+    onActiveChanged: if (active) { p?.positionChanged(); forceActiveFocus() }
     // A letra só acompanha a música com o player aberto
     Binding { target: Lyrics; property: "panelActive"; value: root.active }
+
+    // Teclado: Espaço toca/pausa, ← → faixa anterior/próxima
+    focus: true
+    Keys.onSpacePressed: root.p?.togglePlaying()
+    Keys.onLeftPressed: root.p?.previous()
+    Keys.onRightPressed: root.p?.next()
+    Keys.onEscapePressed: root.closeRequested()
 
     // ---- Fundo: capa do álbum ----
     ClippingRectangle {
@@ -100,7 +108,7 @@ Rectangle {
                 implicitHeight: 36
                 radius: 18
                 color: ytArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Row {
                     id: ytRow
                     anchors.centerIn: parent
@@ -173,7 +181,7 @@ Rectangle {
                     Layout.topMargin: 4
                     text: root.p?.identity ?? ""
                     color: ShellState.textFaint
-                    font.family: root.font; font.pixelSize: 10
+                    font.family: root.font; font.pixelSize: 12
                     elide: Text.ElideRight
                 }
             }
@@ -270,12 +278,12 @@ Rectangle {
                 Layout.fillWidth: true
                 Text {
                     text: Media.fmt(root.p?.position ?? 0)
-                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 10
+                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 12
                 }
                 Item { Layout.fillWidth: true }
                 Text {
                     text: Media.fmt(root.p?.length ?? 0)
-                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 10
+                    color: ShellState.textDim; font.family: root.font; font.pixelSize: 12
                 }
             }
         }
@@ -353,7 +361,7 @@ Rectangle {
                 color: playArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent
                 scale: playArea.pressed ? 0.92 : 1
                 Behavior on scale { NumberAnimation { duration: 120 } }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Glyph {
                     anchors.centerIn: parent
                     text: Media.playing ? "󰏤" : "󰐊"

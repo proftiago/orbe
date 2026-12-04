@@ -56,6 +56,18 @@ ShellRoot {
     readonly property real clockY: ({ top: 0.08, middle: 0.26, left: 0.14 })[look.position] ?? 0.2
     // Visual "Orbe" (orbe de luz no centro, GreeterOrb.qml) ou o clássico
     readonly property bool orbLook: (look.layout ?? "orb") === "orb"
+    // Visual "Minimal" (hora fina e senha numa linha, GreeterMinimal.qml)
+    readonly property bool minimalLook: look.layout === "minimal"
+    property bool reveal: false
+    property string thinFont: ""
+    Instantiator {
+        model: root.cfg.thinFontFiles ?? []
+        delegate: FontLoader {
+            required property string modelData
+            source: "file://" + root.shared + "/fonts/" + modelData
+            onStatusChanged: if (status === FontLoader.Ready && root.thinFont === "") root.thinFont = name
+        }
+    }
     Instantiator {
         model: root.cfg.clockFont && root.cfg.clockFont !== root.cfg.font ? (root.cfg.clockFontFiles ?? []) : []
         delegate: FontLoader {
@@ -239,10 +251,10 @@ ShellRoot {
                     source: wall
                     visible: wall.status === Image.Ready
                     blurEnabled: true
-                    blur: 1.0
+                    blur: root.minimalLook ? 0.75 : 1.0
                     blurMax: 64
-                    brightness: root.orbLook ? -0.3 : -0.18
-                    saturation: 0.15
+                    brightness: root.orbLook ? -0.3 : root.minimalLook ? -0.06 : -0.18
+                    saturation: root.minimalLook ? 0.1 : 0.15
                     opacity: content.shown && !root.leaving ? 1 : 0
                     scale: content.shown ? 1 : 1.06
                     Behavior on opacity { NumberAnimation { duration: root.leaving ? 450 : 900; easing.type: Easing.OutCubic } }
@@ -291,6 +303,7 @@ ShellRoot {
                     // ---- Ilha / Face ID ----
                     Rectangle {
                         id: island
+                        visible: !root.minimalLook
                         readonly property string mode: root.faceState
                         readonly property bool big: false   // o aviso do rosto fica embaixo da senha (discreto, estilo macOS)
                         property bool showFail: false
@@ -375,7 +388,7 @@ ShellRoot {
                     FontMetrics { id: fm; font.family: root.clockFamily; font.pixelSize: 100; font.weight: root.clockWeight }
                     Column {
                         id: clockBox
-                        visible: !root.orbLook
+                        visible: !root.orbLook && !root.minimalLook
                         readonly property rect digits: fm.tightBoundingRect("0123456789")
                         readonly property real capRatio: Math.max(0.5, digits.height / 100)
                         readonly property real lines: root.stacked ? 2 : 1
@@ -452,8 +465,34 @@ ShellRoot {
                         }
                     }
 
+                    // ---- Visual Minimal ----
+                    GreeterMinimal {
+                        id: minView
+                        visible: root.minimalLook
+                        anchors.fill: parent
+                        now: clock.date
+                        password: root.password
+                        checking: root.checking
+                        passFailed: root.passFailed
+                        reveal: root.reveal
+                        faceState: root.faceState
+                        thin: root.thinFont || root.font
+                        clock24: root.clock24
+                        clockSize: root.clockSize
+                        pt: root.pt
+                        showDate: root.look.date !== false
+                        weather: root.look.weather !== false ? root.weather : null
+                        today: root.look.event !== false ? root.today : null
+                        battery: root.look.battery !== false ? root.battery : -1
+                        charging: root.charging
+                        onFocusPassword: input.forceActiveFocus()
+                        onToggleReveal: root.reveal = !root.reveal
+                        onRetryFace: root.retryFace()
+                    }
+
                     Row {
                         id: chips
+                        visible: !root.minimalLook
                         spacing: root.orbLook ? 22 : 10
                         x: root.clockLeft && !root.orbLook ? clockBox.x : (parent.width - width) / 2
                         y: root.orbLook ? orbView.y + orbView.height + 28 : clockBox.y + clockBox.height + 10
@@ -515,7 +554,7 @@ ShellRoot {
                     // ---- Usuário ----
                     Column {
                         id: userBox
-                        visible: !root.orbLook
+                        visible: !root.orbLook && !root.minimalLook
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: field.top
                         anchors.bottomMargin: 18
@@ -545,7 +584,7 @@ ShellRoot {
                     // ---- Senha ----
                     Rectangle {
                         id: field
-                        visible: !root.orbLook
+                        visible: !root.orbLook && !root.minimalLook
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: parent.height * 0.64
                         width: 300; height: 52
@@ -632,7 +671,7 @@ ShellRoot {
                     // Aviso do rosto embaixo da senha, discreto como o "Touch ID" do macOS
                     Row {
                         id: faceHint
-                        visible: !root.orbLook
+                        visible: !root.orbLook && !root.minimalLook
                         readonly property string mode: root.faceState
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: field.bottom
@@ -669,8 +708,8 @@ ShellRoot {
 
                     // Caps Lock ligado: aviso ao lado da senha
                     Rectangle {
-                        x: root.orbLook ? (parent.width - width) / 2 : field.x + field.width + 10
-                        y: root.orbLook ? chips.y + chips.height + 14 : field.y + (field.height - height) / 2
+                        x: root.orbLook || root.minimalLook ? (parent.width - width) / 2 : field.x + field.width + 10
+                        y: root.minimalLook ? Math.round(parent.height * 0.74) + 84 : root.orbLook ? chips.y + chips.height + 14 : field.y + (field.height - height) / 2
                         visible: root.capsLock
                         width: capsT.implicitWidth + 22; height: 32; radius: 16
                         color: "#e6000000"
@@ -687,7 +726,7 @@ ShellRoot {
                     // Erro do greetd (raro), embaixo da senha
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: root.orbLook ? chips.y + chips.height + 52 : faceHint.y + faceHint.height + 10
+                        y: root.minimalLook ? Math.round(parent.height * 0.74) + 124 : root.orbLook ? chips.y + chips.height + 52 : faceHint.y + faceHint.height + 10
                         visible: root.errorText !== ""
                         text: root.errorText
                         font.family: root.font

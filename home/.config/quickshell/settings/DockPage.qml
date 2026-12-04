@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -198,15 +199,5 @@ ColumnLayout {
         }
     }
 
-    component IconBtn: Rectangle {
-        id: ib
-        property string glyph
-        property bool danger: false
-        signal clicked()
-        implicitWidth: 28; implicitHeight: 28; radius: 7
-        opacity: enabled ? 1 : 0.3
-        color: ibA.containsMouse && enabled ? Qt.alpha(danger ? ShellState.red : ShellState.fg, 0.14) : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.danger ? ShellState.red : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
-        MouseArea { id: ibA; anchors.fill: parent; hoverEnabled: true; cursorShape: ib.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (ib.enabled) ib.clicked() }
-    }
+    component IconBtn: OIconButton { size: 28 }
 }

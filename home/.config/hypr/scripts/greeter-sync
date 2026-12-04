@@ -71,7 +71,7 @@ os.makedirs(fontdir)
 def copy_font(family):
     out = []
     for f in run("fc-list", f":family={family}", "file").splitlines():
-        f = f.rstrip(":").strip()
+        f = f.strip().rstrip(":")
         if f and os.path.isfile(f):
             name = os.path.basename(f)
             if name not in out:
@@ -83,6 +83,17 @@ def copy_font(family):
 files = copy_font(font)
 clock_files = files if clock_font == font else copy_font(clock_font)
 
+# Visual "Minimal": hora em Geist Thin (como no lock/LockMinimal.qml)
+thin_files = []
+if look.get("layout") == "minimal":
+    for f in run("fc-list", ":family=Geist", "file").splitlines():
+        f = f.strip().rstrip(":")
+        # só o Thin: carregar o Regular junto faz o Qt usar o Regular na hora
+        # (o resto da família Geist já está instalado para todos os usuários)
+        if os.path.basename(f) == "Geist-Thin.otf" and os.path.isfile(f):
+            shutil.copy(f, os.path.join(fontdir, os.path.basename(f)))
+            thin_files.append(os.path.basename(f))
+
 user = pwd.getpwuid(os.getuid())
 cfg = {
     "user": user.pw_name,
@@ -93,6 +104,7 @@ cfg = {
     "fontFiles": files,
     "clockFont": clock_font,
     "clockFontFiles": clock_files,
+    "thinFontFiles": thin_files,
     "lock": look if look.get("login", True) else {},
 }
 tmp = os.path.join(dest, "theme.tmp.json")

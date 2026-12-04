@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -82,15 +83,7 @@ ColumnLayout {
         }
     }
 
-    component IconBtn: Rectangle {
-        id: ib
-        property string glyph
-        signal clicked()
-        implicitWidth: 32; implicitHeight: 32; radius: 16
-        color: ibArea.containsMouse ? ShellState.s4 : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
-        MouseArea { id: ibArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
-    }
+    component IconBtn: OIconButton { size: 32 }
 
     // Edição: nome + texto (várias linhas)
     component Editor: ColumnLayout {

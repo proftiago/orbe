@@ -113,7 +113,7 @@ ColumnLayout {
                                 visible: pc.modelData.default
                                 implicitWidth: dT.implicitWidth + 16; implicitHeight: 20; radius: 10
                                 color: Qt.rgba(ShellState.accent.r, ShellState.accent.g, ShellState.accent.b, 0.22)
-                                Text { id: dT; anchors.centerIn: parent; text: I18n.t("Padrão"); color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                                Text { id: dT; anchors.centerIn: parent; text: I18n.t("Padrão"); color: ShellState.accent; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                             }
                         }
                         RowLayout {
@@ -147,7 +147,7 @@ ColumnLayout {
                             Text {
                                 text: parent.modelData.name.replace(/\s*(ink|toner|cartridge)\s*/i, "") + " " + parent.modelData.level + "%"
                                 color: parent.modelData.level <= 15 ? ShellState.orange : ShellState.textFaint
-                                font.family: ShellState.uiFont; font.pixelSize: 11
+                                font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                         }
                     }

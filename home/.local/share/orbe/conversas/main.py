@@ -19,9 +19,11 @@ import threading
 import time
 
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal, pyqtSlot, pyqtProperty, QTimer, Qt
-from PyQt6.QtGui import QIcon, QAction
+from PyQt6.QtGui import QIcon, QAction, QCursor
+from PyQt6.QtCore import QPointF
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWebEngineQuick import QtWebEngineQuick
 from PyQt6.QtCore import QMimeDatabase, QProcess
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QFileDialog
@@ -69,12 +71,43 @@ CATALOG = [
 ]
 
 # O WhatsApp Web recusa navegadores que ele não conhece: se apresenta como Chrome
+def _versao_chrome():
+    """Versão do Google Chrome instalado (o WhatsApp só libera chamadas para
+    Chrome recente; o motor do Qt é mais antigo e se apresentaria como velho)."""
+    import re, subprocess
+    try:
+        out = subprocess.run(["google-chrome-stable", "--version"], capture_output=True, text=True, timeout=5).stdout
+        m = re.search(r"(\d+\.\d+\.\d+\.\d+)", out)
+        if m:
+            return m[1]
+    except Exception:
+        pass
+    return "157.0.8103.78"
+
+
+CHROME_VERSAO = _versao_chrome()
 USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/140.0.0.0 Safari/537.36")
+              f"Chrome/{CHROME_VERSAO.split('.')[0]}.0.0.0 Safari/537.36")
 
 
 def lang_pt():
     return os.environ.get("LANG", "").startswith("pt")
+
+
+LOOK = os.path.join(HOME, ".cache/orbe/look.json")
+
+
+def apply_look(t):
+    """Destaque escolhido na casca (Ajustes › Aparência) por cima do tema."""
+    try:
+        lk = json.load(open(LOOK))
+        t = dict(t)
+        if lk.get("accent") and not lk.get("mono"):
+            t["accent"] = lk["accent"]
+        t["uiFont"] = lk.get("uiFont") or ""
+    except Exception:
+        pass
+    return t
 
 
 def load_theme():
@@ -88,7 +121,7 @@ def load_theme():
             if os.path.exists(p):
                 tid = json.load(open(p)).get("theme", tid)
                 break
-        return data["themes"].get(tid) or data["themes"]["noir"]
+        return apply_look(data["themes"].get(tid) or data["themes"]["noir"])
     except Exception:
         return {"bg": "#000000", "s0": "#0d0d0d", "s1": "#121212", "s2": "#1c1c1e", "s3": "#262626", "s4": "#2c2c2e",
                 "s5": "#3a3a3c", "fg": "#ffffff", "fgSoft": "#c7c7c7", "fgDim": "#8a8a8a", "fgFaint": "#6b6b6b",
@@ -98,6 +131,7 @@ def load_theme():
 class Backend(QObject):
     servicesChanged = pyqtSignal()
     soundChanged = pyqtSignal()
+    quietChanged = pyqtSignal()             # modo de foco da casca (Aula, Trabalho…) ligado/desligado
     showRequested = pyqtSignal(str)        # id do serviço ("" = só mostrar)
     themeChanged = pyqtSignal()
 
@@ -109,6 +143,12 @@ class Backend(QObject):
         self._prefs = self._loadPrefs()
         self.tray = None
         # Tema muda (Super + T): relê as cores
+        # Em aula (ou qualquer modo de foco da casca), o som das próprias páginas
+        # (o "plim" do WhatsApp Web) fica mudo; as notificações seguem para a central
+        self._quiet = False
+        self._quietTimer = QTimer(self, interval=5000, timeout=self._checkQuiet)
+        self._quietTimer.start()
+        self._checkQuiet()
         self._themeTimer = QTimer(self, interval=4000, timeout=self._checkTheme)
         self._themeTimer.start()
 
@@ -221,9 +261,33 @@ class Backend(QObject):
             pass
         return {}
 
+    def _checkQuiet(self):
+        q = False
+        try:
+            sdir = os.path.join(HOME, ".local/state/quickshell/by-shell")
+            fs = [os.path.join(sdir, d, "focus.json") for d in os.listdir(sdir)]
+            fs = [p for p in fs if os.path.exists(p)]
+            if fs:
+                p = max(fs, key=os.path.getmtime)
+                q = json.load(open(p)).get("mode", "off") not in ("off", "", None)
+        except Exception:
+            q = False
+        if q != self._quiet:
+            self._quiet = q
+            self.quietChanged.emit()
+
+    @pyqtProperty(bool, notify=quietChanged)
+    def quiet(self):
+        return self._quiet
+
     @pyqtProperty(bool, notify=soundChanged)
     def soundOn(self):
         return self._prefs.get("sound", True)
+
+    # Posição do mouse na tela (a dica das páginas aparece junto do cursor)
+    @pyqtSlot(result=QPointF)
+    def cursorPos(self):
+        return QPointF(QCursor.pos())
 
     @pyqtSlot(bool)
     def setSoundOn(self, on):
@@ -395,6 +459,10 @@ class Backend(QObject):
     def userAgent(self):
         return USER_AGENT
 
+    @pyqtProperty(str, constant=True)
+    def chromeVersion(self):
+        return CHROME_VERSAO
+
     @pyqtProperty(bool, constant=True)
     def pt(self):
         return lang_pt()
@@ -427,6 +495,14 @@ def main():
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (flags + " --blink-settings=preferredColorScheme=0").strip()
     QtWebEngineQuick.initialize()
     app = QApplication(sys.argv)
+    # Mesma fonte da casca (Ajustes › Fontes), se estiver instalada
+    try:
+        from PyQt6.QtGui import QFont, QFontDatabase
+        _f = json.load(open(LOOK)).get("uiFont")
+        if _f and _f in QFontDatabase.families():
+            app.setFont(QFont(_f, app.font().pointSize()))
+    except Exception:
+        pass
     # Sem "organização": as sessões ficam em ~/.local/share/orbe-conversas (fora do
     # backup do GitHub — têm os logins)
     app.setApplicationName("orbe-conversas")
@@ -438,6 +514,7 @@ def main():
     except AttributeError:
         pass
 
+    QQuickWindow.setDefaultAlphaBuffer(True)   # fundo translúcido (vidro fosco)
     backend = Backend()
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", backend)

@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "../services"
+import "../kit"
 
 Item {
     id: orb
@@ -94,7 +95,7 @@ Item {
                 sweepAngle: 360 * Math.max(0.01, Math.min(1, orb.level))
                 Behavior on sweepAngle { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
             }
-            Behavior on strokeColor { ColorAnimation { duration: 400 } }
+            Behavior on strokeColor { ColorAnimation { duration: Kit.durSlow } }
         }
     }
 }

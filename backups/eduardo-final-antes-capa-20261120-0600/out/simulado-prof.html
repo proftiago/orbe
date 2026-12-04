@@ -1,0 +1,339 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,400..600&display=swap"><style>:root{
+  --navy:#1d2448; --navy2:#2b3466; --gold:#c39a2b; --gold2:#e0b84a;
+  --ink:#23263a; --muted:#666b7d; --line:#d9d4c7;
+  --beige:#f6f2ea; --beige-b:#e5ddcd;
+  --blue:#eaf1fb; --blue-b:#c9d9f0; --blue-t:#2a5b9c;
+  --red:#fbeaea; --red-b:#c0392b; --green:#1e7a3c;
+  --hl:#f5dd94;
+}
+@page{
+  size:A4; margin:20mm 18mm 20mm 18mm;
+  @top-left{content:"FAST FLUENT IDIOMAS";font:600 7.5pt Inter,sans-serif;letter-spacing:.22em;color:#b48d25;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"8º ano · Final Exam · Simulado · Professor";font:500 7.5pt Inter,sans-serif;color:#8a8fa3;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Fast Fluent Idiomas — Material exclusivo para uso didático — confidencial, uso do professor";font:400 7pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:counter(page);font:500 7.5pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+@page opener{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12pt/1.55 "Source Serif 4",Georgia,serif;color:var(--ink)}
+b,strong{font-weight:650}
+.sans{font-family:Inter,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{page:cover;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:34mm 22mm 0;break-after:page}
+.cover .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 8pt Inter;letter-spacing:.18em;padding:2.2mm 4mm;text-transform:uppercase}
+.cover .brand{position:absolute;top:36mm;right:22mm;font:500 8.5pt Inter;letter-spacing:.42em;color:#dfe2f0}
+.cover .kicker{margin-top:30mm;font:600 8pt Inter;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.cover h1{font:600 46pt/1.02 "Source Serif 4",serif;margin:8mm 0 0;letter-spacing:-.01em}
+.cover h1 span{color:var(--gold2)}
+.cover .sub{font:italic 400 16pt/1.4 "Source Serif 4";color:#d7dbee;margin-top:6mm}
+.cover .desc{font:400 10pt/1.6 Inter;color:#c4c9e0;max-width:118mm;margin-top:12mm}
+.cover .units{margin-top:12mm;max-width:118mm;border-top:1px solid rgba(255,255,255,.18)}
+.cover .units div{font:400 9pt Inter;color:#dfe2f0;padding:2.6mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.cover .units i{font-style:normal;color:var(--gold2);display:inline-block;width:10mm}
+.cover .foot{position:absolute;bottom:18mm;left:22mm;display:flex;gap:12mm;font:400 8.5pt Inter;color:#c4c9e0}
+.cover svg.sky{position:absolute;right:10mm;bottom:0;width:105mm;opacity:.16}
+
+/* ---------- abertura de unidade ---------- */
+.opener{page:opener;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:40mm 22mm;break-before:page;break-after:page}
+.opener .num{font:300 120pt/1 "Source Serif 4";color:var(--gold2)}
+.opener .lab{font:600 9pt Inter;letter-spacing:.32em;color:var(--gold2);margin-top:4mm}
+.opener h2{font:600 40pt/1.05 "Source Serif 4";margin:5mm 0 0}
+.opener .lead{font:italic 400 15pt/1.5 "Source Serif 4";color:#d7dbee;margin-top:5mm;max-width:140mm}
+.opener .goals{margin-top:16mm;max-width:150mm}
+.opener .goals h3{font:600 8.5pt Inter;letter-spacing:.24em;color:var(--gold2);margin:0 0 3mm}
+.opener .goals li{font:400 11pt/1.5 Inter;color:#e8eaf5;margin:1.8mm 0}
+.opener .lessons{position:absolute;left:22mm;right:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.opener .lessons div{border-top:2px solid var(--gold);padding-top:3mm;font:400 9pt/1.45 Inter;color:#d7dbee}
+.opener .lessons b{display:block;font:600 8pt Inter;letter-spacing:.2em;color:var(--gold2);margin-bottom:1mm}
+.opener .lessons em{font-style:normal;color:#fff;font-weight:600;font-size:10.5pt}
+
+/* ---------- lições ---------- */
+.lesson{break-before:page}
+.kick{font:600 8pt Inter;letter-spacing:.26em;color:var(--gold);text-transform:uppercase;margin:0}
+h2.t1{font:600 22pt/1.2 "Source Serif 4";color:var(--navy);margin:2mm 0 0}
+h2.t1+.rule,.rule{width:16mm;height:2px;background:var(--gold);margin:4mm 0 6mm}
+h3{font:700 10pt Inter;color:var(--navy);margin:7mm 0 2.5mm;break-after:avoid}
+h3 .sk{display:inline-block;font:700 7pt Inter;letter-spacing:.16em;color:#fff;background:var(--navy2);padding:.6mm 2mm;border-radius:2px;margin-right:2mm;vertical-align:1px;text-transform:uppercase}
+h3 .sk.sp{background:var(--gold)}
+h3 .trk{display:inline-block;font:600 7.5pt Inter;color:var(--navy2);border:1px solid var(--navy2);border-radius:2px;padding:.3mm 1.6mm;margin-left:2mm;vertical-align:1px}
+p{margin:0 0 3mm}
+.inst{font:italic 400 11pt "Source Serif 4";color:var(--muted);margin:-1mm 0 3mm}
+
+ol.ex{margin:0 0 4mm;padding-left:8mm}
+ol.ex li{margin:1.8mm 0;padding-left:1mm}
+ol.ex.al{list-style:lower-alpha}
+.cols2{columns:2;column-gap:10mm}
+.cols2 li{break-inside:avoid}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:0 10mm;margin-bottom:4mm}
+.match ol{margin:0;padding-left:7mm}
+.match ol li{margin:1.8mm 0}
+.match ol.al{list-style:lower-alpha}
+
+/* lacunas: aluno = linha vazia; professor = destaque amarelo */
+.b{display:inline-block;min-width:16mm;padding:0 1.6mm;margin:0 .6mm;text-align:center;font:600 9.5pt/1.6 Inter;border-bottom:1px solid #8b8f9e;vertical-align:baseline}
+.b.l{min-width:34mm}
+.b.xl{min-width:62mm}
+.aluno .b{color:transparent}
+.prof .b{background:var(--hl);border-bottom:none;border-radius:3px;color:#3d3315}
+.prof .c{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:650}
+.prof .x{text-decoration:line-through;color:#a14a3e}
+
+/* linhas para escrever */
+.lines{height:calc(var(--n,3)*9mm);background:repeating-linear-gradient(transparent 0 calc(9mm - 1px),#c9c6bd calc(9mm - 1px) 9mm);margin:2mm 0 5mm}
+.prof .lines{display:none}
+.aluno .t{display:none}
+.prof .s{display:none}
+
+/* caixa do professor */
+.t{border:1.5px dashed #7d86b3;background:#f3f4fa;border-radius:4px;padding:3.5mm 4.5mm;margin:3mm 0 5mm;font-size:10.5pt;line-height:1.5;break-inside:avoid-page}
+.t::before{content:"PARA O PROFESSOR";display:block;font:700 7pt Inter;letter-spacing:.2em;color:#4d5794;margin-bottom:1.5mm}
+.t.script{break-inside:auto}
+.t.key::before{content:"GABARITO"}
+.t.script::before{content:"SCRIPT — O PROFESSOR LÊ EM VOZ ALTA"}
+.t.plan::before{content:"ROTEIRO DA AULA"}
+.t p{margin:0 0 1.5mm}
+.t ul,.t ol{margin:1mm 0;padding-left:5.5mm}
+.t li{margin:.8mm 0}
+.t .who{font:600 9pt Inter;color:var(--navy)}
+
+/* caixas */
+.box{border-radius:4px;padding:4mm 5mm;margin:3mm 0 5mm;break-inside:avoid}
+.box .h{font:700 7.5pt Inter;letter-spacing:.2em;text-transform:uppercase;margin-bottom:2mm}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:1mm 0 0;padding-left:5mm}
+.box li{margin:1mm 0}
+.est{background:var(--beige);border:1px solid var(--beige-b)}
+.est .h{color:var(--navy)}
+.dica{background:var(--blue);border:1px solid var(--blue-b)}
+.dica .h{color:var(--blue-t)}
+.erro{background:var(--red);border-left:3px solid var(--red-b)}
+.erro .h{color:var(--red-b)}
+.erro s{color:#b23b2e}
+.erro .ok{color:var(--green);font-weight:650}
+.tip{background:#fff;border:1.5px solid var(--gold);position:relative}
+.tip .h{color:#a07c1c}
+.tip .h::before{content:"";display:inline-block;width:2.4mm;height:2.4mm;background:var(--gold);border-radius:50%;margin-right:2mm;vertical-align:0}
+
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:10.5pt;line-height:1.45}
+th{background:var(--navy);color:#fff;font:600 8.5pt Inter;text-align:left;padding:2.2mm 3mm}
+td{padding:2.2mm 3mm;border-bottom:1px solid var(--line);vertical-align:top;background:#fffdf8}
+.box table td{background:#fffdf8}
+td.k{font-weight:650;white-space:nowrap}
+.ex-i{font-style:italic;color:#555a6e}
+
+/* diálogo */
+.dlg{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:4mm 5mm;margin:2mm 0 5mm}
+.dlg p{margin:0 0 1.6mm;padding-left:30mm;text-indent:-30mm}
+.dlg p b:first-child{display:inline-block;width:30mm;text-indent:0;font:600 8.5pt Inter;color:var(--navy);letter-spacing:.02em}
+.t .dlg{background:#fff;margin:1.5mm 0}
+
+/* frases */
+.phr{border-left:3px solid var(--gold);background:#fffdf7;padding:3mm 5mm;margin:2mm 0 5mm;break-inside:avoid}
+.phr .h{font:700 7.5pt Inter;letter-spacing:.2em;color:#a07c1c;text-transform:uppercase;margin-bottom:1.5mm}
+.phr table{margin:0}
+.phr td{background:transparent;padding:1.3mm 2mm 1.3mm 0;border-bottom:1px dotted #ddd5c0}
+.phr td:last-child{color:var(--muted);font-style:italic;font-size:10pt}
+
+/* role-play */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:2mm 0 5mm}
+.aluno .cards{grid-template-columns:1fr}
+.card{border:1.5px solid var(--navy);border-radius:5px;padding:3.5mm 4.5mm;font-size:11pt;break-inside:avoid}
+.card .h{font:700 7.5pt Inter;letter-spacing:.18em;color:var(--navy);margin-bottom:1.5mm}
+.card.t{border-style:dashed}
+.card ul{margin:1mm 0 0;padding-left:5mm}
+.card li{margin:.8mm 0}
+
+.cando{background:var(--navy);color:#fff;border-radius:5px;padding:4.5mm 6mm;margin:6mm 0 0;break-inside:avoid}
+.cando .h{font:700 7.5pt Inter;letter-spacing:.22em;color:var(--gold2);margin-bottom:2mm}
+.cando ul{list-style:none;margin:0;padding:0;font:400 10.5pt/1.5 Inter}
+.cando li{margin:1.4mm 0;padding-left:7mm;position:relative}
+.cando li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.2mm;height:3.2mm;border:1.3px solid var(--gold2);border-radius:2px}
+
+.sum td{font-size:10pt}
+.sum td:first-child{font:600 9pt Inter;color:var(--gold);white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.avoid{break-inside:avoid}
+.pb{break-before:page}
+.menu{border:2px solid var(--navy);border-radius:4px;padding:5mm 7mm;background:#fffdf7;margin:2mm 0 5mm;font-size:10.5pt;break-inside:avoid}
+.menu .mt{text-align:center;font:600 18pt "Source Serif 4";color:var(--navy)}
+.menu .ms{text-align:center;font:600 7.5pt Inter;letter-spacing:.25em;color:var(--gold);margin-bottom:3mm}
+.menu h4{font:700 8pt Inter;letter-spacing:.2em;color:var(--navy);margin:3.5mm 0 1mm;border-bottom:1px solid var(--line);padding-bottom:1mm}
+.menu .it{display:flex;justify-content:space-between;gap:4mm;margin:1mm 0}
+.menu .note{font:italic 9pt "Source Serif 4";color:var(--muted);margin-top:3mm;text-align:center}
+.small{font-size:10pt}
+.pron td:nth-child(2){font-family:Inter;font-weight:600;color:var(--navy)}
+.compact .box{margin:2mm 0 3mm;padding:3mm 5mm}.compact table{margin-bottom:3mm}
+table{break-inside:avoid}
+.survival .phr{margin:1.5mm 0 3mm;padding:2mm 4mm}
+.survival .phr td{font-style:normal;color:var(--ink);font-size:10pt;padding:.8mm 0}
+.survival .box{margin:1.5mm 0 3mm;padding:3mm 4mm}
+.survival h2.t1{margin-top:0}
+
+/* ---------- caderno ---------- */
+.w{display:block;border-bottom:1px solid #8b8f9e;min-height:8mm;padding:2mm 1mm 0;font:600 9.5pt/1.6 Inter;margin:1mm 0 3mm}
+.aluno .w{color:transparent}
+.prof .w{background:var(--hl);border:none;border-radius:3px;padding:1mm 2mm;min-height:0;color:#3d3315}
+.reading{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;margin:2mm 0 5mm;line-height:1.75}
+.reading .rt{font:600 15pt "Source Serif 4";color:var(--navy);margin-bottom:2mm}
+.legend div{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:10.5pt}
+.legend i{display:inline-block;width:7mm;height:5mm;border-radius:2px}
+.toc td:first-child{font:600 9pt Inter;color:var(--gold);width:10mm}
+.toc td:nth-child(2){font:600 9pt Inter;color:var(--navy);width:16mm}
+.opts{display:flex;gap:8mm;margin:.5mm 0 0 1mm;font-size:11pt}
+.score{float:right;font:600 10pt Inter;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:1mm 3mm}
+.wcards{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:2mm 0 5mm}
+.wcards div{border:1.5px solid var(--navy);border-radius:4px;padding:3mm;text-align:center;font:600 10pt Inter;color:var(--navy)}
+.aluno .cm{display:none}
+.prof .cm{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:700}
+
+/* apostila longa: tipografia mais compacta */
+body{font-size:10.8pt;line-height:1.45}
+.box{padding:3mm 4.5mm;margin:2.5mm 0 4mm}
+table{font-size:9.8pt;margin:1.5mm 0 3mm}
+td{padding:1.6mm 2.6mm} th{padding:1.8mm 2.6mm}
+h3{margin:5mm 0 2mm}
+ol.ex li{margin:1.3mm 0}
+.reading{padding:4mm 5mm;line-height:1.6}
+.w{min-height:7mm;margin:.5mm 0 2mm}
+.phr td{padding:1mm 2mm 1mm 0}
+.opts{font-size:10.3pt}
+.lesson.flow{break-before:auto;margin-top:8mm}
+.hd{break-inside:avoid;break-after:avoid}.hd+*{break-before:avoid}
+.cover .kicker{margin-top:22mm}.cover .desc{margin-top:8mm}.cover .units{margin-top:9mm}.cover .units div{padding:2mm 0}
+</style></head><body class="prof"><section class="lesson" style="break-before:auto">
+  <p class="kick">Simulado · Professor · com gabarito · 8º ano · Blue Group</p>
+  <h2 class="t1">Final Exam: practice test <span class="score">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ 50</span></h2>
+  <div class="rule"></div>
+  <table class="small" style="margin-bottom:2mm"><tr><td style="width:60%">Name: <b>Eduardo</b></td><td>Date: ____ / ____ / 2026</td><td>Time: 60 minutes</td></tr></table>
+  <p class="inst">Faça sem consultar a apostila. Leia todas as instruções. No fim, conte os pontos e anote o que errou.</p>
+  <div class="t plan"><p>Quando corrigir: cada item vale 1 ponto (total 50). 45–50: pronto; 38–44: revisar as seções dos erros; abaixo de 38: refazer teoria + exercícios das seções correspondentes. A tabela no fim do gabarito liga cada parte à seção do caderno.</p></div>
+
+  <h3>Part 1 · Reading: read the dialogue and choose the correct answer</h3>
+  <div class="dlg">
+    <p><b>Gabi:</b> Hi, Rafa! What are you doing this weekend?</p>
+    <p><b>Rafa:</b> I'm going to Ilha Grande with my family. We've booked a hostel near the beach for two nights.</p>
+    <p><b>Gabi:</b> Cool! Have you ever been there?</p>
+    <p><b>Rafa:</b> No, never. My parents have been there twice. They say the beaches are amazing. We might go diving, but it's expensive, so we'll probably just go snorkelling.</p>
+    <p><b>Gabi:</b> You should take a waterproof bag for your phone. Last year I dropped mine in the sea!</p>
+    <p><b>Rafa:</b> Good idea. If it rains, we'll visit the old prison museum. I'm interested in learning about its history.</p>
+    <p><b>Gabi:</b> Have fun! Send me some photos.</p>
+  </div>
+  <ol class="ex">
+    <li>Where is Rafa staying?
+      <div class="opts"><span>a) in a hotel</span><span class="c">b) in a hostel</span><span>c) at a campsite</span></div></li>
+    <li>Who has visited Ilha Grande before?
+      <div class="opts"><span>a) Rafa</span><span>b) Gabi</span><span class="c">c) Rafa's parents</span></div></li>
+    <li>What will they probably do in the sea?
+      <div class="opts"><span>a) go diving</span><span class="c">b) go snorkelling</span><span>c) go kayaking</span></div></li>
+    <li>Why does Gabi give Rafa advice about his phone?
+      <div class="opts" style="flex-direction:column;gap:1mm"><span>a) Because Rafa's phone is broken.</span><span class="c">b) Because she lost hers in the sea.</span><span>c) Because phones aren't allowed on the island.</span></div></li>
+    <li>What will they do if the weather is bad?
+      <div class="opts"><span>a) stay in the hostel</span><span>b) go home early</span><span class="c">c) go to a museum</span></div></li>
+  </ol>
+
+  <h3>Part 2 · Reading: read the text and write T (true) or F (false)</h3>
+  <div class="reading" style="break-inside:avoid">
+    <div class="rt">Up Helly Aa: the Viking fire festival</div>
+    <p>Every year, on the last Tuesday of January, the people of Lerwick, a small town in the Shetland Islands in Scotland, celebrate Up Helly Aa. It is one of the biggest fire festivals in Europe, and it remembers the islands' Viking history.</p>
+    <p>Preparations take months. Volunteers build a big wooden Viking ship, which is called a galley. On the night of the festival, around a thousand men and women dressed as Vikings, with helmets and shields, walk through the dark streets carrying torches. At the end of the parade, they throw their torches into the ship, and it is burned. Everybody sings traditional songs while the ship burns.</p>
+    <p>After that, the parties start in halls all over the town and continue until the next morning. Many visitors come from other countries to watch the festival, but only local people can take part in the parade. If you go, you should take warm clothes: Shetland is very cold in January!</p>
+  </div>
+  <ol class="ex" start="6">
+    <li>Up Helly Aa happens on the same date every year. <span class="b">F</span></li>
+    <li>The festival is connected to the history of the Vikings. <span class="b">T</span></li>
+    <li>The Viking ship is built in one day. <span class="b">F</span></li>
+    <li>Both men and women walk in the parade. <span class="b">T</span></li>
+    <li>Tourists can walk in the parade with torches. <span class="b">F</span></li>
+  </ol>
+  <h3>Part 3 · Main idea: what is the best title for paragraph 2?</h3>
+  <ol class="ex" start="11">
+    <li><div class="opts" style="flex-direction:column;gap:1mm"><span>a) Parties until morning</span><span class="c">b) Building and burning the ship</span><span>c) The weather in Shetland</span></div></li>
+  </ol>
+  <div class="t key"><p>Item 6: <i>the last Tuesday of January</i> → o dia da semana é fixo, a data muda. Item 10: <i>only local people can take part in the parade</i>.</p></div>
+</section>
+
+<section class="lesson">
+  <h3 style="margin-top:0">Part 4 · Grammar: choose the correct option</h3>
+  <ol class="ex" start="12">
+    <li>If you ___ water to 0 °C, it freezes.
+      <div class="opts"><span>a) will cool</span><span class="c">b) cool</span><span>c) cooled</span></div></li>
+    <li>If we ___ the 7 o'clock bus, we'll arrive on time.
+      <div class="opts"><span class="c">a) take</span><span>b) will take</span><span>c) took</span></div></li>
+    <li>Has your brother ___ his driving test yet?
+      <div class="opts"><span>a) took</span><span>b) take</span><span class="c">c) taken</span></div></li>
+    <li>I've ___ cleaned my room. Can I go out now?
+      <div class="opts"><span>a) yet</span><span class="c">b) already</span><span>c) ever</span></div></li>
+    <li>We've known our neighbours ___ ten years.
+      <div class="opts"><span class="c">a) for</span><span>b) since</span><span>c) during</span></div></li>
+    <li>There isn't ___ milk for everybody.
+      <div class="opts"><span>a) too</span><span>b) too many</span><span class="c">c) enough</span></div></li>
+    <li>Kayaking isn't ___ difficult ___ surfing.
+      <div class="opts"><span>a) so / than</span><span class="c">b) as / as</span><span>c) more / as</span></div></li>
+    <li>You ___ run near the pool. It's against the rules.
+      <div class="opts"><span>a) don't must</span><span class="c">b) mustn't</span><span>c) shouldn't to</span></div></li>
+    <li>That ___ be Lucas's bike. His bike is red, and this one is black.
+      <div class="opts"><span class="c">a) can't</span><span>b) must</span><span>c) might</span></div></li>
+    <li>When I was five, I ___ ride a bike without help.
+      <div class="opts"><span>a) can</span><span class="c">b) could</span><span>c) must</span></div></li>
+    <li>If I ___ you, I'd take a jacket. It's cold outside.
+      <div class="opts"><span>a) am</span><span>b) will be</span><span class="c">c) were</span></div></li>
+    <li>She's afraid of ___ alone at night.
+      <div class="opts"><span>a) walk</span><span>b) to walk</span><span class="c">c) walking</span></div></li>
+    <li>We decorated the room ___. Nobody helped us.
+      <div class="opts"><span>a) ourself</span><span class="c">b) ourselves</span><span>c) themselves</span></div></li>
+    <li>The test was ___ easy that everybody finished early.
+      <div class="opts"><span class="c">a) so</span><span>b) such</span><span>c) such an</span></div></li>
+    <li>I lost the watch ___ my grandfather gave me.
+      <div class="opts"><span>a) who</span><span class="c">b) which</span><span>c) where</span></div></li>
+    <li>The winners of the competition ___ next Friday.
+      <div class="opts"><span>a) will announce</span><span class="c">b) will be announced</span><span>c) are announcing</span></div></li>
+  </ol>
+
+  <h3>Part 5 · Grammar: complete with the correct form of the verbs</h3>
+  <ol class="ex" start="28">
+    <li>If it <span class="b l">doesn't rain</span> (not rain) tomorrow, we <span class="b l">'ll play</span> (play) beach volleyball. <i>(2 pontos)</i></li>
+    <li>If I <span class="b l">could</span> (can) fly, I <span class="b l">would visit</span> (visit) every country in the world. <i>(2 pontos)</i></li>
+    <li>My cousin <span class="b l">has never seen</span> (never / see) the sea.</li>
+    <li>I <span class="b l">have had</span> (have) this skateboard since I was eleven.</li>
+    <li>Do you enjoy <span class="b l">watching</span> (watch) documentaries?</li>
+    <li>This castle <span class="b l">was built</span> (build) in the 16th century.</li>
+  </ol>
+</section>
+
+<section class="lesson flow">
+  <h3>Part 6 · Grammar: rewrite the sentences</h3>
+  <ol class="ex" start="34">
+    <li>The water is very cold. We can't swim. (too) <span class="w">The water is too cold to swim (in).</span></li>
+    <li>Pedro is 1.70 m tall. His brother is 1.80 m tall. (not as … as) <span class="w">Pedro isn't as tall as his brother.</span></li>
+    <li>It was a very exciting match. (such) <span class="w">It was such an exciting match.</span></li>
+    <li>I don't have a guitar, so I can't join the band. (Second Conditional) <span class="w">If I had a guitar, I could join the band.</span></li>
+    <li>I'm sure she is at home. Her car is outside. (must) <span class="w">She must be at home.</span></li>
+    <li>Maybe I'll go to the cinema tonight. (might) <span class="w">I might go to the cinema tonight.</span></li>
+  </ol>
+
+  <h3>Part 7 · Vocabulary: complete with one word</h3>
+  <ol class="ex" start="40">
+    <li>A person who looks after sick animals is a <span class="b l">vet</span>.</li>
+    <li>A film with ghosts and monsters that makes you scared is a <span class="b l">horror</span> film.</li>
+    <li>When you arrive at a hotel, you go to <span class="b l">reception</span> to check in.</li>
+    <li>You wear a <span class="b l">life jacket</span> when you go kayaking, so you don't sink.</li>
+    <li>We <span class="b">go</span> surfing and we <span class="b">do</span> yoga. <i>(2 pontos)</i></li>
+    <li>Something you buy on a trip to remember the place is a <span class="b l">souvenir</span>.</li>
+    <li>The person who works at the beach and saves swimmers is a <span class="b l">lifeguard</span>.</li>
+    <li>A film that shows real facts about nature, history or people is a <span class="b l">documentary</span>.</li>
+  </ol>
+  <div class="t key">
+    <p><b>Pontuação:</b> Part 1 (5) + Part 2 (5) + Part 3 (1) + Part 4 (16) + Part 5 (8) + Part 6 (6) + Part 7 (9) = 50.</p>
+    <p><b>Onde revisar:</b> Parts 1–3 → seção 01 · itens 12–13, 28–29, 37 → 02 e 07 · 14–16, 30–31 → 03 e 04 · 17–18, 34–36 → 05 e 09 · 19–21, 38–39 → 06 · 23–24, 32 → 08 · 25–26 → 09 · 27, 33 → 10 · Part 7 → 11.</p>
+  </div>
+
+  <div class="box est"><div class="h">Depois de corrigir</div>
+    <p>Pontos: ______ / 50 · Pontos que mais errei: ____________________________________________</p>
+    <p>O que vou revisar antes da prova: ____________________________________________________</p></div>
+</section>
+</body></html>

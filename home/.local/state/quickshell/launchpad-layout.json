@@ -1,0 +1,67 @@
+{
+ "layout": [
+  {
+   "f": "pasta-1795571071420",
+   "name": "System",
+   "apps": [
+    "virt-manager",
+    "remote-viewer",
+    "orbe-store"
+   ]
+  },
+  "orbe-mixer",
+  {
+   "f": "pasta-1795571008132",
+   "name": "Games",
+   "apps": [
+    "com.libretro.RetroArch",
+    "ryujinx",
+    "steam",
+    "orbe-games"
+   ]
+  },
+  {
+   "f": "pasta-1795571132133",
+   "name": "Office",
+   "apps": [
+    "fastfluent-gestao",
+    "orbe-caderno",
+    "orbe-calc",
+    "hypr-settings"
+   ]
+  },
+  "org.gnome.Nautilus",
+  "google-chrome",
+  "files",
+  "orbe-conversas",
+  "zen",
+  "YouTube Music",
+  "Google Calendar",
+  "orbe-monitor",
+  "org.gnome.FileRoller",
+  "orbe-navegador",
+  "orbe-keybinds",
+  "windows-vm",
+  "fastfluent-portal",
+  "Notion",
+  "orbe-music",
+  "helium",
+  "hype",
+  "org.kde.kdeconnect.app",
+  "scrcpy-console",
+  "signed",
+  "whatsapp-chamadas",
+  "nm-connection-editor",
+  "blueman-manager",
+  "kitty",
+  "orbe-correio",
+  "orbe-photos",
+  "orbe-reader",
+  "orbe-scan",
+  "orbe-viewer",
+  "org.qbittorrent.qBittorrent",
+  "scrcpy",
+  "timeshift-gtk",
+  "vicinae"
+ ]
+}

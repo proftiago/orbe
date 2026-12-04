@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Notifications
 import "../services"
+import "../kit"
 import "../notifications"
 
 Rectangle {
@@ -72,7 +73,7 @@ Rectangle {
                 visible: ShellState.dnd
                 text: I18n.t("󰂛 Não perturbe")
                 color: ShellState.textDim
-                font.family: root.font; font.pixelSize: 11
+                font.family: root.font; font.pixelSize: 12
             }
             Rectangle {
                 visible: Notifs.count > 0
@@ -80,13 +81,13 @@ Rectangle {
                 implicitHeight: 28
                 radius: 14
                 color: clearArea.containsMouse ? ShellState.s5 : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Text {
                     id: clearText
                     anchors.centerIn: parent
                     text: I18n.t("Limpar tudo")
                     color: ShellState.fg
-                    font.family: root.font; font.pixelSize: 11; font.bold: true
+                    font.family: root.font; font.pixelSize: 12; font.bold: true
                 }
                 MouseArea { id: clearArea; anchors.fill: parent; hoverEnabled: true; onClicked: Notifs.clearAll() }
             }
@@ -138,7 +139,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: I18n.t("Mostrar")
                     color: ShellState.fg
-                    font.family: root.font; font.pixelSize: 11; font.bold: true
+                    font.family: root.font; font.pixelSize: 12; font.bold: true
                 }
                 MouseArea { id: showArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.reveal = true }
             }
@@ -251,7 +252,7 @@ Rectangle {
             height: body.implicitHeight + 18 + (extras.visible ? extras.implicitHeight + 8 : 0)
             radius: ShellState.rMd
             color: area.containsMouse ? ShellState.s3 : ShellState.s2
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Kit.durFast } }
 
             MouseArea {
                 id: area
@@ -307,14 +308,14 @@ Rectangle {
                             anchors.centerIn: parent
                             text: "+" + (item.stack - 1)
                             color: ShellState.onAccent
-                            font.family: root.font; font.pixelSize: 10; font.bold: true
+                            font.family: root.font; font.pixelSize: 12; font.bold: true
                         }
                     }
                     Text {
                         id: when
                         text: root.ago(item.n.id)
                         color: ShellState.textFaint
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                         anchors.baseline: title.baseline
                     }
                 }
@@ -324,7 +325,7 @@ Rectangle {
                     text: item.n.body
                     textFormat: Text.StyledText
                     color: item.low ? ShellState.textDim : ShellState.fgSoft
-                    font.family: root.font; font.pixelSize: 11
+                    font.family: root.font; font.pixelSize: 12
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight

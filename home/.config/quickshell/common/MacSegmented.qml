@@ -2,6 +2,7 @@
 // mais clara.  MacSegmented { model: [["a", "Uma"], ["b", "Outra"]]; value: x; onPicked: v => x = v }
 import QtQuick
 import "../services"
+import "../kit"
 
 Rectangle {
     id: seg
@@ -25,7 +26,7 @@ Rectangle {
                 width: lT.implicitWidth + 26; height: seg.itemHeight
                 radius: 6
                 color: sel ? (ShellState.light ? "#ffffff" : Qt.alpha(ShellState.fg, 0.22)) : sA.containsMouse ? Qt.alpha(ShellState.fg, 0.06) : "transparent"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 // separador fino entre opções não escolhidas
                 Rectangle {
                     visible: index > 0 && !parent.sel && String(seg.value) !== String(seg.model[index - 1][0])

@@ -1,0 +1,1432 @@
+// Barra no estilo "Dynamic Island": uma ilha preta centralizada no topo, o
+// ponto de entrada de tudo. Fechada mostra a hora; com
+// um clique vira o calendário e com SUPER + Space (`qs ipc call island launcher`)
+// vira o lançador de apps (com o "+" dele, o criador de web apps); com clique
+// direito vira o painel de estilo e cores; SUPER + Esc, o menu de energia;
+// SUPER + Shift + V, o histórico da área de transferência; Alt + Tab, as janelas;
+// SUPER + ., os emojis; CTRL + SHIFT + Esc, o monitor do sistema.
+// Os painéis (lançador, menu rápido, Wi-Fi…) só são criados quando abrem
+// (bar/PanelHost) e saem da memória um minuto depois de fechar.
+// Atividades ao vivo (volume, carregador, timer...) esticam a ilha fechada.
+// Fecha clicando fora ou com Esc.
+// Bolinha de status (direita): clique esquerdo abre o menu rápido
+// (QuickSettings), clique direito o menu de Wi-Fi (WifiMenu). Os botões Wi-Fi
+// e Bluetooth do menu rápido trocam para o WifiMenu / BluetoothMenu.
+// Bolinha do player (esquerda): clique abre o player (MediaPanel), clique
+// direito dá play/pause. As notificações ficam no fim do menu rápido.
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import "../services"
+import "../kit"
+
+PanelWindow {
+    id: bar
+    required property var modelData
+    screen: modelData
+
+    // Lingueta (Configurações › Aparência › C): a ilha vira uma aba presa à
+    // borda de cima, com cantos invertidos; player e status vão para os cantos
+    readonly property bool tab: ShellState.barLayout === "tab"
+    readonly property int topGap: tab ? 0 : 6
+    // Barra "pill única" (Configurações › Aparência): áreas de trabalho, player,
+    // ilha e status dentro de uma pill só, um pouco mais alta
+    readonly property bool unified: ShellState.barLayout === "pill"
+    readonly property int islandHeight: 34
+    readonly property int ballGap: unified ? 0 : 8                  // distância bolinha ↔ ilha
+    readonly property int ballInset: (islandHeight - 34) / 2         // bolinhas centradas na pill
+    // Menu rápido menor em telas baixas (notebook); no monitor externo, tamanho normal
+    readonly property real qsScale: (screen?.height ?? 1080) < 900 ? 0.86 : 1
+    readonly property int shadowPad: 40   // espaço para a sombra (FloatShadow) não ser cortada
+    // Altura máxima de um painel aberto neste monitor (os maiores rolam por dentro)
+    readonly property int maxPanel: (screen?.height ?? 1080) - topGap - shadowPad - 16
+    // Texto guardado até o painel preguiçoso existir (busca, web app, Alt+Tab)
+    property string pendingSearch: ""
+    property string webQuery: ""
+    property int switcherStep: 1
+
+    // A mola só troca de alvo quando o painel já tem o tamanho real. Enquanto
+    // mede, a ilha fica no tamanho atual — não cresce até um chute e corrige.
+    readonly property bool pillContentReady:
+           (!open || calendarHost.settled)
+        && (!launcherOpen || launcherHost.settled)
+        && (!styleOpen || styleHost.settled)
+        && (!themesOpen || themesHost.settled)
+        && (!sysOpen || sysHost.settled)
+        && (!emojiOpen || emojiHost.settled)
+        && (!switcherOpen || switcherHost.settled)
+        && (!clipOpen || clipHost.settled)
+        && (!powerOpen || powerHost.settled)
+        && (!webappOpen || webHost.settled)
+    readonly property real pillTargetW: !pillOpen ? restPillWidth
+        : !pillContentReady ? -1
+        : themesOpen ? themesHost.contentWidth + 40
+        : sysOpen ? sysHost.contentWidth + 40
+        : emojiOpen ? emojiHost.contentWidth + 32
+        : switcherOpen ? switcherHost.contentWidth + 36
+        : clipOpen ? clipHost.contentWidth + 32
+        : powerOpen ? powerHost.contentWidth + 44
+        : webappOpen ? webHost.contentWidth + 36
+        : styleOpen ? styleHost.contentWidth + 36
+        : launcherOpen ? launcherHost.contentWidth + (unified ? 56 : 32)
+        : open ? calendarHost.contentWidth + 48
+        : restPillWidth
+    readonly property real pillTargetH: !pillOpen ? islandHeight
+        : !pillContentReady ? -1
+        : themesOpen ? themesHost.contentHeight + 40
+        : sysOpen ? sysHost.contentHeight + 40
+        : emojiOpen ? emojiHost.contentHeight + 28
+        : switcherOpen ? switcherHost.contentHeight + 36
+        : clipOpen ? clipHost.contentHeight + 32
+        : powerOpen ? powerHost.contentHeight + 40
+        : webappOpen ? webHost.contentHeight + 36
+        : styleOpen ? styleHost.contentHeight + 36
+        : launcherOpen ? launcherHost.contentHeight + (unified ? 52 : 32)
+        : open ? calendarHost.contentHeight + 32
+        : islandHeight
+    readonly property real pillTargetY: !unified || !pillOpen ? topGap
+        : !pillContentReady ? -1
+        : launcherOpen ? Math.max(dropY + 4, Math.round(((screen?.height ?? 1080) - launcherHost.contentHeight - 52) / 2) - 40)
+        : dropY
+
+    readonly property bool ballContentReady:
+           (!qsOpen || qsHost.settled)
+        && (!wifiOpen || wifiHost.settled)
+        && (!btOpen || btHost.settled)
+        && (!phoneOpen || phoneHost.settled)
+    readonly property real ballTargetW: !ballOpen || !ballContentReady ? -1
+        : qsOpen ? qsHost.contentWidth * qsScale
+        : wifiOpen ? wifiHost.contentWidth
+        : btOpen ? btHost.contentWidth
+        : phoneHost.contentWidth
+    readonly property real ballTargetH: !ballOpen || !ballContentReady ? -1
+        : qsOpen ? qsHost.contentHeight * qsScale
+        : wifiOpen ? wifiHost.contentHeight
+        : btOpen ? btHost.contentHeight
+        : phoneHost.contentHeight
+
+    readonly property bool mediaContentReady: !mediaOpen || mediaHost.settled
+    readonly property real mediaTargetW: mediaOpen && mediaContentReady ? mediaHost.contentWidth : -1
+    readonly property real mediaTargetH: mediaOpen && mediaContentReady ? mediaHost.contentHeight : -1
+
+    // Ilha fechada: as bolinhas ficam presas a essa posição, e a ilha aberta
+    // cresce por cima delas
+    readonly property real restPillWidth: (activityShown ? activityView.implicitWidth : closedRow.implicitWidth) + (unified ? 28 : 36)
+    // Metade da ilha fechada, animada: as bolinhas acompanham quando uma
+    // atividade estica a ilha (mesma curva da ilha)
+    property real restHalf: restPillWidth / 2
+    Behavior on restHalf { SpringAnimation { spring: ShellState.springOpen; damping: ShellState.dampOpen; epsilon: 0.25 } }
+
+    // Atividade ao vivo (services/Island): só no monitor em foco e com tudo fechado
+    readonly property bool isFocused: screen?.name === Hyprland.focusedMonitor?.name
+    readonly property var activity: isFocused && !anyOpen ? Island.activity : null
+    readonly property bool activityShown: activity !== null
+    // A hora some com painel aberto ou atividade na ilha
+    readonly property bool clockHidden: (pillOpen && pillContentReady) || activityShown
+    onClockHiddenChanged: {
+        if (clockHidden) { clockShowAnim.stop(); clockHideAnim.restart() }
+        else             { clockHideAnim.stop(); clockShowAnim.restart() }
+    }
+
+    // Em aula (compromisso "Aula …" acontecendo agora): a lingueta mostra
+    // AO VIVO, o aluno e quanto falta. Compartilhando a tela, sem nomes.
+    readonly property var liveEvent: tab && Info.current && Today.isClass(Info.current) ? Info.current : null
+    readonly property bool liveClass: liveEvent !== null
+    function studentOf(e) {
+        if (!e) return ""
+        if (ScreenShare.active) return I18n.t("Aula")
+        const n = e.title.replace(/^\s*aulas?\b\s*(de|com|do|da|[-·:–])?\s*/i, "").trim()
+        return n !== "" ? n : I18n.t("Aula")
+    }
+    readonly property string liveInfo: {
+        if (!liveEvent) return ""
+        const m = Info.currentLeft
+        let t = I18n.t("faltam %1").replace("%1", m >= 60 ? Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0") : m + "'")
+        const nx = ScreenShare.active ? null
+            : Today.upcoming.find(e => e !== liveEvent && Today.isClass(e) && e.start >= liveEvent.end - 60000 && e.start - liveEvent.end < 3 * 3600000)
+        if (nx) t += " · " + I18n.t("depois %1").replace("%1", studentOf(nx))
+        return t
+    }
+
+    property bool open: false         // calendário
+    property bool launcherOpen: false // lançador de apps
+    // Super+Espaço segue o estilo escolhido em Aparência › Launcher
+    function toggleLauncher() {
+        const st = ShellState.launcherStyle
+        if (st === "vicinae") Quickshell.execDetached(["sh", "-c", "vicinae toggle || { systemctl --user start vicinae.service; sleep 1; vicinae open; }"])
+        else if (st === "launchpad") { launcherOpen = false; LaunchpadState.toggle(bar.screen) }
+        else if (st === "spotlight") { launcherOpen = false; LaunchpadState.toggleSpot(bar.screen) }
+        else launcherOpen = !launcherOpen
+    }
+    property bool styleOpen: false    // estilo e cores
+    property bool webappOpen: false   // criador de web apps
+    property bool powerOpen: false    // menu de energia
+    property bool clipOpen: false     // histórico da área de transferência
+    property bool switcherOpen: false // Alt+Tab
+    property bool emojiOpen: false    // seletor de emojis
+    property bool sysOpen: false      // monitor do sistema
+    property bool themesOpen: false   // temas (Super + T)
+    // Painéis abertos pelo teclado ou com campos de texto: teclado exclusivo
+    readonly property bool typingOpen: launcherOpen || webappOpen || clipOpen || emojiOpen || themesOpen || powerOpen
+    property bool qsOpen: false       // menu rápido
+    property bool wifiOpen: false     // menu de Wi-Fi
+    property bool btOpen: false       // menu de Bluetooth
+    property bool phoneOpen: false    // painel do celular (bar/PhoneMenu)
+    property bool mediaOpen: false    // player
+    readonly property bool pillOpen: open || launcherOpen || styleOpen || webappOpen || powerOpen || clipOpen || switcherOpen || emojiOpen || sysOpen || themesOpen
+    readonly property bool ballOpen: qsOpen || wifiOpen || btOpen || phoneOpen
+    readonly property bool anyOpen: pillOpen || ballOpen || mediaOpen
+
+    // Só um painel aberto por vez: abrir um fecha os outros
+    function closeAll() { only("") }
+    function only(name) {
+        if (name !== "open") open = false
+        if (name !== "launcherOpen") launcherOpen = false
+        if (name !== "styleOpen") styleOpen = false
+        if (name !== "webappOpen") webappOpen = false
+        if (name !== "powerOpen") powerOpen = false
+        if (name !== "clipOpen") clipOpen = false
+        if (name !== "switcherOpen") switcherOpen = false
+        if (name !== "emojiOpen") emojiOpen = false
+        if (name !== "sysOpen") sysOpen = false
+        if (name !== "themesOpen") themesOpen = false
+        if (name !== "qsOpen") qsOpen = false
+        if (name !== "wifiOpen") wifiOpen = false
+        if (name !== "btOpen") btOpen = false
+        if (name !== "phoneOpen") phoneOpen = false
+        if (name !== "mediaOpen") mediaOpen = false
+    }
+    onLauncherOpenChanged: {
+        if (launcherOpen) only("launcherOpen")
+        launcherMove = true
+        launcherMoveReset.restart()
+    }
+    // Lançador da pill única: abre no meio da tela sem viajar desde a barra e
+    // sem quicar (só cresce rápido a partir do centro)
+    property bool launcherMove: false
+    readonly property bool calmLauncher: unified && (launcherOpen || launcherMove)
+    Timer { id: launcherMoveReset; interval: 450; onTriggered: bar.launcherMove = false }
+    onStyleOpenChanged: if (styleOpen) only("styleOpen")
+    onWebappOpenChanged: if (webappOpen) only("webappOpen")
+    onPowerOpenChanged: if (powerOpen) only("powerOpen")
+    onClipOpenChanged: if (clipOpen) only("clipOpen")
+    onEmojiOpenChanged: if (emojiOpen) only("emojiOpen")
+    onSysOpenChanged: if (sysOpen) only("sysOpen")
+    onThemesOpenChanged: if (themesOpen) only("themesOpen")
+    // O teclado do Alt+Tab fica num submapa do Hyprland: fechou, sai dele
+    onSwitcherOpenChanged: {
+        if (switcherOpen) only("switcherOpen")
+        else Hyprland.dispatch('hl.dsp.submap("reset")')
+    }
+    function openWebApp(query) {
+        bar.webQuery = query
+        if (webHost.item) {
+            webHost.item.initialQuery = query
+            bar.webQuery = ""
+        }
+        bar.webappOpen = true
+    }
+    onQsOpenChanged: {
+        if (qsOpen) only("qsOpen")
+        ShellState.quickSettingsOpen = qsOpen
+    }
+    onWifiOpenChanged: if (wifiOpen) only("wifiOpen")
+    onBtOpenChanged: if (btOpen) only("btOpen")
+    onPhoneOpenChanged: if (phoneOpen) only("phoneOpen")
+
+    // Bolinha do player ↔ player completo
+    property bool mediaClosing: false
+    onMediaOpenChanged: {
+        if (mediaOpen) only("mediaOpen")
+        mediaClosing = !mediaOpen
+        mediaClosingReset.restart()
+        syncMediaChrome()
+    }
+    onMediaContentReadyChanged: syncMediaChrome()
+    function syncMediaChrome() {
+        if (mediaOpen && mediaHost.settled) { mediaShowAnim.stop(); mediaHideAnim.restart() }
+        else if (!mediaOpen) { mediaHideAnim.stop(); mediaShowAnim.restart() }
+    }
+    Timer { id: mediaClosingReset; interval: 450; onTriggered: bar.mediaClosing = false }
+
+    // Bolinha ↔ painel: easing sem "quique" só quando ela está fechando
+    property bool qsClosing: false
+    onBallOpenChanged: {
+        qsClosing = !ballOpen
+        qsClosingReset.restart()
+        syncBallChrome()
+    }
+    onBallContentReadyChanged: syncBallChrome()
+    function syncBallChrome() {
+        const ready = (qsOpen && qsHost.settled) || (wifiOpen && wifiHost.settled)
+            || (btOpen && btHost.settled) || (phoneOpen && phoneHost.settled)
+        if (ready) { ballShowAnim.stop(); ballHideAnim.restart() }
+        else if (!ballOpen) { ballHideAnim.stop(); ballShowAnim.restart() }
+    }
+    Timer { id: qsClosingReset; interval: 450; onTriggered: bar.qsClosing = false }
+
+    // Ilha ↔ painel: easing sem "quique" só quando ela está fechando
+    property bool closing: false
+    onOpenChanged: if (open) only("open")
+    onPillOpenChanged: {
+        closing = !pillOpen
+        closingReset.restart()
+    }
+    Timer { id: closingReset; interval: 450; onTriggered: bar.closing = false }
+
+    anchors { top: true; left: true; right: true }
+    // Altura fixa o tempo todo. Se a superfície cresce na hora de abrir, a mola
+    // da ilha quebra no meio (o layer shell muda de tamanho). O que não é ilha
+    // é transparente e deixa os cliques passarem (mask).
+    implicitHeight: screen?.height ?? 1080
+    exclusiveZone: topGap + islandHeight  // janelas começam abaixo da ilha fechada
+    WlrLayershell.namespace: "quickshell"
+    // O lançador abre pelo teclado e precisa dele na hora: Exclusive. Os outros
+    // painéis abrem com clique e ficam com o teclado ao serem clicados.
+    WlrLayershell.keyboardFocus: typingOpen ? WlrKeyboardFocus.Exclusive
+                               : anyOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    color: "transparent"
+
+    // Launchpad aberto nesta tela: o Hyprland não deixa a janela dele passar por baixo
+    // da barra e da dock (fica fora da área reservada). Esta janela cobre a tela toda,
+    // então escurece essas faixas (alfa > 0.3: a regra de blur do Hyprland desfoca atrás).
+    Item {
+        id: lpStrips
+        z: -100
+        anchors.fill: parent
+        readonly property bool on: LaunchpadState.open && LaunchpadState.screen === bar.screen
+        opacity: on ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        // o fundo inteiro do Launchpad: papel de parede bem desfocado + véu (tela toda)
+        Image {
+            id: lpWall
+            anchors.fill: parent
+            source: (lpStrips.on || lpStrips.visible) && ShellState.currentWallpaper ? "file://" + ShellState.currentWallpaper : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(384, 216)
+            asynchronous: true
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: lpWall
+            visible: lpWall.status === Image.Ready
+            blurEnabled: true; blur: 1.0; blurMax: 64; blurMultiplier: 1.6
+            saturation: 0.25; brightness: -0.03
+            autoPaddingEnabled: false
+        }
+        Rectangle { anchors.fill: parent; color: Qt.alpha(ShellState.bg, lpWall.status === Image.Ready ? 0.24 : 0.55) }
+    }
+
+    // Só a ilha e a bolinha/menu recebem cliques
+    mask: Region {
+        item: pill
+        Region { item: bar.unified && !bar.ballOpen ? null : ballBox }
+        Region { item: bar.unified && !bar.mediaOpen ? null : mediaBox }
+        Region { item: bar.unified ? pillBg : null }
+    }
+
+
+    // Cafeína: segura o bloqueio/apagar da tela enquanto ligada
+    IdleInhibitor {
+        window: bar
+        enabled: ShellState.caffeine
+    }
+
+    // Comandos da ilha (`qs ipc call island …`): o IpcHandler fica no shell.qml
+    // e chama os desta ilha quando o monitor dela está em foco (services/Bars)
+    property alias api: islandApi
+    Component.onCompleted: Bars.add(bar)
+    Component.onDestruction: Bars.remove(bar)
+    QtObject {
+        id: islandApi
+        function toggle(): void { bar.open = !bar.open }
+        function launcher(): void { bar.toggleLauncher() }
+        // Abre a busca já com um texto (ex.: qs ipc call island search ":email")
+        function search(text: string): void {
+            bar.pendingSearch = text
+            if (launcherHost.item) {
+                launcherHost.item.pending = text
+                bar.pendingSearch = ""
+            }
+            bar.launcherOpen = false
+            bar.launcherOpen = true
+        }
+        function style(): void { bar.styleOpen = !bar.styleOpen }
+        function webapps(query: string): void { if (bar.webappOpen) bar.webappOpen = false; else bar.openWebApp(query) }
+        function quickSettings(): void { bar.qsOpen = !bar.qsOpen }
+        function wifi(): void { bar.wifiOpen = !bar.wifiOpen }
+        function bluetooth(): void { bar.btOpen = !bar.btOpen }
+        function phone(): void { bar.phoneOpen = !bar.phoneOpen }
+        function media(): void { bar.mediaOpen = !bar.mediaOpen }
+        function power(): void { bar.powerOpen = !bar.powerOpen }
+        function clipboard(): void { bar.clipOpen = !bar.clipOpen }
+        function emoji(): void { bar.emojiOpen = !bar.emojiOpen }
+        function system(): void { bar.sysOpen = !bar.sysOpen }
+        function themes(): void { bar.themesOpen = !bar.themesOpen }
+        // Limpeza semanal (hypr/scripts/orbe-clean) terminou
+        function cleaned(bytes: string): void { Island.show("cleaned", { bytes: parseInt(bytes) }, 5000) }
+        // Alt+Tab: o primeiro toque abre (já na janela anterior); os outros andam
+        function switcher(step: int): void {
+            if (!bar.switcherOpen) {
+                bar.switcherStep = step
+                const had = switcherHost.item !== null
+                bar.switcherOpen = true
+                if (had && switcherHost.item) switcherHost.item.open(step)
+            } else if (switcherHost.item) switcherHost.item.move(step)
+        }
+        function switcherDone(commit: int): void {
+            if (commit && bar.switcherOpen && switcherHost.item) switcherHost.item.commit()
+            bar.switcherOpen = false
+        }
+    }
+
+    // Clicar fora fecha o painel aberto
+    HyprlandFocusGrab {
+        windows: [ bar ]
+        // Com teclado Exclusive o Hyprland cancela o grab: o lançador usa o
+        // `outsideCatcher` abaixo no lugar
+        active: bar.anyOpen && !bar.typingOpen && !bar.switcherOpen
+        onCleared: bar.closeAll()
+    }
+
+    // Com lançador/web apps abertos: camada transparente na tela toda (menos a
+    // ilha) que fecha ao clicar fora
+    PanelWindow {
+        id: outsideCatcher
+        screen: bar.screen
+        visible: bar.typingOpen
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "quickshell-catcher"
+        color: "transparent"
+        mask: Region {
+            width: outsideCatcher.width; height: outsideCatcher.height
+            Region {
+                intersection: Intersection.Subtract
+                x: pill.x; y: pill.y; width: pill.width; height: pill.height
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onPressed: { bar.launcherOpen = false; bar.webappOpen = false; bar.clipOpen = false; bar.emojiOpen = false; bar.themesOpen = false; bar.powerOpen = false }
+        }
+    }
+
+    // Esc fecha
+    Item {
+        focus: bar.anyOpen
+        Keys.onEscapePressed: bar.closeAll()
+    }
+
+    // ---- Pill única (parecida com a do ML4W): uma pill larga no centro com
+    // borda em degradê; à esquerda o lançador e as áreas de trabalho, no meio a
+    // ilha (relógio e atividades) e à direita os botões dos menus. Os painéis
+    // do player e do menu rápido abrem logo abaixo, presos à ponta direita.
+    // Janela em foco neste monitor (para a pill única): guarda a última daqui
+    readonly property var activeTop: Hyprland.activeToplevel
+    readonly property string liveTitle: isFocused ? (activeTop?.title ?? "") : winTitle
+    property string winTitle: ""
+    property string winIcon: ""
+    onLiveTitleChanged: updateWin()
+    onActiveTopChanged: updateWin()
+    function updateWin() {
+        if (!isFocused) return
+        const ws = Hyprland.monitorFor(screen)?.activeWorkspace
+        const empty = !ws || ws.toplevels.values.length === 0
+        winTitle = empty ? "" : (activeTop?.title ?? "")
+        const cls = activeTop?.lastIpcObject?.class ?? ""
+        const e = cls ? (DesktopEntries.heuristicLookup ? DesktopEntries.heuristicLookup(cls) : DesktopEntries.byId(cls)) : null
+        winIcon = empty ? "" : (e?.icon ?? cls)
+    }
+    Connections {
+        target: Hyprland.monitorFor(bar.screen)
+        function onActiveWorkspaceChanged() { bar.updateWin() }
+    }
+    property real dropX: -1
+    function dropFrom(item) { dropX = item.mapToItem(null, item.width / 2, 0).x }
+    function clampX(cx, w) { return Math.round(Math.max(10, Math.min(width - w - 10, cx - w / 2))) }
+    readonly property real dropY: topGap + islandHeight + 8          // painéis abrem logo abaixo da pill
+    onAnyOpenChanged: if (!anyOpen) dropReset.restart()
+    Timer { id: dropReset; interval: 500; onTriggered: if (!bar.anyOpen) bar.dropX = -1 }
+    // Visual B: a barra vai de ponta a ponta da tela
+    readonly property real unifiedWidth: Math.max(680, width - 16)
+    PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
+    readonly property var sinkAudio: Pipewire.defaultAudioSink?.audio ?? null
+    FloatShadow { target: pillBg; screenWidth: bar.width; visible: bar.unified; lift: bar.anyOpen ? 0.6 : unifiedHover.hovered ? 0.35 : 0 }
+    Rectangle {
+        id: pillBg
+        visible: bar.unified
+        x: Math.round((bar.width - width) / 2)
+        y: bar.topGap
+        width: bar.unifiedWidth
+        height: bar.islandHeight
+        radius: ShellState.rMd
+        // Borda: degradê vertical na cor de destaque (mais forte em cima)
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.85) }
+            GradientStop { position: 1; color: Qt.alpha(ShellState.mono ? ShellState.fg : ShellState.accent, 0.15) }
+        }
+        Behavior on width { SpringAnimation { spring: 4; damping: ShellState.reduceMotion ? 1 : 0.4; epsilon: 0.25 } }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: parent.radius - 2
+            color: ShellState.panel
+        }
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10 }
+        HoverHandler { id: unifiedHover }
+        // A ilha desce para virar painel: a hora continua aqui na pill
+        Clock {
+            anchors.centerIn: parent
+            opacity: bar.pillOpen ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
+
+        // ---- Esquerda: lançador + áreas de trabalho ----
+        Row {
+            id: leftRow
+            x: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            BarButton { glyph: "󰀻"; onClicked: { bar.dropX = -1; bar.toggleLauncher() } }
+            Row {
+                id: wsRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                readonly property var monitor: Hyprland.monitorFor(bar.screen)
+                Repeater {
+                    model: 5
+                    Rectangle {
+                        required property int index
+                        readonly property int wsId: index + 1 + (Quickshell.screens.length > 1 && !bar.screen.name.startsWith("eDP") ? 5 : 0)
+                        readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                        readonly property bool focused: wsRow.monitor?.activeWorkspace?.id === wsId
+                        readonly property bool occupied: ws !== undefined && ws.toplevels.values.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: focused ? 24 : 9
+                        height: 9
+                        radius: 4.5
+                        color: focused ? (ShellState.mono ? ShellState.fg : ShellState.accent)
+                             : occupied ? ShellState.textDim : ShellState.s4
+                        Behavior on width { SpringAnimation { spring: 4; damping: ShellState.reduceMotion ? 1 : 0.4; epsilon: 0.25 } }
+                        Behavior on color { ColorAnimation { duration: Kit.durBase } }
+                        TapHandler {
+                            margin: 4
+                            onTapped: Hyprland.dispatch("hl.dsp.focus({ workspace = " + parent.wsId + " })")
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    }
+                }
+                WheelHandler {
+                    onWheel: ev => Hyprland.dispatch(ev.angleDelta.y > 0
+                        ? "hl.dsp.focus({ workspace = 'm-1' })"
+                        : "hl.dsp.focus({ workspace = 'm+1' })")
+                }
+            }
+        }
+
+        // Janela em foco neste monitor: ícone do app e título
+        Row {
+            id: winRow
+            anchors.left: leftRow.right
+            anchors.leftMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            readonly property real room: pillBg.width / 2 - bar.restPillWidth / 2 - leftRow.x - leftRow.width - 22
+            visible: bar.winTitle !== "" && room > 60
+            opacity: visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18; height: 18
+                source: bar.winIcon !== "" ? ShellState.icon(bar.winIcon, "application-x-executable") : ""
+                visible: source != ""
+                sourceSize: Qt.size(36, 36)
+                asynchronous: true
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, winRow.room - 26)
+                elide: Text.ElideRight
+                text: bar.winTitle
+                color: ShellState.fgSoft
+                font.family: ShellState.uiFont
+                font.pixelSize: 13
+            }
+        }
+
+        // ---- Direita: os menus ----
+        Row {
+            id: rightRow
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            BarButton {
+                id: bMedia
+                glyph: "󰎆"
+                lit: Music.playing
+                onClicked: { bar.dropFrom(bMedia); bar.mediaOpen = true }
+                onRightClicked: Media.player ? Media.player.togglePlaying() : bar.mediaOpen = true
+            }
+            BarButton {
+                glyph: !ball.online ? "󰤮" : ["󰤟", "󰤟", "󰤢", "󰤨"][ball.bars]
+                id: bWifi
+                dim: !ball.online
+                onClicked: { bar.dropFrom(bWifi); bar.wifiOpen = true }
+            }
+            BarButton {
+                readonly property bool on: Bluetooth.defaultAdapter?.enabled ?? false
+                glyph: on ? "󰂯" : "󰂲"
+                id: bBt
+                dim: !on
+                onClicked: { bar.dropFrom(bBt); bar.btOpen = true }
+            }
+            BarButton {
+                readonly property real v: bar.sinkAudio?.volume ?? 0
+                readonly property bool muted: bar.sinkAudio?.muted ?? false
+                glyph: muted ? "󰝟" : v > 0.6 ? "󰕾" : v > 0.2 ? "󰖀" : "󰕿"
+                id: bVol
+                dim: muted
+                onClicked: { bar.dropFrom(bVol); bar.qsOpen = true }
+                onRightClicked: if (bar.sinkAudio) bar.sinkAudio.muted = !bar.sinkAudio.muted
+                onWheeled: up => { if (bar.sinkAudio) bar.sinkAudio.volume = Math.max(0, Math.min(1, bar.sinkAudio.volume + (up ? 0.05 : -0.05))) }
+            }
+            BarButton {
+                visible: ball.hasBattery
+                glyph: ball.plugged ? "󰂄" : ball.level > 0.9 ? "󰁹" : ball.level > 0.6 ? "󰂀" : ball.level > 0.3 ? "󰁾" : ball.level > 0.15 ? "󰁼" : "󰂃"
+                label: Math.round(ball.level * 100) + "%"
+                id: bBat
+                warn: !ball.plugged && ball.level <= 0.2
+                onClicked: { bar.dropFrom(bBat); bar.qsOpen = true }
+            }
+            BarButton {
+                glyph: Notifs.count > 0 ? "󰂚" : "󰂜"
+                id: bBell
+                badge: Notifs.count > 0
+                onClicked: { bar.dropFrom(bBell); bar.qsOpen = true }
+            }
+            BarButton { id: bPower; glyph: "󰐥"; onClicked: { bar.dropFrom(bPower); bar.powerOpen = true } }
+        }
+    }
+
+    // Sombras de verdade (bar/FloatShadow): sobem quando o painel abre ou com o mouse em cima
+    FloatShadow { target: pill; screenWidth: bar.width; visible: !bar.unified || bar.pillOpen; lift: bar.pillOpen ? 1 : pillHover.hovered ? 0.35 : 0 }
+    Rectangle {
+        id: pill
+        // Launchpad aberto: a ilha some (como a barra de menus do Mac)
+        opacity: lpStrips.on ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        x: bar.unified && bar.pillOpen && bar.dropX >= 0 && !bar.launcherOpen ? bar.clampX(bar.dropX, width) : Math.round((bar.width - width) / 2)
+        y: bar.pillTargetY >= 0 ? bar.pillTargetY : bar.topGap
+        Behavior on y {
+            enabled: bar.unified && !bar.calmLauncher
+            SpringAnimation { spring: bar.closing ? ShellState.springClose : ShellState.springOpen; damping: bar.closing ? ShellState.dampClose : ShellState.dampOpen; epsilon: 0.25 }
+        }
+        z: 2   // por cima das bolinhas quando aberta
+        width: bar.pillTargetW > 0 ? bar.pillTargetW : bar.restPillWidth
+        height: bar.pillTargetH > 0 ? bar.pillTargetH : bar.islandHeight
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        // Lingueta: reta em cima (sai da borda), redonda embaixo
+        topLeftRadius: bar.tab ? 0 : radius
+        topRightRadius: bar.tab ? 0 : radius
+        bottomLeftRadius: bar.tab ? Math.min(height / 2, 14, ShellState.panelRadius) : radius
+        bottomRightRadius: bottomLeftRadius
+        readonly property bool bare: bar.unified && !bar.pillOpen   // dentro da pill única
+        color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
+        border.width: bare || bar.tab ? 0 : ShellState.panelBorder
+        border.color: ShellState.panelEdge
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10; visible: ShellState.style === "glass" && !pill.bare && !bar.tab }
+        Fillets { visible: bar.tab; fill: pill.color }
+        // Dica: o que a ilha faz (não aparece com atividade nem aberta)
+        OTip {
+            shown: pillHover.hovered && !bar.pillOpen && !bar.activityShown && !bar.unified
+            text: Recorder.recording ? I18n.t("Clique para parar a gravação")
+                : I18n.t("Clique: agenda e notificações · clique direito: estilo e cores")
+        }
+
+        Behavior on width {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.calmLauncher ? 9 : bar.closing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.calmLauncher ? 1 : bar.closing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+        Behavior on height {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.calmLauncher ? 9 : bar.closing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.calmLauncher ? 1 : bar.closing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+
+
+        TapHandler {
+            enabled: !bar.pillOpen
+            onTapped: { bar.dropX = -1; bar.activityShown ? bar.activityTapped() : Recorder.recording ? Recorder.stop() : bar.open = true }
+        }
+        TapHandler {
+            enabled: !bar.pillOpen
+            acceptedButtons: Qt.RightButton
+            onTapped: bar.styleOpen = true
+        }
+        // Arquivos soltos na ilha vão para o celular (KDE Connect)
+        DropArea {
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onEntered: drag => {
+                if (Devices.connected) Island.show("dropHint", { name: Devices.phone.name }, 0)
+                else drag.accepted = false
+            }
+            onExited: if (Island.activity?.kind === "dropHint") Island.dismiss()
+            onDropped: drop => {
+                if (Island.activity?.kind === "dropHint") Island.dismiss()
+                const paths = drop.urls.map(u => decodeURIComponent(String(u).replace(/^file:\/\//, "")))
+                if (Devices.share(paths)) drop.accept(Qt.CopyAction)
+            }
+        }
+
+        // Mãozinha no cursor e "pulo" ao passar o mouse (só fechada)
+        HoverHandler {
+            id: pillHover
+            enabled: !bar.pillOpen
+            cursorShape: Qt.PointingHandCursor
+        }
+        transformOrigin: Item.Top
+        scale: pillHover.hovered && !bar.pillOpen && !bar.unified ? (bar.tab ? 1.05 : 1.12) : 1
+        Behavior on scale { HopScale {} }
+
+        // Recorta o conteúdo no formato da ilha enquanto ela anima (o clip da
+        // própria ilha não vale por causa do efeito de sombra)
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            // Conteúdo fechado: hora
+            Row {
+                id: closedRow
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (bar.islandHeight - height) / 2
+                spacing: 8
+                LiveChip {
+                    visible: Island.timerActive
+                    glyph: "󰔟"
+                    label: Island.fmt(Island.timerLeft + 999)
+                    paused: Island.timerPaused
+                }
+                // Gravando a tela: pontinho vermelho e o tempo (clique na ilha para)
+                LiveChip {
+                    visible: Recorder.recording
+                    glyph: "󰑊"
+                    label: Island.fmt(Recorder.elapsed)
+                    tint: ShellState.red
+                }
+                // Lupa ligada
+                LiveChip {
+                    visible: Zoom.active
+                    glyph: "󰍉"
+                    label: Zoom.factor.toLocaleString(I18n.locale, "f", Zoom.factor % 1 ? 1 : 0) + "×"
+                }
+                // Tela compartilhada (o que é pessoal está escondido)
+                LiveChip {
+                    visible: ScreenShare.active
+                    glyph: "󰍹"
+                    label: ""
+                    tint: ShellState.blue
+                }
+                LiveChip {
+                    visible: Updates.updating
+                    glyph: "󰚰"
+                    label: I18n.t("Atualizando")
+                }
+                LiveChip {
+                    visible: Island.swActive
+                    glyph: "󰔛"
+                    label: Island.fmt(Island.swElapsed)
+                    paused: !Island.swRunning
+                }
+                // Modo jogo ligado (aparece se o jogo sair da tela cheia)
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: GameMode.active
+                    text: "󰊴"
+                    color: ShellState.mono ? ShellState.fg : ShellState.accent
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 14
+                }
+                // Modo de foco ligado: só o ícone, discreto
+                // Música tocando: 4 barrinhas que seguem o som (services/Music)
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Music.playing
+                    spacing: 2
+                    height: 14
+                    Repeater {
+                        model: 4
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 3
+                            radius: 1.5
+                            height: 3 + 11 * (Music.levels[index] ?? 0)
+                            color: ShellState.mono ? "#ffffff" : ShellState.accent
+                            Behavior on height { NumberAnimation { duration: 90 } }
+                        }
+                    }
+                }
+                // Pomodoro: fase e tempo (verde na pausa)
+                LiveChip {
+                    visible: Focus.mode === "pomodoro"
+                    glyph: Focus.pomoPhase === "work" ? "󱎫" : "󰅶"
+                    label: Island.fmt(Focus.pomoLeft + 999)
+                    tint: Focus.pomoPhase === "work" ? (ShellState.mono ? "#ffffff" : ShellState.accent) : ShellState.green
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Focus.active && Focus.mode !== "pomodoro"
+                    text: Focus.glyph
+                    color: ShellState.mono ? ShellState.fg : ShellState.accent
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 13
+                }
+                Clock {
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.weight: bar.tab ? Font.DemiBold : Font.Normal
+                    font.features: { "tnum": 1 }
+                }
+                // Lingueta em aula: hora · AO VIVO · aluno · faltam 23' · depois Fulano
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: bar.liveClass
+                    width: liveTxt.implicitWidth + 12; height: 18; radius: 5
+                    color: ShellState.red
+                    Text {
+                        id: liveTxt
+                        anchors.centerIn: parent
+                        text: I18n.t("AO VIVO")
+                        color: "#ffffff"
+                        font.family: Theme.font; font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 0.6
+                    }
+                    SequentialAnimation on opacity {
+                        running: bar.liveClass && !ShellState.reduceMotion
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.55; duration: 900; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+                    }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: bar.liveClass
+                    text: bar.studentOf(bar.liveEvent)
+                    color: ShellState.fg
+                    font.family: Theme.font; font.pixelSize: Theme.fontSize; font.weight: Font.DemiBold
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: bar.liveClass
+                    text: bar.liveInfo
+                    color: ShellState.textDim
+                    font.family: Theme.font; font.pixelSize: Theme.fontSize - 1
+                    font.features: { "tnum": 1 }
+                }
+                // Lingueta livre: a data ao lado da hora
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: bar.tab && !bar.liveClass
+                    SystemClock { id: tabDay; precision: SystemClock.Minutes }
+                    text: tabDay.date.toLocaleString(I18n.locale, "ddd, d MMM").replace(/\./g, "")
+                    color: ShellState.textDim
+                    font.family: Theme.font; font.pixelSize: Theme.fontSize - 1
+                }
+                // Privacidade: câmera (verde) e microfone (laranja) em uso
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    visible: (Island.camShown || Island.micOn) && !bar.tab
+                    OrbDot { visible: Island.camShown; width: 7; height: 7; color: ShellState.green; anchors.verticalCenter: parent.verticalCenter }
+                    OrbDot { visible: Island.micOn; width: 7; height: 7; color: ShellState.orange; anchors.verticalCenter: parent.verticalCenter }
+                }
+            }
+
+            // Fio vermelho na base da lingueta durante a aula
+            Rectangle {
+                visible: bar.liveClass && !bar.pillOpen && !bar.activityShown
+                anchors.bottom: parent.bottom
+                x: pill.bottomLeftRadius * 0.7
+                width: parent.width - 2 * x
+                height: 2; radius: 1
+                color: ShellState.red
+            }
+
+            // Atividade ao vivo (volume, carregador, notificação...)
+            IslandActivity {
+                id: activityView
+                anchors.centerIn: parent
+                act: bar.activity ?? lastAct
+                // Guarda a última para o conteúdo não sumir antes da ilha encolher
+                property var lastAct: null
+                Connections {
+                    target: bar
+                    function onActivityChanged() { if (bar.activity) activityView.lastAct = bar.activity }
+                }
+                opacity: bar.activityShown ? 1 : 0
+                scale: bar.activityShown ? 1 : 0.9
+                Behavior on opacity { NumberAnimation { duration: bar.activityShown ? 260 : 100 } }
+                Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            }
+
+            // Conteúdos abertos (entram com fade e leve zoom). Cada um só é
+            // criado na primeira abertura (PanelHost).
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 16
+                transformOrigin: Item.Top
+                live: bar.open
+                shown: bar.open && calendarHost.settled
+                PanelHost {
+                    id: calendarHost
+                    open: bar.open
+                    sourceComponent: Component {
+                        IslandHub { onCloseRequested: bar.open = false }   // notificações versão B: Hoje | Notificações
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 16
+                transformOrigin: Item.Top
+                live: bar.launcherOpen
+                shown: bar.launcherOpen && launcherHost.settled
+                PanelHost {
+                    id: launcherHost
+                    open: bar.launcherOpen
+                    sourceComponent: Component {
+                        Launcher {
+                            grand: bar.unified
+                            look: ShellState.launcherStyle === "spotlight" ? "spotlight" : "classic"
+                            onCloseRequested: bar.launcherOpen = false
+                            onWebAppRequested: url => bar.openWebApp(url)
+                            // Ações da busca que abrem outro painel da ilha
+                            onPanelRequested: name => { bar.launcherOpen = false; bar[name] = true }
+                        }
+                    }
+                    onReady: panel => {
+                        if (bar.pendingSearch !== "") {
+                            panel.pending = bar.pendingSearch
+                            bar.pendingSearch = ""
+                        }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 18
+                transformOrigin: Item.Top
+                live: bar.styleOpen
+                shown: bar.styleOpen && styleHost.settled
+                PanelHost {
+                    id: styleHost
+                    open: bar.styleOpen
+                    sourceComponent: Component {
+                        StylePanel {
+                            maxHeight: bar.maxPanel - 36
+                            onCloseRequested: bar.styleOpen = false
+                        }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 20
+                transformOrigin: Item.Top
+                live: bar.themesOpen
+                shown: bar.themesOpen && themesHost.settled
+                PanelHost {
+                    id: themesHost
+                    open: bar.themesOpen
+                    sourceComponent: Component {
+                        ThemesPanel { onCloseRequested: bar.themesOpen = false }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 20
+                transformOrigin: Item.Top
+                live: bar.sysOpen
+                shown: bar.sysOpen && sysHost.settled
+                PanelHost {
+                    id: sysHost
+                    open: bar.sysOpen
+                    sourceComponent: Component {
+                        SystemPanel { onCloseRequested: bar.sysOpen = false }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 16
+                transformOrigin: Item.Top
+                live: bar.emojiOpen
+                shown: bar.emojiOpen && emojiHost.settled
+                PanelHost {
+                    id: emojiHost
+                    open: bar.emojiOpen
+                    sourceComponent: Component {
+                        EmojiPanel { onCloseRequested: bar.emojiOpen = false }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 18
+                transformOrigin: Item.Top
+                live: bar.switcherOpen
+                shown: bar.switcherOpen && switcherHost.settled
+                PanelHost {
+                    id: switcherHost
+                    open: bar.switcherOpen
+                    sourceComponent: Component {
+                        WindowSwitcher { onCloseRequested: bar.switcherOpen = false }
+                    }
+                    onReady: panel => panel.open(bar.switcherStep)
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 16
+                transformOrigin: Item.Top
+                live: bar.clipOpen
+                shown: bar.clipOpen && clipHost.settled
+                PanelHost {
+                    id: clipHost
+                    open: bar.clipOpen
+                    sourceComponent: Component {
+                        ClipboardPanel { onCloseRequested: bar.clipOpen = false }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 20
+                transformOrigin: Item.Top
+                live: bar.powerOpen
+                shown: bar.powerOpen && powerHost.settled
+                PanelHost {
+                    id: powerHost
+                    open: bar.powerOpen
+                    sourceComponent: Component {
+                        PowerPanel { onCloseRequested: bar.powerOpen = false }
+                    }
+                }
+            }
+            Reveal {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 18
+                transformOrigin: Item.Top
+                live: bar.webappOpen
+                shown: bar.webappOpen && webHost.settled
+                PanelHost {
+                    id: webHost
+                    open: bar.webappOpen
+                    sourceComponent: Component {
+                        WebAppPanel { onCloseRequested: bar.webappOpen = false }
+                    }
+                    onReady: panel => {
+                        if (bar.webQuery !== "") {
+                            panel.initialQuery = bar.webQuery
+                            bar.webQuery = ""
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bolinha de status (Wi-Fi + bateria), colada à direita da ilha. Ela se
+    // transforma no menu rápido (clique esquerdo) ou no de Wi-Fi (direito),
+    // como a ilha vira o calendário, mas presa pela esquerda: cresce para a
+    // direita e para baixo.
+    FloatShadow { target: ballBox; screenWidth: bar.width; visible: !bar.unified || bar.ballOpen; lift: bar.ballOpen ? 1 : ballHover.hovered ? 0.35 : 0 }
+    Rectangle {
+        id: ballBox
+        // Ao lado da ilha; se o painel aberto não couber (tela estreita), encosta na
+        // borda direita e desce para abrir logo abaixo da ilha, sem cobrir o relógio
+        readonly property real sideX: bar.width / 2 + bar.restHalf + bar.ballGap
+        readonly property bool squeezed: bar.width - width - 10 < sideX
+        x: bar.unified ? bar.clampX(bar.dropX >= 0 ? bar.dropX : pillBg.x + pillBg.width - 30, width)
+         : bar.tab || squeezed ? bar.width - width - 12 : sideX
+        y: bar.unified ? (bar.ballOpen ? bar.dropY : bar.topGap + 5)
+         : squeezed && !bar.tab ? bar.topGap + bar.islandHeight + 8 : bar.topGap
+        // Atrás da ilha aberta (o vidro é transparente) ela some; na pill única só aparece aberta
+        opacity: (bar.unified ? (bar.ballOpen || bar.qsClosing ? 1 : 0) : bar.pillOpen && !bar.ballOpen && !bar.tab ? 0 : 1) * (lpStrips.on ? 0 : 1)
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on y {
+            SpringAnimation {
+                spring: bar.unified && !bar.qsClosing ? 3.5 : 6
+                damping: bar.unified && !bar.qsClosing ? 0.32 : 0.7
+                epsilon: 0.25
+            }
+        }
+        width: bar.ballTargetW > 1 ? bar.ballTargetW : bar.tab ? tabStatus.implicitWidth : ball.width
+        height: bar.ballTargetH > 1 ? bar.ballTargetH : ball.height
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        topLeftRadius: bar.tab ? 0 : radius
+        topRightRadius: bar.tab ? 0 : radius
+        bottomLeftRadius: radius
+        bottomRightRadius: radius
+        readonly property bool bare: bar.unified && !bar.ballOpen
+        color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
+        border.width: bare || bar.tab ? 0 : ShellState.panelBorder
+        border.color: ShellState.panelEdge
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10; visible: ShellState.style === "glass" && !ballBox.bare && !bar.tab }
+        Fillets { visible: bar.tab; fill: ballBox.color }
+        OTip {
+            shown: ballHover.hovered && !bar.ballOpen
+            text: I18n.t("Menu rápido: Wi-Fi, som, bateria · clique direito: redes Wi-Fi")
+        }
+
+        Behavior on width {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.qsClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.qsClosing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+        Behavior on height {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.qsClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.qsClosing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+
+
+        // Mãozinha no cursor e "pulo" enquanto é bolinha
+        HoverHandler {
+            id: ballHover
+            enabled: !bar.ballOpen && !bar.unified
+            cursorShape: Qt.PointingHandCursor
+        }
+        transformOrigin: Item.Top
+        scale: ballHover.hovered && !bar.ballOpen ? (bar.unified ? 1.08 : bar.tab ? 1.04 : 1.15) : 1
+        Behavior on scale { HopScale {} }
+        // Só com a bolinha fechada (aberta, os cliques são do painel)
+        TapHandler {
+            enabled: !bar.ballOpen
+            acceptedButtons: Qt.LeftButton
+            onTapped: bar.qsOpen = true
+        }
+        TapHandler {
+            enabled: !bar.ballOpen
+            acceptedButtons: Qt.RightButton
+            onTapped: bar.wifiOpen = true
+        }
+
+        // Recorta o conteúdo no formato atual enquanto anima
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            // Na lingueta a bolinha só mede (Wi-Fi/bateria); quem aparece é o TabStatus
+            StatusBall { id: ball; color: ballBox.bare || bar.tab ? "transparent" : ShellState.panel; visible: !bar.tab }
+            TabStatus { id: tabStatus; src: ball; visible: bar.tab; opacity: ball.opacity; anchors.right: parent.right; width: implicitWidth }
+
+            Reveal {
+                live: bar.qsOpen
+                shown: bar.qsOpen && qsHost.settled
+                PanelHost {
+                    id: qsHost
+                    open: bar.qsOpen
+                    sourceComponent: Component {
+                        QuickSettings {
+                            scale: bar.qsScale
+                            transformOrigin: Item.TopLeft
+                            maxHeight: bar.maxPanel / bar.qsScale
+                            height: implicitHeight
+                            onCloseRequested: bar.qsOpen = false
+                            onOpenWifi: bar.wifiOpen = true
+                            onOpenBluetooth: bar.btOpen = true
+                            onOpenPhone: bar.phoneOpen = true
+                        }
+                    }
+                }
+            }
+            Reveal {
+                live: bar.wifiOpen
+                shown: bar.wifiOpen && wifiHost.settled
+                PanelHost {
+                    id: wifiHost
+                    open: bar.wifiOpen
+                    sourceComponent: Component {
+                        WifiMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.wifiOpen = false
+                        }
+                    }
+                }
+            }
+            Reveal {
+                live: bar.btOpen
+                shown: bar.btOpen && btHost.settled
+                PanelHost {
+                    id: btHost
+                    open: bar.btOpen
+                    sourceComponent: Component {
+                        BluetoothMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.btOpen = false
+                        }
+                    }
+                }
+            }
+            Reveal {
+                live: bar.phoneOpen
+                shown: bar.phoneOpen && phoneHost.settled
+                PanelHost {
+                    id: phoneHost
+                    open: bar.phoneOpen
+                    sourceComponent: Component {
+                        PhoneMenu {
+                            height: implicitHeight
+                            onCloseRequested: bar.phoneOpen = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bolinha do player, colada à esquerda da ilha. Vira o player completo
+    // presa pela direita: cresce para a esquerda e para baixo (espelho da
+    // bolinha de status).
+    FloatShadow { target: mediaBox; screenWidth: bar.width; visible: !bar.unified || bar.mediaOpen; lift: bar.mediaOpen ? 1 : mediaHover.hovered ? 0.35 : 0 }
+    Rectangle {
+        id: mediaBox
+        x: bar.unified ? bar.clampX(bar.dropX >= 0 ? bar.dropX : pillBg.x + pillBg.width - 30, width)
+         : bar.tab ? 12 : bar.width / 2 - bar.restHalf - bar.ballGap - width
+        y: bar.unified ? (bar.mediaOpen ? bar.dropY : bar.topGap + 5) : bar.topGap
+        Behavior on y {
+            enabled: bar.unified
+            SpringAnimation { spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen; damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen; epsilon: 0.25 }
+        }
+        opacity: (bar.unified ? (bar.mediaOpen || bar.mediaClosing ? 1 : 0) : bar.pillOpen && !bar.mediaOpen && !bar.tab ? 0 : 1) * (lpStrips.on ? 0 : 1)
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        width: bar.mediaTargetW > 1 ? bar.mediaTargetW : bar.tab ? tabStart.implicitWidth : mediaBall.width
+        height: bar.mediaTargetH > 1 ? bar.mediaTargetH : mediaBall.height
+        radius: Math.min(height / 2, ShellState.panelRadius)
+        topLeftRadius: bar.tab ? 0 : radius
+        topRightRadius: bar.tab ? 0 : radius
+        bottomLeftRadius: radius
+        bottomRightRadius: radius
+        readonly property bool bare: bar.unified && !bar.mediaOpen
+        color: bare ? Qt.alpha(ShellState.panel, 0) : ShellState.panel
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
+        border.width: bare || bar.tab ? 0 : ShellState.panelBorder
+        border.color: ShellState.panelEdge
+        // Vidro líquido (só no estilo Vidro)
+        GlassRim { anchors.fill: parent; radius: parent.radius; z: 10; visible: ShellState.style === "glass" && !mediaBox.bare && !bar.tab }
+        Fillets { visible: bar.tab; fill: mediaBox.color }
+        HoverHandler { id: mediaTipHover; enabled: !bar.mediaOpen && !bar.unified }
+        OTip {
+            shown: mediaTipHover.hovered && !bar.mediaOpen
+            text: bar.tab ? I18n.t("Áreas de trabalho (role para trocar) · música: clique abre o player, clique direito pausa")
+                          : I18n.t("Player · clique direito: tocar ou pausar")
+        }
+
+        Behavior on width {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+        Behavior on height {
+            SpringAnimation {   // mola: abre com balanço, fecha firme
+                spring: bar.mediaClosing ? ShellState.springClose : ShellState.springOpen
+                damping: bar.mediaClosing ? ShellState.dampClose : ShellState.dampOpen
+                epsilon: 0.25
+            }
+        }
+
+
+        HoverHandler {
+            id: mediaHover
+            enabled: !bar.mediaOpen && !bar.unified && !bar.tab
+            cursorShape: Qt.PointingHandCursor
+        }
+        transformOrigin: Item.Top
+        scale: mediaHover.hovered && !bar.mediaOpen ? (bar.unified ? 1.08 : 1.15) : 1
+        Behavior on scale { HopScale {} }
+        TapHandler {
+            enabled: !bar.mediaOpen && !bar.tab
+            acceptedButtons: Qt.LeftButton
+            onTapped: bar.mediaOpen = true
+        }
+        // Clique direito: play/pause direto (sem player, abre o painel)
+        TapHandler {
+            enabled: !bar.mediaOpen && !bar.tab
+            acceptedButtons: Qt.RightButton
+            onTapped: Media.player ? Media.player.togglePlaying() : bar.mediaOpen = true
+        }
+
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            MediaBall { id: mediaBall; anchors.right: parent.right; color: mediaBox.bare || bar.tab ? "transparent" : ShellState.panel; visible: !bar.tab }
+            // Lingueta: áreas de trabalho + música no canto esquerdo
+            TabStart { id: tabStart; screen: bar.screen; visible: bar.tab; opacity: mediaBall.opacity; onMediaClicked: bar.mediaOpen = true }
+
+            Reveal {
+                anchors.right: parent.right
+                transformOrigin: Item.TopRight
+                live: bar.mediaOpen
+                shown: bar.mediaOpen && mediaHost.settled
+                PanelHost {
+                    id: mediaHost
+                    open: bar.mediaOpen
+                    sourceComponent: Component {
+                        MediaPanel {
+                            height: implicitHeight
+                            onCloseRequested: bar.mediaOpen = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    NumberAnimation { id: mediaHideAnim; target: mediaBall; property: "opacity"; to: 0; duration: 90 }
+    SequentialAnimation {
+        id: mediaShowAnim
+        PauseAnimation { duration: 180 }
+        NumberAnimation { target: mediaBall; property: "opacity"; to: 1; duration: 160 }
+    }
+
+    // Troca de conteúdo da bolinha ↔ painel (mesma coreografia da ilha):
+    // a bolinha some logo ao abrir e só volta depois que o painel fechou
+    NumberAnimation { id: ballHideAnim; target: ball; property: "opacity"; to: 0; duration: 90 }
+    SequentialAnimation {
+        id: ballShowAnim
+        PauseAnimation { duration: 180 }
+        NumberAnimation { target: ball; property: "opacity"; to: 1; duration: 160 }
+    }
+
+    // Clique na ilha com uma atividade: cada uma leva a um lugar
+    function activityTapped() {
+        const a = activity
+        Island.dismiss()
+        switch (a?.kind) {
+        case "timerDone": break                       // só para o alarme
+        case "notif":     qsOpen = true; break        // central de notificações
+        case "shot":      ShellState.launch(["xdg-open", a.path]); break
+        case "updates":   Updates.run(); break
+        case "recorded":  ShellState.launch(["xdg-open", a.path]); break
+        case "focus":     qsOpen = true; break
+        case "weekly":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "screentime"]); break
+        case "health":
+            if (!a.running) ShellState.launch(["kitty", "--title", "Orbe · " + I18n.t("Checagem"), "sh", "-c",
+                "cat ~/.cache/orbe/health.txt; echo; read -r -p '" + I18n.t("Enter fecha") + "' _"])
+            break
+        case "event":     if (a.link && !a.ending) Info.openLink(a.link); else open = true; break
+        case "sharing":   break
+        case "recovered": break
+        case "reminder":  break
+        case "display":   if (a.connected) Display.set(true); break
+        case "doctor":    Quickshell.execDetached(["qs", "ipc", "call", "settings", "openPage", "doctor"]); break
+        case "rain":      open = true; break
+        case "updated":   break
+        case "usb":       // plugou: abre no Arquivos (criptografado: senha no menu rápido)
+            if (a.removed || a.safe) break
+            Usb.open(a.id)
+            if (a.encrypted) qsOpen = true
+            break
+        default:          open = true
+        }
+    }
+
+    // Contador ao lado da hora (timer/cronômetro); apagado quando pausado
+    component LiveChip: Row {
+        property string glyph
+        property string label
+        property bool paused: false
+        property color tint: ShellState.mono ? "#ffffff" : ShellState.accent
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4
+        opacity: paused ? 0.5 : 1
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: parent.glyph
+            color: parent.tint
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 13
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text !== ""
+            text: parent.label
+            color: parent.tint
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize
+            font.features: { "tnum": 1 }
+        }
+    }
+
+    // "Pulo" da Dock do macOS: com o mouse em cima, cresce a partir do topo
+    // com uma mola (passa um pouco do tamanho e assenta)
+    component HopScale: SpringAnimation { spring: 4.5; damping: ShellState.reduceMotion ? 1 : 0.2; epsilon: 0.002 }
+
+    // Painel que entra com atraso, fade e leve zoom, e sai rápido
+    component Reveal: Item {
+        id: rv
+        property bool shown: false
+        property bool live: false   // aberto: o painel mede mesmo ainda invisível
+        implicitWidth: childrenRect.width
+        implicitHeight: childrenRect.height
+        visible: opacity > 0 || live
+        opacity: 0
+        scale: 0.94
+        transformOrigin: Item.TopLeft
+        onShownChanged: {
+            if (shown) { hide.stop(); show.restart() }
+            else       { show.stop(); hide.restart() }
+        }
+        ParallelAnimation {
+            id: show
+            SequentialAnimation {
+                PauseAnimation { duration: 140 }
+                NumberAnimation { target: rv; property: "opacity"; to: 1; duration: 220 }
+            }
+            NumberAnimation { target: rv; property: "scale"; to: 1; duration: 380; easing.type: Easing.OutCubic }
+        }
+        ParallelAnimation {
+            id: hide
+            NumberAnimation { target: rv; property: "opacity"; to: 0; duration: 90 }
+            NumberAnimation { target: rv; property: "scale"; to: 0.94; duration: 200 }
+        }
+    }
+
+    // Hora pequena da ilha: some logo ao abrir e só volta depois que fechou
+    NumberAnimation { id: clockHideAnim; target: closedRow; property: "opacity"; to: 0; duration: 90 }
+    SequentialAnimation {
+        id: clockShowAnim
+        PauseAnimation { duration: 180 }
+        NumberAnimation { target: closedRow; property: "opacity"; to: 1; duration: 160 }
+    }
+}

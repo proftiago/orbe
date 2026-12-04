@@ -6,6 +6,6 @@ Type = Package
 Target = *
 
 [Action]
-Description = Mantendo só o snapshot mais novo do Timeshift...
+Description = Mantendo os 2 snapshots mais novos do Timeshift...
 When = PostTransaction
 Exec = /usr/local/bin/orbe-snap-ultimo

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../services"
+import "../kit"
 
 Rectangle {
     id: pill
@@ -13,7 +14,7 @@ Rectangle {
     implicitHeight: 32
     radius: 16
     color: checked ? "#ffffff" : pillArea.containsMouse ? "#33ffffff" : "#1fffffff"
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: Kit.durBase } }
     Text {
         id: pillTxt
         anchors.centerIn: parent

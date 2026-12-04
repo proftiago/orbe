@@ -159,7 +159,7 @@ ColumnLayout {
                             readonly property bool isCap: page.capturing !== null && page.capturing.line === modelData.line
                             width: rows.width
                             height: 56
-                            color: rowArea.containsMouse && modelData.editable ? "#1a1a1a" : "transparent"
+                            color: rowArea.containsMouse && modelData.editable ? ShellState.s2 : "transparent"
                             Rectangle {   // separador
                                 visible: bindRow.index > 0
                                 x: 20; width: parent.width - 40; height: 1
@@ -179,7 +179,7 @@ ColumnLayout {
                                     visible: text !== ""
                                     text: bindRow.modelData.note || (!bindRow.modelData.editable ? I18n.t("Fixo no binds.lua") : "")
                                     color: ShellState.textFaint
-                                    font.family: page.app.font; font.pixelSize: 11
+                                    font.family: page.app.font; font.pixelSize: 12
                                 }
                             }
                             // Teclas como "teclinhas"; gravando: pulsa

@@ -18,6 +18,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 import Quickshell.Hyprland
 import "LauncherExtras.js" as X
 
@@ -45,7 +46,14 @@ Item {
     readonly property bool spot: look === "spotlight"
     property real padWidth: 1200            // espaço da tela cheia (LaunchpadWindow)
     property real padHeight: 700
-    readonly property int cols: pad ? Math.max(5, Math.min(8, Math.floor(padWidth / 160))) : spot ? 6 : grand ? 6 : 5
+    // Launchpad do macOS: páginas de 7 × 5 ícones grandes, bolinhas embaixo
+    readonly property int padCols: 7
+    readonly property int padRows: Math.max(3, Math.min(5, Math.floor((padHeight - 110) / 150)))
+    readonly property int padCellW: Math.floor(Math.min(padWidth, 1400) / padCols)
+    readonly property int padCellH: Math.min(176, Math.floor((padHeight - 110) / padRows))
+    readonly property int perPage: padCols * padRows
+    property bool kbNav: false             // seleção só aparece andando pelo teclado (como no Mac)
+    readonly property int cols: pad ? (gridMode ? padCols : Math.max(5, Math.min(8, Math.floor(padWidth / 160)))) : spot ? 6 : grand ? 6 : 5
     readonly property int gridRows: pad ? Math.max(2, Math.floor((padHeight - 120) / 150)) : grand ? 4 : 2
     readonly property int maxRows: spot ? 9 : grand ? 8 : 6
     readonly property color tint: ShellState.mono ? ShellState.fg : ShellState.accent
@@ -117,6 +125,8 @@ Item {
             files = []
             lastMouse = Qt.point(-1, -1)
             current = 0
+            kbNav = false
+            padGrid.reset()
             focusLater.restart()
             if (!ratesProc.running) ratesProc.running = true
             if (!tzProc.running) tzProc.running = true
@@ -453,7 +463,9 @@ Item {
     // um cursor parado, e isso não deve mudar a seleção)
     property point lastMouse: Qt.point(-1, -1)
 
-    function enter() { activate(items[current]) }
+    function enter() { if (pad && gridMode) padGrid.openSel(); else activate(items[current]) }
+    readonly property bool padFolderOpen: padGrid.folderOpen
+    function closePadFolder() { padGrid.closeFolder() }
 
     function activate(it) {
         if (!it) return
@@ -548,10 +560,10 @@ Item {
         Item {
             id: searchBox
             Layout.fillWidth: !root.pad
-            Layout.preferredWidth: root.pad ? (root.gridMode ? 380 : 460) : -1
+            Layout.preferredWidth: root.pad ? (root.gridMode ? 260 : 460) : -1
             Behavior on Layout.preferredWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             Layout.alignment: Qt.AlignHCenter
-            implicitHeight: root.spot || root.pad ? 52 : root.grand ? 50 : 42
+            implicitHeight: root.pad ? (root.gridMode ? 36 : 52) : root.spot ? 52 : root.grand ? 50 : 42
 
             // Spotlight/Launchpad: pílula de vidro com um orbe aceso
             Rectangle {
@@ -561,7 +573,7 @@ Item {
                 color: root.pad ? "transparent" : Qt.alpha(ShellState.fg, search.activeFocus ? 0.08 : 0.06)
                 border.width: root.pad && search.text === "" ? 0 : 1
                 border.color: Qt.alpha(search.text !== "" ? root.tint : ShellState.fg, search.text !== "" ? 0.45 : 0.12)
-                Behavior on border.color { ColorAnimation { duration: 160 } }
+                Behavior on border.color { ColorAnimation { duration: Kit.durBase } }
             }
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -595,7 +607,7 @@ Item {
                 opacity: root.spot || root.pad ? 0 : 1
                 text: "󰍉"
                 color: search.text !== "" ? root.tint : ShellState.textDim
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: Kit.durBase } }
                 font.family: root.iconFont; font.pixelSize: 17
             }
             TextInput {
@@ -605,25 +617,28 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 color: ShellState.fg
                 selectionColor: ShellState.s5
-                font.family: root.font; font.pixelSize: root.spot || root.pad ? 17 : 15
+                font.family: root.font; font.pixelSize: root.pad && root.gridMode ? 14 : root.spot || root.pad ? 17 : 15
                 clip: true
                 onTextChanged: root.query = text
+                Keys.onPressed: ev => { if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Tab].includes(ev.key)) root.kbNav = true; ev.accepted = false }
 
                 Keys.onDownPressed: {
+                    if (root.pad && root.gridMode) { padGrid.moveSel(0, 1); return }
                     if (root.padSearch && root.inGrid && root.current + root.cols >= root.appCount)
                         root.current = root.appCount < root.items.length ? root.appCount : root.current
                     else root.current = Math.min(root.items.length - 1, root.current + (root.inGrid ? root.cols : 1))
                 }
                 Keys.onUpPressed: {
+                    if (root.pad && root.gridMode) { padGrid.moveSel(0, -1); return }
                     if (root.padSearch && !root.inGrid && root.current === root.appCount && root.appCount > 0) root.current = root.appCount - 1
                     else root.current = Math.max(0, root.current - (root.inGrid ? root.cols : 1))
                 }
-                Keys.onRightPressed: ev => { if (root.inGrid) root.current = Math.min((root.padSearch ? root.appCount : root.items.length) - 1, root.current + 1); else ev.accepted = false }
-                Keys.onLeftPressed: ev => { if (root.inGrid) root.current = Math.max(0, root.current - 1); else ev.accepted = false }
+                Keys.onRightPressed: ev => { if (root.pad && root.gridMode) padGrid.moveSel(1, 0); else if (root.inGrid) root.current = Math.min((root.padSearch ? root.appCount : root.items.length) - 1, root.current + 1); else ev.accepted = false }
+                Keys.onLeftPressed: ev => { if (root.pad && root.gridMode) padGrid.moveSel(-1, 0); else if (root.inGrid) root.current = Math.max(0, root.current - 1); else ev.accepted = false }
                 Keys.onTabPressed: root.current = (root.current + 1) % Math.max(1, root.items.length)
                 Keys.onReturnPressed: root.enter()
                 Keys.onEnterPressed: root.enter()
-                Keys.onEscapePressed: root.closeRequested()
+                Keys.onEscapePressed: { if (padGrid.folderOpen) padGrid.closeFolder(); else root.closeRequested() }
 
                 Text {
                     visible: search.text === ""
@@ -641,7 +656,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 30; radius: 15
                 color: addArea.containsMouse ? Qt.alpha(ShellState.fg, 0.08) : "transparent"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Text {
                     anchors.centerIn: parent
                     text: "󰐕"
@@ -664,7 +679,7 @@ Item {
             visible: root.gridMode && !root.grand && !root.pad && root.items.length > 0
             text: I18n.t("Mais usados")
             color: ShellState.textFaint
-            font.family: root.font; font.pixelSize: 11; font.letterSpacing: 0.4
+            font.family: root.font; font.pixelSize: 12; font.letterSpacing: 0.4
         }
         GridView {
             id: grid
@@ -674,7 +689,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: Math.min(root.gridRows - (root.padSearch && root.items.length > root.appCount ? 1 : 0), Math.ceil(root.gridItems.length / root.cols)) * cellHeight
             Layout.topMargin: root.pad ? 26 : 0
-            visible: (root.gridMode || root.padSearch) && root.gridItems.length > 0
+            visible: (root.gridMode || root.padSearch) && root.gridItems.length > 0 && !(root.pad && root.gridMode)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             cellWidth: root.pad ? Math.floor(root.padWidth / root.cols) : Math.floor(width / root.cols)
@@ -722,7 +737,7 @@ Item {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     scale: gArea.containsMouse ? 1.12 : 1
-                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.01 } }
+                    Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.3; epsilon: 0.01 } }
                 }
                 Text {
                     anchors.top: gicon.bottom; anchors.topMargin: 8
@@ -746,6 +761,25 @@ Item {
                     onClicked: root.activate(cell.modelData)
                 }
             }
+        }
+
+        // ---- Launchpad (macOS): páginas, arrastar para reorganizar, pastas (LaunchpadGrid.qml) ----
+        LaunchpadGrid {
+            id: padGrid
+            visible: root.pad && root.gridMode && root.gridItems.length > 0
+            Layout.preferredWidth: implicitWidth
+            Layout.preferredHeight: implicitHeight
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 28
+            apps: root.pad ? root.apps : []
+            cols: root.padCols; rows: root.padRows
+            cellW: root.padCellW; cellH: root.padCellH
+            kbNav: root.kbNav
+            font: root.font
+            onLaunch: app => root.activate(app)
+            onCloseRequested: root.closeRequested()
+            onKbNavOff: root.kbNav = false
+            onRefocus: search.forceActiveFocus()
         }
 
         RowLayout {
@@ -848,7 +882,7 @@ Item {
                         visible: text !== "" && (row.sel || ["file", "time", "date", "help", "kill"].includes(row.modelData.kind))
                         text: row.modelData.sub ?? ""
                         color: ShellState.textDim
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
                 }
                 // Tipo numa etiqueta discreta; na linha escolhida, a tecla ↵
@@ -962,7 +996,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData[1]
                             color: index === 0 ? root.tint : ShellState.textFaint
-                            font.family: root.font; font.pixelSize: 11
+                            font.family: root.font; font.pixelSize: 12
                         }
                     }
                 }
@@ -979,15 +1013,15 @@ Item {
                 width: Math.max(18, kt.implicitWidth + 10); height: 18; radius: ShellState.rXs
                 color: Qt.alpha(ShellState.fg, 0.06)
                 border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.1)
-                Text { id: kt; anchors.centerIn: parent; text: parent.parent.key; color: ShellState.textDim; font.family: root.font; font.pixelSize: 10 }
+                Text { id: kt; anchors.centerIn: parent; text: parent.parent.key; color: ShellState.textDim; font.family: root.font; font.pixelSize: 12 }
             }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.label; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.label; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 12 }
         }
         Item {
             Layout.fillWidth: true
             Layout.leftMargin: 10; Layout.rightMargin: 10
             implicitHeight: 22
-            visible: root.items.length > 0
+            visible: root.items.length > 0 && !root.pad
             KeyHint {
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                 key: "↵"

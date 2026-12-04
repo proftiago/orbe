@@ -15,3 +15,10 @@ Dialogs 1.0 Dialogs.qml
 TagDots 1.0 TagDots.qml
 RubberBand 1.0 RubberBand.qml
 ArchiveView 1.0 ArchiveView.qml
+InlineRename 1.0 InlineRename.qml
+ViewOptions 1.0 ViewOptions.qml
+SettingsPanel 1.0 SettingsPanel.qml
+singleton Finder 1.0 Finder.qml
+TrafficLights 1.0 TrafficLights.qml
+Markup 1.0 Markup.qml
+SplitPane 1.0 SplitPane.qml

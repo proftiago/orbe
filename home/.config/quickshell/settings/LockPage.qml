@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import "../services"
+import "../kit"
 import "../lock"
 
 ColumnLayout {
@@ -122,7 +123,7 @@ ColumnLayout {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: parent.modelData || I18n.t("Da interface")
-                        color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 10
+                        color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12
                     }
                     MouseArea { id: fA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: LockLook.set("font", parent.modelData) }
                 }
@@ -168,7 +169,7 @@ ColumnLayout {
         Choice {
             label: I18n.t("Visual")
             key: "layout"
-            options: [["orb", I18n.t("Orbe")], ["classic", I18n.t("Clássico")]]
+            options: [["minimal", I18n.t("Minimal")], ["orb", I18n.t("Orbe")], ["classic", I18n.t("Clássico")]]
         }
         Choice {
             label: I18n.t("Espessura")
@@ -247,18 +248,9 @@ ColumnLayout {
             Text { text: sr.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14 }
             Text { visible: sr.sub !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: sr.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
         }
-        Rectangle {
-            implicitWidth: 42; implicitHeight: 24; radius: 12
-            color: sr.on ? ShellState.accent : ShellState.s4
-            Behavior on color { ColorAnimation { duration: 150 } }
-            Rectangle {
-                width: 20; height: 20; radius: 10
-                anchors.verticalCenter: parent.verticalCenter
-                x: sr.on ? parent.width - width - 2 : 2
-                color: sr.on ? ShellState.onAccent : "#ffffff"
-                Behavior on x { NumberAnimation { duration: 160 } }
-            }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: LockLook.set(sr.key, !sr.on) }
+        OSwitch {
+            on: sr.on
+            onToggled: LockLook.set(sr.key, !sr.on)
         }
     }
 }

@@ -31,7 +31,7 @@ ListView {
             Behavior on scale { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.005 } }
         }
         Text { y: 134; width: 128; elide: Text.ElideRight; text: parent.modelData.title ?? ""; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
-        Text { y: 152; width: 128; elide: Text.ElideRight; text: [parent.modelData.artist, parent.modelData.year].filter(x => x).join(" · "); color: Qt.rgba(1, 1, 1, 0.55); font.family: ShellState.uiFont; font.pixelSize: 11 }
+        Text { y: 152; width: 128; elide: Text.ElideRight; text: [parent.modelData.artist, parent.modelData.year].filter(x => x).join(" · "); color: Qt.rgba(1, 1, 1, 0.55); font.family: ShellState.uiFont; font.pixelSize: 12 }
         MouseArea {
             id: cardA
             anchors.fill: parent

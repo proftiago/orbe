@@ -24,48 +24,37 @@ Scope {
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color: "transparent"
 
-        // Fundo: uma foto da tela tirada ao abrir, com um desfoque leve (o do
-        // Hyprland é forte demais para reconhecer as janelas atrás)
-        readonly property bool ready: root.shown && (shotLoader.item?.hasContent ?? false)
-        Loader {
-            id: shotLoader
-            anchors.fill: parent
-            active: root.shown
-            sourceComponent: ScreencopyView {
-                captureSource: win.screen
-                live: false
-                paintCursor: false
-                visible: false
-            }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: shotLoader.item
-            visible: !!shotLoader.item
-            blurEnabled: true
-            blur: 1.0
-            blurMax: 40
-            saturation: 0.35          // cores vivas, como o vidro do macOS
-            brightness: 0.02
-            autoPaddingEnabled: false
-            opacity: win.ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        // O FUNDO (papel de parede desfocado + véu) é desenhado pela barra (Bar.qml,
+        // lpStrips), que cobre a tela toda — aqui só os ícones. Assim é uma peça só:
+        // o Hyprland não deixa esta janela passar por baixo da barra e da dock.
+        readonly property bool ready: root.shown
+        readonly property real offX: Math.max(0, (screen?.width ?? width) - width)
+        readonly property real offY: Math.max(0, (screen?.height ?? height) - height)
+        Image {        // só para o vidro da busca (não aparece)
+            id: wall
+            x: -win.offX; y: -win.offY
+            width: win.width + win.offX; height: win.height + win.offY
+            source: root.shown && ShellState.currentWallpaper ? "file://" + ShellState.currentWallpaper : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(384, 216)
+            asynchronous: true
+            visible: false
         }
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(ShellState.bg, 0.24)
+            color: "transparent"     // só recebe o clique fora (fecha)
             opacity: win.ready ? 1 : 0
             Behavior on opacity { NumberAnimation { id: fade; duration: 200; easing.type: Easing.OutCubic } }
-            MouseArea { anchors.fill: parent; onClicked: root.close() }
+            MouseArea { anchors.fill: parent; onClicked: pad.padFolderOpen ? pad.closePadFolder() : root.close() }
         }
 
         Item {
             id: stage
             anchors.fill: parent
             opacity: win.ready ? 1 : 0
-            scale: win.ready ? 1 : 1.04
+            scale: win.ready ? 1 : 1.12      // os ícones chegam de um zoom, como no Mac
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: ShellState.reduceMotion ? 0 : 320; easing.type: Easing.OutCubic } }
 
             // Pílula de vidro da busca
             readonly property rect sr: {
@@ -75,7 +64,8 @@ Scope {
                 return it.mapToItem(stage, 0, 0, it.width, it.height)
             }
             GlassPane {
-                backdrop: shotLoader.item
+                backdrop: wall.status === Image.Ready ? wall : null
+                backdropOffset: Qt.point(win.offX, win.offY)
                 x: stage.sr.x; y: stage.sr.y
                 width: stage.sr.width; height: stage.sr.height
                 radius: height / 2
@@ -88,9 +78,10 @@ Scope {
                 look: "launchpad"
                 active: root.shown
                 padWidth: Math.min(win.width - 160, 1320)
-                padHeight: win.height - 150
+                padHeight: win.height - 90
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 56
+                anchors.horizontalCenterOffset: -win.offX / 2     // centro da TELA (alinhado com a ilha), não da janela
+                y: 34
                 onCloseRequested: root.close()
                 onWebAppRequested: url => { root.close(); Bars.focused()?.openWebApp(url) }
                 onPanelRequested: name => { root.close(); const b = Bars.focused(); if (b) b[name] = true }

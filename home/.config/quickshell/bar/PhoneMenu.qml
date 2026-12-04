@@ -102,7 +102,7 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: 4
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData.glyph; color: ShellState.fg; font.family: root.iconFont; font.pixelSize: 20 }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData.label; color: ShellState.fg; font.family: root.font; font.pixelSize: 11 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.modelData.label; color: ShellState.fg; font.family: root.font; font.pixelSize: 12 }
                     }
                     MouseArea {
                         id: actA
@@ -212,7 +212,7 @@ Rectangle {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: smsIn.text.length ? smsIn.text.length + " / 160" : ""; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 11 }
+                Text { Layout.fillWidth: true; text: smsIn.text.length ? smsIn.text.length + " / 160" : ""; color: ShellState.textFaint; font.family: root.font; font.pixelSize: 12 }
                 Rectangle {
                     readonly property bool ok: numIn.text.replace(/[^0-9]/g, "").length >= 8 && smsIn.text.trim() !== ""
                     implicitWidth: sendT.implicitWidth + 28; implicitHeight: 32; radius: 16

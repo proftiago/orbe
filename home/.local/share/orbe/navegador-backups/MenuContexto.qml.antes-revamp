@@ -1,0 +1,170 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import QtQuick.Controls.Basic
+import QtWebEngine
+import QtQuick.Effects
+import QtQuick.Dialogs
+
+Popup {
+    id: root_ctx
+    property var items: []           // [{ label, act, danger, off, keep }]
+    property bool renaming: false
+    property var renameDone: null
+    z: 80
+    padding: 6
+    modal: false
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    onClosed: renaming = false
+    function place(item, mx, my) {
+        const p = item.mapToItem(Overlay.overlay, mx, my)
+        x = Math.max(8, Math.min(p.x, win.width - 230))
+        y = Math.max(8, Math.min(p.y, win.height - (renaming ? 50 : items.reduce((a, it) => a + (it.sep ? 11 : 34), 0) + 16) - 8))
+    }
+    function startRename(text, done) {
+        renameDone = done
+        renaming = true
+        renameField.text = text
+        renameField.selectAll()
+        renameField.forceActiveFocus()
+    }
+    function openTab(uid, item, mx, my) {
+        const s = win.space
+        const i = s.tabs.findIndex(t => t.uid === uid)
+        const x = s.tabs[i]
+        if (!x) return
+        const pinned = win.zoneOf(x) === "pin"
+        const blank = win.isNewTab(x.url)
+        const out = []
+        if (!blank) out.push(pinned ? { label: "Desafixar deste espaço", act: () => win.unpinFromSpace(uid) }
+                                    : { label: "Fixar neste espaço", act: () => win.pinToSpace(uid) })
+        if (pinned && x.home && x.url !== x.home) out.push({ label: "Voltar ao endereço fixado", act: () => win.resetPinned(uid) })
+        out.push({ label: "Fixar nos atalhos do topo", act: () => win.favFromTab(uid), off: blank || backend.isPinned(x.url) })
+        if (win.curTab && win.curTab.uid !== uid && !(x.grp && x.grp === win.curTab.grp))
+            out.push({ label: "Dividir a tela com a aba atual", act: () => win.splitWith(uid, win.curTab.uid) })
+        if (x.grp) out.push({ label: "Tirar da tela dividida", act: () => win.unsplit(uid) })
+        out.push({ label: "Renomear aba", keep: true, act: () => root_ctx.startRename(win.displayTitle(x), n => win.renameTab(uid, n)) })
+        if (/^https?:/.test(x.url)) out.push({ label: "Enviar para o celular", act: () => backend.sendToPhone(x.url) })
+        if (/^https?:/.test(x.url)) out.push({ label: "Boost deste site…", act: () => { win.activate(win.space.tabs.findIndex(t => t.uid === uid)); boostPanel.show() } })
+        if (!blank && win.hostOf(x.url)) out.push({ label: "Sempre abrir " + win.hostOf(x.url) + " em " + win.space.name, act: () => backend.addRule(win.hostOf(x.url), win.space.name) })
+        out.push({ label: "Novo grupo com esta aba", keep: true, act: () => { const f = win.newFolder(win.zoneOf(x), x.folder, uid); root_ctx.startRename(f.name, n => win.renameFolder(f.uid, n)) } })
+        win.spaces.forEach((sp, k) => { if (k !== win.cur) out.push({ label: "Mover para " + sp.name, act: () => win.moveToSpace(uid, k) }) })
+        if (win.views[uid]) out.push({ label: x.muted ? "Ativar o som" : "Silenciar aba", act: () => win.toggleMute(uid) })
+        if (win.zoneOf(x) === "open") out.push({ label: "Guardar as abas abaixo no arquivo", act: () => win.archiveBelow(uid) })
+        if (pinned) out.push({ label: "Editar endereço fixado…", keep: true, act: () => root_ctx.startRename(x.home || x.url, n => win.setPinnedHome(uid, n)) })
+        if (pinned && x.home && x.url !== x.home) out.push({ label: "Usar o endereço atual como fixado", act: () => win.setPinnedHome(uid, x.url) })
+        if (/^https?:/.test(x.url)) out.push({ label: "Traduzir a página", act: () => { win.activate(win.space.tabs.findIndex(t => t.uid === uid)); win.translatePage() } })
+        out.push({ label: "Duplicar aba", act: () => win.newTab(x.url, true), off: blank })
+        out.push(pinned ? { label: "Remover aba fixa", danger: true, act: () => { const k = win.space.tabs.findIndex(t => t.uid === uid); if (k >= 0) win.closeTab(k, true) } }
+                        : { label: "Fechar aba", danger: true, act: () => { const k = win.space.tabs.findIndex(t => t.uid === uid); if (k >= 0) win.closeTab(k) } })
+        renaming = false
+        items = out
+        place(item, mx, my); open()
+    }
+    function openSelection(item, mx, my) {
+        const n = win.selected.length
+        renaming = false
+        items = [
+            { label: "Novo grupo com " + n + " abas", keep: true, act: () => win.groupSelected() },
+            { label: "Copiar " + n + " links", act: () => win.copySelected() },
+            { label: "Guardar " + n + " abas no arquivo", act: () => win.archiveSelected() }
+        ].concat(win.spaces.map((sp, k) => k === win.cur ? null : { label: "Mover " + n + " abas para " + sp.name, act: () => win.moveSelected(k) }).filter(o => o))
+         .concat([{ label: "Fechar " + n + " abas", danger: true, act: () => win.closeSelected() }, { label: "Tirar a seleção", act: () => win.clearSelection() }])
+        place(item, mx, my); open()
+    }
+    function openFolder(uid, item, mx, my) {
+        const f = win.tabOf(uid)
+        if (!f) return
+        renaming = false
+        items = [
+            { label: "Renomear", keep: true, act: () => root_ctx.startRename(f.name, n => win.renameFolder(uid, n)) },
+            { label: "Cor e ícone…", act: () => folderEd.edit(uid, item, mx, my) },
+            { label: "Copiar todos os links", act: () => win.copyFolderLinks(uid) },
+            { label: "Colar link aqui", act: () => win.pasteIntoFolder(uid) },
+            { label: "Duplicar grupo", act: () => win.duplicateFolder(uid) },
+            { label: "Novo grupo dentro", keep: true, act: () => { const g = win.newFolder(f.zone, uid); f.open = true; root_ctx.startRename(g.name, n => win.renameFolder(g.uid, n)) } },
+            { label: f.zone === "pin" ? "Mover para as abas soltas" : "Fixar o grupo neste espaço",
+              act: () => win.moveItem(uid, f.zone === "pin" ? "open" : "pin", "", null) },
+            { label: "Desfazer o grupo (as abas ficam)", danger: true, act: () => win.deleteFolder(uid) }
+        ]
+        place(item, mx, my); open()
+    }
+    function openDivider(item, mx, my) {
+        renaming = false
+        items = [
+            { label: "Novo grupo fixo", keep: true, act: () => { const f = win.newFolder("pin", ""); root_ctx.startRename(f.name, n => win.renameFolder(f.uid, n)) } },
+            { label: "Arrumar abas soltas em pastas", act: () => win.tidy(), off: win.tidying },
+            { label: "Dar nomes curtos às abas (IA)", act: () => win.renameAllAI(), off: win.renamingAI },
+            { label: "Limpar abas soltas", act: () => win.clearOpen() },
+            { label: "Abas arquivadas…", act: () => arch.show() }
+        ]
+        place(item, mx, my); open()
+    }
+    function openPin(i, item) {
+        const p = backend.pins[i]
+        renaming = false
+        items = [
+            { label: "Abrir em nova aba", act: () => win.newTab(p.url) },
+            { label: "Renomear", act: () => root_ctx.startRename(p.name, n => backend.renamePin(i, n)), keep: true },
+            { label: "Mover para a esquerda", act: () => backend.movePin(i, i - 1), off: i === 0 },
+            { label: "Mover para a direita", act: () => backend.movePin(i, i + 1), off: i === backend.pins.length - 1 },
+            { label: "Tirar dos atalhos", act: () => backend.removePin(i), danger: true }
+        ]
+        place(item, item.width / 2, item.height + 4); open()
+    }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 110 } NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: 140; easing.type: Easing.OutCubic } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 90 } }
+    background: Rectangle {
+        radius: 12
+        color: win.card
+        border.width: 1; border.color: win.hl(0.12)
+    }
+    contentItem: Column {
+        width: 240
+        spacing: 2
+        TextField {
+            id: renameField
+            visible: root_ctx.renaming
+            width: parent.width; height: 34
+            color: win.t.fg; font.family: win.ui; font.pixelSize: 13
+            leftPadding: 10
+            background: Rectangle { radius: 8; color: win.hl(0.08); border.width: 1; border.color: win.hl(0.25) }
+            onAccepted: { if (root_ctx.renameDone) root_ctx.renameDone(text); root_ctx.close() }
+            Keys.onEscapePressed: root_ctx.close()
+        }
+        Repeater {
+            model: root_ctx.renaming ? [] : root_ctx.items
+            Rectangle {
+                required property var modelData
+                width: 240; height: modelData.sep ? 9 : 32; radius: 8
+                readonly property bool off: !!modelData.off || !!modelData.sep
+                Rectangle { visible: !!modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.hl(0.12) }
+                color: rowMa.containsMouse && !off ? (modelData.danger ? Qt.rgba(1, 0.27, 0.23, 0.22) : win.hl(0.12)) : "transparent"
+                Text {
+                    anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                    visible: !modelData.sep
+                    width: parent.width - 20 - (hintT.visible ? hintT.implicitWidth + 12 : 0)
+                    elide: Text.ElideRight
+                    text: modelData.label || ""
+                    color: parent.off ? win.t.fgDim : modelData.danger ? "#ff6b61" : win.t.fg
+                    opacity: parent.off ? 0.5 : 1
+                    font.family: win.ui; font.pixelSize: 13; font.weight: modelData.bold ? Font.DemiBold : Font.Normal
+                }
+                Text {
+                    id: hintT
+                    visible: !!modelData.hint && !modelData.sep
+                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    text: modelData.hint || ""
+                    color: win.t.fgFaint; font.family: win.ui; font.pixelSize: 11
+                }
+                MouseArea {
+                    id: rowMa
+                    anchors.fill: parent; hoverEnabled: true
+                    cursorShape: parent.off ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: { if (parent.off) return; const d = modelData; if (!d.keep) root_ctx.close(); d.act() }
+                }
+            }
+        }
+    }
+}
+

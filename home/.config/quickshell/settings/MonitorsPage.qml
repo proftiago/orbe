@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -132,7 +133,7 @@ ColumnLayout {
                     height: modelData.h * map.k - 4
                     radius: ShellState.rMd
                     color: isSel ? ShellState.accent : ShellState.s4
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durBase } }
                     Column {
                         anchors.centerIn: parent
                         Text {
@@ -145,7 +146,7 @@ ColumnLayout {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: mon.modelData.mode.replace(/@.*/, "").replace("x", "×") + (mon.modelData.scale !== 1 ? "  ·  " + mon.modelData.scale + "×" : "")
                             color: mon.isSel ? ShellState.onAccent : ShellState.textDim
-                            font.family: page.app.font; font.pixelSize: 11
+                            font.family: page.app.font; font.pixelSize: 12
                         }
                     }
                     MouseArea {
@@ -189,7 +190,7 @@ ColumnLayout {
             visible: page.mons.length > 1
             text: I18n.t("Arraste as telas para posicionar")
             color: ShellState.textFaint
-            font.family: page.app.font; font.pixelSize: 11
+            font.family: page.app.font; font.pixelSize: 12
         }
     }
 
@@ -312,7 +313,7 @@ ColumnLayout {
                 text: page.sel ? I18n.t("Posição: ") + page.eff(page.sel).x + ", " + page.eff(page.sel).y
                                  + (page.sel.saved ? I18n.t("  ·  ajustada no app") : I18n.t("  ·  automática")) : ""
                 color: ShellState.textFaint
-                font.family: page.app.font; font.pixelSize: 11
+                font.family: page.app.font; font.pixelSize: 12
             }
         }
     }

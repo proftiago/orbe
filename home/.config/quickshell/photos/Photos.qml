@@ -12,6 +12,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 import "../common"
 
 Scope {
@@ -174,7 +175,7 @@ Scope {
 
             // ---- Lateral (estilo macOS) ----
             MacSidebar {
-                visible: !win.narrow
+                visible: false   // versão B (2026-11-21): cabeçalho + pílulas + cartões no lugar da lateral
                 Layout.preferredWidth: 224
                 Nav { v: "all"; glyph: "󰉏"; label: I18n.t("Todas"); count: root.photos.length }
                 Nav { v: "favs"; glyph: "󰋑"; label: I18n.t("Favoritas"); count: root.photos.filter(p => p.fav).length }
@@ -199,13 +200,19 @@ Scope {
                 spacing: 10
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 12
+                    Image {
+                        Layout.preferredWidth: 42; Layout.preferredHeight: 42
+                        source: ShellState.icon("orbe-photos", "image-x-generic")
+                        sourceSize: Qt.size(84, 84)
+                    }
                     Text {
-                        text: ({ all: I18n.t("Todas as fotos"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Google Drive" })[root.view] ?? root.view.slice(6)
-                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 22; font.bold: true
+                        text: ({ all: I18n.t("Fotos"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Google Drive" })[root.view] ?? root.view.slice(6)
+                        color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 28; font.bold: true
                     }
                     Text { visible: root.view !== "albums"; text: root.shownPhotos.length; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 15; leftPadding: 6 }
                     Item { Layout.fillWidth: true }
-                    Text { visible: thumber.running; text: "󰔟 " + I18n.t("preparando miniaturas"); color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                    Text { visible: thumber.running; text: "󰔟 " + I18n.t("preparando miniaturas"); color: ShellState.textFaint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                     // Lupa: abre a busca (também Ctrl+F)
                     Rectangle {
                         visible: !photoSearch.visible && root.view !== "albums"
@@ -221,18 +228,59 @@ Scope {
                     onTextChanged: { root.query = text; if (text.trim() && root.view === "albums") root.view = "all" }
                 }
                 Flow {
-                    visible: win.narrow
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
                     Repeater {
                         model: ["all", "favs", "albums"].concat(root.driveAvailable ? ["drive"] : [])
                         Rectangle {
                             required property string modelData
                             readonly property bool sel: root.view === modelData
-                            width: cT.implicitWidth + 22; height: 28; radius: 8
-                            color: sel ? ShellState.accent : ShellState.s1
-                            Text { id: cT; anchors.centerIn: parent; text: ({ all: I18n.t("Todas"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Drive" })[parent.modelData]; color: parent.sel ? ShellState.onAccent : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            width: cT.implicitWidth + 30; height: 32; radius: 16
+                            color: sel ? ShellState.fg : ShellState.s1
+                            Text { id: cT; anchors.centerIn: parent; text: ({ all: I18n.t("Todas"), favs: I18n.t("Favoritas"), albums: I18n.t("Álbuns"), drive: "Drive" })[parent.modelData]; color: parent.sel ? ShellState.bg : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.weight: parent.sel ? Font.DemiBold : Font.Normal }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.view = parent.modelData; if (root.view === "drive") root.loadDrive() } }
+                        }
+                    }
+                }
+
+                // Cartões dos álbuns maiores (versão B)
+                Row {
+                    id: albumCards
+                    visible: root.view === "all" && root.albums.length > 0 && root.query.trim() === ""
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 132
+                    spacing: 12
+                    readonly property var topAlbums: root.albums.slice().sort((a, b) => b.count - a.count).slice(0, 4)
+                    Repeater {
+                        model: albumCards.topAlbums
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            width: (albumCards.width - albumCards.spacing * 3) / 4
+                            height: 132; radius: 22; clip: true
+                            color: ["#3ddc97", "#ffb547", "#5ab2ff", "#ff7a7a"][index % 4]
+                            Image {
+                                anchors.fill: parent
+                                source: "file://" + parent.modelData.cover + "?" + root.thumbsVersion
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize: Qt.size(420, 260)
+                                opacity: status === Image.Ready ? 1 : 0
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                gradient: Gradient {
+                                    GradientStop { position: 0.35; color: "transparent" }
+                                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.72) }
+                                }
+                            }
+                            Column {
+                                x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                                width: parent.width - 32
+                                Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.modelData.name; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 16; font.bold: true }
+                                Text { text: parent.parent.modelData.count + " " + I18n.t("fotos"); color: Qt.rgba(1, 1, 1, 0.8); font.family: ShellState.uiFont; font.pixelSize: 12 }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.view = "album:" + parent.modelData.name }
                         }
                     }
                 }
@@ -304,7 +352,7 @@ Scope {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.view = "album:" + parent.parent.modelData.name }
                             }
                             Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 6; width: parent.width - 16; elide: Text.ElideRight; text: parent.modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
-                            Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 24; text: parent.modelData.count + " " + I18n.t("fotos"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { x: 8; anchors.top: cover.bottom; anchors.topMargin: 24; text: parent.modelData.count + " " + I18n.t("fotos"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -458,7 +506,7 @@ Scope {
                             Column {
                                 required property var modelData
                                 width: parent.width
-                                Text { text: modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: modelData[0]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                                 Text { width: parent.width; wrapMode: Text.WrapAnywhere; text: modelData[1]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
                             }
                         }
@@ -570,17 +618,7 @@ Scope {
         badge: count > 0 ? String(count) : ""
         onClicked: { root.view = v; if (v === "drive") root.loadDrive() }
     }
-    component IconBtn: Rectangle {
-        id: ib
-        property string glyph
-        property bool active: false
-        signal clicked()
-        implicitWidth: 38; implicitHeight: 32; radius: 9
-        width: 38; height: 38
-        color: active ? ShellState.accent : ibA.containsMouse ? ShellState.s4 : "transparent"
-        Text { anchors.centerIn: parent; text: ib.glyph; color: ib.active ? ShellState.onAccent : ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
-        MouseArea { id: ibA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
-    }
+    component IconBtn: OIconButton { size: 38; glyphSize: 17 }
     component NavArrow: Rectangle {
         id: na
         property string glyph

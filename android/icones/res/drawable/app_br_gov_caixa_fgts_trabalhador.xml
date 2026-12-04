@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/app_br_gov_caixa_fgts_trabalhador_fundo"/>
+    <foreground android:drawable="@drawable/app_br_gov_caixa_fgts_trabalhador_frente"/>
+    <monochrome android:drawable="@drawable/app_br_gov_caixa_fgts_trabalhador_frente"/>
+</adaptive-icon>

@@ -7,6 +7,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 
 Column {
     id: root
@@ -143,7 +144,7 @@ Column {
                 readonly property bool isArmed: root.armed === modelData.name
                 width: parent.width; height: 40; radius: 20
                 color: isArmed ? "#3a1512" : rowArea.containsMouse ? ShellState.s2 : "transparent"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true }
                 Text {
                     x: 16; anchors.verticalCenter: parent.verticalCenter

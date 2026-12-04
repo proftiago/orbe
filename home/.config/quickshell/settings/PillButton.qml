@@ -1,6 +1,7 @@
 // Botão arredondado das páginas (primary = na cor de destaque; danger = vermelho)
 import QtQuick
 import "../services"
+import "../kit"
 
 Rectangle {
     id: pb
@@ -17,7 +18,7 @@ Rectangle {
     color: danger ? (area.containsMouse ? ShellState.red : ShellState.red)
          : primary ? (area.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
          : (area.containsMouse ? Qt.alpha(ShellState.fg, 0.14) : Qt.alpha(ShellState.fg, 0.09))
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Kit.durFast } }
     readonly property color fg: danger ? "#ffffff" : primary ? ShellState.onAccent : ShellState.fg
     Row {
         id: row

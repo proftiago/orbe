@@ -19,7 +19,7 @@ RowLayout {
         Layout.preferredWidth: 1000
         spacing: 0
         Text { Layout.fillWidth: true; text: r.label; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; elide: Text.ElideRight }
-        Text { Layout.fillWidth: true; visible: r.sub !== ""; text: r.sub; color: r.subColor; font.family: ShellState.uiFont; font.pixelSize: 11; wrapMode: Text.WordWrap }
+        Text { Layout.fillWidth: true; visible: r.sub !== ""; text: r.sub; color: r.subColor; font.family: ShellState.uiFont; font.pixelSize: 12; wrapMode: Text.WordWrap }
     }
     RowLayout { id: right; spacing: 8 }
 }

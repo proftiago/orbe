@@ -1,0 +1,72 @@
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?
+Traceback (most recent call last):
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 343, in <lambda>
+    self._main.connect(lambda fn: fn(), Qt.ConnectionType.QueuedConnection)
+                                  ~~^^
+  File "/home/tiago/.local/share/orbe/correio/main.py", line 400, in <lambda>
+    self._main.emit(lambda: self._authLost(str(e)))
+                                               ^
+NameError: cannot access free variable 'e' where it is not associated with a value in enclosing scope. Did you mean: 're'?

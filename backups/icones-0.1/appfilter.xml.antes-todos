@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- um item por app: component = pacote/atividade principal, drawable = res/drawable -->
+    <item component="ComponentInfo{com.vora.vorafitness/com.vora.vorafitness.MainActivity}" drawable="vora" />
+</resources>

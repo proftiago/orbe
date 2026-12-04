@@ -1,10 +1,14 @@
 #!/bin/bash
-# Mantém só o snapshot mais novo do Timeshift e apaga os outros
-# (pedido do usuário, 2026-10-24). Roda depois do pacman e de hora em hora.
+# Mantém os 2 snapshots mais novos do Timeshift e apaga os mais antigos.
+# (2026-10-24 era só 1; 2026-11-18 o usuário pediu 5; 2026-11-25 pediu 2.) Roda depois do pacman e de hora em hora.
+# Trava de espaço: se o disco do sistema tiver menos de 30 GB livres, guarda só 2.
+MANTER=2
+livre=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+(( livre < 30 )) && MANTER=2
 pgrep -x timeshift >/dev/null && exit 0   # snapshot em andamento: tenta depois
 mapfile -t snaps < <(timeshift --list --scripted 2>/dev/null | awk '$2==">" {print $3}' | sort)
 n=${#snaps[@]}
-(( n <= 1 )) && exit 0
-for s in "${snaps[@]:0:n-1}"; do
+(( n <= MANTER )) && exit 0
+for s in "${snaps[@]:0:n-MANTER}"; do
     timeshift --delete --snapshot "$s" --scripted >/dev/null 2>&1 || echo "falhou: $s" >&2
 done

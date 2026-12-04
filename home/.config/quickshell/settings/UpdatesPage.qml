@@ -128,9 +128,9 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
                     Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name + (modelData.aur ? "  · AUR" : ""); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13 }
-                    Text { Layout.fillWidth: true; visible: !!modelData.desc; elide: Text.ElideRight; text: modelData.desc ?? ""; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                    Text { Layout.fillWidth: true; visible: !!modelData.desc; elide: Text.ElideRight; text: modelData.desc ?? ""; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 }
-                Text { text: modelData.old + "  →  " + modelData.new; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                Text { text: modelData.old + "  →  " + modelData.new; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                 // Só o AUR atualiza um a um; os do sistema vão juntos (atualização parcial quebra o Arch)
                 PillButton {
                     visible: modelData.aur
@@ -144,7 +144,7 @@ ColumnLayout {
             visible: page.info.pending.some(p => !p.aur)
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: I18n.t("Os pacotes do sistema atualizam todos juntos: no Arch, atualizar só um deles pode quebrar outros programas. Os do AUR podem ir um a um.")
-            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
         }
         Text {
             visible: page.info.pending.length > 8

@@ -1,0 +1,1274 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,400..600&display=swap"><style>:root{
+  --navy:#1d2448; --navy2:#2b3466; --gold:#c39a2b; --gold2:#e0b84a;
+  --ink:#23263a; --muted:#666b7d; --line:#d9d4c7;
+  --beige:#f6f2ea; --beige-b:#e5ddcd;
+  --blue:#eaf1fb; --blue-b:#c9d9f0; --blue-t:#2a5b9c;
+  --red:#fbeaea; --red-b:#c0392b; --green:#1e7a3c;
+  --hl:#f5dd94;
+}
+@page{
+  size:A4; margin:20mm 18mm 20mm 18mm;
+  @top-left{content:"FAST FLUENT IDIOMAS";font:600 7.5pt Inter,sans-serif;letter-spacing:.22em;color:#b48d25;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"8º ano · Final Exam · Caderno do Aluno";font:500 7.5pt Inter,sans-serif;color:#8a8fa3;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Fast Fluent Idiomas — Material exclusivo para uso didático";font:400 7pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:counter(page);font:500 7.5pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+@page opener{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12pt/1.55 "Source Serif 4",Georgia,serif;color:var(--ink)}
+b,strong{font-weight:650}
+.sans{font-family:Inter,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{page:cover;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:34mm 22mm 0;break-after:page}
+.cover .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 8pt Inter;letter-spacing:.18em;padding:2.2mm 4mm;text-transform:uppercase}
+.cover .brand{position:absolute;top:36mm;right:22mm;font:500 8.5pt Inter;letter-spacing:.42em;color:#dfe2f0}
+.cover .kicker{margin-top:30mm;font:600 8pt Inter;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.cover h1{font:600 46pt/1.02 "Source Serif 4",serif;margin:8mm 0 0;letter-spacing:-.01em}
+.cover h1 span{color:var(--gold2)}
+.cover .sub{font:italic 400 16pt/1.4 "Source Serif 4";color:#d7dbee;margin-top:6mm}
+.cover .desc{font:400 10pt/1.6 Inter;color:#c4c9e0;max-width:118mm;margin-top:12mm}
+.cover .units{margin-top:12mm;max-width:118mm;border-top:1px solid rgba(255,255,255,.18)}
+.cover .units div{font:400 9pt Inter;color:#dfe2f0;padding:2.6mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.cover .units i{font-style:normal;color:var(--gold2);display:inline-block;width:10mm}
+.cover .foot{position:absolute;bottom:18mm;left:22mm;display:flex;gap:12mm;font:400 8.5pt Inter;color:#c4c9e0}
+.cover svg.sky{position:absolute;right:10mm;bottom:0;width:105mm;opacity:.16}
+
+/* ---------- abertura de unidade ---------- */
+.opener{page:opener;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:40mm 22mm;break-before:page;break-after:page}
+.opener .num{font:300 120pt/1 "Source Serif 4";color:var(--gold2)}
+.opener .lab{font:600 9pt Inter;letter-spacing:.32em;color:var(--gold2);margin-top:4mm}
+.opener h2{font:600 40pt/1.05 "Source Serif 4";margin:5mm 0 0}
+.opener .lead{font:italic 400 15pt/1.5 "Source Serif 4";color:#d7dbee;margin-top:5mm;max-width:140mm}
+.opener .goals{margin-top:16mm;max-width:150mm}
+.opener .goals h3{font:600 8.5pt Inter;letter-spacing:.24em;color:var(--gold2);margin:0 0 3mm}
+.opener .goals li{font:400 11pt/1.5 Inter;color:#e8eaf5;margin:1.8mm 0}
+.opener .lessons{position:absolute;left:22mm;right:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.opener .lessons div{border-top:2px solid var(--gold);padding-top:3mm;font:400 9pt/1.45 Inter;color:#d7dbee}
+.opener .lessons b{display:block;font:600 8pt Inter;letter-spacing:.2em;color:var(--gold2);margin-bottom:1mm}
+.opener .lessons em{font-style:normal;color:#fff;font-weight:600;font-size:10.5pt}
+
+/* ---------- lições ---------- */
+.lesson{break-before:page}
+.kick{font:600 8pt Inter;letter-spacing:.26em;color:var(--gold);text-transform:uppercase;margin:0}
+h2.t1{font:600 22pt/1.2 "Source Serif 4";color:var(--navy);margin:2mm 0 0}
+h2.t1+.rule,.rule{width:16mm;height:2px;background:var(--gold);margin:4mm 0 6mm}
+h3{font:700 10pt Inter;color:var(--navy);margin:7mm 0 2.5mm;break-after:avoid}
+h3 .sk{display:inline-block;font:700 7pt Inter;letter-spacing:.16em;color:#fff;background:var(--navy2);padding:.6mm 2mm;border-radius:2px;margin-right:2mm;vertical-align:1px;text-transform:uppercase}
+h3 .sk.sp{background:var(--gold)}
+h3 .trk{display:inline-block;font:600 7.5pt Inter;color:var(--navy2);border:1px solid var(--navy2);border-radius:2px;padding:.3mm 1.6mm;margin-left:2mm;vertical-align:1px}
+p{margin:0 0 3mm}
+.inst{font:italic 400 11pt "Source Serif 4";color:var(--muted);margin:-1mm 0 3mm}
+
+ol.ex{margin:0 0 4mm;padding-left:8mm}
+ol.ex li{margin:1.8mm 0;padding-left:1mm}
+ol.ex.al{list-style:lower-alpha}
+.cols2{columns:2;column-gap:10mm}
+.cols2 li{break-inside:avoid}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:0 10mm;margin-bottom:4mm}
+.match ol{margin:0;padding-left:7mm}
+.match ol li{margin:1.8mm 0}
+.match ol.al{list-style:lower-alpha}
+
+/* lacunas: aluno = linha vazia; professor = destaque amarelo */
+.b{display:inline-block;min-width:16mm;padding:0 1.6mm;margin:0 .6mm;text-align:center;font:600 9.5pt/1.6 Inter;border-bottom:1px solid #8b8f9e;vertical-align:baseline}
+.b.l{min-width:34mm}
+.b.xl{min-width:62mm}
+.aluno .b{color:transparent}
+.prof .b{background:var(--hl);border-bottom:none;border-radius:3px;color:#3d3315}
+.prof .c{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:650}
+.prof .x{text-decoration:line-through;color:#a14a3e}
+
+/* linhas para escrever */
+.lines{height:calc(var(--n,3)*9mm);background:repeating-linear-gradient(transparent 0 calc(9mm - 1px),#c9c6bd calc(9mm - 1px) 9mm);margin:2mm 0 5mm}
+.prof .lines{display:none}
+.aluno .t{display:none}
+.prof .s{display:none}
+
+/* caixa do professor */
+.t{border:1.5px dashed #7d86b3;background:#f3f4fa;border-radius:4px;padding:3.5mm 4.5mm;margin:3mm 0 5mm;font-size:10.5pt;line-height:1.5;break-inside:avoid-page}
+.t::before{content:"PARA O PROFESSOR";display:block;font:700 7pt Inter;letter-spacing:.2em;color:#4d5794;margin-bottom:1.5mm}
+.t.script{break-inside:auto}
+.t.key::before{content:"GABARITO"}
+.t.script::before{content:"SCRIPT — O PROFESSOR LÊ EM VOZ ALTA"}
+.t.plan::before{content:"ROTEIRO DA AULA"}
+.t p{margin:0 0 1.5mm}
+.t ul,.t ol{margin:1mm 0;padding-left:5.5mm}
+.t li{margin:.8mm 0}
+.t .who{font:600 9pt Inter;color:var(--navy)}
+
+/* caixas */
+.box{border-radius:4px;padding:4mm 5mm;margin:3mm 0 5mm;break-inside:avoid}
+.box .h{font:700 7.5pt Inter;letter-spacing:.2em;text-transform:uppercase;margin-bottom:2mm}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:1mm 0 0;padding-left:5mm}
+.box li{margin:1mm 0}
+.est{background:var(--beige);border:1px solid var(--beige-b)}
+.est .h{color:var(--navy)}
+.dica{background:var(--blue);border:1px solid var(--blue-b)}
+.dica .h{color:var(--blue-t)}
+.erro{background:var(--red);border-left:3px solid var(--red-b)}
+.erro .h{color:var(--red-b)}
+.erro s{color:#b23b2e}
+.erro .ok{color:var(--green);font-weight:650}
+.tip{background:#fff;border:1.5px solid var(--gold);position:relative}
+.tip .h{color:#a07c1c}
+.tip .h::before{content:"";display:inline-block;width:2.4mm;height:2.4mm;background:var(--gold);border-radius:50%;margin-right:2mm;vertical-align:0}
+
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:10.5pt;line-height:1.45}
+th{background:var(--navy);color:#fff;font:600 8.5pt Inter;text-align:left;padding:2.2mm 3mm}
+td{padding:2.2mm 3mm;border-bottom:1px solid var(--line);vertical-align:top;background:#fffdf8}
+.box table td{background:#fffdf8}
+td.k{font-weight:650;white-space:nowrap}
+.ex-i{font-style:italic;color:#555a6e}
+
+/* diálogo */
+.dlg{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:4mm 5mm;margin:2mm 0 5mm}
+.dlg p{margin:0 0 1.6mm;padding-left:30mm;text-indent:-30mm}
+.dlg p b:first-child{display:inline-block;width:30mm;text-indent:0;font:600 8.5pt Inter;color:var(--navy);letter-spacing:.02em}
+.t .dlg{background:#fff;margin:1.5mm 0}
+
+/* frases */
+.phr{border-left:3px solid var(--gold);background:#fffdf7;padding:3mm 5mm;margin:2mm 0 5mm;break-inside:avoid}
+.phr .h{font:700 7.5pt Inter;letter-spacing:.2em;color:#a07c1c;text-transform:uppercase;margin-bottom:1.5mm}
+.phr table{margin:0}
+.phr td{background:transparent;padding:1.3mm 2mm 1.3mm 0;border-bottom:1px dotted #ddd5c0}
+.phr td:last-child{color:var(--muted);font-style:italic;font-size:10pt}
+
+/* role-play */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:2mm 0 5mm}
+.aluno .cards{grid-template-columns:1fr}
+.card{border:1.5px solid var(--navy);border-radius:5px;padding:3.5mm 4.5mm;font-size:11pt;break-inside:avoid}
+.card .h{font:700 7.5pt Inter;letter-spacing:.18em;color:var(--navy);margin-bottom:1.5mm}
+.card.t{border-style:dashed}
+.card ul{margin:1mm 0 0;padding-left:5mm}
+.card li{margin:.8mm 0}
+
+.cando{background:var(--navy);color:#fff;border-radius:5px;padding:4.5mm 6mm;margin:6mm 0 0;break-inside:avoid}
+.cando .h{font:700 7.5pt Inter;letter-spacing:.22em;color:var(--gold2);margin-bottom:2mm}
+.cando ul{list-style:none;margin:0;padding:0;font:400 10.5pt/1.5 Inter}
+.cando li{margin:1.4mm 0;padding-left:7mm;position:relative}
+.cando li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.2mm;height:3.2mm;border:1.3px solid var(--gold2);border-radius:2px}
+
+.sum td{font-size:10pt}
+.sum td:first-child{font:600 9pt Inter;color:var(--gold);white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.avoid{break-inside:avoid}
+.pb{break-before:page}
+.menu{border:2px solid var(--navy);border-radius:4px;padding:5mm 7mm;background:#fffdf7;margin:2mm 0 5mm;font-size:10.5pt;break-inside:avoid}
+.menu .mt{text-align:center;font:600 18pt "Source Serif 4";color:var(--navy)}
+.menu .ms{text-align:center;font:600 7.5pt Inter;letter-spacing:.25em;color:var(--gold);margin-bottom:3mm}
+.menu h4{font:700 8pt Inter;letter-spacing:.2em;color:var(--navy);margin:3.5mm 0 1mm;border-bottom:1px solid var(--line);padding-bottom:1mm}
+.menu .it{display:flex;justify-content:space-between;gap:4mm;margin:1mm 0}
+.menu .note{font:italic 9pt "Source Serif 4";color:var(--muted);margin-top:3mm;text-align:center}
+.small{font-size:10pt}
+.pron td:nth-child(2){font-family:Inter;font-weight:600;color:var(--navy)}
+.compact .box{margin:2mm 0 3mm;padding:3mm 5mm}.compact table{margin-bottom:3mm}
+table{break-inside:avoid}
+.survival .phr{margin:1.5mm 0 3mm;padding:2mm 4mm}
+.survival .phr td{font-style:normal;color:var(--ink);font-size:10pt;padding:.8mm 0}
+.survival .box{margin:1.5mm 0 3mm;padding:3mm 4mm}
+.survival h2.t1{margin-top:0}
+
+/* ---------- caderno ---------- */
+.w{display:block;border-bottom:1px solid #8b8f9e;min-height:8mm;padding:2mm 1mm 0;font:600 9.5pt/1.6 Inter;margin:1mm 0 3mm}
+.aluno .w{color:transparent}
+.prof .w{background:var(--hl);border:none;border-radius:3px;padding:1mm 2mm;min-height:0;color:#3d3315}
+.reading{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;margin:2mm 0 5mm;line-height:1.75}
+.reading .rt{font:600 15pt "Source Serif 4";color:var(--navy);margin-bottom:2mm}
+.legend div{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:10.5pt}
+.legend i{display:inline-block;width:7mm;height:5mm;border-radius:2px}
+.toc td:first-child{font:600 9pt Inter;color:var(--gold);width:10mm}
+.toc td:nth-child(2){font:600 9pt Inter;color:var(--navy);width:16mm}
+.opts{display:flex;gap:8mm;margin:.5mm 0 0 1mm;font-size:11pt}
+.score{float:right;font:600 10pt Inter;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:1mm 3mm}
+.wcards{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:2mm 0 5mm}
+.wcards div{border:1.5px solid var(--navy);border-radius:4px;padding:3mm;text-align:center;font:600 10pt Inter;color:var(--navy)}
+.aluno .cm{display:none}
+.prof .cm{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:700}
+
+/* apostila longa: tipografia mais compacta */
+body{font-size:10.8pt;line-height:1.45}
+.box{padding:3mm 4.5mm;margin:2.5mm 0 4mm}
+table{font-size:9.8pt;margin:1.5mm 0 3mm}
+td{padding:1.6mm 2.6mm} th{padding:1.8mm 2.6mm}
+h3{margin:5mm 0 2mm}
+ol.ex li{margin:1.3mm 0}
+.reading{padding:4mm 5mm;line-height:1.6}
+.w{min-height:7mm;margin:.5mm 0 2mm}
+.phr td{padding:1mm 2mm 1mm 0}
+.opts{font-size:10.3pt}
+.lesson.flow{break-before:auto;margin-top:8mm}
+.hd{break-inside:avoid;break-after:avoid}.hd+*{break-before:avoid}
+.cover .kicker{margin-top:22mm}.cover .desc{margin-top:8mm}.cover .units{margin-top:9mm}.cover .units div{padding:2mm 0}
+</style></head><body class="aluno"><section class="cover">
+  <span class="tag">Caderno do Aluno</span>
+  <div class="brand">FAST FLUENT IDIOMAS</div>
+  <div class="kicker">Material de estudo · 8º ano · Final Exam · 27/11</div>
+  <h1>Final Exam <span>Review</span></h1>
+  <div class="sub">Reading, 13 grammar points and 5 vocabulary topics, all in one place</div>
+  <div class="desc">Uma apostila de revisão para a prova final de inglês do Colégio Cruzeiro, feita a partir da lista “Final Exam – Contents to Study”. Cada ponto tem explicação curta em português, exemplos, erros comuns e prática em inglês. O simulado no formato da prova vem num arquivo separado.</div>
+  <div class="units">
+    <div><i>01</i>Reading comprehension</div>
+    <div><i>02</i>Zero and First Conditional</div>
+    <div><i>03</i>Present Perfect: forms, ever, never, just, already, yet</div>
+    <div><i>04</i>Present Perfect: for, since and past participles</div>
+    <div><i>05</i>Too and enough · as … as</div>
+    <div><i>06</i>Modal verbs</div>
+    <div><i>07</i>Second Conditional</div>
+    <div><i>08</i>Verb patterns (-ing) · reflexive pronouns</div>
+    <div><i>09</i>So and such · relative clauses with which</div>
+    <div><i>10</i>Passive voice</div>
+    <div><i>11</i>Vocabulary: hobbies, jobs, films, sports, hotel and tourism</div>
+    <div><i>12</i>Mixed review and checklist</div>
+  </div>
+  <div class="foot"><span>Aluno: Eduardo</span><span>Professor: Tiago</span><span>Turma: 8º ano · Blue Group</span></div>
+</section>
+
+<section class="lesson" style="break-before:auto">
+  <p class="kick">Antes de começar</p>
+  <h2 class="t1">Como usar esta apostila</h2>
+  <div class="rule"></div>
+  <div class="legend">
+    <div><i style="background:var(--beige);border:1px solid var(--beige-b)"></i><span><b>Estrutura:</b> a regra, com a forma e exemplos.</span></div>
+    <div><i style="background:var(--blue);border:1px solid var(--blue-b)"></i><span><b>Dica:</b> um jeito rápido de decidir qual forma usar.</span></div>
+    <div><i style="background:var(--red);border-left:3px solid var(--red-b)"></i><span><b>Erro comum:</b> os deslizes que mais tiram ponto na prova.</span></div>
+  </div>
+
+  <div class="box est"><div class="h">O que cai na prova (Contents to Study)</div>
+  <table class="toc">
+    <tr><td>01</td><td>Reading</td><td>Dialogues, traditional celebrations, main ideas, people's hobbies and plans, true or false</td></tr>
+    <tr><td>02</td><td>Grammar</td><td>Zero and First Conditional</td></tr>
+    <tr><td>03</td><td>Grammar</td><td>Present Perfect: forms; ever, never, just, already, yet</td></tr>
+    <tr><td>04</td><td>Grammar</td><td>Present Perfect: for and since; regular and irregular past participles</td></tr>
+    <tr><td>05</td><td>Grammar</td><td>Too and enough; comparisons with as … as</td></tr>
+    <tr><td>06</td><td>Grammar</td><td>Modal verbs: must, can, could, should, might / may, must / can't</td></tr>
+    <tr><td>07</td><td>Grammar</td><td>Second Conditional</td></tr>
+    <tr><td>08</td><td>Grammar</td><td>Verbs followed by -ing; reflexive pronouns</td></tr>
+    <tr><td>09</td><td>Grammar</td><td>So and such; relative clauses with which</td></tr>
+    <tr><td>10</td><td>Grammar</td><td>Passive voice (recognising passive structures)</td></tr>
+    <tr><td>11</td><td>Vocabulary</td><td>Hobbies, professions, films, sports and water activities, hotel and tourism</td></tr>
+    <tr><td>12</td><td>Review</td><td>Mixed exercises and checklist</td></tr>
+  </table></div>
+
+  <div class="box dica"><div class="h">Plano de estudo até a prova (27/11)</div>
+    <ul>
+      <li><b>Sex 20/11, aula:</b> os pontos que mais caem e mais confundem (seções 02, 03, 04, 06 e 07).</li>
+      <li><b>Sáb 21 e dom 22:</b> termine os exercícios das seções 02 a 04 e decore a tabela de particípios.</li>
+      <li><b>Seg 23:</b> seções 05, 06 e 07.</li>
+      <li><b>Ter 24:</b> seções 08, 09 e 10.</li>
+      <li><b>Qua 25:</b> seções 01 e 11 (reading e vocabulário) e a revisão da seção 12.</li>
+      <li><b>Qui 26:</b> o simulado, sem consultar nada. Corrija e releia a teoria do que errou.</li>
+    </ul></div>
+
+  <div class="t plan">
+    <p><b>Aula de 20/11 (60 min).</b> Não dá para cobrir a lista inteira: foco no que vale mais ponto e mais confunde. O resto fica como estudo em casa, com o plano acima.</p>
+    <ul>
+      <li><b>0–5 min:</b> aquecimento: <i>Have you ever…?</i> (3 perguntas rápidas), checar se ele já sabe a data e o formato da prova.</li>
+      <li><b>5–15:</b> Conditionals 0/1/2 (seções 02 e 07): quadro comparativo dos slides + Practice 02-B e 07-B.</li>
+      <li><b>15–30:</b> Present Perfect (03 e 04): ever/never/just/already/yet, for × since, particípios. Fazer 03-B e 04-C.</li>
+      <li><b>30–42:</b> Modais (06): tabela + Practice 06-A; reforçar must × can't de dedução.</li>
+      <li><b>42–55:</b> passada rápida pelos “pequenos” (too/enough, as…as, so/such, which, reflexivos, -ing, passiva) com os slides de 1 minuto cada.</li>
+      <li><b>55–60:</b> combinar o plano de estudo e o simulado na quinta (26/11). Se a aula de 27/11 for antes da prova, usar para corrigir o simulado.</li>
+    </ul>
+  </div>
+</section>
+<!-- ============ 01 ============ -->
+<section class="lesson">
+  <p class="kick">01 · Reading comprehension</p>
+  <h2 class="t1">Reading: strategies and dialogues</h2>
+  <div class="rule"></div>
+  <div class="box dica"><div class="h">Estratégias para a parte de reading</div>
+    <ul>
+      <li><b>Leia as perguntas antes do texto.</b> Assim você sabe que informação procurar (um nome, uma data, um lugar, um motivo).</li>
+      <li><b>Informação específica:</b> procure no texto a palavra-chave da pergunta (nomes, números, dias) e leia a frase inteira ao redor dela.</li>
+      <li><b>Ideia principal:</b> a resposta resume o texto todo ou o parágrafo todo, não um detalhe. Primeira e última frase do parágrafo costumam ajudar.</li>
+      <li><b>True or False:</b> a frase só é <b>True</b> se o texto disser exatamente aquilo. Cuidado com palavras como <i>always, never, all, only</i>: uma palavra muda tudo.</li>
+      <li>As respostas certas costumam usar <b>sinônimos</b> (<i>started → began, a lot of → many</i>). Desconfie de opções que copiam palavras do texto mas dizem outra coisa.</li>
+    </ul></div>
+
+  <h3><span class="sk">Reading</span> A · Read the dialogue and choose the correct answer</h3>
+  <div class="dlg">
+    <p><b>Receptionist:</b> Good afternoon, welcome to the Ocean View Hotel. How can I help you?</p>
+    <p><b>Mr Costa:</b> Hi, we've booked a family room for three nights. The name is Costa.</p>
+    <p><b>Receptionist:</b> Let me check… Yes, a family room with a sea view, from today until Sunday. Can I see your passport or ID, please?</p>
+    <p><b>Mr Costa:</b> Here you are. Is breakfast included?</p>
+    <p><b>Receptionist:</b> Yes, it is. It's served in the restaurant on the first floor from 7 to 10. Your room is 304, on the third floor. The lift is on your left.</p>
+    <p><b>Lucas:</b> Dad, can we go to the pool now?</p>
+    <p><b>Receptionist:</b> The pool is open until 8 p.m., but children under 12 must be with an adult. And if you like water sports, we organise kayak and snorkelling trips every morning at 9. You can sign up here at reception.</p>
+    <p><b>Mr Costa:</b> Great! Lucas has never tried snorkelling. We'll sign up for tomorrow.</p>
+    <p><b>Receptionist:</b> Perfect. Check-out is at 11 a.m. on Sunday. Enjoy your stay!</p>
+  </div>
+  <ol class="ex">
+    <li>How long are the Costas staying at the hotel?
+      <div class="opts"><span>a) one night</span><span class="c">b) three nights</span><span>c) one week</span></div></li>
+    <li>Where do guests have breakfast?
+      <div class="opts"><span>a) in their room</span><span>b) by the pool</span><span class="c">c) in the restaurant on the first floor</span></div></li>
+    <li>What does the receptionist say about the pool?
+      <div class="opts" style="flex-direction:column;gap:1mm"><span>a) It's closed in the afternoon.</span><span class="c">b) Young children can't use it alone.</span><span>c) Only adults can use it.</span></div></li>
+    <li>The water sports trips…
+      <div class="opts" style="flex-direction:column;gap:1mm"><span>a) are in the afternoon.</span><span>b) are only for adults.</span><span class="c">c) start at 9 a.m.</span></div></li>
+    <li>Which sentence about Lucas is true?
+      <div class="opts" style="flex-direction:column;gap:1mm"><span class="c">a) He hasn't been snorkelling before.</span><span>b) He's going snorkelling today.</span><span>c) He doesn't like water sports.</span></div></li>
+  </ol>
+  <div class="t key"><p>1 b · 2 c · 3 b · 4 c · 5 a. Item 3: <i>children under 12 must be with an adult</i> = “não podem ficar sozinhas”, um sinônimo do texto. Item 5: <i>has never tried</i> = <i>hasn't been … before</i>.</p></div>
+
+  <h3><span class="sk">Reading</span> B · Read the dialogue and answer the questions</h3>
+  <div class="dlg">
+    <p><b>Bia:</b> Hey, Theo! Have you seen the new Spider-Man film yet?</p>
+    <p><b>Theo:</b> Not yet. I've been so busy with football practice. Is it good?</p>
+    <p><b>Bia:</b> It's amazing! It's an action film, but it's really funny too. I've seen it twice.</p>
+    <p><b>Theo:</b> Twice? Wow! I want to see it this weekend. Do you want to come again?</p>
+    <p><b>Bia:</b> I can't on Saturday because I've got a swimming competition. But I'm free on Sunday afternoon.</p>
+    <p><b>Theo:</b> OK, Sunday then! If we get there early, we'll get good seats.</p>
+  </div>
+  <ol class="ex">
+    <li>What kind of film is it? <span class="w">It's an action film (but it's funny too).</span></li>
+    <li>Why hasn't Theo seen the film? <span class="w">Because he has been busy with football practice.</span></li>
+    <li>How many times has Bia seen it? <span class="w">She has seen it twice.</span></li>
+    <li>Why can't Bia go on Saturday? <span class="w">Because she has a swimming competition.</span></li>
+    <li>When are they going to the cinema? <span class="w">On Sunday afternoon.</span></li>
+  </ol>
+</section>
+
+<section class="lesson">
+  <p class="kick">01 · Reading comprehension</p>
+  <h2 class="t1">Traditional celebrations around the world</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Reading</span> C · Read the text</h3>
+  <div class="reading">
+    <div class="rt">Festivals of light, colour and memory</div>
+    <p><b>[1]</b> All over the world, people celebrate important moments with festivals. Some are religious, some mark the change of seasons, and others remember people who have died. But almost all of them have three things in common: food, family and fun.</p>
+    <p><b>[2]</b> <b>Diwali</b>, the Hindu festival of lights, is celebrated in India and in many other countries every October or November. It lasts five days. People clean and decorate their houses, light small oil lamps called <i>diyas</i>, and watch fireworks. Families visit each other and give sweets as presents. The lights represent the victory of good over evil.</p>
+    <p><b>[3]</b> In Mexico, the <b>Day of the Dead</b> (<i>Día de los Muertos</i>) takes place on 1 and 2 November. It isn't a sad celebration. Families build colourful altars at home with photos of relatives who have died, their favourite food and orange flowers called <i>cempasúchil</i>. People believe that the spirits come back to visit their families on these days.</p>
+    <p><b>[4]</b> <b>Holi</b> is another Indian festival, and it is celebrated in March, at the beginning of spring. It's famous all over the world because people throw coloured powder and water at each other in the streets. Everyone ends the day covered in pink, green and yellow! Holi celebrates spring, love and new beginnings.</p>
+    <p><b>[5]</b> In Brazil, <b>Festa Junina</b> happens in June and July. It started as a celebration of Catholic saints, but today it's also a party about life in the countryside. People wear checked shirts and straw hats, dance the <i>quadrilha</i> and eat corn, <i>pamonha</i> and <i>pé de moleque</i>. If you have never been to one, you should go: it's one of the most popular celebrations in the country.</p>
+  </div>
+
+  <h3><span class="sk">Main ideas</span> D · Match each paragraph (1–5) to its main idea (a–e)</h3>
+  <div class="match">
+    <ol><li>Paragraph 1 <span class="b">c</span></li><li>Paragraph 2 <span class="b">e</span></li><li>Paragraph 3 <span class="b">a</span></li><li>Paragraph 4 <span class="b">d</span></li><li>Paragraph 5 <span class="b">b</span></li></ol>
+    <ol class="al"><li>A happy celebration to remember the dead.</li><li>A Brazilian party with countryside traditions.</li><li>What most festivals have in common.</li><li>A festival with colours to welcome spring.</li><li>A festival where lights mean that good wins.</li></ol>
+  </div>
+
+  <h3><span class="sk">Details</span> E · True (T) or False (F)? Correct the false sentences</h3>
+  <ol class="ex">
+    <li>Diwali lasts for one day. <span class="b">F</span> <span class="w">It lasts five days.</span></li>
+    <li>During Diwali, people give sweets as presents. <span class="b">T</span> <span class="w">&nbsp;</span></li>
+    <li>The Day of the Dead is a sad celebration. <span class="b">F</span> <span class="w">It isn't a sad celebration.</span></li>
+    <li>On the Day of the Dead, families put photos and food on altars. <span class="b">T</span> <span class="w">&nbsp;</span></li>
+    <li>Holi is celebrated at the end of the summer. <span class="b">F</span> <span class="w">It is celebrated in March, at the beginning of spring.</span></li>
+    <li>Festa Junina only celebrates Catholic saints today. <span class="b">F</span> <span class="w">Today it's also a party about life in the countryside.</span></li>
+  </ol>
+
+  <h3><span class="sk">Vocabulary</span> F · Find in the text a word that means…</h3>
+  <ol class="ex cols2">
+    <li>continues for (§2): <span class="b l">lasts</span></li>
+    <li>family members (§3): <span class="b l">relatives</span></li>
+    <li>happens (§3): <span class="b l">takes place</span></li>
+    <li>a start (§4): <span class="b l">beginning</span></li>
+  </ol>
+  <div class="t key"><p>Chame atenção para o vocabulário de celebrações: <i>celebrate, decorate, fireworks, lamps, altar, costume, parade, traditional, take place, last</i>. Na prova, textos desse tema costumam ter perguntas de detalhe (quando, onde, o que as pessoas fazem).</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">01 · Reading comprehension</p>
+  <h2 class="t1">People, hobbies and future plans</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Reading</span> G · Read about three teenagers</h3></div>
+  <div class="reading">
+    <p><b>Marina, 14.</b> I've been crazy about surfing since I was ten. I go to the beach every weekend, even in winter! I'm not interested in team sports. I prefer being alone in the sea. When I finish school, I'm going to study marine biology because I want to protect the oceans. If I can, I'll work in Australia one day.</p>
+    <p><b>Kenji, 13.</b> My favourite hobby is making short films with my phone. I've already made six films, and one of them won a prize at my school. I love horror films, but my friends think they're too scary. In the future, I'd like to be a film director. I'm saving money to buy a better camera.</p>
+    <p><b>Laura, 15.</b> I've played the piano for eight years, and I also sing in a band with my cousins. We haven't played in public yet, but we're practising for a concert in December. I'm not sure about my future job. Maybe I'll be a music teacher, or maybe a doctor like my mum. I enjoy helping people.</p>
+  </div>
+
+  <h3><span class="sk">Specific information</span> H · Write M (Marina), K (Kenji) or L (Laura)</h3>
+  <ol class="ex">
+    <li>Who has won a prize? <span class="b">K</span></li>
+    <li>Who started their hobby when they were about seven? <span class="b">L</span></li>
+    <li>Who doesn't like playing in a team? <span class="b">M</span></li>
+    <li>Who hasn't decided on a future job? <span class="b">L</span></li>
+    <li>Who wants to work in another country? <span class="b">M</span></li>
+    <li>Who is saving money for something? <span class="b">K</span></li>
+  </ol>
+
+  <h3><span class="sk">True or false</span> I · Write T or F</h3>
+  <ol class="ex">
+    <li>Marina only goes surfing in the summer. <span class="b">F</span></li>
+    <li>Kenji's friends love horror films. <span class="b">F</span></li>
+    <li>Laura's band has already played in public. <span class="b">F</span></li>
+    <li>Laura's mother is a doctor. <span class="b">T</span></li>
+  </ol>
+  <div class="t key"><p>Item H2: <i>for eight years</i> e ela tem 15 → começou com uns 7 anos. É o tipo de “conta” que a prova pode pedir. Item I1: <i>even in winter</i> derruba a frase.</p></div>
+</section>
+<!-- ============ 02 ============ -->
+<section class="lesson">
+  <p class="kick">02 · Grammar · Teoria</p>
+  <h2 class="t1">Zero and First Conditional</h2>
+  <div class="rule"></div>
+  <p>Frases com <b>if</b> (se) têm duas partes: a <b>condição</b> (if + …) e a <b>consequência</b>. O tempo verbal muda conforme a situação: uma verdade geral ou uma possibilidade real no futuro.</p>
+  <table>
+    <tr><th style="width:30mm"></th><th style="width:64mm">Forma</th><th>Uso e exemplo</th></tr>
+    <tr><td class="k">Zero Conditional</td><td>If + <b>Present Simple</b>, <b>Present Simple</b></td><td>Verdades gerais, fatos científicos, coisas que <b>sempre</b> acontecem.<br><span class="ex-i">If you heat ice, it melts.<br>If I drink coffee at night, I don't sleep.</span></td></tr>
+    <tr><td class="k">First Conditional</td><td>If + <b>Present Simple</b>, <b>will / won't</b> + verbo</td><td>Uma situação <b>possível e real</b> no futuro e a consequência dela.<br><span class="ex-i">If it rains tomorrow, we'll stay at home.<br>If you don't study, you won't pass.</span></td></tr>
+  </table>
+
+  <div class="box est"><div class="h">Estrutura</div>
+    <p>As duas partes podem trocar de lugar. <b>Com if no começo, use vírgula</b>; com if no meio, sem vírgula:</p>
+    <p class="ex-i">If I finish my homework, I'll go to the park.<br>I'll go to the park if I finish my homework.</p>
+    <p>No lugar de <i>will</i>, a consequência pode ter um modal ou imperativo: <i>If you're tired, <b>you can</b> rest. If you see Ana, <b>tell</b> her to call me.</i></p></div>
+
+  <div class="box dica"><div class="h">Dica: zero ou first?</div>
+    <ul>
+      <li>Dá para trocar <b>if</b> por <b>when</b> (“sempre que”) sem mudar o sentido? → <b>Zero</b>: <i>If/When you mix blue and yellow, you get green.</i></li>
+      <li>Fala de <b>uma situação específica</b> que pode acontecer (amanhã, no sábado, na prova)? → <b>First</b>.</li>
+    </ul></div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>If it will rain, we'll stay home.</s> → <span class="ok">If it rains, we'll stay home.</span> (nunca <i>will</i> depois de <i>if</i>)<br>
+    <s>If you study, you pass the test tomorrow.</s> → <span class="ok">…you'll pass the test tomorrow.</span><br>
+    <s>If she don't hurry, she'll be late.</s> → <span class="ok">If she doesn't hurry…</span> (3ª pessoa)</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">02 · Prática</p>
+  <h2 class="t1">Zero and First Conditional: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Zero Conditional: match the halves</h3></div>
+  <div class="match">
+    <ol><li>If you heat water to 100 °C, <span class="b">c</span></li><li>If plants don't get water, <span class="b">e</span></li><li>If I eat too much chocolate, <span class="b">a</span></li><li>If you press this button, <span class="b">d</span></li><li>If my dog sees a cat, <span class="b">b</span></li></ol>
+    <ol class="al"><li>I feel sick.</li><li>it starts barking.</li><li>it boils.</li><li>the machine turns off.</li><li>they die.</li></ol>
+  </div>
+
+  <h3><span class="sk">Practice</span> B · First Conditional: complete with the verbs in brackets</h3>
+  <ol class="ex">
+    <li>If it <span class="b l">is</span> (be) sunny on Saturday, we <span class="b l">'ll go</span> (go) to the beach.</li>
+    <li>If you <span class="b l">don't wear</span> (not wear) a coat, you <span class="b l">'ll be</span> (be) cold.</li>
+    <li>My mum <span class="b l">will be</span> (be) angry if I <span class="b l">get</span> (get) home late.</li>
+    <li>If we <span class="b l">miss</span> (miss) the bus, we <span class="b l">'ll take</span> (take) a taxi.</li>
+    <li>If Pedro <span class="b l">trains</span> (train) hard, he <span class="b l">'ll be</span> (be) in the school team.</li>
+    <li>You <span class="b l">won't understand</span> (not understand) the film if you <span class="b l">don't watch</span> (not watch) the beginning.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Zero or First? Choose the correct option</h3>
+  <ol class="ex">
+    <li>If you <span class="c">mix</span> / <span class="x">will mix</span> red and white, you get pink.</li>
+    <li>If I <span class="c">see</span> / <span class="x">will see</span> Julia tomorrow, I <span class="x">give</span> / <span class="c">'ll give</span> her your message.</li>
+    <li>Ice <span class="c">melts</span> / <span class="x">will melt</span> if you leave it in the sun.</li>
+    <li>If they <span class="x">won't</span> / <span class="c">don't</span> invite me, I <span class="c">won't</span> / <span class="x">don't</span> go to the party.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Complete the chain (First Conditional)</h3>
+  <p class="inst">If I go to bed late, I'll be tired tomorrow. If I'm tired tomorrow, …</p>
+  <ol class="ex">
+    <li>If I'm tired tomorrow, I <span class="w">won't pay attention in class.</span></li>
+    <li>If I don't pay attention in class, I <span class="w">won't understand the lesson.</span></li>
+    <li>If I don't understand the lesson, I <span class="w">will get a bad mark in the test.</span></li>
+  </ol>
+  <div class="t key"><p>Respostas livres na Practice D: confira se ele repete a consequência anterior como nova condição, com Present Simple depois de <i>if</i>.</p></div>
+</section>
+<!-- ============ 03 ============ -->
+<section class="lesson">
+  <p class="kick">03 · Grammar · Teoria</p>
+  <h2 class="t1">Present Perfect: forms and adverbs</h2>
+  <div class="rule"></div>
+  <p>O Present Perfect liga o <b>passado ao presente</b>. Usamos para experiências de vida (sem dizer quando), ações recentes com resultado agora, e situações que começaram no passado e continuam.</p>
+
+  <table>
+    <tr><th style="width:28mm"></th><th>Forma</th><th>Exemplos</th></tr>
+    <tr><td class="k">Affirmative</td><td>sujeito + <b>have / has</b> + particípio</td><td class="ex-i">I've (I have) visited Bahia.<br>She's (she has) finished the book.</td></tr>
+    <tr><td class="k">Negative</td><td>sujeito + <b>haven't / hasn't</b> + particípio</td><td class="ex-i">We haven't seen that film.<br>He hasn't called me.</td></tr>
+    <tr><td class="k">Interrogative</td><td><b>Have / Has</b> + sujeito + particípio?</td><td class="ex-i">Have you done your homework?<br>Has it stopped raining?</td></tr>
+    <tr><td class="k">Short answers</td><td>Yes, I have. / No, I haven't.<br>Yes, she has. / No, she hasn't.</td><td class="ex-i">A: Has Leo arrived? B: No, he hasn't.</td></tr>
+  </table>
+  <div class="box est"><div class="h">have ou has?</div>
+    <p><b>has</b> com <b>he, she, it</b> e nomes no singular (<i>my mum has, the film has</i>). <b>have</b> com <b>I, you, we, they</b> e plurais. Contrações: <i>'ve</i>, <i>'s</i>. Cuidado: <i>he's</i> pode ser <i>he is</i> ou <i>he has</i>. Se vier particípio depois, é <i>has</i>: <i>He's gone</i> = he has gone.</p></div>
+
+  <h3>Os advérbios: ever, never, just, already, yet</h3>
+  <table>
+    <tr><th style="width:22mm">Advérbio</th><th style="width:44mm">Significado</th><th style="width:42mm">Posição</th><th>Exemplo</th></tr>
+    <tr><td class="k">ever</td><td>alguma vez (na vida)</td><td>perguntas, antes do particípio</td><td class="ex-i">Have you ever ridden a horse?</td></tr>
+    <tr><td class="k">never</td><td>nunca (= not ever)</td><td>antes do particípio; frase afirmativa</td><td class="ex-i">I've never ridden a horse.</td></tr>
+    <tr><td class="k">just</td><td>acabou de</td><td>antes do particípio</td><td class="ex-i">The film has just started.</td></tr>
+    <tr><td class="k">already</td><td>já (mais cedo do que se esperava)</td><td>antes do particípio; afirmativa</td><td class="ex-i">I've already eaten, thanks.</td></tr>
+    <tr><td class="k">yet</td><td>ainda (neg.) · já (pergunta)</td><td><b>no fim</b> da frase; negativa e pergunta</td><td class="ex-i">I haven't finished yet.<br>Have you finished yet?</td></tr>
+  </table>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>I haven't never been to Europe.</s> → <span class="ok">I've never been to Europe.</span> (never já é negativo)<br>
+    <s>I have yet finished.</s> → <span class="ok">I haven't finished yet.</span> (yet no fim)<br>
+    <s>She has finished already her lunch.</s> → <span class="ok">She has already finished her lunch.</span><br>
+    <s>Have you ever went to Salvador?</s> → <span class="ok">Have you ever been to Salvador?</span> (particípio)<br>
+    <s>I have seen him yesterday.</s> → <span class="ok">I saw him yesterday.</span> (tempo definido = Simple Past)</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">03 · Prática</p>
+  <h2 class="t1">Present Perfect: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Write affirmative (+), negative (–) or question (?)</h3></div>
+  <ol class="ex">
+    <li>(+) Sofia / visit / the new museum <span class="w">Sofia has visited the new museum.</span></li>
+    <li>(–) we / finish / the project <span class="w">We haven't finished the project.</span></li>
+    <li>(?) you / see / my keys <span class="w">Have you seen my keys?</span></li>
+    <li>(–) my brother / clean / his room <span class="w">My brother hasn't cleaned his room.</span></li>
+    <li>(?) they / buy / the tickets <span class="w">Have they bought the tickets?</span></li>
+    <li>(+) I / lose / my wallet <span class="w">I have lost my wallet.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Choose ever, never, just, already or yet</h3>
+  <ol class="ex">
+    <li>Have you <span class="b">ever</span> eaten Japanese food?</li>
+    <li>I'm not hungry. I've <span class="b">just</span> had a big sandwich. (5 minutes ago)</li>
+    <li>Don't tell me the end! I haven't watched the last episode <span class="b">yet</span>.</li>
+    <li>My grandma has <span class="b">never</span> used a smartphone. She doesn't want one.</li>
+    <li>“Can you do your homework now?” “I've <span class="b">already</span> done it!”</li>
+    <li>Has the bus left <span class="b">yet</span>?</li>
+    <li>Wow, you've <span class="b">just</span> scored a goal! (agora mesmo)</li>
+    <li>We've <span class="b">already</span> visited three countries this year, and it's only June!</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Put the words in order</h3>
+  <ol class="ex">
+    <li>been / never / I / have / to / Argentina <span class="w">I have never been to Argentina.</span></li>
+    <li>yet / you / have / your / room / tidied ? <span class="w">Have you tidied your room yet?</span></li>
+    <li>already / the / has / started / class <span class="w">The class has already started.</span></li>
+    <li>just / they / arrived / have / at the hotel <span class="w">They have just arrived at the hotel.</span></li>
+    <li>ever / she / a / has / won / competition ? <span class="w">Has she ever won a competition?</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Answer about you (full sentences)</h3>
+  <ol class="ex">
+    <li>Have you ever been on a plane? <span class="w">Yes, I have. / No, I haven't. I've never been on a plane.</span></li>
+    <li>Have you finished your homework yet today? <span class="w">Yes, I've already finished it. / No, I haven't finished it yet.</span></li>
+    <li>What is something you have never done but want to do? <span class="w">I've never been snorkelling, but I want to try it.</span></li>
+  </ol>
+</section>
+<!-- ============ 04 ============ -->
+<section class="lesson">
+  <p class="kick">04 · Grammar · Teoria</p>
+  <h2 class="t1">For and since · past participles</h2>
+  <div class="rule"></div>
+  <p>Para dizer <b>há quanto tempo</b> uma situação continua até hoje, usamos o Present Perfect com <b>for</b> ou <b>since</b>. Em português falamos no presente (“moro aqui há 5 anos”), mas em inglês é Present Perfect: <i>I've lived here for five years.</i></p>
+  <div class="two">
+    <div class="box est"><div class="h">for + duração (quanto tempo)</div>
+      <p>for two hours · for three days · for a week · for ten years · for a long time · for ages</p>
+      <p class="ex-i">I've had this phone for two years.</p></div>
+    <div class="box est"><div class="h">since + ponto de início (desde quando)</div>
+      <p>since 2020 · since Monday · since 8 o'clock · since March · since I was six · since last summer</p>
+      <p class="ex-i">I've had this phone since 2024.</p></div>
+  </div>
+  <div class="box dica"><div class="h">Dica</div>
+    <p>Pergunta com <b>How long</b>: <i>How long have you known Pedro?</i> → <i>For three years / Since 2023.</i> Teste: se der para dizer “há …” em português, é <b>for</b>; se for “desde …”, é <b>since</b>.</p></div>
+
+  <h3>Past participles</h3>
+  <p><b>Regulares:</b> verbo + <b>-ed</b>, igual ao passado: <i>play → played, watch → watched</i>. Ortografia: <i>live → lived; study → studied; stop → stopped; travel → travelled</i>.<br><b>Irregulares:</b> é preciso decorar. Os mais comuns:</p>
+  <table class="small">
+    <tr><th>Base</th><th>Past</th><th>Participle</th><th>Base</th><th>Past</th><th>Participle</th></tr>
+    <tr><td>be</td><td>was / were</td><td><b>been</b></td><td>lose</td><td>lost</td><td><b>lost</b></td></tr>
+    <tr><td>break</td><td>broke</td><td><b>broken</b></td><td>make</td><td>made</td><td><b>made</b></td></tr>
+    <tr><td>bring</td><td>brought</td><td><b>brought</b></td><td>meet</td><td>met</td><td><b>met</b></td></tr>
+    <tr><td>buy</td><td>bought</td><td><b>bought</b></td><td>read</td><td>read</td><td><b>read</b></td></tr>
+    <tr><td>choose</td><td>chose</td><td><b>chosen</b></td><td>ride</td><td>rode</td><td><b>ridden</b></td></tr>
+    <tr><td>do</td><td>did</td><td><b>done</b></td><td>run</td><td>ran</td><td><b>run</b></td></tr>
+    <tr><td>drink</td><td>drank</td><td><b>drunk</b></td><td>see</td><td>saw</td><td><b>seen</b></td></tr>
+    <tr><td>eat</td><td>ate</td><td><b>eaten</b></td><td>sing</td><td>sang</td><td><b>sung</b></td></tr>
+    <tr><td>fly</td><td>flew</td><td><b>flown</b></td><td>speak</td><td>spoke</td><td><b>spoken</b></td></tr>
+    <tr><td>forget</td><td>forgot</td><td><b>forgotten</b></td><td>swim</td><td>swam</td><td><b>swum</b></td></tr>
+    <tr><td>get</td><td>got</td><td><b>got</b></td><td>take</td><td>took</td><td><b>taken</b></td></tr>
+    <tr><td>give</td><td>gave</td><td><b>given</b></td><td>teach</td><td>taught</td><td><b>taught</b></td></tr>
+    <tr><td>go</td><td>went</td><td><b>gone / been</b></td><td>think</td><td>thought</td><td><b>thought</b></td></tr>
+    <tr><td>have</td><td>had</td><td><b>had</b></td><td>win</td><td>won</td><td><b>won</b></td></tr>
+    <tr><td>know</td><td>knew</td><td><b>known</b></td><td>write</td><td>wrote</td><td><b>written</b></td></tr>
+  </table>
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>I live here since 2019.</s> → <span class="ok">I've lived here since 2019.</span><br>
+    <s>I've known her since three years.</s> → <span class="ok">…for three years.</span><br>
+    <s>She has wrote a letter.</s> → <span class="ok">She has written a letter.</span> · <span class="ok">been</span> = foi e voltou; <span class="ok">gone</span> = foi e ainda está lá.</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">04 · Prática</p>
+  <h2 class="t1">For, since and participles: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · For or since?</h3></div>
+  <ol class="ex cols2">
+    <li><span class="b">since</span> my birthday</li>
+    <li><span class="b">for</span> six months</li>
+    <li><span class="b">since</span> 2015</li>
+    <li><span class="b">for</span> half an hour</li>
+    <li><span class="b">since</span> yesterday</li>
+    <li><span class="b">for</span> ages</li>
+    <li><span class="b">since</span> I was a baby</li>
+    <li><span class="b">for</span> a few minutes</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Write the past participle</h3>
+  <ol class="ex cols2">
+    <li>write <span class="b l">written</span></li>
+    <li>study <span class="b l">studied</span></li>
+    <li>break <span class="b l">broken</span></li>
+    <li>stop <span class="b l">stopped</span></li>
+    <li>swim <span class="b l">swum</span></li>
+    <li>choose <span class="b l">chosen</span></li>
+    <li>bring <span class="b l">brought</span></li>
+    <li>travel <span class="b l">travelled</span></li>
+    <li>ride <span class="b l">ridden</span></li>
+    <li>forget <span class="b l">forgotten</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Complete with the Present Perfect + for or since</h3>
+  <ol class="ex">
+    <li>I <span class="b l">have known</span> (know) my best friend <span class="b">since</span> we were five.</li>
+    <li>They <span class="b l">have lived</span> (live) in Barra <span class="b">for</span> ten years.</li>
+    <li>Ana <span class="b l">hasn't eaten</span> (not eat) meat <span class="b">since</span> 2022.</li>
+    <li>We <span class="b l">have been</span> (be) at the airport <span class="b">for</span> three hours!</li>
+    <li>My dad <span class="b l">has had</span> (have) the same car <span class="b">since</span> I was born.</li>
+    <li>I <span class="b l">haven't seen</span> (not see) my cousins <span class="b">for</span> a long time.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Rewrite with for or since</h3>
+  <ol class="ex">
+    <li>I started playing football in 2020. I still play. <span class="w">I've played football since 2020.</span></li>
+    <li>She met Paulo four years ago. They are still friends. <span class="w">She has known Paulo for four years.</span></li>
+    <li>It started raining at 7 a.m. It's still raining. <span class="w">It has rained since 7 a.m.</span></li>
+  </ol>
+  <h3><span class="sk">Practice</span> E · Been or gone?</h3>
+  <ol class="ex">
+    <li>Where's Dad? He's <span class="b">gone</span> to the supermarket. He'll be back soon.</li>
+    <li>I've <span class="b">been</span> to Paris twice. It's beautiful!</li>
+    <li>Have you ever <span class="b">been</span> to a water park?</li>
+  </ol>
+  <div class="t key"><p>Practice D3: também aceitar <i>It has been raining since 7 a.m.</i> (Present Perfect Continuous), se ele já souber.</p></div>
+</section>
+<!-- ============ 05 ============ -->
+<section class="lesson">
+  <p class="kick">05 · Grammar · Teoria</p>
+  <h2 class="t1">Too and enough · as … as</h2>
+  <div class="rule"></div>
+  <h3>Too and enough: excesso e suficiência</h3>
+  <table>
+    <tr><th style="width:44mm">Forma</th><th style="width:48mm">Significado</th><th>Exemplo</th></tr>
+    <tr><td class="k">too + adjetivo</td><td>demais (é um problema)</td><td class="ex-i">This T-shirt is too big for me.</td></tr>
+    <tr><td class="k">too much + incontável<br>too many + plural</td><td>muito / muitos demais</td><td class="ex-i">There's too much sugar in this juice.<br>There are too many people here.</td></tr>
+    <tr><td class="k">adjetivo + enough</td><td>suficientemente</td><td class="ex-i">She's old enough to drive.</td></tr>
+    <tr><td class="k">not + adjetivo + enough</td><td>não … o suficiente</td><td class="ex-i">I'm not tall enough to play basketball.</td></tr>
+    <tr><td class="k">enough + substantivo</td><td>suficiente</td><td class="ex-i">We don't have enough money for the tickets.</td></tr>
+  </table>
+  <div class="box est"><div class="h">Atenção à posição</div>
+    <p><b>too</b> vem <b>antes</b> do adjetivo. <b>enough</b> vem <b>depois</b> do adjetivo e <b>antes</b> do substantivo. Os dois podem continuar com <b>to + verbo</b> ou <b>for + pessoa</b>:</p>
+    <p class="ex-i">The water is too cold <b>to swim</b>. · This book is easy enough <b>for children</b>.</p></div>
+
+  <h3>As … as: igualdade e desigualdade</h3>
+  <div class="box est"><div class="h">Estrutura</div>
+    <p><b>as + adjetivo + as</b> = tão … quanto (iguais)<br>
+    <b>not as + adjetivo + as</b> = não tão … quanto (diferentes)</p>
+    <p class="ex-i">Leo is as tall as his father. (a mesma altura)<br>
+    This film isn't as good as the book. (o livro é melhor)<br>
+    I can't run as fast as you. (advérbio também funciona)</p></div>
+  <div class="box dica"><div class="h">Dica: reescrever com comparativo</div>
+    <p><i>Rio isn't as big as São Paulo</i> = <i>São Paulo is bigger than Rio</i> = <i>Rio is smaller than São Paulo.</i> Esse tipo de reescrita cai muito em prova.</p></div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>She's enough old to travel alone.</s> → <span class="ok">She's old enough…</span><br>
+    <s>It's too much hot today.</s> → <span class="ok">It's too hot today.</span> (too much só com substantivo)<br>
+    <s>He is as tall than me.</s> → <span class="ok">He is as tall as me.</span><br>
+    <s>This box is as heavier as that one.</s> → <span class="ok">…as heavy as…</span> (adjetivo na forma normal)</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">05 · Prática</p>
+  <h2 class="t1">Too, enough and as … as: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Complete with too or enough and the adjective</h3></div>
+  <ol class="ex">
+    <li>I can't wear these shoes. They're <span class="b l">too small</span> (small).</li>
+    <li>He can't watch that film. He isn't <span class="b l">old enough</span> (old). It's for over-16s.</li>
+    <li>We can't swim today. The sea is <span class="b l">too rough</span> (rough).</li>
+    <li>Is the room <span class="b l">big enough</span> (big) for four people?</li>
+    <li>I didn't finish the test. I wasn't <span class="b l">fast enough</span> (fast).</li>
+    <li>Turn the music down! It's <span class="b l">too loud</span> (loud).</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Too much, too many or enough?</h3>
+  <ol class="ex">
+    <li>There are <span class="b l">too many</span> cars in the city centre.</li>
+    <li>You spend <span class="b l">too much</span> time on your phone.</li>
+    <li>We haven't got <span class="b l">enough</span> chairs for all the guests.</li>
+    <li>I can't sleep. I drank <span class="b l">too much</span> coffee.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Rewrite with too or enough</h3>
+  <ol class="ex">
+    <li>The box is very heavy. I can't carry it. (too) <span class="w">The box is too heavy (for me) to carry.</span></li>
+    <li>Mia is 18, so she can vote. (enough) <span class="w">Mia is old enough to vote.</span></li>
+    <li>The coffee is very hot. I can't drink it. (too) <span class="w">The coffee is too hot to drink.</span></li>
+    <li>I'm not very strong. I can't open this jar. (enough) <span class="w">I'm not strong enough to open this jar.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Compare with (not) as … as</h3>
+  <ol class="ex">
+    <li>Tom is 1.60 m. Ben is 1.60 m. (tall) <span class="w">Tom is as tall as Ben.</span></li>
+    <li>The bus takes 50 min. The metro takes 30 min. (fast) <span class="w">The bus isn't as fast as the metro.</span></li>
+    <li>My phone cost R$ 900. Your phone cost R$ 3,000. (expensive) <span class="w">My phone isn't as expensive as yours.</span></li>
+    <li>Today: 30 °C. Yesterday: 30 °C. (hot) <span class="w">Today is as hot as yesterday.</span></li>
+  </ol>
+
+</section>
+<!-- ============ 06 ============ -->
+<section class="lesson">
+  <p class="kick">06 · Grammar · Teoria</p>
+  <h2 class="t1">Modal verbs</h2>
+  <div class="rule"></div>
+  <div class="box est"><div class="h">Regras de todos os modais</div>
+    <ul>
+      <li>Depois do modal: <b>verbo na forma base, sem to</b>: <i>I can swim</i> (nunca <s>can to swim</s>).</li>
+      <li><b>Não</b> têm -s na 3ª pessoa: <i>She must go</i> (nunca <s>musts</s>).</li>
+      <li>Negativa com <b>not</b> e pergunta invertendo: <i>You shouldn't… · Can you…?</i></li>
+    </ul></div>
+  <table>
+    <tr><th style="width:30mm">Modal</th><th style="width:52mm">Uso</th><th>Exemplos</th></tr>
+    <tr><td class="k">must</td><td>obrigação forte, necessidade (regra ou opinião de quem fala)</td><td class="ex-i">You must wear a seatbelt.<br>I must study tonight. The test is tomorrow!</td></tr>
+    <tr><td class="k">mustn't</td><td>proibição</td><td class="ex-i">You mustn't use your phone in the exam.</td></tr>
+    <tr><td class="k">can / can't</td><td>habilidade; possibilidade; permissão</td><td class="ex-i">She can speak three languages.<br>You can get there by metro.<br>Can I open the window?</td></tr>
+    <tr><td class="k">could / couldn't</td><td>habilidade no passado; possibilidade; pedido educado</td><td class="ex-i">I could swim when I was five.<br>It could rain later.<br>Could you help me, please?</td></tr>
+    <tr><td class="k">should / shouldn't</td><td>conselho, recomendação</td><td class="ex-i">You should drink more water.<br>You shouldn't go to bed so late.</td></tr>
+    <tr><td class="k">might / may</td><td>possibilidade (talvez); may também = permissão formal</td><td class="ex-i">I might go to the party. I'm not sure.<br>It may snow tomorrow.</td></tr>
+    <tr><td class="k">must (dedução)</td><td>tenho certeza de que <b>é verdade</b></td><td class="ex-i">He's been training all day. He must be tired.</td></tr>
+    <tr><td class="k">can't (dedução)</td><td>tenho certeza de que <b>não é verdade</b></td><td class="ex-i">That can't be Ana. She's in Portugal.</td></tr>
+  </table>
+
+  <div class="box dica"><div class="h">Dica: a escala da certeza</div>
+    <p><b>must</b> (≈ 100% sim) → <b>may / might / could</b> (talvez, 50%) → <b>can't</b> (≈ 100% não).<br>
+    Na dedução, o oposto de <i>must</i> é <b>can't</b>, não <i>mustn't</i>: <i>She must be at home</i> × <i>She can't be at home</i>.</p></div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>You should to study.</s> → <span class="ok">You should study.</span><br>
+    <s>He cans play the guitar.</s> → <span class="ok">He can play the guitar.</span><br>
+    <s>She mustn't be at school, it's Sunday.</s> → <span class="ok">She can't be at school…</span> (dedução)<br>
+    <s>When I was a child, I can run fast.</s> → <span class="ok">…I could run fast.</span></p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">06 · Prática</p>
+  <h2 class="t1">Modal verbs: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Choose the correct modal</h3></div>
+  <ol class="ex">
+    <li>You <span class="c">mustn't</span> / <span class="x">shouldn't to</span> swim here. It's dangerous and forbidden.</li>
+    <li>When she was four, she <span class="x">can</span> / <span class="c">could</span> already read.</li>
+    <li>You've got a fever. You <span class="c">should</span> / <span class="x">might</span> see a doctor.</li>
+    <li>Take an umbrella. It <span class="c">might</span> / <span class="x">must</span> rain this afternoon.</li>
+    <li>All students <span class="c">must</span> / <span class="x">can</span> wear the school uniform. It's a rule.</li>
+    <li><span class="c">Could</span> / <span class="x">Must</span> you pass me the salt, please?</li>
+    <li>I'm not sure, but I <span class="c">may</span> / <span class="x">must</span> travel in July.</li>
+    <li>My cousin <span class="c">can</span> / <span class="x">could</span> play the drums really well now.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Deduction: must or can't?</h3>
+  <ol class="ex">
+    <li>Lucas has three dogs and two cats. He <span class="b">must</span> love animals.</li>
+    <li>That <span class="b">can't</span> be the teacher's car. She doesn't drive.</li>
+    <li>You've walked 20 km! You <span class="b">must</span> be exhausted.</li>
+    <li>It <span class="b">can't</span> be 10 o'clock already. We've only been here for 20 minutes!</li>
+    <li>The lights are on in the house. Somebody <span class="b">must</span> be at home.</li>
+    <li>He <span class="b">can't</span> be hungry. He's just eaten two burgers.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Give advice with should / shouldn't</h3>
+  <ol class="ex">
+    <li>“I always feel tired at school.” <span class="w">You should go to bed earlier. / You shouldn't play video games at night.</span></li>
+    <li>“I want to improve my English.” <span class="w">You should watch films in English.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Rewrite with a modal</h3>
+  <ol class="ex">
+    <li>Maybe we will go to the beach on Sunday. (might) <span class="w">We might go to the beach on Sunday.</span></li>
+    <li>I'm sure she is Italian. She speaks Italian perfectly. (must) <span class="w">She must be Italian.</span></li>
+    <li>It's forbidden to take photos in the museum. (mustn't) <span class="w">You mustn't take photos in the museum.</span></li>
+    <li>I was able to ride a bike when I was six. (could) <span class="w">I could ride a bike when I was six.</span></li>
+  </ol>
+</section>
+<!-- ============ 07 ============ -->
+<section class="lesson">
+  <p class="kick">07 · Grammar · Teoria</p>
+  <h2 class="t1">Second Conditional</h2>
+  <div class="rule"></div>
+  <p>O Second Conditional fala de situações <b>hipotéticas</b>: imaginárias, improváveis ou contrárias à realidade de agora. Em português: “Se eu <b>tivesse</b>…, eu <b>compraria</b>…”.</p>
+  <div class="box est"><div class="h">Estrutura</div>
+    <p><b>If + Past Simple, would / wouldn't + verbo</b></p>
+    <p class="ex-i">If I had a lot of money, I would travel around the world.<br>
+    If she lived near the beach, she would surf every day.<br>
+    I wouldn't do that if I were you.<br>
+    What would you do if you found a wallet in the street?</p>
+    <p>Com o verbo <b>be</b>, use <b>were</b> para todas as pessoas: <i>If I were rich… If he were here…</i> <b>If I were you, I'd…</b> é a forma clássica de dar conselho.</p>
+    <p>No lugar de <i>would</i>, pode vir <b>could</b> (= conseguiria) ou <b>might</b>: <i>If I had more time, I could learn the guitar.</i></p></div>
+
+  <table>
+    <tr><th style="width:28mm"></th><th style="width:60mm">Forma</th><th>Quando</th></tr>
+    <tr><td class="k">Zero</td><td>if + present, present</td><td>sempre verdade: <i>If you freeze water, it becomes ice.</i></td></tr>
+    <tr><td class="k">First</td><td>if + present, will + verbo</td><td>possível e real: <i>If I study, I'll pass.</i></td></tr>
+    <tr><td class="k">Second</td><td>if + past, would + verbo</td><td>imaginário / improvável: <i>If I won the lottery, I'd buy a house.</i></td></tr>
+  </table>
+
+  <div class="box dica"><div class="h">Dica: first ou second?</div>
+    <p>Pergunte: <b>“Isso é real e pode acontecer?”</b> → first. <b>“É sonho, hipótese ou o contrário da realidade?”</b> → second.<br>
+    <i>If it rains tomorrow, I'll stay home</i> (pode chover) × <i>If I were a bird, I'd fly to Japan</i> (impossível).<br>
+    O passado no Second Conditional <b>não fala do passado</b>: fala do presente ou futuro imaginário.</p></div>
+
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>If I would have money, I would buy it.</s> → <span class="ok">If I had money, I would buy it.</span> (nunca <i>would</i> depois de <i>if</i>)<br>
+    <s>If I was you…</s> → <span class="ok">If I were you…</span> (na prova, use <i>were</i>)<br>
+    <s>If I had wings, I will fly.</s> → <span class="ok">…I would fly.</span></p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">07 · Prática</p>
+  <h2 class="t1">Second Conditional: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Complete with the verbs in brackets</h3></div>
+  <ol class="ex">
+    <li>If I <span class="b l">had</span> (have) a dog, I <span class="b l">would walk</span> (walk) it every day.</li>
+    <li>If we <span class="b l">lived</span> (live) in Japan, we <span class="b l">would eat</span> (eat) sushi all the time.</li>
+    <li>She <span class="b l">would be</span> (be) happier if she <span class="b l">didn't have</span> (not have) so much homework.</li>
+    <li>If I <span class="b l">were</span> (be) you, I <span class="b l">would apologise</span> (apologise) to her.</li>
+    <li>What <span class="b l">would you do</span> (you / do) if you <span class="b l">saw</span> (see) a shark?</li>
+    <li>If my parents <span class="b l">gave</span> (give) me permission, I <span class="b l">would go</span> (go) to the concert.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · First or Second? Choose</h3>
+  <ol class="ex">
+    <li>If I <span class="c">finish</span> / <span class="x">finished</span> early today, I'll call you.</li>
+    <li>If I <span class="x">am</span> / <span class="c">were</span> the president, I <span class="x">will</span> / <span class="c">would</span> build more parks.</li>
+    <li>If you <span class="c">leave</span> / <span class="x">left</span> now, you'll catch the bus.</li>
+    <li>If dogs <span class="x">can</span> / <span class="c">could</span> talk, what <span class="x">will</span> / <span class="c">would</span> they say?</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Rewrite as Second Conditional</h3>
+  <ol class="ex">
+    <li>I don't have a car, so I don't drive to school. <span class="w">If I had a car, I would drive to school.</span></li>
+    <li>He doesn't speak French, so he can't work in Paris. <span class="w">If he spoke French, he could work in Paris.</span></li>
+    <li>It's raining, so we aren't playing football. <span class="w">If it weren't raining, we would play football.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Answer about you</h3>
+  <ol class="ex">
+    <li>If you could live in any country, where would you live? <span class="w">If I could live anywhere, I would live in…</span></li>
+    <li>If you were a famous person, who would you be? <span class="w">If I were famous, I would be…</span></li>
+  </ol>
+</section>
+<!-- ============ 08 ============ -->
+<section class="lesson">
+  <p class="kick">08 · Grammar · Teoria</p>
+  <h2 class="t1">Verb patterns (-ing) · reflexive pronouns</h2>
+  <div class="rule"></div>
+  <h3>Verbos e expressões seguidos de -ing</h3>
+  <p>Alguns verbos pedem o próximo verbo com <b>-ing</b>. E <b>depois de qualquer preposição</b> (about, of, at, in, for…) o verbo vai sempre para -ing: <i>think about <b>bringing</b>, good at <b>drawing</b></i>.</p>
+  <table>
+    <tr><th style="width:56mm">Verbos + -ing</th><th>Exemplos</th></tr>
+    <tr><td>enjoy, love, like, hate, don't mind, finish, stop, avoid, practise, miss, keep, spend (time)</td><td class="ex-i">I enjoy swimming. · Have you finished eating?<br>I don't mind waiting. · She keeps talking in class.<br>He spends hours playing video games.</td></tr>
+    <tr><th>Preposição + -ing</th><th></th></tr>
+    <tr><td>think about / of, be good at, be interested in, be afraid of, be tired of, be fond of, look forward to, How about…?, What about…?, before / after</td><td class="ex-i">We're thinking about going to Búzios.<br>She's good at playing chess.<br>I'm looking forward to seeing you.<br>How about watching a film?</td></tr>
+  </table>
+  <div class="box dica"><div class="h">Dica</div>
+    <p>Viu preposição antes do verbo? <b>-ing</b>, sem pensar. Cuidado com <b>want, need, decide, hope, would like</b>: esses pedem <b>to + verbo</b> (<i>I want <b>to go</b></i>).<br>O -ing também funciona como sujeito: <i><b>Swimming</b> is good for you.</i></p></div>
+
+  <h3>Reflexive pronouns</h3>
+  <table class="small">
+    <tr><th>Sujeito</th><td>I</td><td>you</td><td>he</td><td>she</td><td>it</td><td>we</td><td>you (pl.)</td><td>they</td></tr>
+    <tr><th>Reflexivo</th><td><b>myself</b></td><td><b>yourself</b></td><td><b>himself</b></td><td><b>herself</b></td><td><b>itself</b></td><td><b>ourselves</b></td><td><b>yourselves</b></td><td><b>themselves</b></td></tr>
+  </table>
+  <div class="box est"><div class="h">Quando usar</div>
+    <ul>
+      <li>Quando <b>sujeito e objeto são a mesma pessoa</b>: <i>I cut <b>myself</b>. She looked at <b>herself</b> in the mirror.</i></li>
+      <li>Para dar ênfase, “eu mesmo”: <i>I made this cake <b>myself</b>.</i></li>
+      <li><b>by + reflexivo</b> = sozinho: <i>He did his homework <b>by himself</b>.</i></li>
+      <li>Expressões: <i>Enjoy yourself! Help yourself! Behave yourselves! Take care of yourself.</i></li>
+    </ul></div>
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>I'm thinking about to buy a bike.</s> → <span class="ok">I'm thinking about buying a bike.</span><br>
+    <s>I enjoy to play tennis.</s> → <span class="ok">I enjoy playing tennis.</span><br>
+    <s>He hurt hisself.</s> → <span class="ok">He hurt himself.</span> · <s>theirselves</s> → <span class="ok">themselves</span><br>
+    <s>We enjoyed ourself.</s> → <span class="ok">We enjoyed ourselves.</span> (plural: -selves)</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">08 · Prática</p>
+  <h2 class="t1">Verb patterns and reflexives: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Complete with the -ing form</h3></div>
+  <ol class="ex">
+    <li>My dad loves <span class="b l">cooking</span> (cook) on Sundays.</li>
+    <li>Are you interested in <span class="b l">joining</span> (join) the drama club?</li>
+    <li>We're thinking about <span class="b l">bringing</span> (bring) our dog on holiday.</li>
+    <li>I'm really looking forward to <span class="b l">seeing</span> (see) the new Marvel film.</li>
+    <li>She's very good at <span class="b l">drawing</span> (draw) cartoons.</li>
+    <li>How about <span class="b l">going</span> (go) to the water park on Saturday?</li>
+    <li>Please stop <span class="b l">making</span> (make) that noise!</li>
+    <li>My brother is afraid of <span class="b l">swimming</span> (swim) in the sea.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · -ing or to + verb?</h3>
+  <ol class="ex">
+    <li>I don't mind <span class="c">helping</span> / <span class="x">to help</span> you with your homework.</li>
+    <li>We've decided <span class="x">going</span> / <span class="c">to go</span> to Argentina.</li>
+    <li>Have you finished <span class="c">reading</span> / <span class="x">to read</span> that book?</li>
+    <li>She wants <span class="x">becoming</span> / <span class="c">to become</span> a vet.</li>
+    <li>They avoid <span class="c">eating</span> / <span class="x">to eat</span> fast food.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Complete with a reflexive pronoun</h3>
+  <ol class="ex">
+    <li>Be careful with that knife! You'll cut <span class="b l">yourself</span>.</li>
+    <li>My little sister can get dressed by <span class="b l">herself</span> now.</li>
+    <li>We had a great time at the party. We really enjoyed <span class="b l">ourselves</span>.</li>
+    <li>The children made the decorations <span class="b l">themselves</span>.</li>
+    <li>I taught <span class="b l">myself</span> to play the guitar with YouTube videos.</li>
+    <li>Paulo fell off his skateboard and hurt <span class="b l">himself</span>.</li>
+    <li>The door closes by <span class="b l">itself</span>.</li>
+    <li>“Can we have some cake?” “Of course, help <span class="b l">yourselves</span>!” (para várias pessoas)</li>
+  </ol>
+</section>
+<!-- ============ 09 ============ -->
+<section class="lesson">
+  <p class="kick">09 · Grammar · Teoria</p>
+  <h2 class="t1">So and such · relative clauses with which</h2>
+  <div class="rule"></div>
+  <h3>So and such: grau e ênfase</h3>
+  <table>
+    <tr><th style="width:62mm">Forma</th><th>Exemplos</th></tr>
+    <tr><td class="k">so + adjetivo / advérbio</td><td class="ex-i">The film was so funny! · She runs so fast.</td></tr>
+    <tr><td class="k">so much / so many + substantivo</td><td class="ex-i">I have so much homework. · There were so many people!</td></tr>
+    <tr><td class="k">such + a/an + (adjetivo) + substantivo singular</td><td class="ex-i">It was such a good film! · He's such a nice guy.</td></tr>
+    <tr><td class="k">such + (adjetivo) + plural / incontável</td><td class="ex-i">They're such good friends. · It was such bad weather.</td></tr>
+  </table>
+  <div class="box est"><div class="h">So / such … that (consequência)</div>
+    <p class="ex-i">The water was so cold that we didn't swim.<br>It was such a cold day that we stayed at home.</p></div>
+  <div class="box dica"><div class="h">Dica: olhe a palavra logo depois</div>
+    <p>Depois vem <b>só adjetivo</b> (sem substantivo)? → <b>so</b>. Vem <b>substantivo</b> (com ou sem adjetivo, com a/an)? → <b>such</b>.<br>
+    <i>The hotel was <b>so</b> beautiful.</i> = <i>It was <b>such a</b> beautiful hotel.</i></p></div>
+
+  <h3>Relative clauses with which</h3>
+  <p><b>which</b> (que, o qual) liga duas frases e se refere a <b>coisas e animais</b>, nunca a pessoas (para pessoas: <b>who</b>). Serve para dar mais informação sem repetir o substantivo.</p>
+  <div class="box est"><div class="h">Estrutura</div>
+    <p class="ex-i">I bought a book. The book is about sharks. → I bought a book <b>which</b> is about sharks.<br>
+    The museum <b>which</b> we visited was amazing.<br>
+    My phone, <b>which</b> is only a year old, has stopped working.</p>
+    <p><b>Com vírgulas</b>: informação extra, que pode ser retirada sem a frase perder o sentido (o celular já está identificado: <i>my phone</i>). Aqui não se pode trocar which por <i>that</i>.<br>
+    <b>Sem vírgulas</b>: a informação diz <b>de qual coisa</b> estamos falando; aí which pode virar <i>that</i>.</p></div>
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>It was so a good party.</s> → <span class="ok">It was such a good party.</span><br>
+    <s>They are such nice.</s> → <span class="ok">They are so nice.</span><br>
+    <s>The girl which lives next door…</s> → <span class="ok">The girl who lives next door…</span><br>
+    <s>The book which I read it was great.</s> → <span class="ok">The book which I read was great.</span> (não repita o objeto)</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">09 · Prática</p>
+  <h2 class="t1">So, such and which: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · So or such?</h3></div>
+  <ol class="ex">
+    <li>The concert was <span class="b">so</span> loud that my ears hurt.</li>
+    <li>It was <span class="b">such</span> an exciting match!</li>
+    <li>Why are you <span class="b">so</span> tired today?</li>
+    <li>They have <span class="b">such</span> a beautiful house by the lake.</li>
+    <li>I've never seen <span class="b">such</span> big waves.</li>
+    <li>There were <span class="b">so</span> many tourists at the beach.</li>
+    <li>She speaks English <span class="b">so</span> well.</li>
+    <li>We had <span class="b">such</span> fun at the water park!</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Rewrite with so or such</h3>
+  <ol class="ex">
+    <li>It was a very boring film. (such) <span class="w">It was such a boring film.</span></li>
+    <li>The hotel was very expensive. We didn't stay there. (so … that) <span class="w">The hotel was so expensive that we didn't stay there.</span></li>
+    <li>It was a very hot day. We went to the beach. (such … that) <span class="w">It was such a hot day that we went to the beach.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Join the sentences with which</h3>
+  <ol class="ex">
+    <li>I watched a film. It was about a haunted hotel. <span class="w">I watched a film which was about a haunted hotel.</span></li>
+    <li>We stayed at a hotel. It had three swimming pools. <span class="w">We stayed at a hotel which had three swimming pools.</span></li>
+    <li>Surfing is a sport. It's very popular in Brazil. <span class="w">Surfing is a sport which is very popular in Brazil.</span></li>
+    <li>The cake was delicious. My grandma made it. <span class="w">The cake which my grandma made was delicious.</span></li>
+    <li>Rio, … , is famous for its beaches. (It was the capital of Brazil.) <span class="w">Rio, which was the capital of Brazil, is famous for its beaches.</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Who or which?</h3>
+  <ol class="ex">
+    <li>The man <span class="b">who</span> works at reception is very friendly.</li>
+    <li>This is the app <span class="b">which</span> I use to learn English.</li>
+  </ol>
+</section>
+<!-- ============ 10 ============ -->
+<section class="lesson">
+  <p class="kick">10 · Grammar · Teoria</p>
+  <h2 class="t1">Passive voice</h2>
+  <div class="rule"></div>
+  <p>Na voz passiva, o foco está na <b>ação</b> ou em quem <b>recebe</b> a ação, não em quem faz. Usamos quando quem faz é desconhecido, óbvio ou pouco importante. A lista da prova pede para <b>reconhecer</b> as estruturas passivas, como <i>will be opened</i>.</p>
+  <div class="box est"><div class="h">Estrutura</div>
+    <p><b>verbo be</b> (no tempo da frase) <b>+ particípio</b> · quem fez a ação, se aparecer, vem com <b>by</b></p>
+    <p class="ex-i">Active: Thousands of people visit the museum. → Passive: The museum <b>is visited</b> by thousands of people.</p></div>
+  <table>
+    <tr><th style="width:36mm">Tempo</th><th style="width:44mm">be + particípio</th><th>Exemplo</th></tr>
+    <tr><td class="k">Present Simple</td><td>am / is / are + part.</td><td class="ex-i">English is spoken all over the world.</td></tr>
+    <tr><td class="k">Past Simple</td><td>was / were + part.</td><td class="ex-i">This bridge was built in 1974.</td></tr>
+    <tr><td class="k">Future (will)</td><td>will be + part.</td><td class="ex-i">The new park will be opened next month.</td></tr>
+    <tr><td class="k">Present Perfect</td><td>has / have been + part.</td><td class="ex-i">The match has been cancelled.</td></tr>
+    <tr><td class="k">Modais</td><td>can / must / should be + part.</td><td class="ex-i">Towels must be returned to reception.</td></tr>
+  </table>
+  <div class="box dica"><div class="h">Dica: como reconhecer a passiva</div>
+    <p>Procure <b>be (em qualquer forma) + particípio</b>, e pergunte: o sujeito <b>faz</b> a ação ou <b>recebe</b> a ação?<br>
+    <i>The pool <b>is cleaned</b> every day</i> → a piscina não limpa nada; ela é limpa → <b>passiva</b>.<br>
+    <i>She <b>is cleaning</b> the pool</i> → be + -ing → <b>ativa</b> (Present Continuous).</p>
+    <p>Placas e avisos de hotel e turismo usam muito a passiva: <i>Breakfast is served from 7 to 10. Pets are not allowed.</i></p></div>
+  <div class="box erro"><div class="h">Erros comuns</div>
+    <p><s>The book was wrote by Monteiro Lobato.</s> → <span class="ok">…was written…</span> (particípio)<br>
+    <s>The museum will opened in May.</s> → <span class="ok">…will be opened…</span> (falta o be)<br>
+    <s>Rice is grow in Asia.</s> → <span class="ok">Rice is grown in Asia.</span></p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">10 · Prática</p>
+  <h2 class="t1">Passive voice: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Active (A) or passive (P)?</h3></div>
+  <ol class="ex">
+    <li>The rooms are cleaned every morning. <span class="b">P</span></li>
+    <li>The receptionist is cleaning the desk. <span class="b">A</span></li>
+    <li>The new stadium will be opened by the mayor. <span class="b">P</span></li>
+    <li>We will open the shop at 9. <span class="b">A</span></li>
+    <li>Mona Lisa was painted by Leonardo da Vinci. <span class="b">P</span></li>
+    <li>My bike has been stolen! <span class="b">P</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Underline the passive and write the tense</h3>
+  <ol class="ex">
+    <li>The festival <span class="c">is celebrated</span> every year in March. <span class="b l">Present Simple</span></li>
+    <li>The tickets <span class="c">were sold</span> in two hours. <span class="b l">Past Simple</span></li>
+    <li>The winners <span class="c">will be announced</span> tomorrow. <span class="b l">Future (will)</span></li>
+    <li>The flight <span class="c">has been delayed</span>. <span class="b l">Present Perfect</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Complete with the passive form</h3>
+  <ol class="ex">
+    <li>Portuguese <span class="b l">is spoken</span> (speak) in Brazil, Portugal and Angola.</li>
+    <li>The Christ the Redeemer statue <span class="b l">was finished</span> (finish) in 1931.</li>
+    <li>The new shopping centre <span class="b l">will be opened</span> (open) next year.</li>
+    <li>Breakfast <span class="b l">is served</span> (serve) in the hotel restaurant.</li>
+    <li>Harry Potter <span class="b l">was written</span> (write) by J. K. Rowling.</li>
+    <li>Our hotel room <span class="b l">has been cleaned</span> (clean) already.</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Read the hotel notice and answer</h3>
+  <div class="box est" style="text-align:center"><b>SUNSET BEACH HOTEL</b><br>Breakfast is served from 7 to 10 a.m.<br>Towels must be returned to the pool bar.<br>The gym will be closed on Monday for repairs.<br>Rooms are cleaned between 10 a.m. and 2 p.m.</div>
+  <ol class="ex">
+    <li>Can you use the gym on Monday? Why? <span class="w">No, because it will be closed for repairs.</span></li>
+    <li>Where do you take the towels after using them? <span class="w">To the pool bar.</span></li>
+  </ol>
+</section>
+<!-- ============ 11 ============ -->
+<section class="lesson">
+  <p class="kick">11 · Vocabulary</p>
+  <h2 class="t1">Word bank</h2>
+  <div class="rule"></div>
+  <div class="two">
+    <div class="phr"><div class="h">Hobbies and free-time activities</div><table>
+      <tr><td>play video games / board games</td><td>jogar</td></tr>
+      <tr><td>play an instrument (the guitar, the drums)</td><td>tocar</td></tr>
+      <tr><td>go skateboarding / cycling / camping</td><td>andar de skate…</td></tr>
+      <tr><td>do puzzles / yoga / gymnastics</td><td>fazer</td></tr>
+      <tr><td>draw · paint · take photos</td><td>desenhar · pintar</td></tr>
+      <tr><td>read comics · collect stickers</td><td>colecionar</td></tr>
+      <tr><td>bake cakes · hang out with friends</td><td>sair com amigos</td></tr>
+    </table></div>
+    <div class="phr"><div class="h">Professions and personal interests</div><table>
+      <tr><td>vet · nurse · dentist · surgeon</td><td>veterinário…</td></tr>
+      <tr><td>engineer · architect · lawyer</td><td>advogado</td></tr>
+      <tr><td>chef · journalist · photographer</td><td>fotógrafo</td></tr>
+      <tr><td>film director · actor / actress</td><td>diretor de cinema</td></tr>
+      <tr><td>software developer · scientist</td><td>programador</td></tr>
+      <tr><td>tour guide · pilot · flight attendant</td><td>comissário de bordo</td></tr>
+      <tr><td>be into / be keen on / be fond of</td><td>gostar muito de</td></tr>
+    </table></div>
+    <div class="phr"><div class="h">Movies and film genres</div><table>
+      <tr><td>action · adventure · comedy</td><td>ação · comédia</td></tr>
+      <tr><td>horror · thriller · science fiction</td><td>terror · suspense</td></tr>
+      <tr><td>animation · fantasy · musical</td><td>animação</td></tr>
+      <tr><td>drama · romance · documentary</td><td>documentário</td></tr>
+      <tr><td>plot · cast · director · special effects</td><td>enredo · elenco</td></tr>
+      <tr><td>sequel · trailer · soundtrack · scene</td><td>continuação · trilha</td></tr>
+      <tr><td>scary · funny · boring · exciting · moving</td><td>emocionante</td></tr>
+    </table></div>
+    <div class="phr"><div class="h">Sports and water activities</div><table>
+      <tr><td>surfing · bodyboarding · diving</td><td>mergulho</td></tr>
+      <tr><td>snorkelling · scuba diving</td><td>mergulho com snorkel</td></tr>
+      <tr><td>kayaking · canoeing · rowing · sailing</td><td>remo · vela</td></tr>
+      <tr><td>windsurfing · kitesurfing · water skiing</td><td>esqui aquático</td></tr>
+      <tr><td>go / play / do: go surfing, play volleyball, do judo</td><td>ver a Dica</td></tr>
+      <tr><td>wetsuit · life jacket · board · paddle</td><td>colete salva-vidas</td></tr>
+      <tr><td>lifeguard · waves · coach · team</td><td>salva-vidas</td></tr>
+    </table></div>
+  </div>
+  <div class="phr"><div class="h">Hotel and tourism</div><table>
+    <tr><td>book a room · make a reservation · check in / check out</td><td>reservar · fazer check-in / check-out</td></tr>
+    <tr><td>single / double / family room · sea view · suite</td><td>quarto de solteiro / casal / família · vista para o mar</td></tr>
+    <tr><td>reception · receptionist · key card · lift · luggage</td><td>recepção · cartão-chave · elevador · bagagem</td></tr>
+    <tr><td>room service · breakfast included · all-inclusive · Wi-Fi password</td><td>serviço de quarto · café incluso · tudo incluso</td></tr>
+    <tr><td>guest · tourist · sightseeing · guided tour · tour guide · souvenir</td><td>hóspede · passeio turístico · lembrança</td></tr>
+    <tr><td>hostel · resort · campsite · guesthouse · brochure · landmark</td><td>albergue · folheto · ponto turístico</td></tr>
+  </table></div>
+  <div class="box dica"><div class="h">Dica: go, play ou do?</div>
+    <p><b>play</b> + esportes com bola e competição: <i>play football, play tennis</i>.
+    <b>go</b> + atividades em <b>-ing</b>: <i>go surfing, go swimming, go kayaking</i>.
+    <b>do</b> + artes marciais e atividades individuais: <i>do judo, do yoga, do gymnastics, do athletics</i>.</p></div>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">11 · Prática</p>
+  <h2 class="t1">Vocabulary: practice</h2>
+  <div class="rule"></div>
+
+  <h3><span class="sk">Practice</span> A · Go, play or do?</h3></div>
+  <ol class="ex cols2">
+    <li><span class="b">go</span> snorkelling</li>
+    <li><span class="b">play</span> basketball</li>
+    <li><span class="b">do</span> karate</li>
+    <li><span class="b">go</span> sailing</li>
+    <li><span class="b">play</span> volleyball</li>
+    <li><span class="b">do</span> yoga</li>
+    <li><span class="b">go</span> kayaking</li>
+    <li><span class="b">play</span> chess</li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> B · Which film genre is it?</h3>
+  <ol class="ex">
+    <li>There are ghosts and monsters, and it's very scary. <span class="b l">horror</span></li>
+    <li>It's a film with cartoons, often for children. <span class="b l">animation</span></li>
+    <li>It shows real facts about nature, history or people. <span class="b l">documentary</span></li>
+    <li>It happens in the future, with robots and spaceships. <span class="b l">science fiction</span></li>
+    <li>It makes you laugh a lot. <span class="b l">comedy</span></li>
+    <li>The characters sing and dance to tell the story. <span class="b l">musical</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> C · Who am I? Write the profession</h3>
+  <ol class="ex">
+    <li>I take care of sick animals. <span class="b l">vet</span></li>
+    <li>I design buildings and houses. <span class="b l">architect</span></li>
+    <li>I show tourists the interesting places in a city. <span class="b l">tour guide</span></li>
+    <li>I write news for websites and newspapers. <span class="b l">journalist</span></li>
+    <li>I watch the swimmers at the beach and help them if they're in danger. <span class="b l">lifeguard</span></li>
+    <li>I create apps and computer programs. <span class="b l">software developer</span></li>
+  </ol>
+
+  <h3><span class="sk">Practice</span> D · Complete the hotel dialogue</h3>
+  <p class="inst">check in · double · included · key card · lift · view · book · check out</p>
+  <div class="dlg">
+    <p><b>Guest:</b> Hello, I'd like to <span class="b l">check in</span>, please. I've got a reservation.</p>
+    <p><b>Receptionist:</b> Of course. You've got a <span class="b l">double</span> room for two people, with a sea <span class="b l">view</span>.</p>
+    <p><b>Guest:</b> Lovely. Is breakfast <span class="b l">included</span>?</p>
+    <p><b>Receptionist:</b> Yes, it is. Here's your <span class="b l">key card</span>. Room 512. Take the <span class="b l">lift</span> to the fifth floor.</p>
+    <p><b>Guest:</b> And what time do we have to <span class="b l">check out</span>?</p>
+    <p><b>Receptionist:</b> At 12. And if you want a city tour, you can <span class="b l">book</span> it here at reception.</p>
+  </div>
+
+  <h3><span class="sk">Practice</span> E · Write about you (3–4 sentences)</h3>
+  <p class="inst">What are your hobbies? What do you enjoy doing at the weekend? What would you like to be in the future?</p>
+  <div class="lines" style="--n:4"></div>
+  <div class="t key"><p>Modelo: <i>I'm into video games and I play football with my friends at the weekend. I really enjoy going to the beach too. I've never tried surfing, but I'd like to learn. In the future, I'd like to be an engineer.</i> Valorize: -ing depois de enjoy/into, Present Perfect com never, would like to.</p></div>
+</section>
+<!-- ============ 12 ============ -->
+<section class="lesson">
+  <p class="kick">12 · Mixed review</p>
+  <h2 class="t1">Mixed review</h2>
+  <div class="rule"></div>
+  <p class="inst">Uma mistura de todos os pontos, como na prova. Faça sem olhar a teoria e depois confira.</p>
+
+  <h3><span class="sk">Review</span> A · Choose the correct option</h3>
+  <ol class="ex">
+    <li>If you ___ ice in the sun, it melts.
+      <div class="opts"><span class="c">a) leave</span><span>b) will leave</span><span>c) left</span></div></li>
+    <li>I ___ never ___ a horror film. I'm too scared!
+      <div class="opts"><span>a) did / watch</span><span class="c">b) have / watched</span><span>c) has / watched</span></div></li>
+    <li>She has lived in Niterói ___ 2018.
+      <div class="opts"><span>a) for</span><span class="c">b) since</span><span>c) ago</span></div></li>
+    <li>This suitcase is ___ heavy. I can't carry it.
+      <div class="opts"><span class="c">a) too</span><span>b) enough</span><span>c) such</span></div></li>
+    <li>My tablet isn't ___ new ___ yours.
+      <div class="opts"><span>a) so / than</span><span class="c">b) as / as</span><span>c) as / than</span></div></li>
+    <li>Look at his medals! He ___ be a great swimmer.
+      <div class="opts"><span>a) can't</span><span class="c">b) must</span><span>c) mustn't</span></div></li>
+    <li>If I ___ more free time, I would learn to surf.
+      <div class="opts"><span>a) have</span><span>b) will have</span><span class="c">c) had</span></div></li>
+    <li>We're thinking about ___ a new camera.
+      <div class="opts"><span>a) buy</span><span>b) to buy</span><span class="c">c) buying</span></div></li>
+    <li>He taught ___ to cook during the holidays.
+      <div class="opts"><span>a) him</span><span class="c">b) himself</span><span>c) hisself</span></div></li>
+    <li>It was ___ beautiful day that we went kayaking.
+      <div class="opts"><span>a) so</span><span>b) such</span><span class="c">c) such a</span></div></li>
+    <li>The hotel ___ we stayed at had a great pool.
+      <div class="opts"><span>a) who</span><span class="c">b) which</span><span>c) what</span></div></li>
+    <li>The new water park ___ next summer.
+      <div class="opts"><span>a) will open by</span><span class="c">b) will be opened</span><span>c) is opening by</span></div></li>
+  </ol>
+
+  <h3><span class="sk">Review</span> B · Find and correct the mistake</h3>
+  <ol class="ex">
+    <li>If it will be sunny, we'll go to the beach. <span class="w">If it is sunny, we'll go to the beach.</span></li>
+    <li>Have you finished your homework already yet? <span class="w">Have you finished your homework yet?</span></li>
+    <li>You should to wear sunscreen at the beach. <span class="w">You should wear sunscreen at the beach.</span></li>
+    <li>I'm not enough tall to ride this roller coaster. <span class="w">I'm not tall enough to ride this roller coaster.</span></li>
+    <li>She enjoys to play the piano. <span class="w">She enjoys playing the piano.</span></li>
+    <li>The bridge was build in 1974. <span class="w">The bridge was built in 1974.</span></li>
+  </ol>
+</section>
+
+<section class="lesson flow">
+  <div class="hd"><p class="kick">12 · Checklist</p>
+  <h2 class="t1">Resumo de uma página</h2>
+  <div class="rule"></div></div>
+  <table class="sum">
+    <tr><td>Zero</td><td>if + present, present: <i>If you heat ice, it melts.</i></td></tr>
+    <tr><td>First</td><td>if + present, will + verbo: <i>If it rains, we'll stay home.</i></td></tr>
+    <tr><td>Second</td><td>if + past, would + verbo: <i>If I were rich, I'd travel.</i></td></tr>
+    <tr><td>Pres. Perfect</td><td>have / has + particípio · ever (pergunta), never, just, already (antes do particípio), yet (fim; neg./pergunta)</td></tr>
+    <tr><td>for / since</td><td>for + duração (for 2 years) · since + início (since 2020)</td></tr>
+    <tr><td>too / enough</td><td>too + adj. (demais) · adj. + enough · enough + substantivo</td></tr>
+    <tr><td>as … as</td><td>as tall as (iguais) · not as tall as (diferentes)</td></tr>
+    <tr><td>Modais</td><td>must (obrigação) · mustn't (proibido) · can / could (habilidade) · should (conselho) · might / may (talvez) · must / can't (certeza)</td></tr>
+    <tr><td>-ing</td><td>enjoy, love, hate, finish, mind, stop, avoid + -ing · qualquer preposição + -ing</td></tr>
+    <tr><td>Reflexivos</td><td>myself, yourself, himself, herself, itself, ourselves, yourselves, themselves</td></tr>
+    <tr><td>so / such</td><td>so + adjetivo · such (a) + (adj.) + substantivo</td></tr>
+    <tr><td>which</td><td>para coisas e animais (pessoas: who) · com vírgulas = informação extra</td></tr>
+    <tr><td>Passiva</td><td>be + particípio: is made · was built · will be opened · has been cancelled</td></tr>
+  </table>
+
+  <div class="cando"><div class="h">CHECKLIST: AGORA EU CONSIGO…</div><ul>
+    <li>achar informação específica em diálogos e textos e decidir se uma frase é true ou false;</li>
+    <li>identificar a ideia principal de um parágrafo;</li>
+    <li>usar Zero, First e Second Conditional e escolher o certo para cada situação;</li>
+    <li>formar o Present Perfect e usar ever, never, just, already, yet, for e since;</li>
+    <li>lembrar o particípio dos verbos irregulares mais comuns;</li>
+    <li>usar too, enough, as … as, so e such;</li>
+    <li>escolher o modal certo e fazer deduções com must e can't;</li>
+    <li>usar -ing depois de certos verbos e preposições, e os pronomes reflexivos;</li>
+    <li>ligar frases com which e reconhecer a voz passiva;</li>
+    <li>usar o vocabulário de hobbies, profissões, filmes, esportes e hotel.</li></ul></div>
+</section>
+</body></html>

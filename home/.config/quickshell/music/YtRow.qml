@@ -50,13 +50,13 @@ Rectangle {
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: [row.track?.artist, row.track?.album].filter(x => x).join(" · ")
-                color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 11
+                color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 12
             }
         }
         Text {
             visible: (row.track?.dur ?? 0) > 0 && !rowA.containsMouse
             text: YtMusic.fmt(row.track?.dur)
-            color: Qt.rgba(1, 1, 1, 0.5); font.family: ShellState.uiFont; font.pixelSize: 11
+            color: Qt.rgba(1, 1, 1, 0.5); font.family: ShellState.uiFont; font.pixelSize: 12
         }
         // Ações (aparecem com o mouse em cima; o "baixada" fica sempre)
         Row {

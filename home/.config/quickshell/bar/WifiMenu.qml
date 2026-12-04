@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 
 Rectangle {
     id: root
@@ -141,7 +142,7 @@ Rectangle {
         radius: 16
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
                        : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Text {
             id: pbText
             anchors.centerIn: parent
@@ -185,25 +186,12 @@ Rectangle {
                 MouseArea { id: refArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.refresh(true) }
             }
             // Interruptor estilo Android
-            Rectangle {
-                implicitWidth: 44; implicitHeight: 26
-                radius: 13
-                color: root.radioOn ? ShellState.accent : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Rectangle {
-                    width: 20; height: 20; radius: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: root.radioOn ? parent.width - width - 3 : 3
-                    color: root.radioOn ? ShellState.onAccent : ShellState.textDim
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.radioOn = !root.radioOn
-                        root.run(["nmcli", "radio", "wifi", root.radioOn ? "on" : "off"])
-                        if (root.radioOn) rescanLater.restart(); else root.networks = []
-                    }
+            OSwitch {
+                on: root.radioOn
+                onToggled: {
+                    root.radioOn = !root.radioOn
+                    root.run(["nmcli", "radio", "wifi", root.radioOn ? "on" : "off"])
+                    if (root.radioOn) rescanLater.restart(); else root.networks = []
                 }
             }
         }
@@ -241,16 +229,25 @@ Rectangle {
                 width: list.width
                 height: 48 + (open ? extra.implicitHeight + 10 : 0)
                 radius: ShellState.rLg
-                color: open ? ShellState.s2 : rowArea.containsMouse ? ShellState.s1 : "transparent"
+                color: open ? ShellState.s2 : rowArea.containsMouse || activeFocus ? ShellState.s1 : "transparent"
+                border.width: activeFocus ? 2 : 0
+                border.color: ShellState.accent
                 clip: true
+                // Teclado: Tab/↑↓ andam pelas redes, Enter conecta (ou pede a senha)
+                activeFocusOnTab: true
+                Keys.onReturnPressed: rowArea.go()
+                Keys.onEnterPressed: rowArea.go()
+                Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus()
+                Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
 
                 MouseArea {
                     id: rowArea
                     width: parent.width; height: 48
                     hoverEnabled: true
-                    onClicked: {
+                    onClicked: go()
+                    function go() {
                         root.error = ""
                         const n = row.net
                         if (n.inUse || (n.secure && !n.known)) {
@@ -286,7 +283,7 @@ Rectangle {
                             : row.net.inUse ? I18n.t("Conectado")
                             : row.net.known ? I18n.t("Salva") : ""
                         color: row.net.inUse ? ShellState.green : ShellState.textDim
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
                 }
                 Glyph {
@@ -311,7 +308,7 @@ Rectangle {
                         visible: root.error !== "" && row.open
                         text: root.error
                         color: ShellState.red
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
 
                     // Campo de senha

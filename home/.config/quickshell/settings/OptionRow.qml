@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../services"
+import "../kit"
 
 Item {
     id: row
@@ -61,24 +62,10 @@ Item {
                 }
             }
             // Interruptor (sim/não)
-            Rectangle {
+            OSwitch {
                 visible: row.opt.type === "bool"
-                implicitWidth: 42; implicitHeight: 24
-                radius: 12
-                color: row.opt.value ? ShellState.accent : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Rectangle {
-                    width: 20; height: 20; radius: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: row.opt.value ? parent.width - width - 2 : 2
-                    color: row.opt.value ? ShellState.onAccent : "#ffffff"
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: row.app.setOption(row.opt, !row.opt.value)
-                }
+                on: row.opt.value
+                onToggled: row.app.setOption(row.opt, !row.opt.value)
             }
             // Escolha longa: mostra o atual e abre a lista
             Text {
@@ -157,7 +144,7 @@ Item {
                     readonly property bool sel: String(row.opt.value) === String(modelData[0])
                     width: chipText.implicitWidth + 24; height: 28; radius: 7
                     color: sel ? ShellState.accent : chipArea.containsMouse ? Qt.alpha(ShellState.fg, 0.09) : Qt.alpha(ShellState.fg, 0.07)
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Text {
                         id: chipText
                         anchors.centerIn: parent

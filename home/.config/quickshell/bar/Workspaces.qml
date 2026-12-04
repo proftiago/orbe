@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import "../services"
+import "../kit"
 
 Pill {
     id: root
@@ -29,7 +30,7 @@ Pill {
             anchors.verticalCenter: parent?.verticalCenter
             color: focused ? Theme.accent : occupied ? Theme.accent2 : Theme.overlay
             Behavior on width { SpringAnimation { spring: ShellState.springPop; damping: ShellState.dampPop; epsilon: 0.1 } }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Kit.durBase } }
 
             MouseArea {
                 anchors.fill: parent

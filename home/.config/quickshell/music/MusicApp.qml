@@ -14,6 +14,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Scope {
     id: root
@@ -94,20 +95,89 @@ Scope {
             brightness: -0.55
         }
 
-        // Nada tocando
+        // Nada tocando · versão B (2026-11-21): página inicial com cabeçalho e cartões
         ColumnLayout {
-            anchors.centerIn: parent
+            anchors.fill: parent
+            anchors.margins: 28
+            anchors.topMargin: 24
             visible: root.idle
-            spacing: 14
-            Text { Layout.alignment: Qt.AlignHCenter; text: "󰝚"; color: ShellState.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 56 }
-            Text { Layout.alignment: Qt.AlignHCenter; text: I18n.t("Nada tocando"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true }
+            spacing: 18
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Image { Layout.preferredWidth: 44; Layout.preferredHeight: 44; source: ShellState.icon("orbe-music", "audio-x-generic"); sourceSize: Qt.size(88, 88) }
+                Column {
+                    Text { text: I18n.t("Música"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 28; font.bold: true }
+                    Text { text: I18n.t("Nada tocando agora"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 13 }
+                }
+                Item { Layout.fillWidth: true }
+            }
+            // Busca grande
             Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: ytText.implicitWidth + 32; implicitHeight: 32; radius: 9
-                color: ytArea.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
-                Text { id: ytText; anchors.centerIn: parent; text: I18n.t("Buscar no YouTube Music"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
+                Layout.fillWidth: true
+                implicitHeight: 48; radius: 16
+                color: ytArea.containsMouse ? ShellState.s2 : ShellState.s1
+                border.width: 1; border.color: Qt.alpha(ShellState.fg, 0.07)
+                Row {
+                    x: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                    Text { text: "󰍉"; color: ShellState.textDim; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
+                    Text { id: ytText; text: I18n.t("Buscar no YouTube Music"); color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 14 }
+                }
                 MouseArea { id: ytArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.ytOpen = true; ytPanel.focusSearch() } }
             }
+            // Continuar a fila salva
+            Rectangle {
+                visible: YtMusic.queue.length > 0
+                Layout.fillWidth: true
+                implicitHeight: 64; radius: 18
+                color: contA.containsMouse ? Qt.darker(ShellState.accent, 1.1) : ShellState.accent
+                Row {
+                    x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰐊"; color: ShellState.onAccent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text { text: I18n.t("Continuar de onde parou"); color: ShellState.onAccent; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                        Text { text: (YtMusic.queue[Math.max(0, YtMusic.pos)]?.title ?? "") + " · " + YtMusic.queue.length + " " + I18n.t("músicas"); color: Qt.alpha(ShellState.onAccent, 0.8); font.family: ShellState.uiFont; font.pixelSize: 12 }
+                    }
+                }
+                MouseArea { id: contA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: YtMusic.togglePause() }
+            }
+            Text { text: I18n.t("Tocar agora"); color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 17; font.bold: true }
+            GridLayout {
+                id: mixes
+                Layout.fillWidth: true
+                columns: win.width > 760 ? 4 : 2
+                rowSpacing: 12; columnSpacing: 12
+                Repeater {
+                    model: [
+                        { t: I18n.t("Foco para estudar"), q: "lofi hip hop study", c1: "#7c83ff", c2: "#3730a3", g: "󰝚" },
+                        { t: I18n.t("Pop brasileiro"), q: "pop brasileiro 2026", c1: "#ff7a9c", c2: "#c2184b", g: "󰎆" },
+                        { t: I18n.t("Sertanejo"), q: "sertanejo mais tocadas", c1: "#ffb547", c2: "#e2541b", g: "󰋋" },
+                        { t: I18n.t("MPB para relaxar"), q: "mpb acústico", c1: "#3ddc97", c2: "#0f8a5f", g: "󰎈" },
+                        { t: I18n.t("Treino"), q: "workout motivation mix", c1: "#ff6f6f", c2: "#b5179e", g: "󰒘" },
+                        { t: I18n.t("Inglês: músicas para aula"), q: "songs for english learners", c1: "#5ab2ff", c2: "#1c64e0", g: "󰗊" },
+                        { t: I18n.t("Jazz tranquilo"), q: "smooth jazz", c1: "#c7a27c", c2: "#7a4f2b", g: "󰽴" },
+                        { t: I18n.t("Para dormir"), q: "sleep music", c1: "#8b9cc8", c2: "#2b3557", g: "󰖔" }
+                    ]
+                    Rectangle {
+                        id: mixCard
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 150; radius: 22
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: mixCard.modelData?.c1 ?? "#444" }
+                            GradientStop { position: 1; color: mixCard.modelData?.c2 ?? "#222" }
+                        }
+                        scale: mixA.containsMouse ? 1.03 : 1
+                        Behavior on scale { NumberAnimation { duration: 140 } }
+                        Text { x: 18; y: 16; text: parent.modelData.g; color: Qt.rgba(1, 1, 1, 0.9); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 30 }
+                        Text { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width - 32; wrapMode: Text.WordWrap; text: parent.modelData.t; color: "#ffffff"; font.family: ShellState.uiFont; font.pixelSize: 15; font.bold: true }
+                        MouseArea { id: mixA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: YtMusic.playQuery(parent.modelData.q) }
+                    }
+                }
+            }
+            Item { Layout.fillHeight: true }
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: I18n.t("ou abrir no navegador")
@@ -142,7 +212,7 @@ Scope {
                             readonly property bool sel: modelData === root.p
                             width: plText.implicitWidth + 24; height: 28; radius: 8
                             color: sel ? Qt.rgba(1, 1, 1, 0.9) : plArea.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1)
-                            Text { id: plText; anchors.centerIn: parent; text: parent.modelData.identity || "Player"; color: parent.sel ? "#000000" : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: parent.sel }
+                            Text { id: plText; anchors.centerIn: parent; text: parent.modelData.identity || "Player"; color: parent.sel ? "#000000" : ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: parent.sel }
                             MouseArea { id: plArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.chosen = parent.modelData }
                         }
                     }
@@ -211,9 +281,9 @@ Scope {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: Media.fmt(root.pos); color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                        Text { text: Media.fmt(root.pos); color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 12; font.features: { "tnum": 1 } }
                         Item { Layout.fillWidth: true }
-                        Text { text: Media.fmt(root.p?.length ?? 0); color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                        Text { text: Media.fmt(root.p?.length ?? 0); color: Qt.rgba(1, 1, 1, 0.6); font.family: ShellState.uiFont; font.pixelSize: 12; font.features: { "tnum": 1 } }
                     }
                 }
 
@@ -306,7 +376,7 @@ Scope {
                         font.family: ShellState.uiFont
                         font.pixelSize: index === Lyrics.index ? 26 : 22
                         font.bold: true
-                        Behavior on color { ColorAnimation { duration: 300 } }
+                        Behavior on color { ColorAnimation { duration: Kit.durSlow } }
                         // Clique: a música pula para este verso
                         MouseArea {
                             id: verseArea

@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Aplica a cor de destaque da ilha no sistema inteiro.
+
+    apply-theme '#4a90e2'   (o Quickshell chama ao trocar a cor no painel de estilo)
+    apply-theme --force ... (refaz mesmo se a cor não mudou)
+
+- matugen gera a paleta (~/.config/matugen) para GTK 3/4, kitty, Qt (qt6ct) e
+  o navegador Zen (formato do pywal, aplicado pelo Pywalfox);
+- ícones MacTahoe na variante de cor mais próxima (tema MacTahoe-accent, que
+  só herda da variante escolhida);
+- recarrega o que dá para recarregar sem fechar os apps.
+"""
+import colorsys
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache", "apply-theme.last")
+ICON_THEME = "MacTahoe-accent"
+
+
+def chosen_icons():
+    """Tema de ícones escolhido em Configurações › Aparência (padrão: MacTahoe na cor de destaque)."""
+    try:
+        import json
+        return json.load(open(os.path.join(HOME, ".config/hypr/modules/settings.json"))).get("icons", {}).get("theme") or ICON_THEME
+    except Exception:
+        return ICON_THEME
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def gget(key):
+    return run("gsettings", "get", "org.gnome.desktop.interface", key).stdout.strip().strip("'")
+
+
+def gset(key, value):
+    run("gsettings", "set", "org.gnome.desktop.interface", key, value)
+
+
+def icon_variant(hexc):
+    """Cor do MacTahoe mais próxima do destaque (cinza para tons neutros)."""
+    r, g, b = (int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    if s < 0.18 or l > 0.92 or l < 0.08:
+        return "grey"
+    h *= 360
+    for limit, name in ((15, "red"), (45, "orange"), (70, "yellow"), (170, "green"),
+                        (255, "blue"), (330, "purple"), (360, "red")):
+        if h < limit:
+            return name
+    return "blue"
+
+
+FOLDER_SRC = "/usr/share/icons/MacTahoe-blue-dark/places/scalable"
+FOLDER_BLUE = "#006efd"          # azul das pastas no MacTahoe-blue
+
+
+def folder_color(hexc):
+    """Cor das pastas: o destaque; tons quase brancos/pretos viram um cinza visível."""
+    r, g, b = (int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = min(max(l, 0.30), 0.72)
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
+
+
+def write_icon_theme(variant, accent=None, light=False):
+    """Tema MacTahoe-accent: herda a variante mais próxima e, com o destaque,
+    traz as pastas recoloridas na cor exata (places/scalable)."""
+    d = os.path.join(HOME, ".local/share/icons", ICON_THEME)
+    places = os.path.join(d, "places/scalable")
+    os.makedirs(d, exist_ok=True)
+    dirs = ""
+    if accent and os.path.isdir(FOLDER_SRC):
+        cor = folder_color(accent.lstrip("#"))
+        os.makedirs(places, exist_ok=True)
+        for f in os.listdir(places):
+            os.remove(os.path.join(places, f))
+        for f in os.listdir(FOLDER_SRC):
+            if not f.endswith(".svg") or not re.match(r"(folder|user-|inode-directory|network-workgroup)", f):
+                continue
+            try:
+                svg = open(os.path.join(FOLDER_SRC, f), encoding="utf-8").read()
+            except OSError:
+                continue
+            if FOLDER_BLUE not in svg.lower():
+                continue
+            svg = re.sub(re.escape(FOLDER_BLUE), cor, svg, flags=re.I)
+            open(os.path.join(places, f), "w", encoding="utf-8").write(svg)
+        dirs = "places/scalable"
+        # Lista para o Quickshell (o cache de ícones do Qt não percebe a troca)
+        import json
+        json.dump(sorted(f[:-4] for f in os.listdir(places)), open(os.path.join(d, "folders.json"), "w"))
+    with open(os.path.join(d, "index.theme"), "w") as f:
+        f.write("[Icon Theme]\n"
+                f"Name={ICON_THEME}\n"
+                "Comment=MacTahoe na cor de destaque (gerado por hypr/scripts/apply-theme)\n"
+                f"Inherits=MacTahoe-{variant}{'' if light else '-dark'},MacTahoe{'' if light else '-dark'},Adwaita,hicolor\n"
+                f"Directories={dirs}\n")
+        if dirs:
+            f.write("\n[places/scalable]\nContext=Places\nSize=64\nMinSize=8\nMaxSize=512\nType=Scalable\n")
+
+
+def set_ini(path, key, value):
+    """Troca (ou acrescenta) uma chave num settings.ini do GTK."""
+    try:
+        text = open(path).read()
+    except FileNotFoundError:
+        text = "[Settings]\n"
+    line = f"{key}={value}"
+    if re.search(rf"^{re.escape(key)}=", text, re.M):
+        text = re.sub(rf"^{re.escape(key)}=.*$", line, text, flags=re.M)
+    else:
+        text = text.rstrip("\n") + "\n" + line + "\n"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(text)
+
+
+def write_qt6ct():
+    """qt6ct: estilo Fusion com a paleta do matugen, ícones e fonte do sistema."""
+    font = gget("font-name") or "Rubik 11"
+    m = re.match(r"(.+?)\s+(\d+(?:\.\d+)?)$", font)
+    family, size = (m.group(1), m.group(2)) if m else (font, "11")
+    mono = gget("monospace-font-name") or "JetBrainsMono Nerd Font 11"
+    mm = re.match(r"(.+?)\s+(\d+(?:\.\d+)?)$", mono)
+    mfamily, msize = (mm.group(1), mm.group(2)) if mm else (mono, "11")
+    d = os.path.join(HOME, ".config/qt6ct")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "qt6ct.conf"), "w") as f:
+        f.write("[Appearance]\n"
+                f"color_scheme_path={d}/colors/matugen.conf\n"
+                "custom_palette=true\n"
+                f"icon_theme={chosen_icons()}\n"
+                "standard_dialogs=default\n"
+                "style=Fusion\n\n"
+                "[Fonts]\n"
+                f'fixed="{mfamily},{msize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"\n'
+                f'general="{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"\n')
+
+
+APP_ICONS = {
+    # Engrenagem com o anel do Orbe no meio
+    "orbe-settings": """
+  <g transform="translate(256 256)">
+    <g fill="#ececef">{teeth}</g>
+    <circle r="118" fill="#ececef"/>
+    <circle r="78" fill="url(#bg)"/>
+    <circle r="50" fill="none" stroke="{accent}" stroke-width="16" stroke-linecap="round"
+            stroke-dasharray="262 52" transform="rotate(-20)"/>
+    <circle r="20" fill="{accent}"/>
+  </g>""",
+    # Pasta na cor de destaque com o ponto do Orbe
+    "orbe-files": """
+  <path d="M120 150 h96 l30 30 h146 a24 24 0 0 1 24 24 v16 H96 v-46 a24 24 0 0 1 24-24z" fill="{accent}" opacity="0.55"/>
+  <rect x="96" y="196" width="320" height="196" rx="30" fill="{accent}"/>
+  <circle cx="256" cy="294" r="34" fill="none" stroke="#ffffff" stroke-width="12" stroke-dasharray="150 64" transform="rotate(-20 256 294)"/>
+  <circle cx="256" cy="294" r="12" fill="#ffffff"/>""",
+    # Teclinha com "K" e a cor de destaque
+    "orbe-keybinds": """
+  <rect x="132" y="146" width="248" height="232" rx="44" fill="#3a3a3f"/>
+  <rect x="132" y="132" width="248" height="220" rx="44" fill="#ececef"/>
+  <text x="256" y="290" font-family="Rubik, sans-serif" font-size="150" font-weight="600"
+        text-anchor="middle" fill="#141416">K</text>
+  <rect x="196" y="316" width="120" height="12" rx="6" fill="{accent}"/>""",
+    # Folha com dobra e linhas de texto (Orbe Texto)
+    "orbe-texto": """
+  <path d="M150 104 h150 l62 62 v226 a16 16 0 0 1 -16 16 H150 a16 16 0 0 1 -16 -16 V120 a16 16 0 0 1 16 -16z" fill="#ececef"/>
+  <path d="M300 104 v46 a16 16 0 0 0 16 16 h46z" fill="#b9b9c0"/>
+  <rect x="174" y="196" width="118" height="20" rx="10" fill="{accent}"/>
+  <rect x="174" y="240" width="164" height="12" rx="6" fill="#55555c"/>
+  <rect x="174" y="270" width="164" height="12" rx="6" fill="#55555c"/>
+  <rect x="174" y="300" width="164" height="12" rx="6" fill="#55555c"/>
+  <rect x="174" y="330" width="96" height="12" rx="6" fill="#55555c"/>""",
+    # Slide com gráfico (Orbe Slides)
+    "orbe-slides": """
+  <rect x="96" y="132" width="320" height="214" rx="22" fill="#ececef"/>
+  <rect x="124" y="164" width="134" height="18" rx="9" fill="#55555c"/>
+  <rect x="124" y="196" width="96" height="12" rx="6" fill="#8a8a92"/>
+  <rect x="286" y="250" width="30" height="66" rx="7" fill="{accent}" opacity="0.55"/>
+  <rect x="326" y="214" width="30" height="102" rx="7" fill="{accent}"/>
+  <rect x="246" y="276" width="30" height="40" rx="7" fill="{accent}" opacity="0.35"/>
+  <rect x="244" y="346" width="24" height="44" fill="#ececef"/>
+  <rect x="196" y="384" width="120" height="16" rx="8" fill="#ececef"/>""",
+    # Grade de planilha com células em destaque (Orbe Planilhas)
+    "orbe-planilhas": """
+  <rect x="112" y="112" width="288" height="288" rx="30" fill="#ececef"/>
+  <rect x="112" y="112" width="288" height="62" rx="30" fill="{accent}"/>
+  <rect x="112" y="150" width="288" height="24" fill="{accent}"/>
+  <g stroke="#9a9aa2" stroke-width="6">
+    <line x1="208" y1="174" x2="208" y2="400"/><line x1="304" y1="174" x2="304" y2="400"/>
+    <line x1="112" y1="232" x2="400" y2="232"/><line x1="112" y1="290" x2="400" y2="290"/><line x1="112" y1="346" x2="400" y2="346"/>
+  </g>
+  <rect x="211" y="235" width="90" height="52" fill="{accent}" opacity="0.4"/>""",
+}
+
+
+def write_app_icons(accent):
+    """Ícones dos apps do Orbe (Configurações, Arquivos, Atalhos) na cor de destaque."""
+    d = os.path.join(HOME, ".local/share/icons/hicolor/scalable/apps")
+    os.makedirs(d, exist_ok=True)
+    teeth = "".join(f'<rect x="-26" y="-178" width="52" height="80" rx="14" transform="rotate({i * 45})"/>' for i in range(8))
+    for name, body in APP_ICONS.items():
+        # Ícones novos (2026-11-21) em ~/.local/share/orbe/icones têm prioridade
+        novo = os.path.join(HOME, ".local/share/orbe/icones", name + ".svg")
+        if os.path.exists(novo):
+            open(os.path.join(d, name + ".svg"), "w").write(open(novo).read())
+            continue
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n'
+               '  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+               '<stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#0d0d10"/></linearGradient></defs>\n'
+               '  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>\n'
+               + body.replace("{accent}", accent).replace("{teeth}", teeth) + "\n</svg>\n")
+        open(os.path.join(d, name + ".svg"), "w").write(svg)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    force = "--force" in sys.argv
+    if not args or not re.fullmatch(r"#?[0-9a-fA-F]{6}([0-9a-fA-F]{2})?", args[0]):
+        sys.exit("uso: apply-theme '#rrggbb'")
+    hexc = args[0].lstrip("#")[-6:] if len(args[0].lstrip("#")) == 8 else args[0].lstrip("#")
+    hexc = hexc.lower()
+
+    if not force:
+        try:
+            if open(CACHE).read().strip() == hexc:
+                return
+        except FileNotFoundError:
+            pass
+
+    r = run("matugen", "-q", "color", "hex", "#" + hexc)
+    if r.returncode != 0:
+        sys.exit("matugen falhou: " + r.stderr.strip())
+
+    variant = icon_variant(hexc)
+    write_icon_theme(variant, hexc)
+    write_app_icons("#" + hexc)
+    for ini in ("gtk-3.0", "gtk-4.0"):
+        set_ini(os.path.join(HOME, ".config", ini, "settings.ini"), "gtk-icon-theme-name", chosen_icons())
+    write_qt6ct()
+
+    # GTK 3 relê o tema (e o gtk.css) quando o nome muda: troca e volta
+    gtk = gget("gtk-theme") or "adw-gtk3-dark"
+    gset("gtk-theme", "Adwaita")
+    gset("gtk-theme", gtk)
+    gset("icon-theme", "Adwaita")
+    gset("icon-theme", chosen_icons())
+    # kitty relê a configuração (colors.conf) com SIGUSR1
+    run("pkill", "-USR1", "-x", "kitty")
+    # Navegador Zen: o Pywalfox aplica a paleta (~/.cache/wal/colors.json) na hora
+    run("pywalfox", "update")
+    run(os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbe-zen"), "accent", hexc)
+
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    open(CACHE, "w").write(hexc)
+    # A tela de login usa a mesma cor
+    subprocess.Popen([os.path.join(os.path.dirname(os.path.abspath(__file__)), "greeter-sync")],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

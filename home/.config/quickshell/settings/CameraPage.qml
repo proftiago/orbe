@@ -7,6 +7,7 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -146,16 +147,10 @@ ColumnLayout {
                         font.features: { "tnum": 1 }
                     }
                     // Liga/desliga
-                    Rectangle {
+                    OSwitch {
                         visible: row.c.type === "bool"
-                        implicitWidth: 42; implicitHeight: 24; radius: 12
-                        color: row.c.value ? ShellState.accent : ShellState.s4
-                        Rectangle {
-                            width: 20; height: 20; radius: 10; y: 2
-                            x: row.c.value ? parent.width - width - 2 : 2
-                            color: row.c.value ? ShellState.onAccent : ShellState.fg
-                        }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.set(row.c.name, row.c.value ? 0 : 1) }
+                        on: row.c.value
+                        onToggled: page.set(row.c.name, row.c.value ? 0 : 1)
                     }
                 }
                 // Escolha (exposição, frequência)

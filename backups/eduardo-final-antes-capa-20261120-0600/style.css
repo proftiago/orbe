@@ -1,0 +1,207 @@
+:root{
+  --navy:#1d2448; --navy2:#2b3466; --gold:#c39a2b; --gold2:#e0b84a;
+  --ink:#23263a; --muted:#666b7d; --line:#d9d4c7;
+  --beige:#f6f2ea; --beige-b:#e5ddcd;
+  --blue:#eaf1fb; --blue-b:#c9d9f0; --blue-t:#2a5b9c;
+  --red:#fbeaea; --red-b:#c0392b; --green:#1e7a3c;
+  --hl:#f5dd94;
+}
+@page{
+  size:A4; margin:20mm 18mm 20mm 18mm;
+  @top-left{content:"FAST FLUENT IDIOMAS";font:600 7.5pt Inter,sans-serif;letter-spacing:.22em;color:#b48d25;vertical-align:bottom;padding-bottom:3mm}
+  @top-right{content:"8º ano · Final Exam · __ED__";font:500 7.5pt Inter,sans-serif;color:#8a8fa3;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:"Fast Fluent Idiomas — Material exclusivo para uso didático__CONF__";font:400 7pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:counter(page);font:500 7.5pt Inter,sans-serif;color:#9a9eae;vertical-align:top;padding-top:3mm}
+}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+@page opener{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
+
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12pt/1.55 "Source Serif 4",Georgia,serif;color:var(--ink)}
+b,strong{font-weight:650}
+.sans{font-family:Inter,sans-serif}
+
+/* ---------- capa ---------- */
+.cover{page:cover;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:34mm 22mm 0;break-after:page}
+.cover .tag{display:inline-block;background:var(--gold);color:var(--navy);font:700 8pt Inter;letter-spacing:.18em;padding:2.2mm 4mm;text-transform:uppercase}
+.cover .brand{position:absolute;top:36mm;right:22mm;font:500 8.5pt Inter;letter-spacing:.42em;color:#dfe2f0}
+.cover .kicker{margin-top:30mm;font:600 8pt Inter;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.cover h1{font:600 46pt/1.02 "Source Serif 4",serif;margin:8mm 0 0;letter-spacing:-.01em}
+.cover h1 span{color:var(--gold2)}
+.cover .sub{font:italic 400 16pt/1.4 "Source Serif 4";color:#d7dbee;margin-top:6mm}
+.cover .desc{font:400 10pt/1.6 Inter;color:#c4c9e0;max-width:118mm;margin-top:12mm}
+.cover .units{margin-top:12mm;max-width:118mm;border-top:1px solid rgba(255,255,255,.18)}
+.cover .units div{font:400 9pt Inter;color:#dfe2f0;padding:2.6mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.cover .units i{font-style:normal;color:var(--gold2);display:inline-block;width:10mm}
+.cover .foot{position:absolute;bottom:18mm;left:22mm;display:flex;gap:12mm;font:400 8.5pt Inter;color:#c4c9e0}
+.cover svg.sky{position:absolute;right:10mm;bottom:0;width:105mm;opacity:.16}
+
+/* ---------- abertura de unidade ---------- */
+.opener{page:opener;width:210mm;height:297mm;background:var(--navy);color:#fff;position:relative;padding:40mm 22mm;break-before:page;break-after:page}
+.opener .num{font:300 120pt/1 "Source Serif 4";color:var(--gold2)}
+.opener .lab{font:600 9pt Inter;letter-spacing:.32em;color:var(--gold2);margin-top:4mm}
+.opener h2{font:600 40pt/1.05 "Source Serif 4";margin:5mm 0 0}
+.opener .lead{font:italic 400 15pt/1.5 "Source Serif 4";color:#d7dbee;margin-top:5mm;max-width:140mm}
+.opener .goals{margin-top:16mm;max-width:150mm}
+.opener .goals h3{font:600 8.5pt Inter;letter-spacing:.24em;color:var(--gold2);margin:0 0 3mm}
+.opener .goals li{font:400 11pt/1.5 Inter;color:#e8eaf5;margin:1.8mm 0}
+.opener .lessons{position:absolute;left:22mm;right:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+.opener .lessons div{border-top:2px solid var(--gold);padding-top:3mm;font:400 9pt/1.45 Inter;color:#d7dbee}
+.opener .lessons b{display:block;font:600 8pt Inter;letter-spacing:.2em;color:var(--gold2);margin-bottom:1mm}
+.opener .lessons em{font-style:normal;color:#fff;font-weight:600;font-size:10.5pt}
+
+/* ---------- lições ---------- */
+.lesson{break-before:page}
+.kick{font:600 8pt Inter;letter-spacing:.26em;color:var(--gold);text-transform:uppercase;margin:0}
+h2.t1{font:600 22pt/1.2 "Source Serif 4";color:var(--navy);margin:2mm 0 0}
+h2.t1+.rule,.rule{width:16mm;height:2px;background:var(--gold);margin:4mm 0 6mm}
+h3{font:700 10pt Inter;color:var(--navy);margin:7mm 0 2.5mm;break-after:avoid}
+h3 .sk{display:inline-block;font:700 7pt Inter;letter-spacing:.16em;color:#fff;background:var(--navy2);padding:.6mm 2mm;border-radius:2px;margin-right:2mm;vertical-align:1px;text-transform:uppercase}
+h3 .sk.sp{background:var(--gold)}
+h3 .trk{display:inline-block;font:600 7.5pt Inter;color:var(--navy2);border:1px solid var(--navy2);border-radius:2px;padding:.3mm 1.6mm;margin-left:2mm;vertical-align:1px}
+p{margin:0 0 3mm}
+.inst{font:italic 400 11pt "Source Serif 4";color:var(--muted);margin:-1mm 0 3mm}
+
+ol.ex{margin:0 0 4mm;padding-left:8mm}
+ol.ex li{margin:1.8mm 0;padding-left:1mm}
+ol.ex.al{list-style:lower-alpha}
+.cols2{columns:2;column-gap:10mm}
+.cols2 li{break-inside:avoid}
+
+.match{display:grid;grid-template-columns:1fr 1fr;gap:0 10mm;margin-bottom:4mm}
+.match ol{margin:0;padding-left:7mm}
+.match ol li{margin:1.8mm 0}
+.match ol.al{list-style:lower-alpha}
+
+/* lacunas: aluno = linha vazia; professor = destaque amarelo */
+.b{display:inline-block;min-width:16mm;padding:0 1.6mm;margin:0 .6mm;text-align:center;font:600 9.5pt/1.6 Inter;border-bottom:1px solid #8b8f9e;vertical-align:baseline}
+.b.l{min-width:34mm}
+.b.xl{min-width:62mm}
+.aluno .b{color:transparent}
+.prof .b{background:var(--hl);border-bottom:none;border-radius:3px;color:#3d3315}
+.prof .c{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:650}
+.prof .x{text-decoration:line-through;color:#a14a3e}
+
+/* linhas para escrever */
+.lines{height:calc(var(--n,3)*9mm);background:repeating-linear-gradient(transparent 0 calc(9mm - 1px),#c9c6bd calc(9mm - 1px) 9mm);margin:2mm 0 5mm}
+.prof .lines{display:none}
+.aluno .t{display:none}
+.prof .s{display:none}
+
+/* caixa do professor */
+.t{border:1.5px dashed #7d86b3;background:#f3f4fa;border-radius:4px;padding:3.5mm 4.5mm;margin:3mm 0 5mm;font-size:10.5pt;line-height:1.5;break-inside:avoid-page}
+.t::before{content:"PARA O PROFESSOR";display:block;font:700 7pt Inter;letter-spacing:.2em;color:#4d5794;margin-bottom:1.5mm}
+.t.script{break-inside:auto}
+.t.key::before{content:"GABARITO"}
+.t.script::before{content:"SCRIPT — O PROFESSOR LÊ EM VOZ ALTA"}
+.t.plan::before{content:"ROTEIRO DA AULA"}
+.t p{margin:0 0 1.5mm}
+.t ul,.t ol{margin:1mm 0;padding-left:5.5mm}
+.t li{margin:.8mm 0}
+.t .who{font:600 9pt Inter;color:var(--navy)}
+
+/* caixas */
+.box{border-radius:4px;padding:4mm 5mm;margin:3mm 0 5mm;break-inside:avoid}
+.box .h{font:700 7.5pt Inter;letter-spacing:.2em;text-transform:uppercase;margin-bottom:2mm}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:1mm 0 0;padding-left:5mm}
+.box li{margin:1mm 0}
+.est{background:var(--beige);border:1px solid var(--beige-b)}
+.est .h{color:var(--navy)}
+.dica{background:var(--blue);border:1px solid var(--blue-b)}
+.dica .h{color:var(--blue-t)}
+.erro{background:var(--red);border-left:3px solid var(--red-b)}
+.erro .h{color:var(--red-b)}
+.erro s{color:#b23b2e}
+.erro .ok{color:var(--green);font-weight:650}
+.tip{background:#fff;border:1.5px solid var(--gold);position:relative}
+.tip .h{color:#a07c1c}
+.tip .h::before{content:"";display:inline-block;width:2.4mm;height:2.4mm;background:var(--gold);border-radius:50%;margin-right:2mm;vertical-align:0}
+
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:10.5pt;line-height:1.45}
+th{background:var(--navy);color:#fff;font:600 8.5pt Inter;text-align:left;padding:2.2mm 3mm}
+td{padding:2.2mm 3mm;border-bottom:1px solid var(--line);vertical-align:top;background:#fffdf8}
+.box table td{background:#fffdf8}
+td.k{font-weight:650;white-space:nowrap}
+.ex-i{font-style:italic;color:#555a6e}
+
+/* diálogo */
+.dlg{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:4mm 5mm;margin:2mm 0 5mm}
+.dlg p{margin:0 0 1.6mm;padding-left:30mm;text-indent:-30mm}
+.dlg p b:first-child{display:inline-block;width:30mm;text-indent:0;font:600 8.5pt Inter;color:var(--navy);letter-spacing:.02em}
+.t .dlg{background:#fff;margin:1.5mm 0}
+
+/* frases */
+.phr{border-left:3px solid var(--gold);background:#fffdf7;padding:3mm 5mm;margin:2mm 0 5mm;break-inside:avoid}
+.phr .h{font:700 7.5pt Inter;letter-spacing:.2em;color:#a07c1c;text-transform:uppercase;margin-bottom:1.5mm}
+.phr table{margin:0}
+.phr td{background:transparent;padding:1.3mm 2mm 1.3mm 0;border-bottom:1px dotted #ddd5c0}
+.phr td:last-child{color:var(--muted);font-style:italic;font-size:10pt}
+
+/* role-play */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:2mm 0 5mm}
+.aluno .cards{grid-template-columns:1fr}
+.card{border:1.5px solid var(--navy);border-radius:5px;padding:3.5mm 4.5mm;font-size:11pt;break-inside:avoid}
+.card .h{font:700 7.5pt Inter;letter-spacing:.18em;color:var(--navy);margin-bottom:1.5mm}
+.card.t{border-style:dashed}
+.card ul{margin:1mm 0 0;padding-left:5mm}
+.card li{margin:.8mm 0}
+
+.cando{background:var(--navy);color:#fff;border-radius:5px;padding:4.5mm 6mm;margin:6mm 0 0;break-inside:avoid}
+.cando .h{font:700 7.5pt Inter;letter-spacing:.22em;color:var(--gold2);margin-bottom:2mm}
+.cando ul{list-style:none;margin:0;padding:0;font:400 10.5pt/1.5 Inter}
+.cando li{margin:1.4mm 0;padding-left:7mm;position:relative}
+.cando li::before{content:"";position:absolute;left:0;top:1.1mm;width:3.2mm;height:3.2mm;border:1.3px solid var(--gold2);border-radius:2px}
+
+.sum td{font-size:10pt}
+.sum td:first-child{font:600 9pt Inter;color:var(--gold);white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.avoid{break-inside:avoid}
+.pb{break-before:page}
+.menu{border:2px solid var(--navy);border-radius:4px;padding:5mm 7mm;background:#fffdf7;margin:2mm 0 5mm;font-size:10.5pt;break-inside:avoid}
+.menu .mt{text-align:center;font:600 18pt "Source Serif 4";color:var(--navy)}
+.menu .ms{text-align:center;font:600 7.5pt Inter;letter-spacing:.25em;color:var(--gold);margin-bottom:3mm}
+.menu h4{font:700 8pt Inter;letter-spacing:.2em;color:var(--navy);margin:3.5mm 0 1mm;border-bottom:1px solid var(--line);padding-bottom:1mm}
+.menu .it{display:flex;justify-content:space-between;gap:4mm;margin:1mm 0}
+.menu .note{font:italic 9pt "Source Serif 4";color:var(--muted);margin-top:3mm;text-align:center}
+.small{font-size:10pt}
+.pron td:nth-child(2){font-family:Inter;font-weight:600;color:var(--navy)}
+.compact .box{margin:2mm 0 3mm;padding:3mm 5mm}.compact table{margin-bottom:3mm}
+table{break-inside:avoid}
+.survival .phr{margin:1.5mm 0 3mm;padding:2mm 4mm}
+.survival .phr td{font-style:normal;color:var(--ink);font-size:10pt;padding:.8mm 0}
+.survival .box{margin:1.5mm 0 3mm;padding:3mm 4mm}
+.survival h2.t1{margin-top:0}
+
+/* ---------- caderno ---------- */
+.w{display:block;border-bottom:1px solid #8b8f9e;min-height:8mm;padding:2mm 1mm 0;font:600 9.5pt/1.6 Inter;margin:1mm 0 3mm}
+.aluno .w{color:transparent}
+.prof .w{background:var(--hl);border:none;border-radius:3px;padding:1mm 2mm;min-height:0;color:#3d3315}
+.reading{background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:5mm 6mm;margin:2mm 0 5mm;line-height:1.75}
+.reading .rt{font:600 15pt "Source Serif 4";color:var(--navy);margin-bottom:2mm}
+.legend div{display:flex;align-items:center;gap:3mm;margin:2mm 0;font-size:10.5pt}
+.legend i{display:inline-block;width:7mm;height:5mm;border-radius:2px}
+.toc td:first-child{font:600 9pt Inter;color:var(--gold);width:10mm}
+.toc td:nth-child(2){font:600 9pt Inter;color:var(--navy);width:16mm}
+.opts{display:flex;gap:8mm;margin:.5mm 0 0 1mm;font-size:11pt}
+.score{float:right;font:600 10pt Inter;color:var(--navy);border:1.5px solid var(--navy);border-radius:4px;padding:1mm 3mm}
+.wcards{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:2mm 0 5mm}
+.wcards div{border:1.5px solid var(--navy);border-radius:4px;padding:3mm;text-align:center;font:600 10pt Inter;color:var(--navy)}
+.aluno .cm{display:none}
+.prof .cm{background:var(--hl);border-radius:3px;padding:0 1mm;font-weight:700}
+
+/* apostila longa: tipografia mais compacta */
+body{font-size:10.8pt;line-height:1.45}
+.box{padding:3mm 4.5mm;margin:2.5mm 0 4mm}
+table{font-size:9.8pt;margin:1.5mm 0 3mm}
+td{padding:1.6mm 2.6mm} th{padding:1.8mm 2.6mm}
+h3{margin:5mm 0 2mm}
+ol.ex li{margin:1.3mm 0}
+.reading{padding:4mm 5mm;line-height:1.6}
+.w{min-height:7mm;margin:.5mm 0 2mm}
+.phr td{padding:1mm 2mm 1mm 0}
+.opts{font-size:10.3pt}
+.lesson.flow{break-before:auto;margin-top:8mm}
+.hd{break-inside:avoid;break-after:avoid}.hd+*{break-before:avoid}
+.cover .kicker{margin-top:22mm}.cover .desc{margin-top:8mm}.cover .units{margin-top:9mm}.cover .units div{padding:2mm 0}

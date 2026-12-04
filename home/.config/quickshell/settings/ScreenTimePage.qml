@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -46,7 +47,7 @@ ColumnLayout {
                 readonly property bool sel: page.week === modelData.w
                 width: 120; height: 36; radius: 18
                 color: sel ? ShellState.accent : segArea.containsMouse ? ShellState.s2 : ShellState.s1
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Kit.durBase } }
                 Text {
                     anchors.centerIn: parent
                     text: parent.modelData.t
@@ -118,7 +119,7 @@ ColumnLayout {
                             anchors.top: parent.bottom
                             anchors.topMargin: 4
                             text: parent.modelData.label
-                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+                            color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                         }
                     }
                 }
@@ -192,17 +193,9 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                 }
             }
-            Rectangle {
-                implicitWidth: 52; implicitHeight: 30; radius: 15
-                color: Night.bedtime ? ShellState.accent : ShellState.s4
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Rectangle {
-                    width: 24; height: 24; radius: 12; y: 3
-                    x: Night.bedtime ? parent.width - width - 3 : 3
-                    color: Night.bedtime ? ShellState.onAccent : ShellState.textDim
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Night.setBedtime(!Night.bedtime) }
+            OSwitch {
+                on: Night.bedtime
+                onToggled: Night.setBedtime(!Night.bedtime)
             }
         }
         // Início e fim (−/+ de 15 em 15 minutos)

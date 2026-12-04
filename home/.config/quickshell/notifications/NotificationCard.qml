@@ -122,7 +122,7 @@ Item {
                             anchors.centerIn: parent
                             text: "+" + (card.stack - 1)
                             color: ShellState.onAccent
-                            font.family: ShellState.uiFont; font.pixelSize: 10; font.bold: true
+                            font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true
                         }
                     }
                 }

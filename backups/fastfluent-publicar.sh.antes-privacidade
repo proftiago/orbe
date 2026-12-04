@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Publica o site fastfluent.com.br (Netlify: fastfluentcourse). O site é um index.html só.
+set -euo pipefail
+cd "$(dirname "$0")"
+SITE=8b78de87-42e3-4b3c-9658-51dea792e090
+rm -rf publicar && mkdir publicar && cp index.html publicar/
+grep -q 'id="duolingo"' publicar/index.html || { echo "index.html sem a seção nova?"; exit 1; }
+npx -y netlify-cli deploy --prod --dir publicar --site "$SITE" --message "${1:-atualização do site}"
+# o cache do Netlify leva alguns segundos para trocar: tenta por até 30 s
+for i in $(seq 1 10); do
+  if curl -s "https://fastfluent.com.br/?v=$RANDOM" | grep -q 'id="duolingo"'; then echo "✅ No ar: https://fastfluent.com.br"; exit 0; fi
+  sleep 3
+done
+echo "⚠️ Publicado, mas o site ainda mostra a versão antiga (cache). Confira em 1 minuto."

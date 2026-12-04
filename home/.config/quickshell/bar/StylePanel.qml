@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Item {
     id: root
@@ -43,7 +44,7 @@ Item {
             opacity: sw.selected ? 1 : 0
             scale: sw.selected ? 1 : 0.85
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } }
+            Behavior on scale { SpringAnimation { spring: 5; damping: ShellState.reduceMotion ? 1 : 0.3 } }
         }
         ClippingRectangle {
             anchors.centerIn: parent
@@ -201,7 +202,7 @@ Item {
                 radius: 16
                 color: newArea.containsMouse ? ShellState.s3 : ShellState.bg
                 opacity: 0.9
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Row {
                     id: newRow
                     anchors.centerIn: parent
@@ -253,7 +254,7 @@ Item {
                     implicitHeight: 26
                     radius: 13
                     color: sel ? ShellState.accent : tgtArea.containsMouse ? ShellState.s4 : ShellState.s2
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Text {
                         id: tgtText
                         anchors.centerIn: parent
@@ -261,7 +262,7 @@ Item {
                             : parent.modelData.startsWith("eDP") ? I18n.t("Notebook")
                             : (Quickshell.screens.find(s => s.name === parent.modelData)?.model || I18n.t("Monitor"))
                         color: parent.sel ? ShellState.onAccent : ShellState.fg
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
                     MouseArea {
                         id: tgtArea
@@ -378,7 +379,7 @@ Item {
                     implicitHeight: 26
                     radius: 13
                     color: sel ? ShellState.accent : fArea.containsMouse ? ShellState.s4 : ShellState.s2
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Row {
                         id: fRow
                         anchors.centerIn: parent
@@ -386,13 +387,13 @@ Item {
                         Text {
                             text: col.galleryNames[parent.parent.modelData.name] || parent.parent.modelData.name
                             color: parent.parent.sel ? ShellState.onAccent : ShellState.fg
-                            font.family: root.font; font.pixelSize: 11; font.bold: parent.parent.sel
+                            font.family: root.font; font.pixelSize: 12; font.bold: parent.parent.sel
                         }
                         Text {
                             text: parent.parent.modelData.count
                             color: parent.parent.sel ? ShellState.onAccent : ShellState.textFaint
                             opacity: 0.8
-                            font.family: root.font; font.pixelSize: 11
+                            font.family: root.font; font.pixelSize: 12
                         }
                     }
                     MouseArea {
@@ -486,7 +487,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "󰏤"; color: ShellState.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Parar animação"); color: ShellState.fg; font.family: root.font; font.pixelSize: 11 }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Parar animação"); color: ShellState.fg; font.family: root.font; font.pixelSize: 12 }
                 }
                 MouseArea {
                     id: stopArea
@@ -574,7 +575,7 @@ Item {
                     implicitHeight: 38
                     radius: 19
                     color: modelData.on ? ShellState.accent : dayArea.containsMouse ? ShellState.s4 : ShellState.s2
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durBase } }
                     Row {
                         anchors.centerIn: parent
                         spacing: 7

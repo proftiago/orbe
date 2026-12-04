@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../services"
+import "../kit"
 
 ColumnLayout {
     id: page
@@ -107,7 +108,7 @@ ColumnLayout {
                     required property var modelData
                     width: appGrid.cell; height: 64; radius: ShellState.rLg
                     color: tileArea.containsMouse ? ShellState.s2 : ShellState.s0
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Image {
                         id: tileIcon
                         x: 14; anchors.verticalCenter: parent.verticalCenter
@@ -121,7 +122,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
                         Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 14; font.bold: true }
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.keys; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.keys; color: ShellState.textDim; font.family: ShellState.uiFont; font.pixelSize: 12 }
                     }
                     MouseArea {
                         id: tileArea

@@ -319,7 +319,7 @@ Scope {
                 font.family: ShellState.uiFont; font.pixelSize: 20; font.bold: true
                 font.features: { "tnum": 1 }
             }
-            Text { visible: card.sub !== ""; text: card.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+            Text { visible: card.sub !== ""; text: card.sub; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
             Canvas {
                 id: cv
                 Layout.fillWidth: true

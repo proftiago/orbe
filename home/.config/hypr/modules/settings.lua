@@ -4,12 +4,12 @@
 
 HYPR_SETTINGS = {
     monitors = {
-        ["HDMI-A-1"] = { mode = "1920x1080@60.00", scale = 1.0, position = "1366x0" },
+        ["HDMI-A-1"] = { mode = "1920x1080@60.00", scale = 1.0, position = "0x0" },
         ["eDP-1"] = { mode = "1366x768@60.00", scale = 1.0, position = "0x156" },
     },
 }
 
-hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "1366x0", scale = 1.0 })
+hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "0x0", scale = 1.0 })
 hl.monitor({ output = "eDP-1", mode = "1366x768@60.00", position = "0x156", scale = 1.0 })
 hl.config({ cursor = { hide_on_key_press = false } })
 hl.config({ cursor = { inactive_timeout = 0 } })

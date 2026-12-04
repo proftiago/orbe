@@ -1,0 +1,11 @@
+import {conectar, sleep} from "./lib.mjs";
+const [cid, nome] = process.argv.slice(2);
+const s = await conectar(cid); console.log("aba:", s.target);
+console.log("busca:", await s.ev(`(()=>{const c=[...document.querySelectorAll('#side [contenteditable="true"], #side input')];const b=c[0];if(!b)return "sem busca";b.focus();return (b.getAttribute('aria-label')||b.tagName)})()`));
+await s.cmd("Input.insertText",{text:nome}); await sleep(2000);
+console.log("clique:", await s.ev(`(()=>{const all=[...document.querySelectorAll('#pane-side span[title]')];const sp=all.find(x=>x.getAttribute('title')===${JSON.stringify(nome)});
+ if(!sp)return "não achei: "+all.slice(0,6).map(x=>x.title).join(" | ");
+ const row=sp.closest('[role="row"],[role="listitem"]')||sp;for(const t of ["mousedown","mouseup","click"])row.dispatchEvent(new MouseEvent(t,{bubbles:true}));return "ok"})()`));
+await sleep(1500);
+console.log("aberta:", await s.ev(`require("WAWebCollections").Chat.getActive()?.id?._serialized`), "| caixa:", await s.ev(`!!document.querySelector('footer [contenteditable="true"]')`));
+s.ws.close();

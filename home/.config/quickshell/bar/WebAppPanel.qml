@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../services"
+import "../kit"
 
 Item {
     id: root
@@ -194,7 +195,7 @@ Item {
         opacity: enabled ? 1 : 0.4
         color: primary ? (pbArea.containsMouse ? Qt.darker(ShellState.accent, 1.12) : ShellState.accent)
                        : (pbArea.containsMouse ? ShellState.s5 : ShellState.s4)
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Kit.durFast } }
         Row {
             id: pbRow
             anchors.centerIn: parent
@@ -254,7 +255,7 @@ Item {
             visible: root.picked === null && (searchJob.running || (root.searched && root.results.length === 0))
             text: searchJob.running ? I18n.t("Procurando na internet...") : I18n.t("Nada encontrado. Tente o endereço do site.")
             color: ShellState.textDim
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
         }
         Repeater {
             model: root.picked === null ? root.results : []
@@ -267,7 +268,7 @@ Item {
                 color: resArea.containsMouse ? ShellState.s2 : "transparent"
                 border.width: resArea.containsMouse ? 1 : 0
                 border.color: ShellState.accent
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
                 Image {
                     id: fav
                     x: 12; anchors.verticalCenter: parent.verticalCenter
@@ -290,7 +291,7 @@ Item {
                         width: parent.width; elide: Text.ElideRight
                         text: res.modelData.host
                         color: ShellState.textFaint
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
                 }
                 MouseArea {
@@ -348,7 +349,7 @@ Item {
                     elide: Text.ElideRight
                     text: root.picked ? root.picked.url.replace(/^https?:\/\//, "") : ""
                     color: ShellState.textFaint
-                    font.family: root.font; font.pixelSize: 11
+                    font.family: root.font; font.pixelSize: 12
                 }
                 Text {
                     Layout.leftMargin: 4
@@ -357,7 +358,7 @@ Item {
                         + I18n.t("  ·  <u>outro ícone</u>")
                     textFormat: Text.StyledText
                     color: ShellState.textDim
-                    font.family: root.font; font.pixelSize: 11
+                    font.family: root.font; font.pixelSize: 12
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -397,7 +398,7 @@ Item {
             visible: root.status !== ""
             text: root.status
             color: root.statusError ? ShellState.red : ShellState.textDim
-            font.family: root.font; font.pixelSize: 11
+            font.family: root.font; font.pixelSize: 12
             wrapMode: Text.Wrap
         }
 
@@ -429,7 +430,7 @@ Item {
                 height: 48
                 radius: ShellState.rMd
                 color: appArea.containsMouse ? ShellState.s1 : "transparent"
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Kit.durFast } }
 
                 MouseArea {
                     id: appArea
@@ -466,7 +467,7 @@ Item {
                         text: app.isArmed ? I18n.t("Clique no × de novo para apagar")
                                           : (app.modelData.url || "").replace(/^https?:\/\//, "")
                         color: app.isArmed ? ShellState.red : ShellState.textFaint
-                        font.family: root.font; font.pixelSize: 11
+                        font.family: root.font; font.pixelSize: 12
                     }
                 }
                 // Apagar (dois cliques)
@@ -476,7 +477,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28; height: 28; radius: 14
                     color: app.isArmed ? ShellState.red : delArea.containsMouse ? ShellState.s4 : "transparent"
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Kit.durFast } }
                     Text {
                         anchors.centerIn: parent
                         text: "󰅖"

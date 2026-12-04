@@ -155,7 +155,7 @@ Scope {
                             Text {
                                 visible: root.scanners.length > 1 || root.searching
                                 text: root.searching ? I18n.t("procurando…") : I18n.t("clique para trocar")
-                                color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+                                color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                             }
                         }
                         Small { glyph: "󰑓"; onClicked: root.search() }
@@ -169,7 +169,7 @@ Scope {
                 }
 
                 // Tipo
-                Text { text: I18n.t("Tipo"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                Text { text: I18n.t("Tipo"); color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                 Repeater {
                     model: [["doc", "󰈙", I18n.t("Documento"), I18n.t("preto e branco, 300 dpi")],
                             ["color", "󰏘", I18n.t("Colorido"), I18n.t("300 dpi")],
@@ -188,7 +188,7 @@ Scope {
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text { text: parent.parent.parent.modelData[2]; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 13; font.bold: true }
-                                Text { text: parent.parent.parent.modelData[3]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                                Text { text: parent.parent.parent.modelData[3]; color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12 }
                             }
                         }
                         MouseArea { id: tA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.mode = parent.modelData[0] }
@@ -213,7 +213,7 @@ Scope {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: I18n.t("Coloque a folha virada para baixo no vidro. Espaço também digitaliza.")
-                    color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 11
+                    color: ShellState.textFaint; font.family: ShellState.uiFont; font.pixelSize: 12
                 }
             }
 
@@ -253,7 +253,7 @@ Scope {
                                 Rectangle {
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 6
                                     width: 24; height: 24; radius: 12; color: "#cc000000"
-                                    Text { anchors.centerIn: parent; text: parent.parent.parent.index + 1; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 11; font.bold: true }
+                                    Text { anchors.centerIn: parent; text: parent.parent.parent.index + 1; color: ShellState.fg; font.family: ShellState.uiFont; font.pixelSize: 12; font.bold: true }
                                 }
                             }
                             Row {

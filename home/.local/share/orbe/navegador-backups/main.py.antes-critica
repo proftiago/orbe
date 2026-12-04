@@ -1,0 +1,2670 @@
+#!/usr/bin/env python3
+"""Orbe Navegador: navegador do Orbe (motor Blink, pelo Qt WebEngine).
+
+Abas na lateral de vidro, espaços (Fast Fluent / Pessoal / Estudos), atalhos
+fixos e uma nova aba com o seu dia (agenda, quem está esperando, mais visitados).
+
+    orbe-navegador [URL]     abre (ou manda a URL para a janela já aberta)
+
+Sessão e dados: ~/.local/share/orbe-navegador (perfil, abas, histórico)
+Configuração: ~/.config/orbe/navegador.json (atalhos fixos, nomes dos espaços)
+"""
+import hashlib
+import base64
+import shutil
+import socket
+import sqlite3
+import tempfile
+import html
+import threading
+import urllib.request
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+from datetime import datetime
+
+from PyQt6.QtCore import QObject, QUrl, pyqtSignal, pyqtSlot, pyqtProperty, QTimer, Qt
+from PyQt6.QtGui import QIcon, QImage, QGuiApplication
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
+from PyQt6 import sip
+from PyQt6.QtWebEngineQuick import QtWebEngineQuick
+from PyQt6.QtWebEngineCore import QWebEngineUrlRequestInterceptor
+from PyQt6.QtWidgets import QApplication
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser("~")
+DATA = os.path.join(HOME, ".local/share/orbe-navegador")
+SESSION = os.path.join(DATA, "sessao.json")
+HISTORY = os.path.join(DATA, "historico.json")
+ARCHIVE = os.path.join(DATA, "arquivo.json")      # abas arquivadas (sozinhas ou com "Limpar")
+ANTHROPIC_KEY = os.path.join(HOME, ".config/orbe/anthropic.key")
+BOOSTS = os.path.join(DATA, "boosts.json")          # ajustes por site (cor, fonte, CSS, JS, partes apagadas)
+DOWNLOADS = os.path.join(DATA, "downloads.json")    # histórico de downloads
+CAPTURES = os.path.join(DATA, "capturas")           # capturas de área da página
+NOTES = os.path.join(DATA, "notas.json")
+EASELS = os.path.join(DATA, "quadros.json")
+CHATS = os.path.join(DATA, "chats.json")
+CORREIO_DIR = os.path.join(HOME, ".local/share/orbe/correio")   # reaproveita o login do Orbe Correio
+ADLIST = os.path.join(DATA, "bloqueio.txt")         # domínios bloqueados (lista embutida + EasyList)
+EXT_DL = os.path.join(DATA, "extensoes-baixadas")
+SYNC_LOCAL = os.path.join(DATA, "sync.json")
+CHROME_DIR = os.path.join(HOME, ".config/google-chrome/Default")
+# domínios de anúncio e rastreamento mais comuns (a lista completa vem da EasyList, quando você atualiza)
+ADS_BUILTIN = """doubleclick.net googlesyndication.com googleadservices.com google-analytics.com googletagservices.com
+adservice.google.com pagead2.googlesyndication.com adnxs.com adsrvr.org amazon-adsystem.com criteo.com criteo.net
+taboola.com outbrain.com scorecardresearch.com quantserve.com moatads.com rubiconproject.com pubmatic.com openx.net
+casalemedia.com smartadserver.com teads.tv yieldmo.com sharethrough.com indexww.com 3lift.com triplelift.com
+media.net adform.net bidswitch.net contextweb.com lijit.com sovrn.com spotxchange.com springserve.com zemanta.com
+hotjar.com mouseflow.com fullstory.com crazyegg.com clarity.ms facebook.net connect.facebook.net ads-twitter.com
+static.ads-twitter.com analytics.tiktok.com ads.linkedin.com bat.bing.com adsafeprotected.com doubleverify.com
+serving-sys.com flashtalking.com advertising.com adcolony.com applovin.com unityads.unity3d.com mgid.com revcontent.com
+propellerads.com popads.net popcash.net exoclick.com juicyads.com trafficjunky.net adsterra.com hilltopads.net""".split()
+CONFIG = os.path.join(HOME, ".config/orbe/navegador.json")
+THEMES = os.path.join(HOME, ".config/quickshell/services/themes.json")
+CALENDAR = os.path.join(HOME, ".cache/orbe/calendar.json")
+WEATHER = os.path.join(HOME, ".cache/orbe/weather.json")
+CORREIO = os.path.join(HOME, ".local/state/orbe/correio.json")      # escrito pelo Orbe Correio
+CONVERSAS = os.path.join(HOME, ".local/state/orbe/conversas.json")  # escrito pelo Orbe Conversas
+ICONS = os.path.join(HOME, ".cache/orbe/navegador/icones")   # ícone de cada site (host.png, 64 px)
+# apps do Google que dividem domínio: o ícone certo só vem com o caminho do app
+ICON_PATHS = {"calendar.google.com": "/calendar/", "docs.google.com": "/document/", "meet.google.com": "/",
+              "keep.google.com": "/", "photos.google.com": "/", "sheets.google.com": "/spreadsheets/"}
+SOCKET = "orbe-navegador"
+SENHAS_APP = os.environ.get("ORBE_SENHAS_APP", "orbe-navegador")   # testes usam outro nome
+APP_ICON = "orbe-navegador"
+
+DEFAULT_PINS = [
+    {"name": "Gmail", "url": "https://mail.google.com/", "color": "#5b6cff"},
+    {"name": "Caderno", "url": "https://caderno-tiago.netlify.app/", "color": "#ff5a4f"},
+    {"name": "Gestão", "url": "https://gestao.fastfluent.com.br/", "color": "#3b5bff"},
+    {"name": "Portal", "url": "https://tasks.fastfluent.com.br/", "color": "#30d158"},
+    {"name": "YouTube", "url": "https://www.youtube.com/", "color": "#ff3b3b"},
+    {"name": "Agenda", "url": "https://calendar.google.com/", "color": "#ffb020"},
+    {"name": "Drive", "url": "https://drive.google.com/", "color": "#34c759"},
+    {"name": "Site", "url": "https://fastfluent.com.br/", "color": "#e8a830"},
+]
+DEFAULT_SPACES = ["Fast Fluent", "Pessoal", "Estudos"]
+
+
+def jload(p, d):
+    try:
+        return json.load(open(p))
+    except Exception:
+        return d
+
+
+def jsave(p, data):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+def load_theme():
+    try:
+        data = json.load(open(THEMES))
+        tid = "noir"
+        sdir = os.path.join(HOME, ".local/state/quickshell/by-shell")
+        for d in sorted(os.listdir(sdir), key=lambda d: os.path.getmtime(os.path.join(sdir, d)), reverse=True):
+            p = os.path.join(sdir, d, "prefs.json")
+            if os.path.exists(p):
+                tid = json.load(open(p)).get("theme", tid)
+                break
+        return data["themes"].get(tid) or data["themes"]["noir"]
+    except Exception:
+        return {"bg": "#000000", "fg": "#ffffff", "accent": "#ffffff", "blue": "#0a84ff", "green": "#30d158", "red": "#ff453a"}
+
+
+def chrome_version():
+    try:
+        out = subprocess.run(["google-chrome-stable", "--version"], capture_output=True, text=True, timeout=5).stdout
+        m = re.search(r"(\d+\.\d+\.\d+\.\d+)", out)
+        if m:
+            return m[1]
+    except Exception:
+        pass
+    return "157.0.8103.78"
+
+
+CHROME = chrome_version()
+USER_AGENT = (f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+              f"Chrome/{CHROME.split('.')[0]}.0.0.0 Safari/537.36")
+
+FIREFOX_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+
+DOMAIN = re.compile(r"^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(/.*)?$", re.I)
+
+
+
+def _pb_fields(buf):
+    """lê um protobuf simples: devolve [(campo, valor-bytes ou int)]."""
+    out, i = [], 0
+    def varint():
+        nonlocal i
+        n = sh = 0
+        while True:
+            b = buf[i]; i += 1
+            n |= (b & 0x7F) << sh; sh += 7
+            if not b & 0x80:
+                return n
+    while i < len(buf):
+        tag = varint(); f, wt = tag >> 3, tag & 7
+        if wt == 0:
+            out.append((f, varint()))
+        elif wt == 2:
+            n = varint(); out.append((f, buf[i:i + n])); i += n
+        elif wt == 5:
+            i += 4
+        elif wt == 1:
+            i += 8
+        else:
+            break
+    return out
+
+
+def crx_public_key(data, eid):
+    """chave pública da extensão (CRX3) cujo hash dá o ID da loja; None se não achar."""
+    try:
+        hlen = int.from_bytes(data[8:12], "little")
+        header = data[12:12 + hlen]
+        for f, v in _pb_fields(header):
+            if f in (2, 3) and isinstance(v, bytes):          # sha256_with_rsa / sha256_with_ecdsa
+                for g, k in _pb_fields(v):
+                    if g == 1 and isinstance(k, bytes):
+                        h = hashlib.sha256(k).hexdigest()[:32]
+                        if "".join(chr(ord("a") + int(c, 16)) for c in h) == eid:
+                            return k
+    except Exception:
+        pass
+    return None
+
+
+def zip_with_key(body, key):
+    """devolve o zip com "key" no manifest.json (assim o ID fica igual ao da loja)."""
+    import io, zipfile
+    src = zipfile.ZipFile(io.BytesIO(body))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for it in src.infolist():
+            raw = src.read(it.filename)
+            if it.filename == "manifest.json":
+                txt = raw.decode("utf-8-sig")
+                try:
+                    man = json.loads(txt)
+                except ValueError:
+                    man = None
+                if isinstance(man, dict) and "key" not in man:
+                    man["key"] = base64.b64encode(key).decode()
+                    raw = json.dumps(man, ensure_ascii=False, indent=1).encode()
+            dst.writestr(it, raw)
+    return out.getvalue()
+
+class MouseNavFilter(QObject):
+    """Botões laterais do mouse (voltar/avançar): a interface decide (página ou troca de espaço)."""
+    def __init__(self, backend):
+        super().__init__()
+        self.backend = backend
+
+    def eventFilter(self, obj, ev):
+        from PyQt6.QtCore import QEvent
+        if ev.type() == QEvent.Type.MouseButtonPress and isinstance(obj, QQuickWindow):
+            b = ev.button()
+            if b in (Qt.MouseButton.BackButton, Qt.MouseButton.ForwardButton):
+                p = ev.position()
+                self.backend.mouseNav.emit(-1 if b == Qt.MouseButton.BackButton else 1, p.x(), p.y())
+                return True
+        return False
+
+
+def _site(host):
+    """Domínio "registrável" aproximado (example.com.br, example.com) para saber o que é de terceiros."""
+    parts = host.split(".")
+    if len(parts) >= 3 and parts[-2] in ("com", "net", "org", "gov", "edu", "co") and len(parts[-1]) == 2:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+# nova aba no estilo Dia (papel claro): letras escuras, cartões brancos
+LIGHT = """<style>
+:root { color-scheme: light; }
+html, body { color: #1c1c1e; }
+.date { color: #5e5e63; } .clock { color: #1c1c1e; font-weight: 300; }
+form input { background: rgba(255,255,255,.85); border-color: rgba(0,0,0,.10); color: #1c1c1e; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+form input:focus { border-color: rgba(0,0,0,.28); background: #fff; }
+form input::placeholder { color: #8a8a8f; }
+.pin { color: #3a3a3c; } .pin .ic { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.pin .ic.img { background: rgba(255,255,255,.85); }
+.card { background: rgba(255,255,255,.72); border-color: rgba(0,0,0,.07); box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.card h2 { color: #8a8a8f; } .ev span { color: #6e6e73; }
+.row { color: #1c1c1e; } .row em { color: #8a8a8f; } .empty { color: #8a8a8f; }
+.fv { background: rgba(0,0,0,.06); }
+</style>"""
+
+
+class AdBlocker(QWebEngineUrlRequestInterceptor):
+    """Bloqueia pedidos de terceiros para domínios de anúncio/rastreamento (lista de domínios)."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.domains = set()
+        self.allow = set()
+        self.enabled = True
+        self.counts = {}
+
+    def interceptRequest(self, info):
+        if not self.enabled:
+            return
+        host = (info.requestUrl().host() or "").lower()
+        first = (info.firstPartyUrl().host() or "").lower()
+        if not host or (first and _site(first) == _site(host)):
+            return
+        fp = first[4:] if first.startswith("www.") else first
+        if fp in self.allow:
+            return
+        h = host
+        while h:
+            if h in self.domains:
+                info.block(True)
+                self.counts[fp] = self.counts.get(fp, 0) + 1
+                return
+            if "." not in h:
+                return
+            h = h.split(".", 1)[1]
+
+
+class Backend(QObject):
+    toast = pyqtSignal(str)
+    openRequested = pyqtSignal(str)
+    themeChanged = pyqtSignal()
+    pinsChanged = pyqtSignal()
+    iconsChanged = pyqtSignal()
+    archiveChanged = pyqtSignal()
+    rulesChanged = pyqtSignal()
+    sensitiveChanged = pyqtSignal()
+    spellChanged = pyqtSignal()
+    passwordsChanged = pyqtSignal()
+    phoneChanged = pyqtSignal()
+    permsChanged = pyqtSignal()
+    openInTab = pyqtSignal(str)              # "abrir no computador" vindo do celular: aba normal
+    _celularCmd = pyqtSignal(str, str)       # vem das linhas do servidor do celular (celular.py)
+    passwordImportDone = pyqtSignal(int, int, str)   # importadas, puladas, csv (para oferecer apagar)
+    historyChanged = pyqtSignal()
+    zoomChanged = pyqtSignal()
+    boostsChanged = pyqtSignal()
+    downloadsChanged = pyqtSignal()
+    capturesChanged = pyqtSignal()
+    notesChanged = pyqtSignal()
+    easelsChanged = pyqtSignal()
+    mailPreviewReady = pyqtSignal(str)
+    linkSummaryReady = pyqtSignal(str, str)
+    askReady = pyqtSignal(int, str)
+    renameReady = pyqtSignal(str)
+    blockChanged = pyqtSignal()
+    extensionsChanged = pyqtSignal()
+    syncChanged = pyqtSignal()
+    syncApply = pyqtSignal(str)
+    lookChanged = pyqtSignal()
+    chatsChanged = pyqtSignal()
+    chatUpdated = pyqtSignal(str, str)
+    skillsChanged = pyqtSignal()
+    briefReady = pyqtSignal(str)
+    mouseNav = pyqtSignal(int, float, float)
+    batteryChanged = pyqtSignal()
+    _extDownloaded = pyqtSignal(str, str)
+    tidyReady = pyqtSignal(str)
+    _iconFetched = pyqtSignal(str)
+
+    def __init__(self):
+        super().__init__()
+        self._theme = load_theme()
+        self.cfg = jload(CONFIG, {})
+        self.cfg.setdefault("pins", DEFAULT_PINS)
+        self.cfg.setdefault("spaces", DEFAULT_SPACES)
+        if not os.path.exists(CONFIG):
+            jsave(CONFIG, self.cfg)
+        self._history = jload(HISTORY, {})
+        self._archive = jload(ARCHIVE, [])
+        self._boosts = jload(BOOSTS, {})
+        self._downloads = jload(DOWNLOADS, [])
+        self._notes = jload(NOTES, [])
+        self._easels = jload(EASELS, [])
+        self._chats = jload(CHATS, [])
+        os.makedirs(CAPTURES, exist_ok=True)
+        self._mailCache = (0, "")
+        self._linkCache = {}
+        # bloqueio de anúncios
+        self.blocker = AdBlocker(self)
+        self._loadAdList()
+        try:       # lista de bloqueio com mais de 7 dias (ou nunca baixada): renova em segundo plano
+            if not os.path.exists(ADLIST) or time.time() - os.path.getmtime(ADLIST) > 7 * 86400:
+                QTimer.singleShot(20000, self.updateAdList)
+        except OSError:
+            pass
+        # extensões e sincronização
+        self._extmgr = None
+        self._extDownloaded.connect(self._installDownloaded)
+        # Orbe Navegador do celular: servidor na rede de casa (celular.py); testes desligam com ORBE_CELULAR=0
+        self._celularCmd.connect(self._onCelular)
+        self.celular = None
+        if os.environ.get("ORBE_CELULAR", "1") != "0":
+            try:
+                import celular
+                self.celular = celular.Celular(self, SESSION)
+            except Exception as e:
+                print("celular: indisponível:", e, file=sys.stderr)
+        self._syncBusy = False
+        self._lastLocalChange = self.cfg.get("syncLocalChange", 0)
+        self._histDirty = False
+        self._histTimer = QTimer(self, interval=5000, timeout=self._flushHistory)
+        self._histTimer.start()
+        self._themeTimer = QTimer(self, interval=5000, timeout=self._checkTheme)
+        self._themeTimer.start()
+        self._battTimer = QTimer(self, interval=60000, timeout=self._checkBattery)
+        self._battTimer.start()
+        QTimer.singleShot(3000, self._checkBattery)
+        # ícones dos sites: guardados em disco, baixados em segundo plano
+        os.makedirs(ICONS, exist_ok=True)
+        self._icons = {f[:-4]: QUrl.fromLocalFile(os.path.join(ICONS, f)).toString()
+                       for f in os.listdir(ICONS) if f.endswith(".png")}
+        self._iconTried = set()
+        self._iconFetched.connect(self._onIconFetched)
+        QTimer.singleShot(1500, self._fetchKnownIcons)
+
+    # ------------------------------------------------------------ básico
+    @pyqtProperty("QVariantMap", notify=themeChanged)
+    def theme(self):
+        return self._theme
+
+    def _checkTheme(self):
+        t = load_theme()
+        if t != self._theme:
+            self._theme = t
+            self.themeChanged.emit()
+
+    @pyqtProperty(str, constant=True)
+    def userAgent(self):
+        return USER_AGENT
+
+    @pyqtProperty(str, constant=True)
+    def firefoxUA(self):
+        return FIREFOX_UA
+
+    @pyqtProperty(str, constant=True)
+    def chromeVersion(self):
+        return CHROME
+
+    @pyqtProperty(str, constant=True)
+    def dataPath(self):
+        return DATA
+
+    @pyqtProperty(str, constant=True)
+    def downloadDir(self):
+        if os.environ.get("ORBE_DOWNLOADS"):       # testes: downloads numa pasta temporária
+            return os.environ["ORBE_DOWNLOADS"]
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
+        return d or os.path.join(HOME, "Downloads")
+
+    # ------------------------------------------------------------ sessão
+    @pyqtSlot(result=str)
+    def loadSession(self):
+        s = jload(SESSION, None)
+        if not s or not s.get("spaces"):
+            s = {"current": 0, "spaces": [{"name": n, "tabs": [], "active": 0} for n in self.cfg["spaces"]]}
+        return json.dumps(s)
+
+    @pyqtSlot(str)
+    def saveSession(self, text):
+        try:
+            jsave(SESSION, json.loads(text))
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------ aparência: estilo Orbe (vidro) ou Dia (papel); abas na lateral ou no topo
+    @pyqtProperty(str, notify=lookChanged)
+    def look(self):
+        return self.cfg.get("look", "orbe")
+
+    @pyqtProperty(int, constant=True)
+    def windowRadius(self):
+        """arredondamento das janelas no Hyprland (decoration:rounding); a página flutuante acompanha."""
+        try:
+            out = subprocess.run(["hyprctl", "getoption", "decoration:rounding", "-j"], capture_output=True, text=True, timeout=3).stdout
+            return int(json.loads(out).get("int", 12))
+        except Exception:
+            return 12
+
+    # ---- câmera e microfone lembrados por site (o motor trata essas permissões como "só desta vez")
+    @pyqtProperty("QVariantList", notify=permsChanged)
+    def permList(self):
+        return [{"origin": o, "kinds": sorted(k)} for o, k in sorted(self.cfg.get("permissoes", {}).items()) if k]
+
+    @pyqtSlot(str, str, result=bool)
+    def permAllowed(self, origin, kinds):
+        """kinds = "camera", "microfone" ou "camera,microfone": todos precisam estar liberados."""
+        have = set(self.cfg.get("permissoes", {}).get(origin, []))
+        need = {k for k in kinds.split(",") if k}
+        return bool(need) and need <= have
+
+    @pyqtSlot(str, str)
+    def permRemember(self, origin, kinds):
+        p = dict(self.cfg.get("permissoes", {}))
+        p[origin] = sorted(set(p.get(origin, [])) | {k for k in kinds.split(",") if k})
+        self.cfg["permissoes"] = p
+        jsave(CONFIG, self.cfg)
+        self.permsChanged.emit()
+
+    @pyqtSlot(str)
+    def permForget(self, origin):
+        p = dict(self.cfg.get("permissoes", {}))
+        p.pop(origin, None)
+        self.cfg["permissoes"] = p
+        jsave(CONFIG, self.cfg)
+        self.permsChanged.emit()
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def peekAll(self):
+        """qualquer link para OUTRO site abre na espiada (como no Arc); dentro do mesmo site continua na aba."""
+        return bool(self.cfg.get("espiadaTudo", True))
+
+    @pyqtSlot(bool)
+    def setPeekAll(self, v):
+        self.cfg["espiadaTudo"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def pageFloat(self):
+        """página flutuando dentro da janela (margem, borda, cantos redondos, sombra), como no Dia."""
+        return bool(self.cfg.get("flutuante", True))
+
+    @pyqtSlot(bool)
+    def setPageFloat(self, v):
+        self.cfg["flutuante"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(str)
+    def setLook(self, v):
+        self.cfg["look"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def tabsTop(self):
+        return bool(self.cfg.get("tabsTop", False))
+
+    @pyqtSlot(bool)
+    def setTabsTop(self, v):
+        self.cfg["tabsTop"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(str, result=str)
+    def pdfPath(self, title):
+        d = os.path.join(self.downloadDir, "")
+        name = re.sub(r"[^\w\- ]+", "", title or "pagina").strip()[:60] or "pagina"
+        p = os.path.join(d, name + ".pdf")
+        k = 2
+        while os.path.exists(p):
+            p = os.path.join(d, f"{name} ({k}).pdf"); k += 1
+        return p
+
+    @pyqtSlot(str, str, result=str)
+    def saveText(self, name, text):
+        d = self.downloadDir
+        name = re.sub(r"[^\w\- ]+", "", name).strip()[:60] or "abas"
+        p = os.path.join(d, name + "-" + datetime.now().strftime("%Y-%m-%d") + ".md")
+        with open(p, "w") as f:
+            f.write(text)
+        return p
+
+    # ------------------------------------------------------------ Chat (com abas, Gmail, Agenda, arquivos e skills)
+    BUILTIN_SKILLS = [
+        {"name": "resumir", "prompt": "Resuma o conteúdo em tópicos curtos e diretos, com o essencial primeiro."},
+        {"name": "traduzir", "prompt": "Traduza o conteúdo para português do Brasil (ou para inglês, se já estiver em português), mantendo o tom."},
+        {"name": "responder", "prompt": "Escreva uma resposta curta, simpática e direta em nome do Professor Tiago (Fast Fluent)."},
+        {"name": "plano-de-aula", "prompt": "Monte um plano de aula de inglês de 60 minutos a partir do conteúdo: objetivo, aquecimento, apresentação, prática guiada, prática livre e tarefa de casa."},
+        {"name": "exercicios", "prompt": "Crie 10 exercícios de inglês variados a partir do conteúdo, com gabarito no final."},
+        {"name": "explicar", "prompt": "Explique de forma simples, como para um aluno, com exemplos concretos."},
+        {"name": "comparar", "prompt": "Compare as fontes (abas/arquivos) numa tabela e diga qual é melhor para quê."},
+    ]
+
+    @pyqtProperty("QVariantList", notify=skillsChanged)
+    def skills(self):
+        return self.BUILTIN_SKILLS + self.cfg.get("skills", [])
+
+    @pyqtSlot(str, str)
+    def addSkill(self, name, prompt):
+        name = re.sub(r"[^\w-]+", "-", name.strip().lower()).strip("-")[:30]
+        if not name or not prompt.strip():
+            return
+        sk = [x for x in self.cfg.get("skills", []) if x["name"] != name] + [{"name": name, "prompt": prompt.strip()}]
+        self.cfg["skills"] = sk
+        jsave(CONFIG, self.cfg)
+        self.skillsChanged.emit()
+        self.toast.emit("Skill /" + name + " criada")
+
+    @pyqtSlot(str)
+    def removeSkill(self, name):
+        self.cfg["skills"] = [x for x in self.cfg.get("skills", []) if x["name"] != name]
+        jsave(CONFIG, self.cfg)
+        self.skillsChanged.emit()
+
+    @pyqtProperty("QVariantList", notify=chatsChanged)
+    def chats(self):
+        return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "n": len(c["msgs"]),
+                 "preview": (c["msgs"][-1]["text"] if c["msgs"] else "")[:140]} for c in self._chats]
+
+    @pyqtSlot(str, result=str)
+    def chatGet(self, cid):
+        for c in self._chats:
+            if c["id"] == cid:
+                return json.dumps(c)
+        return json.dumps({"id": "", "title": "", "msgs": []})
+
+    @pyqtSlot(str)
+    def chatDelete(self, cid):
+        self._chats = [c for c in self._chats if c["id"] != cid]
+        jsave(CHATS, self._chats)
+        self.chatsChanged.emit()
+
+    @pyqtSlot(str, result=str)
+    def chatSearch(self, q):
+        q = q.lower().strip()
+        return json.dumps([{"id": c["id"], "title": c["title"], "updated": c["updated"]} for c in self._chats
+                           if not q or q in c["title"].lower() or any(q in m["text"].lower() for m in c["msgs"])][:50])
+
+    def _fileBlocks(self, path):
+        """Arquivo anexado → blocos para o Claude (PDF nativo, imagem, Office/texto como texto)."""
+        name = os.path.basename(path)
+        ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+        data = open(path, "rb").read()
+        if len(data) > 30_000_000:
+            raise RuntimeError(name + " é grande demais")
+        if ext == "pdf":
+            return [{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(data).decode()}, "title": name}]
+        if ext in ("png", "jpg", "jpeg", "gif", "webp"):
+            mt = "image/jpeg" if ext in ("jpg", "jpeg") else "image/" + ext
+            return [{"type": "image", "source": {"type": "base64", "media_type": mt, "data": base64.b64encode(data).decode()}}]
+        if ext in ("docx", "xlsx", "pptx"):
+            import zipfile, io
+            z = zipfile.ZipFile(io.BytesIO(data))
+            parts = []
+            if ext == "docx":
+                names = ["word/document.xml"]
+            elif ext == "pptx":
+                names = sorted([n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)], key=lambda n: int(re.findall(r"\d+", n)[-1]))
+            else:
+                names = ["xl/sharedStrings.xml"] + sorted([n for n in z.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", n)])
+            for n in names:
+                if n in z.namelist():
+                    xml = z.read(n).decode("utf-8", "ignore")
+                    xml = re.sub(r"</(w:p|a:p|row)>", "\n", xml)
+                    xml = re.sub(r"<(w:tab|c )[^>]*>", "\t", xml)
+                    parts.append(html.unescape(re.sub(r"<[^>]+>", "", xml)))
+            text = "\n".join(parts)
+        else:
+            text = data.decode("utf-8", "ignore")
+        return [{"type": "text", "text": f"<arquivo nome=\"{name}\">\n{text[:120000]}\n</arquivo>"}]
+
+    def _gmailContext(self):
+        if CORREIO_DIR not in sys.path:
+            sys.path.insert(0, CORREIO_DIR)
+        import gmail
+        if not gmail.has_token():
+            return "(Gmail: o Orbe Correio não está conectado)"
+        g = gmail.Gmail()
+        r = g.list_threads("in:inbox newer_than:3d", max_results=15)
+        out = []
+        for th in r.get("threads", [])[:15]:
+            sm = gmail.summarize_thread(g.thread_meta(th["id"]))
+            if sm:
+                out.append(f"- {'[não lido] ' if sm['unread'] else ''}{sm['senderName'] or sm['from']}: {sm['subject']} — {sm['snippet'][:200]}")
+        return "E-mails recentes da caixa de entrada:\n" + ("\n".join(out) or "(nada)")
+
+    def _agendaContext(self):
+        now = time.time() * 1000
+        evs = [e for e in jload(CALENDAR, {}).get("events", []) if e.get("end", 0) > now - 3600_000 and e["start"] < now + 7 * 86400_000]
+        evs.sort(key=lambda e: e["start"])
+        lines = [f"- {datetime.fromtimestamp(e['start'] / 1000).strftime('%a %d/%m %H:%M')}: {e.get('title', '')}"
+                 + (f" ({e['location']})" if e.get("location") else "") + (" [Meet]" if e.get("link") else "") for e in evs[:40]]
+        return "Agenda dos próximos 7 dias:\n" + ("\n".join(lines) or "(vazia)")
+
+    @pyqtSlot(str, str, str, str, str)
+    def chatSend(self, cid, question, contexts, files, skill):
+        """contexts: [{kind: tab|gmail|agenda, title, url, text}], files: [paths], skill: instrução extra."""
+        now = int(time.time() * 1000)
+        chat = next((c for c in self._chats if c["id"] == cid), None)
+        if not chat:
+            cid = "c" + format(now, "x")
+            chat = {"id": cid, "title": question.strip()[:60] or "Conversa", "msgs": [], "updated": now}
+            self._chats.insert(0, chat)
+        ctxs = json.loads(contexts or "[]")
+        fls = json.loads(files or "[]")
+        sources = [{"kind": c.get("kind", "tab"), "title": c.get("title", ""), "url": c.get("url", "")} for c in ctxs] + \
+                  [{"kind": "file", "title": os.path.basename(f), "url": ""} for f in fls]
+        chat["msgs"].append({"role": "user", "text": question, "sources": sources, "skill": skill[:60] if skill else ""})
+        chat["updated"] = now
+        jsave(CHATS, self._chats)
+        self.chatsChanged.emit()
+        self.chatUpdated.emit(cid, json.dumps(chat))
+        def run():
+            try:
+                blocks = []
+                for c in ctxs:
+                    k = c.get("kind", "tab")
+                    if k == "gmail":
+                        blocks.append({"type": "text", "text": self._gmailContext()})
+                    elif k == "agenda":
+                        blocks.append({"type": "text", "text": self._agendaContext()})
+                    else:
+                        blocks.append({"type": "text", "text": f"<aba titulo=\"{c.get('title', '')}\" endereco=\"{c.get('url', '')}\">\n{(c.get('text') or '(conteúdo não carregado)')[:60000]}\n</aba>"})
+                for f in fls:
+                    blocks += self._fileBlocks(f)
+                blocks.append({"type": "text", "text": question})
+                msgs = []
+                for m in chat["msgs"][:-1][-12:]:
+                    msgs.append({"role": m["role"], "content": m["text"]})
+                msgs.append({"role": "user", "content": blocks})
+                system = ("Você é o Chat do Orbe Navegador, assistente do Professor Tiago (professor de inglês, Fast Fluent). "
+                          "Responda em português do Brasil, direto e útil. Use as abas, e-mails, agenda e arquivos fornecidos como fonte; "
+                          "cite de qual fonte veio cada informação quando ajudar. Pode usar Markdown (títulos curtos, listas, tabelas). "
+                          "Hoje é " + datetime.now().strftime("%A, %d/%m/%Y %H:%M") + ".")
+                if skill:
+                    system += "\n\nTarefa pedida (skill): " + skill
+                ans = self._claude(system, None, effort="medium", max_tokens=8000, messages=msgs)
+            except Exception as e:
+                ans = "⚠ " + (str(e)[:240] or "não deu para responder agora")
+            chat["msgs"].append({"role": "assistant", "text": ans})
+            chat["updated"] = int(time.time() * 1000)
+            jsave(CHATS, self._chats)
+            self.chatsChanged.emit()
+            self.chatUpdated.emit(cid, json.dumps(chat))
+        threading.Thread(target=run, daemon=True).start()
+
+    # ------------------------------------------------------------ Brief da manhã (agenda + Gmail + Conversas → página de revista)
+    @pyqtProperty(str, constant=True)
+    def wallpaper(self):
+        p = os.path.join(HOME, "Pictures/wallpapers/current")
+        return QUrl.fromLocalFile(os.path.realpath(p)).toString() if os.path.exists(p) else ""
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def briefAuto(self):
+        return bool(self.cfg.get("briefAuto", False))
+
+    @pyqtSlot(bool)
+    def setBriefAuto(self, v):
+        self.cfg["briefAuto"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(result=bool)
+    def briefDueToday(self):
+        """Abrir sozinho: só uma vez por dia, depois das 5h."""
+        today = datetime.now().strftime("%Y-%m-%d")
+        if not self.briefAuto or datetime.now().hour < 5 or self.cfg.get("briefOpened") == today:
+            return False
+        self.cfg["briefOpened"] = today
+        jsave(CONFIG, self.cfg)
+        return True
+
+    def _briefPath(self):
+        return os.path.join(DATA, "brief-" + datetime.now().strftime("%Y-%m-%d") + ".json")
+
+    @pyqtSlot(bool)
+    def morningBrief(self, force):
+        p = self._briefPath()
+        if not force and os.path.exists(p):
+            self.briefReady.emit(open(p).read())
+            return
+        def run():
+            out = {"date": datetime.now().strftime("%Y-%m-%d"), "made": int(time.time() * 1000)}
+            try:
+                agenda = self._agendaContext()
+                try:
+                    mail = self._gmailContext()
+                except Exception as e:
+                    mail = "(Gmail indisponível: " + str(e)[:80] + ")"
+                con = jload(CONVERSAS, {})
+                cor = jload(CORREIO, {})
+                extra = f"Conversas (WhatsApp/Telegram): {con.get('unread', '?')} mensagens não lidas. Correio: {cor.get('pessoas', '?')} pessoas esperando resposta."
+                dias = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+                dia = dias[datetime.now().weekday()]
+                r = self._claude(
+                    "Você escreve o 'Brief da manhã' do Professor Tiago (professor particular de inglês, dono da Fast Fluent), "
+                    "no estilo de uma revista elegante e calorosa, em português do Brasil. Seja específico (nomes, horários) e breve. "
+                    "Responda APENAS com JSON válido neste formato: {\"titulo\": \"O Brief de " + dia.capitalize() + "\", "
+                    "\"abertura\": \"2 frases sobre como é o dia\", \"afazeres\": [{\"titulo\": \"...\", \"detalhe\": \"...\", \"fonte\": \"agenda|gmail|conversas\"}] (3 a 5, o mais importante primeiro), "
+                    "\"novidades\": [{\"titulo\": \"...\", \"detalhe\": \"...\", \"fonte\": \"...\"}] (2 a 5), "
+                    "\"empurrao\": {\"titulo\": \"uma ação concreta para avançar o negócio hoje\", \"texto\": \"1-2 frases\"}}.",
+                    f"Hoje: {datetime.now().strftime('%d/%m/%Y %H:%M')}.\n\n{agenda}\n\n{mail}\n\n{extra}", max_tokens=3000)
+                m = re.search(r"\{.*\}", r, re.S)
+                out.update(json.loads(m.group(0)))
+                out["fontes"] = {"eventos": agenda.count("\n- "), "emails": mail.count("\n- ")}
+                with open(p, "w") as f:
+                    json.dump(out, f, ensure_ascii=False)
+            except Exception as e:
+                out["erro"] = str(e)[:200] or "não deu para montar o Brief"
+            self.briefReady.emit(json.dumps(out, ensure_ascii=False))
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(int, bool)
+    def briefCheck(self, i, done):
+        p = self._briefPath()
+        d = jload(p, None)
+        if d and 0 <= i < len(d.get("afazeres", [])):
+            d["afazeres"][i]["feito"] = done
+            with open(p, "w") as f:
+                json.dump(d, f, ensure_ascii=False)
+
+    # ------------------------------------------------------------ atalhos personalizados e novas abas no topo
+    @pyqtProperty("QVariantMap", notify=lookChanged)
+    def keys(self):
+        return self.cfg.get("keys", {})
+
+    @pyqtSlot(str, str)
+    def setKey(self, kid, seq):
+        k = dict(self.cfg.get("keys", {}))
+        if seq:
+            k[kid] = seq
+        else:
+            k.pop(kid, None)
+        self.cfg["keys"] = k
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot()
+    def resetKeys(self):
+        self.cfg["keys"] = {}
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def newTop(self):
+        return bool(self.cfg.get("newTop", False))
+
+    @pyqtSlot(bool)
+    def setNewTop(self, v):
+        self.cfg["newTop"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(QObject)
+    def clearProfileData(self, prof):
+        """Limpa cache e cookies de um perfil (os logins daquele espaço saem)."""
+        try:
+            prof.clearHttpCache()
+        except Exception:
+            pass
+        try:
+            prof.cookieStore().deleteAllCookies()
+            self.toast.emit("Dados do espaço limpos (cache e logins)")
+        except Exception:
+            self.toast.emit("Cache limpo (os cookies não puderam ser apagados por aqui)")
+
+    # ------------------------------------------------------------ bateria (economia abaixo de 20% fora da tomada)
+    @pyqtProperty(bool, notify=batteryChanged)
+    def batterySaver(self):
+        return getattr(self, "_saver", False)
+
+    @pyqtProperty(int, notify=batteryChanged)
+    def batteryLevel(self):
+        return getattr(self, "_batt", 100)
+
+    def _checkBattery(self):
+        try:
+            cap = int(open("/sys/class/power_supply/BAT0/capacity").read().strip())
+            st = open("/sys/class/power_supply/BAT0/status").read().strip()
+        except Exception:
+            return
+        saver = st == "Discharging" and cap < 20
+        if saver != getattr(self, "_saver", False) or cap != getattr(self, "_batt", -1):
+            was = getattr(self, "_saver", False)
+            self._saver, self._batt = saver, cap
+            self.batteryChanged.emit()
+            if saver and not was:
+                self.toast.emit(f"Bateria em {cap}%: modo economia ligado (abas dormem mais cedo)")
+
+    # ------------------------------------------------------------ busca por site ("yt" + Tab)
+    SITE_SEARCH = {
+        "yt": ["YouTube", "https://www.youtube.com/results?search_query=%s"],
+        "g": ["Google", "https://www.google.com/search?q=%s"],
+        "w": ["Wikipédia", "https://pt.wikipedia.org/w/index.php?search=%s"],
+        "ml": ["Mercado Livre", "https://lista.mercadolivre.com.br/%s"],
+        "tr": ["Tradutor", "https://translate.google.com/?sl=auto&tl=pt&text=%s&op=translate"],
+        "cam": ["Cambridge Dictionary", "https://dictionary.cambridge.org/dictionary/english/%s"],
+        "d": ["Dicio", "https://www.dicio.com.br/pesquisa.php?q=%s"],
+        "gh": ["GitHub", "https://github.com/search?q=%s"],
+        "maps": ["Google Maps", "https://www.google.com/maps/search/%s"],
+        "img": ["Imagens do Google", "https://www.google.com/search?tbm=isch&q=%s"],
+        "drive": ["Google Drive", "https://drive.google.com/drive/search?q=%s"],
+        "mail": ["Gmail", "https://mail.google.com/mail/u/0/#search/%s"],
+    }
+
+    @pyqtProperty("QVariantMap", notify=lookChanged)
+    def siteSearch(self):
+        d = dict(self.SITE_SEARCH)
+        d.update(self.cfg.get("siteSearch", {}))
+        return {k: v for k, v in d.items() if v}
+
+    @pyqtSlot(str, str, str)
+    def addSiteSearch(self, key, name, url):
+        key = re.sub(r"[^a-z0-9]", "", key.lower())[:8]
+        if not key or "%s" not in url:
+            self.toast.emit("Use %s no endereço onde entra a busca")
+            return
+        ss = dict(self.cfg.get("siteSearch", {})); ss[key] = [name or key, url]
+        self.cfg["siteSearch"] = ss
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(str)
+    def removeSiteSearch(self, key):
+        ss = dict(self.cfg.get("siteSearch", {})); ss[key] = None
+        self.cfg["siteSearch"] = ss
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtSlot(str)
+    def forgetHistory(self, url):
+        if self._history.pop(url.split("#")[0], None) is not None:
+            self._histDirty = True
+            self._flushHistory()
+
+    @pyqtProperty(bool, notify=lookChanged)
+    def miniOn(self):
+        return bool(self.cfg.get("miniOn", True))
+
+    @pyqtSlot(bool)
+    def setMiniOn(self, v):
+        self.cfg["miniOn"] = v
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    # ------------------------------------------------------------ abas dormindo e interruptor dos Boosts
+    @pyqtProperty(int, notify=lookChanged)
+    def sleepMinutes(self):
+        return int(self.cfg.get("sleepMinutes", 30))
+
+    @pyqtSlot(int)
+    def setSleepMinutes(self, m):
+        self.cfg["sleepMinutes"] = m
+        jsave(CONFIG, self.cfg)
+        self.lookChanged.emit()
+
+    @pyqtProperty(bool, notify=boostsChanged)
+    def boostsOn(self):
+        return bool(self.cfg.get("boostsOn", True))
+
+    @pyqtSlot(bool)
+    def setBoostsOn(self, v):
+        self.cfg["boostsOn"] = v
+        jsave(CONFIG, self.cfg)
+        self.boostsChanged.emit()
+
+    # ------------------------------------------------------------ IA: nomes curtos, resumo de link, perguntar à página
+    def _claude(self, system, user, effort="low", max_tokens=2000, messages=None):
+        import anthropic
+        client = anthropic.Anthropic(api_key=open(ANTHROPIC_KEY).read().strip(), timeout=90.0)
+        kwargs = dict(model="claude-opus-5-5", max_tokens=max_tokens, system=system,
+                      output_config={"effort": effort},
+                      messages=messages or [{"role": "user", "content": user}])
+        try:
+            resp = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+        except TypeError:
+            resp = client.messages.create(**kwargs)
+        if resp.stop_reason == "refusal":
+            raise RuntimeError("a IA recusou este pedido")
+        return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+    @pyqtProperty(bool, constant=True)
+    def hasAI(self):
+        return os.path.exists(ANTHROPIC_KEY)
+
+    @pyqtSlot(str)
+    def renameTabs(self, text):
+        """[{id, title, url}] → (renameReady) {id: nome curto}. Só quando você pede."""
+        def run():
+            out = {}
+            try:
+                tabs = json.loads(text)
+                lista = "\n".join(f'{t["id"]}\t{t["title"][:140]}\t{t["url"][:120]}' for t in tabs)
+                r = self._claude("Você dá nomes curtos para abas de navegador, como o Arc faz: 1 a 4 palavras, em português "
+                                 "quando fizer sentido, sem nome do site se ele já for óbvio pelo ícone, sem emoji. "
+                                 "Responda APENAS com JSON: {\"id\": \"nome\"}.", "Abas (id, título, endereço):\n" + lista)
+                m = re.search(r"\{.*\}", r, re.S)
+                out = json.loads(m.group(0)) if m else {}
+            except Exception as e:
+                out = {"__erro": str(e)[:200]}
+            self.renameReady.emit(json.dumps(out))
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(str)
+    def summarizeLink(self, url):
+        if url in self._linkCache:
+            self.linkSummaryReady.emit(url, self._linkCache[url])
+            return
+        def run():
+            out = {"url": url}
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"})
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    ctype = r.headers.get("Content-Type", "")
+                    raw = r.read(2_000_000)
+                if "html" not in ctype and "text" not in ctype:
+                    raise RuntimeError("não é uma página de texto")
+                page = raw.decode("utf-8", "ignore")
+                tm = re.search(r"<title[^>]*>(.*?)</title>", page, re.S | re.I)
+                out["title"] = html.unescape(re.sub(r"\s+", " ", tm.group(1))).strip()[:160] if tm else ""
+                body = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|header)[^>]*>.*?</\1>", " ", page)
+                body = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))).strip()
+                if len(body) < 80:
+                    raise RuntimeError("a página não tem texto para resumir (pode pedir login)")
+                out["text"] = self._claude("Você resume páginas da web para o Professor Tiago antes dele clicar. Em português do Brasil: "
+                                           "uma frase dizendo do que se trata e até 3 tópicos curtos com o essencial. Sem markdown além de '• '.",
+                                           f"Título: {out['title']}\nEndereço: {url}\n\n{body[:16000]}", max_tokens=700)
+            except Exception as e:
+                out["error"] = str(e)[:200] or "não deu para ler a página"
+            text = json.dumps(out)
+            if "text" in out:
+                self._linkCache[url] = text
+            self.linkSummaryReady.emit(url, text)
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(int, str, str, str)
+    def askPage(self, rid, page, history, question):
+        def run():
+            try:
+                msgs = []
+                for h in json.loads(history or "[]"):
+                    msgs.append({"role": h["role"], "content": h["text"]})
+                msgs.append({"role": "user", "content": question})
+                ans = self._claude("Você responde perguntas sobre a página que o Professor Tiago está vendo no navegador. "
+                                   "Use o conteúdo abaixo; se a resposta não estiver na página, diga isso e responda com cuidado. "
+                                   "Português do Brasil, direto, curto. Texto simples (pode usar '• ' para listas).\n\n<pagina>\n"
+                                   + page[:90000] + "\n</pagina>", None, effort="medium", max_tokens=3000, messages=msgs)
+            except Exception as e:
+                ans = "⚠ " + (str(e)[:200] or "não deu para perguntar agora")
+            self.askReady.emit(rid, ans)
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(result=bool)
+    def shiftDown(self):
+        return bool(QGuiApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+
+    # ------------------------------------------------------------ bloqueio de anúncios
+    def _loadAdList(self):
+        doms = set(ADS_BUILTIN)
+        try:
+            for line in open(ADLIST):
+                d = line.strip()
+                if d and not d.startswith("#"):
+                    doms.add(d)
+        except OSError:
+            pass
+        self.blocker.domains = doms
+        self.blocker.enabled = bool(self.cfg.get("adblock", True))
+        self.blocker.allow = set(self.cfg.get("adblockAllow", []))
+
+    @pyqtSlot(QObject)
+    def attachProfile(self, prof):
+        """Liga o bloqueio de anúncios (e, no perfil principal, as extensões) num perfil do navegador."""
+        try:
+            prof.setUrlRequestInterceptor(self.blocker)
+        except Exception as e:
+            print("bloqueio: não deu para ligar no perfil:", e, file=sys.stderr)
+        if self._extmgr is None:
+            try:
+                self._extmgr = prof.extensionManager()
+                for sig in ("installFinished", "loadFinished", "uninstallFinished", "unloadFinished"):
+                    getattr(self._extmgr, sig).connect(self._extEvent)
+                self.extensionsChanged.emit()
+            except Exception as e:
+                print("extensões: indisponível:", e, file=sys.stderr)
+
+    @pyqtProperty(bool, notify=blockChanged)
+    def adblock(self):
+        return self.blocker.enabled
+
+    @pyqtSlot(bool)
+    def setAdblock(self, on):
+        self.blocker.enabled = on
+        self.cfg["adblock"] = on
+        jsave(CONFIG, self.cfg)
+        self.blockChanged.emit()
+
+    @pyqtSlot(str, result=bool)
+    def adblockAllowed(self, host):
+        return host in self.blocker.allow
+
+    @pyqtSlot(str)
+    def toggleAdblockSite(self, host):
+        if host in self.blocker.allow:
+            self.blocker.allow.discard(host)
+        else:
+            self.blocker.allow.add(host)
+        self.cfg["adblockAllow"] = sorted(self.blocker.allow)
+        jsave(CONFIG, self.cfg)
+        self.blockChanged.emit()
+
+    @pyqtSlot(str, result=int)
+    def blockedOn(self, host):
+        return self.blocker.counts.get(host, 0)
+
+    @pyqtProperty(int, notify=blockChanged)
+    def adlistSize(self):
+        return len(self.blocker.domains)
+
+    @pyqtSlot()
+    def updateAdList(self):
+        """Baixa a EasyList + EasyPrivacy (listas públicas de bloqueio) e guarda só os domínios."""
+        def run():
+            doms = set()
+            try:
+                for u in ("https://easylist.to/easylist/easylist.txt", "https://easylist.to/easylist/easyprivacy.txt"):
+                    req = urllib.request.Request(u, headers={"User-Agent": "Orbe Navegador"})
+                    with urllib.request.urlopen(req, timeout=30) as r:
+                        for line in r.read().decode("utf-8", "ignore").splitlines():
+                            m = re.match(r"^\|\|([a-z0-9][a-z0-9.-]*\.[a-z]{2,})\^(\$third-party)?$", line.strip())
+                            if m:
+                                doms.add(m.group(1))
+                with open(ADLIST, "w") as f:
+                    f.write("# EasyList + EasyPrivacy (domínios), " + datetime.now().strftime("%Y-%m-%d") + "\n" + "\n".join(sorted(doms)))
+                self._loadAdList()
+                self.toast.emit(f"Lista de bloqueio atualizada: {len(self.blocker.domains)} domínios")
+            except Exception as e:
+                self.toast.emit("Não deu para atualizar a lista: " + str(e)[:80])
+            self.blockChanged.emit()
+        threading.Thread(target=run, daemon=True).start()
+
+    # ------------------------------------------------------------ extensões (Chrome Web Store)
+    @pyqtProperty("QVariantList", notify=extensionsChanged)
+    def extensions(self):
+        if not self._extmgr:
+            return []
+        out = []
+        for e in self._extmgr.extensions():
+            if not e.isInstalled():      # extensões internas do motor (PDF etc.) ficam de fora
+                continue
+            out.append({"id": e.id(), "name": e.name() or e.id(), "description": e.description(), "enabled": e.isEnabled(),
+                        "loaded": e.isLoaded(), "installed": e.isInstalled(), "popup": e.actionPopupUrl().toString(),
+                        "error": e.error(), "path": e.path()})
+        return out
+
+    @pyqtProperty(bool, notify=extensionsChanged)
+    def extensionsAvailable(self):
+        return self._extmgr is not None
+
+    def _extEvent(self, info):
+        if info.error():
+            self.toast.emit("Extensão: " + info.error()[:120])
+        elif info.isInstalled() and not info.isEnabled() and info.id() not in self.cfg.get("extDisabled", []):
+            self._extmgr.setExtensionEnabled(info, True)     # instalou: já liga
+            self.toast.emit("Extensão instalada: " + (info.name() or info.id()))
+        self.extensionsChanged.emit()
+
+    @pyqtSlot(str)
+    def installExtension(self, text):
+        """Aceita o link da Chrome Web Store, o ID (32 letras) ou uma pasta/zip local."""
+        t = text.strip()
+        if not self._extmgr:
+            self.toast.emit("Extensões não estão disponíveis neste motor")
+            return
+        if os.path.exists(os.path.expanduser(t)):
+            p = os.path.expanduser(t)
+            self._extmgr.installExtension(p)
+            return
+        m = re.search(r"\b([a-p]{32})\b", t)
+        if not m:
+            self.toast.emit("Cole o link da extensão na Chrome Web Store")
+            return
+        eid = m.group(1)
+        if any(e.id() == eid for e in self._extmgr.extensions()):
+            self.toast.emit("Essa extensão já está instalada")
+            return
+        self.toast.emit("Baixando a extensão…")
+        def run():
+            try:
+                u = ("https://clients2.google.com/service/update2/crx?response=redirect&prodversion=" + CHROME +
+                     "&acceptformat=crx2,crx3&x=id%3D" + eid + "%26uc")
+                req = urllib.request.Request(u, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = r.read(60_000_000)
+                if data[:4] != b"Cr24":
+                    raise RuntimeError("a loja não devolveu uma extensão")
+                ver = int.from_bytes(data[4:8], "little")
+                if ver == 3:
+                    start = 12 + int.from_bytes(data[8:12], "little")
+                else:
+                    start = 16 + int.from_bytes(data[8:12], "little") + int.from_bytes(data[12:16], "little")
+                os.makedirs(EXT_DL, exist_ok=True)
+                zp = os.path.join(EXT_DL, eid + ".zip")
+                body = data[start:]
+                key = crx_public_key(data, eid) if ver == 3 else None
+                if key:
+                    body = zip_with_key(body, key)    # sem a chave o motor inventa outro ID para a extensão
+                with open(zp, "wb") as f:
+                    f.write(body)
+                self._extDownloaded.emit(eid, zp)
+            except Exception as e:
+                self.toast.emit("Não deu para baixar a extensão: " + str(e)[:80])
+        threading.Thread(target=run, daemon=True).start()
+
+    def _installDownloaded(self, eid, zp):
+        self._extmgr.installExtension(zp)
+
+    @pyqtSlot(str, bool)
+    def setExtensionEnabled(self, eid, on):
+        dis = set(self.cfg.get("extDisabled", []))
+        (dis.discard if on else dis.add)(eid)
+        self.cfg["extDisabled"] = sorted(dis)
+        jsave(CONFIG, self.cfg)
+        for e in (self._extmgr.extensions() if self._extmgr else []):
+            if e.id() == eid:
+                self._extmgr.setExtensionEnabled(e, on)
+        self.extensionsChanged.emit()
+
+    @pyqtSlot(str)
+    def removeExtension(self, eid):
+        for e in (self._extmgr.extensions() if self._extmgr else []):
+            if e.id() == eid:
+                (self._extmgr.uninstallExtension if e.isInstalled() else self._extmgr.unloadExtension)(e)
+
+    # ------------------------------------------------------------ celular (KDE Connect) e sincronização (Google Drive)
+    @pyqtSlot(str)
+    def sendToPhone(self, url):
+        if self.phonePaired and self.celular:
+            with self.celular.lock:
+                self.celular.queue.append(url)
+            self.toast.emit("Vai abrir no celular (" + self.phoneName + ") assim que o Orbe Navegador estiver aberto lá")
+            return
+        def run():
+            try:
+                ids = subprocess.run(["kdeconnect-cli", "-a", "--id-name-only"], capture_output=True, text=True, timeout=10).stdout.strip().splitlines()
+                if not ids:
+                    self.toast.emit("Nenhum celular conectado no KDE Connect agora")
+                    return
+                did, name = ids[0].split(" ", 1) if " " in ids[0] else (ids[0], "celular")
+                subprocess.run(["kdeconnect-cli", "-d", did, "--share", url], capture_output=True, timeout=15)
+                self.toast.emit("Enviado para " + name)
+            except Exception as e:
+                self.toast.emit("Não deu para enviar: " + str(e)[:80])
+        threading.Thread(target=run, daemon=True).start()
+
+    # ---- Orbe Navegador do celular (celular.py)
+    @pyqtProperty(bool, notify=phoneChanged)
+    def phonePaired(self):
+        return bool((self.cfg.get("celular") or {}).get("token"))
+
+    @pyqtProperty(str, notify=phoneChanged)
+    def phoneName(self):
+        return (self.cfg.get("celular") or {}).get("device", "")
+
+    @pyqtProperty(int, notify=phoneChanged)
+    def phoneSeen(self):
+        return int(getattr(self, "_phoneSeen", 0))
+
+    @pyqtProperty(str, notify=phoneChanged)
+    def pairCode(self):
+        c = self.celular
+        return c.pair_code if c and c.pair_code and time.time() < c.pair_until else ""
+
+    @pyqtProperty(bool, notify=phoneChanged)
+    def phoneServerOk(self):
+        return bool(self.celular and self.celular.ok)
+
+    @pyqtProperty("QVariantList", notify=phoneChanged)
+    def phoneTabs(self):
+        return getattr(self, "_phoneTabs", [])
+
+    @pyqtSlot()
+    def startPairing(self):
+        if self.celular:
+            self.celular.new_code()
+            self.phoneChanged.emit()
+
+    @pyqtSlot()
+    def unpairPhone(self):
+        self.cfg.pop("celular", None)
+        jsave(CONFIG, self.cfg)
+        self._phoneTabs = []
+        self.phoneChanged.emit()
+        self.toast.emit("Celular desconectado")
+
+    def _onCelular(self, kind, data):
+        """comandos do celular, já na linha principal."""
+        if kind == "visto":
+            self._phoneSeen = int(time.time())
+            self.phoneChanged.emit()
+        elif kind == "pareado":
+            d = json.loads(data)
+            self.cfg["celular"] = {"token": d["token"], "device": d.get("device", "celular"), "since": int(time.time())}
+            jsave(CONFIG, self.cfg)
+            self._phoneSeen = int(time.time())
+            self.phoneChanged.emit()
+            self.toast.emit("Celular conectado: " + d.get("device", "celular"))
+        elif kind == "pins":
+            d = json.loads(data)
+            pins = d.get("pins")
+            if isinstance(pins, list) and int(d.get("updated", 0)) > int(self.cfg.get("pinsUpdated", 0)):
+                old = {p["url"]: p for p in self.cfg.get("pins", [])}
+                palette = ["#5b6cff", "#ff5a4f", "#3b5bff", "#30d158", "#ff3b3b", "#ffb020", "#bf5af2", "#64d2ff"]
+                new = []
+                for k, p in enumerate(pins):
+                    url = str(p.get("url", ""))
+                    if not url.startswith("http"):
+                        continue
+                    base = dict(old.get(url) or {"color": palette[k % len(palette)]})
+                    base.update({"name": str(p.get("name", ""))[:24] or self._host(url), "url": url})
+                    new.append(base)
+                    self.ensureIcon(url)
+                self.cfg["pins"] = new
+                self.cfg["pinsUpdated"] = int(d["updated"])
+                jsave(CONFIG, self.cfg)
+                self.pinsChanged.emit()
+        elif kind == "abas":
+            d = json.loads(data)
+            self._phoneTabs = [t for t in d.get("tabs", []) if str(t.get("url", "")).startswith("http")][:200]
+            self._phoneSeen = int(time.time())
+            self.phoneChanged.emit()
+        elif kind == "brief":
+            if not getattr(self, "_briefBusy", False) or time.time() - self._briefBusy > 120:
+                self._briefBusy = time.time()
+                self.morningBrief(False)
+        elif kind == "briefFeito":
+            d = json.loads(data)
+            self.briefCheck(int(d.get("i", -1)), bool(d.get("done")))
+        elif kind == "abrir":
+            self.openInTab.emit(data)
+            self.toast.emit("Do celular: " + self._host(data))
+
+    @pyqtProperty(bool, notify=syncChanged)
+    def syncOn(self):
+        return bool(self.cfg.get("syncOn", False))
+
+    @pyqtProperty(str, notify=syncChanged)
+    def syncTarget(self):
+        return self.cfg.get("syncTarget", "gdrive:Orbe/Navegador")
+
+    @pyqtProperty(str, notify=syncChanged)
+    def syncStatus(self):
+        return self.cfg.get("syncStatus", "")
+
+    @pyqtSlot(bool)
+    def setSyncOn(self, on):
+        self.cfg["syncOn"] = on
+        jsave(CONFIG, self.cfg)
+        self.syncChanged.emit()
+
+    @pyqtSlot()
+    def syncTouch(self):
+        self._lastLocalChange = int(time.time() * 1000)
+        self.cfg["syncLocalChange"] = self._lastLocalChange
+        jsave(CONFIG, self.cfg)
+
+    @pyqtSlot(str)
+    def syncNow(self, spaces_json):
+        """Junta atalhos, abas fixas dos espaços, regras, boosts, notas e quadros; o mais novo vence."""
+        if self._syncBusy:
+            return
+        self._syncBusy = True
+        def run():
+            me = socket.gethostname()
+            target = self.syncTarget.rstrip("/") + "/sync.json"
+            status = ""
+            try:
+                tmp = os.path.join(tempfile.gettempdir(), f"orbe-sync-{os.getpid()}.json")
+                remote = None
+                r = subprocess.run(["rclone", "copyto", target, tmp], capture_output=True, text=True, timeout=90)
+                if r.returncode == 0 and os.path.exists(tmp):
+                    remote = jload(tmp, None)
+                    os.remove(tmp)
+                if remote and remote.get("updated", 0) > self._lastLocalChange and remote.get("machine") != me:
+                    # o outro computador mudou depois: traz para cá
+                    self.cfg["pins"] = remote.get("pins", self.cfg["pins"])
+                    self.cfg["rules"] = remote.get("rules", self.cfg.get("rules", []))
+                    jsave(CONFIG, self.cfg)
+                    self._boosts = remote.get("boosts", self._boosts); jsave(BOOSTS, self._boosts)
+                    def merge(local, other):
+                        byid = {x["id"]: x for x in local}
+                        for x in other:
+                            if x["id"] not in byid or x.get("updated", 0) > byid[x["id"]].get("updated", 0):
+                                byid[x["id"]] = x
+                        return sorted(byid.values(), key=lambda x: -x.get("updated", 0))
+                    self._notes = merge(self._notes, remote.get("notes", [])); jsave(NOTES, self._notes)
+                    self._easels = merge(self._easels, remote.get("easels", [])); jsave(EASELS, self._easels)
+                    self._lastLocalChange = remote["updated"]
+                    self.cfg["syncLocalChange"] = self._lastLocalChange
+                    self.pinsChanged.emit(); self.rulesChanged.emit(); self.boostsChanged.emit()
+                    self.notesChanged.emit(); self.easelsChanged.emit()
+                    self.syncApply.emit(json.dumps(remote.get("spaces", [])))
+                    status = "trouxe as mudanças de " + str(remote.get("machine", "outro computador"))
+                elif not remote or self._lastLocalChange > remote.get("updated", 0) or remote.get("machine") == me:
+                    bundle = {"machine": me, "updated": self._lastLocalChange or int(time.time() * 1000),
+                              "pins": self.cfg["pins"], "rules": self.cfg.get("rules", []), "boosts": self._boosts,
+                              "notes": self._notes, "easels": [e for e in self._easels],
+                              "spaces": json.loads(spaces_json or "[]")}
+                    jsave(SYNC_LOCAL, bundle)
+                    r = subprocess.run(["rclone", "copyto", SYNC_LOCAL, target], capture_output=True, text=True, timeout=120)
+                    status = "enviado" if r.returncode == 0 else "erro ao enviar: " + (r.stderr.strip().splitlines() or [""])[-1][:80]
+                else:
+                    status = "em dia"
+            except Exception as e:
+                status = "erro: " + str(e)[:80]
+            self.cfg["syncStatus"] = datetime.now().strftime("%H:%M") + " · " + status
+            jsave(CONFIG, self.cfg)
+            self._syncBusy = False
+            self.syncChanged.emit()
+        threading.Thread(target=run, daemon=True).start()
+
+    # ------------------------------------------------------------ importar do Chrome
+    @pyqtSlot(result=str)
+    def importChrome(self):
+        """Histórico (mais visitados e recentes) entra no histórico do Orbe; favoritos voltam para a interface."""
+        out = {"history": 0, "bookmarks": []}
+        try:
+            src = os.path.join(CHROME_DIR, "History")
+            if os.path.exists(src):
+                tmp = os.path.join(tempfile.gettempdir(), f"orbe-chrome-history-{os.getpid()}.sqlite")
+                shutil.copy2(src, tmp)
+                con = sqlite3.connect(tmp)
+                rows = con.execute("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 "
+                                   "ORDER BY last_visit_time DESC LIMIT 2500").fetchall()
+                con.close()
+                os.remove(tmp)
+                for url, title, n, last in rows:
+                    if not url.startswith("http"):
+                        continue
+                    t = (last / 1_000_000 - 11644473600) if last else 0     # tempo do Chrome → unix
+                    key = url.split("#")[0]
+                    h = self._history.get(key) or {"title": "", "n": 0, "t": 0}
+                    h["n"] = max(h["n"], int(n or 0))
+                    h["t"] = max(h["t"], t)
+                    h["title"] = h["title"] or (title or "")[:200]
+                    self._history[key] = h
+                    out["history"] += 1
+                self._histDirty = True
+                self._flushHistory()
+            bm = jload(os.path.join(CHROME_DIR, "Bookmarks"), None)
+            if bm:
+                def walk(node):
+                    if node.get("type") == "url":
+                        return {"kind": "url", "name": node.get("name", ""), "url": node.get("url", "")}
+                    return {"kind": "folder", "name": node.get("name", ""), "children": [walk(c) for c in node.get("children", [])]}
+                roots = bm.get("roots", {})
+                out["bookmarks"] = [walk(roots[k]) for k in ("bookmark_bar", "other") if k in roots and roots[k].get("children")]
+        except Exception as e:
+            out["error"] = str(e)[:160]
+        return json.dumps(out)
+
+    # ------------------------------------------------------------ Boosts
+    @pyqtProperty("QVariantMap", notify=boostsChanged)
+    def boosts(self):
+        return self._boosts
+
+    @pyqtSlot(str, str)
+    def setBoost(self, host, text):
+        try:
+            self._boosts[host] = json.loads(text)
+        except Exception:
+            return
+        jsave(BOOSTS, self._boosts)
+        self.boostsChanged.emit()
+        self.syncTouch()
+
+    @pyqtSlot(str)
+    def removeBoost(self, host):
+        if self._boosts.pop(host, None) is not None:
+            jsave(BOOSTS, self._boosts)
+            self.boostsChanged.emit()
+            self.syncTouch()
+
+    # ------------------------------------------------------------ downloads
+    @pyqtProperty("QVariantList", notify=downloadsChanged)
+    def downloadsList(self):
+        return self._downloads
+
+    @pyqtSlot(str, str, str)
+    def addDownload(self, name, folder, url):
+        path = os.path.join(folder, name)
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = 0
+        self._downloads = [d for d in self._downloads if d["path"] != path]
+        self._downloads.insert(0, {"name": name, "path": path, "url": url, "size": size, "time": int(time.time() * 1000)})
+        del self._downloads[300:]
+        jsave(DOWNLOADS, self._downloads)
+        self.downloadsChanged.emit()
+
+    @pyqtSlot(int)
+    def forgetDownload(self, i):
+        if 0 <= i < len(self._downloads):
+            self._downloads.pop(i)
+            jsave(DOWNLOADS, self._downloads)
+            self.downloadsChanged.emit()
+
+    @pyqtSlot()
+    def clearDownloads(self):
+        self._downloads = []
+        jsave(DOWNLOADS, self._downloads)
+        self.downloadsChanged.emit()
+
+    @pyqtSlot(str, result=bool)
+    def fileExists(self, path):
+        return os.path.exists(path)
+
+    @pyqtSlot(str)
+    def showInFolder(self, path):
+        subprocess.Popen(["dbus-send", "--session", "--dest=org.freedesktop.FileManager1", "--type=method_call",
+                          "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
+                          "array:string:file://" + path, "string:"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # ------------------------------------------------------------ capturas
+    @pyqtProperty("QVariantList", notify=capturesChanged)
+    def captures(self):
+        fs = [os.path.join(CAPTURES, f) for f in os.listdir(CAPTURES) if f.endswith(".png")]
+        fs.sort(key=os.path.getmtime, reverse=True)
+        return [{"path": f, "url": QUrl.fromLocalFile(f).toString(), "time": int(os.path.getmtime(f) * 1000)} for f in fs[:200]]
+
+    @pyqtSlot(result=str)
+    def newCapturePath(self):
+        return os.path.join(CAPTURES, datetime.now().strftime("captura-%Y-%m-%d-%H%M%S.png"))
+
+    @pyqtSlot(str)
+    def captureSaved(self, path):
+        img = QImage(path)
+        if not img.isNull():
+            QGuiApplication.clipboard().setImage(img)
+        self.capturesChanged.emit()
+
+    @pyqtSlot(str)
+    def copyImage(self, path):
+        img = QImage(path)
+        if not img.isNull():
+            QGuiApplication.clipboard().setImage(img)
+            self.toast.emit("Imagem copiada")
+
+    @pyqtSlot(str)
+    def saveCaptureToPictures(self, path):
+        pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True).stdout.strip() or os.path.join(HOME, "Imagens")
+        dest = os.path.join(pics, "Capturas")
+        os.makedirs(dest, exist_ok=True)
+        import shutil
+        out = os.path.join(dest, os.path.basename(path))
+        shutil.copy2(path, out)
+        self.toast.emit("Salva em " + out.replace(HOME, "~"))
+
+    @pyqtSlot(str)
+    def deleteCapture(self, path):
+        if os.path.dirname(os.path.abspath(path)) == CAPTURES and os.path.exists(path):
+            os.remove(path)
+            self.capturesChanged.emit()
+
+    # ------------------------------------------------------------ notas
+    @pyqtProperty("QVariantList", notify=notesChanged)
+    def notes(self):
+        return self._notes
+
+    @pyqtSlot(result=str)
+    def newNote(self):
+        nid = "n" + format(int(time.time() * 1000), "x")
+        self._notes.insert(0, {"id": nid, "title": "", "text": "", "updated": int(time.time() * 1000)})
+        jsave(NOTES, self._notes)
+        self.notesChanged.emit()
+        self.syncTouch()
+        return nid
+
+    @pyqtSlot(str, str, str)
+    def saveNote(self, nid, title, text):
+        for n in self._notes:
+            if n["id"] == nid:
+                if n["title"] == title and n["text"] == text:
+                    return
+                n.update(title=title, text=text, updated=int(time.time() * 1000))
+                self._notes.sort(key=lambda x: -x["updated"])
+                jsave(NOTES, self._notes)
+                self.notesChanged.emit()
+                self.syncTouch()
+                return
+
+    @pyqtSlot(str)
+    def deleteNote(self, nid):
+        self._notes = [n for n in self._notes if n["id"] != nid]
+        jsave(NOTES, self._notes)
+        self.notesChanged.emit()
+        self.syncTouch()
+
+    # ------------------------------------------------------------ quadros (easels)
+    @pyqtProperty("QVariantList", notify=easelsChanged)
+    def easels(self):
+        return self._easels
+
+    @pyqtSlot(str, result=str)
+    def newEasel(self, name):
+        eid = "q" + format(int(time.time() * 1000), "x")
+        self._easels.insert(0, {"id": eid, "name": name or "Novo quadro", "items": [], "updated": int(time.time() * 1000)})
+        jsave(EASELS, self._easels)
+        self.easelsChanged.emit()
+        self.syncTouch()
+        return eid
+
+    @pyqtSlot(str, str)
+    def saveEasel(self, eid, text):
+        try:
+            data = json.loads(text)
+        except Exception:
+            return
+        for e in self._easels:
+            if e["id"] == eid:
+                e.update(name=data.get("name", e["name"]), items=data.get("items", []), updated=int(time.time() * 1000))
+                jsave(EASELS, self._easels)
+                self.easelsChanged.emit()
+                self.syncTouch()
+                return
+
+    @pyqtSlot(str, str, result=str)
+    def addEaselItem(self, eid, item):
+        if not eid:
+            eid = self.newEasel("Recortes")
+        for e in self._easels:
+            if e["id"] == eid:
+                it = json.loads(item)
+                n = len(e["items"])
+                it.setdefault("x", 60 + (n % 6) * 40)
+                it.setdefault("y", 60 + (n % 6) * 40)
+                e["items"].append(it)
+                e["updated"] = int(time.time() * 1000)
+                jsave(EASELS, self._easels)
+                self.easelsChanged.emit()
+                self.syncTouch()
+        return eid
+
+    @pyqtSlot(str)
+    def deleteEasel(self, eid):
+        self._easels = [e for e in self._easels if e["id"] != eid]
+        jsave(EASELS, self._easels)
+        self.easelsChanged.emit()
+        self.syncTouch()
+
+    # ------------------------------------------------------------ prévia do Gmail e da Agenda
+    @pyqtSlot()
+    def requestMailPreview(self):
+        t, cached = self._mailCache
+        if cached and time.time() - t < 90:
+            self.mailPreviewReady.emit(cached)
+            return
+        threading.Thread(target=self._mailPreview, daemon=True).start()
+
+    def _mailPreview(self):
+        out = {"ok": False, "threads": [], "unread": 0}
+        try:
+            if CORREIO_DIR not in sys.path:
+                sys.path.insert(0, CORREIO_DIR)
+            import gmail
+            if not gmail.has_token():
+                out["error"] = "Entre no Orbe Correio para ver os e-mails aqui"
+            else:
+                g = gmail.Gmail()
+                r = g.list_threads("in:inbox is:unread category:primary", max_results=6)
+                out["unread"] = r.get("resultSizeEstimate", 0)
+                for th in r.get("threads", [])[:5]:
+                    sm = gmail.summarize_thread(g.thread_meta(th["id"]))
+                    if sm:
+                        out["threads"].append({"id": sm["id"], "from": sm["senderName"] or sm["from"], "subject": sm["subject"],
+                                               "snippet": sm["snippet"][:140], "time": sm["time"]})
+                out["ok"] = True
+        except Exception as e:
+            out["error"] = "Não deu para ler o Gmail agora"
+            print("prévia do Gmail:", e, file=sys.stderr)
+        text = json.dumps(out)
+        if out["ok"]:
+            self._mailCache = (time.time(), text)
+        self.mailPreviewReady.emit(text)
+
+    @pyqtSlot(result=str)
+    def calendarPreview(self):
+        now = time.time() * 1000
+        evs = [e for e in jload(CALENDAR, {}).get("events", []) if not e.get("allDay") and e.get("end", 0) > now]
+        evs.sort(key=lambda e: e["start"])
+        return json.dumps([{"title": e.get("title", ""), "start": e["start"], "end": e["end"], "link": e.get("link", ""),
+                            "location": e.get("location", "")} for e in evs[:5]])
+
+    # ------------------------------------------------------------ regras de destino e janela rápida
+    # ------------------------------------------------------------ corretor ortográfico
+    @pyqtProperty(bool, notify=spellChanged)
+    def spellOn(self):
+        return bool(self.cfg.get("corretor", True))
+
+    @pyqtSlot(bool)
+    def setSpellOn(self, on):
+        self.cfg["corretor"] = on
+        jsave(CONFIG, self.cfg)
+        self.spellChanged.emit()
+
+    @pyqtProperty("QStringList", constant=True)
+    def spellLanguages(self):
+        """dicionários instalados (pt_BR e en_US, se existirem no sistema)."""
+        d = os.environ.get("QTWEBENGINE_DICTIONARIES_PATH") or "/usr/share/qt6/qtwebengine_dictionaries"
+        have = {f[:-5] for f in os.listdir(d) if f.endswith(".bdic")} if os.path.isdir(d) else set()
+        return [l for l in ("pt_BR", "en_US") if l in have]
+
+    # ------------------------------------------------------------ senhas (chaveiro do sistema)
+    # Cada senha é um item do chaveiro (GNOME Keyring) com app=<SENHAS_APP>, host e user.
+    # O navegador não guarda senha em arquivo nenhum; preencher só acontece com clique.
+    def _secret(self, *args, stdin=None):
+        try:
+            r = subprocess.run(["secret-tool", *args], input=stdin, capture_output=True, text=True, timeout=15)
+            return r.returncode, r.stdout, r.stderr
+        except Exception as e:
+            return 1, "", str(e)
+
+    def _secretItems(self, host=None):
+        """lista (host, user) dos itens do Orbe. O secret-tool escreve os atributos na saída de erro,
+        3 por item (app, host, user, em qualquer ordem); a senha em si é lida depois com lookup."""
+        attrs = ["app", SENHAS_APP] + (["host", host] if host else [])
+        code, out, err = self._secret("search", "--all", "--unlock", *attrs)
+        items, cur = [], {}
+        for line in err.splitlines():
+            m = re.match(r"^attribute\.(\w+) = (.*)$", line.strip())
+            if not m:
+                continue
+            if m.group(1) in cur:          # atributo repetido: começou outro item
+                items.append(cur); cur = {}
+            cur[m.group(1)] = m.group(2)
+            if len(cur) == 3:
+                items.append(cur); cur = {}
+        if cur:
+            items.append(cur)
+        return [i for i in items if i.get("app") == SENHAS_APP and "host" in i]
+
+    def _lookup(self, host, user):
+        code, out, err = self._secret("lookup", "app", SENHAS_APP, "host", host, "user", user)
+        return out if code == 0 else None
+
+    @pyqtProperty(bool, constant=True)
+    def passwordsAvailable(self):
+        return shutil.which("secret-tool") is not None
+
+    @pyqtProperty("QVariantList", notify=passwordsChanged)
+    def passwordList(self):
+        if getattr(self, "_pwCache", None) is None:
+            self._pwCache = sorted(({"host": i["host"], "user": i.get("user", "")} for i in self._secretItems()), key=lambda x: (x["host"], x["user"]))
+        return self._pwCache
+
+    def _pwChanged(self):
+        self._pwCache = None
+        self.passwordsChanged.emit()
+
+    # ---- importar do Chrome: as senhas ficam no "Login Data" (e "Login Data For Account", as da conta
+    # Google), criptografadas com AES-128-CBC; a chave sai do chaveiro ("Chrome Safe Storage")
+    def _chromeKeyPass(self, prefix):
+        if prefix == b"v10":
+            return "peanuts"
+        if os.environ.get("ORBE_CHROME_KEY") is not None:          # testes
+            return os.environ["ORBE_CHROME_KEY"]
+        for app in ("chrome", "chromium"):
+            code, out, err = self._secret("lookup", "application", app)
+            if code == 0 and out:
+                return out
+        return None
+
+    def _chromeDecrypt(self, blob, keys):
+        prefix = bytes(blob[:3])
+        if prefix not in (b"v10", b"v11"):
+            return None
+        if prefix not in keys:
+            pw = self._chromeKeyPass(prefix)
+            keys[prefix] = hashlib.pbkdf2_hmac("sha1", pw.encode(), b"saltysalt", 1, 16) if pw is not None else None
+        key = keys[prefix]
+        if not key:
+            return None
+        r = subprocess.run(["openssl", "enc", "-d", "-aes-128-cbc", "-K", key.hex(), "-iv", "20" * 16],
+                           input=bytes(blob[3:]), capture_output=True, timeout=10)
+        if r.returncode != 0:
+            return None
+        try:
+            return r.stdout.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+
+    def _importRows(self, rows, overwrite=False):
+        """rows: [(url, user, senha)] → chaveiro. Devolve (importadas, puladas)."""
+        have = {(i["host"], i.get("user", "")) for i in self._secretItems()}
+        ok = skip = 0
+        for url, user, pw in rows:
+            host = re.sub(r"^www\.", "", (urllib.parse.urlsplit(url).hostname or "").lower())
+            if not host or not pw or not url.startswith("http"):
+                skip += 1
+                continue
+            if (host, user) in have and not overwrite:
+                skip += 1
+                continue
+            code, out, err = self._secret("store", "--label", f"Orbe Navegador: {host} ({user or 'sem usuário'})",
+                                          "app", SENHAS_APP, "host", host, "user", user, stdin=pw)
+            if code == 0:
+                ok += 1
+                have.add((host, user))
+            else:
+                skip += 1
+        return ok, skip
+
+    @pyqtSlot()
+    def importChromePasswords(self):
+        def run():
+            base = os.environ.get("ORBE_CHROME_DIR") or CHROME_DIR
+            rows, fail, keys = [], 0, {}
+            for name in ("Login Data For Account", "Login Data"):
+                src = os.path.join(base, name)
+                if not os.path.exists(src):
+                    continue
+                tmp = os.path.join(tempfile.mkdtemp(prefix="orbe-senhas-"), "ld.db")
+                try:
+                    shutil.copy2(src, tmp)
+                    con = sqlite3.connect(tmp)
+                    for url, user, blob in con.execute("select origin_url, username_value, password_value from logins where blacklisted_by_user = 0"):
+                        pw = self._chromeDecrypt(blob, keys) if blob else None
+                        if pw:
+                            rows.append((url, user or "", pw))
+                        else:
+                            fail += 1
+                    con.close()
+                except Exception as e:
+                    print("importar senhas do Chrome:", e, file=sys.stderr)
+                finally:
+                    shutil.rmtree(os.path.dirname(tmp), ignore_errors=True)    # a cópia do banco não fica no disco
+            if not rows and not fail:
+                self.toast.emit("Não achei senhas salvas no Chrome")
+                self.passwordImportDone.emit(0, 0, "")
+                return
+            self.toast.emit(f"Importando {len(rows)} senhas do Chrome…")
+            ok, skip = self._importRows(rows)
+            self._pwChanged()
+            self.passwordImportDone.emit(ok, skip + fail, "")
+            self.toast.emit(f"{ok} senhas importadas do Chrome" + (f" · {skip + fail} puladas (já existiam ou não deu para ler)" if skip + fail else ""))
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(str)
+    def importPasswordsCsv(self, path):
+        """CSV exportado de passwords.google.com ou do Chrome: name,url,username,password,note."""
+        import csv
+        p = QUrl(path).toLocalFile() if path.startswith("file:") else path
+        def run():
+            rows = []
+            try:
+                with open(p, newline="", encoding="utf-8-sig") as f:
+                    for r in csv.DictReader(f):
+                        r = {k.strip().lower(): (v or "") for k, v in r.items() if k}
+                        rows.append((r.get("url", ""), r.get("username", ""), r.get("password", "")))
+            except Exception as e:
+                self.toast.emit("Não deu para ler o arquivo: " + str(e)[:80])
+                return
+            ok, skip = self._importRows(rows)
+            self._pwChanged()
+            self.passwordImportDone.emit(ok, skip, p)
+            self.toast.emit(f"{ok} senhas importadas do arquivo" + (f" · {skip} puladas" if skip else ""))
+        threading.Thread(target=run, daemon=True).start()
+
+    @pyqtSlot(str)
+    def trashFile(self, path):
+        r = subprocess.run(["gio", "trash", path], capture_output=True, text=True)
+        self.toast.emit("Arquivo mandado para a lixeira" if r.returncode == 0 else "Não deu para apagar: " + r.stderr.strip()[:80])
+
+    @pyqtSlot(str, result="QStringList")
+    def passwordUsers(self, host):
+        return [i.get("user", "") for i in self._secretItems(host)]
+
+    @pyqtSlot(str, str, result=str)
+    def passwordOf(self, host, user):
+        return self._lookup(host, user) or ""
+
+    @pyqtSlot(str, str, str, result=str)
+    def passwordState(self, host, user, pw):
+        """'nunca' (site recusado), 'igual', 'mudou' ou 'nova'."""
+        if host in self.cfg.get("senhasNunca", []):
+            return "nunca"
+        cur = self._lookup(host, user)
+        if cur is None:
+            return "nova"
+        return "igual" if cur == pw else "mudou"
+
+    @pyqtSlot(str, str, str)
+    def savePassword(self, host, user, pw):
+        code, out, err = self._secret("store", "--label", f"Orbe Navegador: {host} ({user or 'sem usuário'})",
+                                      "app", SENHAS_APP, "host", host, "user", user, stdin=pw)
+        self.toast.emit("Senha salva no chaveiro 🔑" if code == 0 else "Não deu para salvar a senha: " + err.strip()[:80])
+        self._pwChanged()
+
+    @pyqtSlot(str, str)
+    def deletePassword(self, host, user):
+        self._secret("clear", "app", SENHAS_APP, "host", host, "user", user)
+        self._pwChanged()
+
+    @pyqtSlot(str)
+    def neverSavePassword(self, host):
+        lst = self.cfg.get("senhasNunca", [])
+        if host not in lst:
+            self.cfg["senhasNunca"] = lst + [host]
+            jsave(CONFIG, self.cfg)
+
+    # ------------------------------------------------------------ histórico (página da biblioteca)
+    @pyqtSlot(str, int, result="QVariantList")
+    def historyList(self, query, limit):
+        self._flushHistory()
+        q = query.strip().lower()
+        out = []
+        for url, h in sorted(self._history.items(), key=lambda kv: kv[1].get("t", 0), reverse=True):
+            if q and q not in url.lower() and q not in (h.get("title") or "").lower():
+                continue
+            t = h.get("t", 0)
+            dd = (datetime.now().date() - datetime.fromtimestamp(t).date()).days
+            dias = ["SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO", "DOMINGO"]
+            day = "HOJE" if dd <= 0 else "ONTEM" if dd == 1 else (dias[datetime.fromtimestamp(t).weekday()] + datetime.fromtimestamp(t).strftime(", %d/%m"))
+            out.append({"url": url, "title": h.get("title") or "", "t": t, "n": h.get("n", 0), "day": day})
+            if len(out) >= (limit or 300):
+                break
+        return out
+
+    @pyqtSlot(str)
+    def historyDelete(self, url):
+        if self._history.pop(url, None) is not None:
+            self._histDirty = True
+            self._flushHistory()
+            self.historyChanged.emit()
+
+    @pyqtSlot(int)
+    def historyClear(self, seconds):
+        """apaga o histórico das últimas `seconds` (0 = tudo)."""
+        if seconds <= 0:
+            self._history = {}
+        else:
+            lim = time.time() - seconds
+            self._history = {u: h for u, h in self._history.items() if h.get("t", 0) < lim}
+        self._histDirty = True
+        self._flushHistory()
+        self.historyChanged.emit()
+
+    # ------------------------------------------------------------ zoom guardado por site
+    @pyqtSlot(str, result=float)
+    def zoomOf(self, host):
+        return float(self.cfg.get("zoom", {}).get(host, 1.0))
+
+    @pyqtSlot(str, float)
+    def setZoom(self, host, f):
+        if not host:
+            return
+        z = dict(self.cfg.get("zoom", {}))
+        if abs(f - 1.0) < 0.01:
+            z.pop(host, None)
+        else:
+            z[host] = round(f, 2)
+        self.cfg["zoom"] = z
+        jsave(CONFIG, self.cfg)
+        self.zoomChanged.emit()
+
+    # ------------------------------------------------------------ imprimir (PDF do motor → caixa de impressão → CUPS)
+    @pyqtSlot(str, result=str)
+    def printTempPath(self, title):
+        os.makedirs(os.path.join(tempfile.gettempdir(), "orbe-imprimir"), exist_ok=True)
+        safe = re.sub(r"[^\w\- ]+", "", title)[:60].strip() or "pagina"
+        return os.path.join(tempfile.gettempdir(), "orbe-imprimir", safe + ".pdf")
+
+    @pyqtSlot(str)
+    def printPdf(self, path):
+        """mostra a caixa de impressão do sistema e manda o PDF para a impressora escolhida."""
+        from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+        pr = QPrinter(QPrinter.PrinterMode.HighResolution)
+        dlg = QPrintDialog(pr)
+        dlg.setWindowTitle("Imprimir")
+        dlg.setOption(QPrintDialog.PrintDialogOption.PrintToFile, False)
+        dlg.setOption(QPrintDialog.PrintDialogOption.PrintSelection, False)
+        if dlg.exec() != QPrintDialog.DialogCode.Accepted:
+            return
+        args = ["lp", "-d", pr.printerName(), "-n", str(max(1, pr.copyCount()))]
+        if pr.printRange() == QPrinter.PrintRange.PageRange and pr.fromPage() > 0:
+            args += ["-o", f"page-ranges={pr.fromPage()}-{pr.toPage() or pr.fromPage()}"]
+        if pr.colorMode() == QPrinter.ColorMode.GrayScale:
+            args += ["-o", "print-color-mode=monochrome"]
+        if pr.duplex() in (QPrinter.DuplexMode.DuplexLongSide, QPrinter.DuplexMode.DuplexAuto):
+            args += ["-o", "sides=two-sided-long-edge"]
+        elif pr.duplex() == QPrinter.DuplexMode.DuplexShortSide:
+            args += ["-o", "sides=two-sided-short-edge"]
+        r = subprocess.run(args + [path], capture_output=True, text=True, timeout=30)
+        self.toast.emit(("Enviado para " + pr.printerName()) if r.returncode == 0 else ("Não deu para imprimir: " + r.stderr.strip()[:80]))
+
+    # ------------------------------------------------------------ segurança: versão do motor e sites sensíveis
+    @pyqtProperty("QVariantMap", constant=True)
+    def engineInfo(self):
+        """versão do Chromium do motor, nível das correções de segurança e o Chrome instalado."""
+        try:
+            from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion, qWebEngineChromiumSecurityPatchVersion
+            base, patch = qWebEngineChromiumVersion(), qWebEngineChromiumSecurityPatchVersion()
+        except Exception:
+            base = patch = ""
+        major = lambda v: int(v.split(".")[0]) if v and v.split(".")[0].isdigit() else 0
+        behind = max(0, major(CHROME) - major(patch)) if patch else 0
+        return {"chromium": base, "patch": patch, "chrome": CHROME, "behind": behind,
+                "status": "em dia" if behind <= 1 else ("um pouco atrás" if behind <= 3 else "desatualizado")}
+
+    @pyqtProperty("QStringList", notify=sensitiveChanged)
+    def sensitive(self):
+        return self.cfg.get("sensiveis", [])
+
+    @pyqtSlot(str)
+    def addSensitive(self, text):
+        h = text.strip().lower()
+        h = re.sub(r"^[a-z]+://", "", h).split("/")[0].removeprefix("www.")
+        if not DOMAIN.match(h):
+            self.toast.emit("Escreva só o endereço do site, como itau.com.br")
+            return
+        lst = self.cfg.get("sensiveis", [])
+        if h not in lst:
+            self.cfg["sensiveis"] = lst + [h]
+            jsave(CONFIG, self.cfg)
+            self.sensitiveChanged.emit()
+
+    @pyqtSlot(str)
+    def removeSensitive(self, h):
+        self.cfg["sensiveis"] = [x for x in self.cfg.get("sensiveis", []) if x != h]
+        jsave(CONFIG, self.cfg)
+        self.sensitiveChanged.emit()
+
+    @pyqtSlot(str)
+    def openInChrome(self, url):
+        for exe in ("google-chrome-stable", "google-chrome", "chromium"):
+            if shutil.which(exe):
+                subprocess.Popen([exe, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                return
+        subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtProperty("QVariantList", notify=rulesChanged)
+    def rules(self):
+        return self.cfg.get("rules", [])
+
+    @pyqtSlot(str, str)
+    def addRule(self, host, space):
+        host = self._host(host if "://" in host else "https://" + host.strip().strip("/"))
+        if not host or not space:
+            return
+        rules = [r for r in self.cfg.get("rules", []) if r["host"] != host]
+        rules.append({"host": host, "space": space})
+        self.cfg["rules"] = rules
+        jsave(CONFIG, self.cfg)
+        self.rulesChanged.emit()
+        self.syncTouch()
+        self.toast.emit(f"{host} vai abrir sempre em {space}")
+
+    @pyqtSlot(int)
+    def removeRule(self, i):
+        rules = self.cfg.get("rules", [])
+        if 0 <= i < len(rules):
+            rules.pop(i)
+            jsave(CONFIG, self.cfg)
+            self.rulesChanged.emit()
+            self.syncTouch()
+
+    @pyqtSlot(str, result=str)
+    def ruleFor(self, url):
+        h = self._host(url)
+        for r in self.cfg.get("rules", []):
+            if h == r["host"] or h.endswith("." + r["host"]):
+                return r["space"]
+        return ""
+
+    @pyqtProperty(bool, notify=rulesChanged)
+    def littleWindow(self):
+        return bool(self.cfg.get("littleWindow", True))
+
+    @pyqtSlot(bool)
+    def setLittleWindow(self, on):
+        self.cfg["littleWindow"] = on
+        jsave(CONFIG, self.cfg)
+        self.rulesChanged.emit()
+        self.syncTouch()
+
+    # ------------------------------------------------------------ arquivo de abas
+    @pyqtProperty(float, notify=archiveChanged)
+    def archiveHours(self):
+        return float(self.cfg.get("archiveHours", 12))
+
+    @pyqtSlot(float)
+    def setArchiveHours(self, h):
+        self.cfg["archiveHours"] = h
+        jsave(CONFIG, self.cfg)
+        self.archiveChanged.emit()
+
+    @pyqtProperty("QVariantList", notify=archiveChanged)
+    def archived(self):
+        return self._archive
+
+    @pyqtSlot(str)
+    def archiveTabs(self, text):
+        try:
+            items = json.loads(text)
+        except Exception:
+            return
+        now = int(time.time() * 1000)
+        for it in items:
+            if it.get("url", "").startswith("http"):
+                self._archive.insert(0, {"url": it["url"], "title": it.get("title") or it["url"],
+                                         "space": it.get("space", ""), "time": now})
+        del self._archive[600:]
+        jsave(ARCHIVE, self._archive)
+        self.archiveChanged.emit()
+
+    @pyqtSlot(int)
+    def forgetArchived(self, i):
+        if 0 <= i < len(self._archive):
+            self._archive.pop(i)
+            jsave(ARCHIVE, self._archive)
+            self.archiveChanged.emit()
+
+    @pyqtSlot()
+    def clearArchive(self):
+        self._archive = []
+        jsave(ARCHIVE, self._archive)
+        self.archiveChanged.emit()
+
+    # ------------------------------------------------------------ arrumar abas (agrupar por assunto)
+    @pyqtSlot(str)
+    def tidyTabs(self, text):
+        """Recebe [{id, title, url}] e devolve (sinal tidyReady) [{name, ids:[...]}].
+        Usa o Claude quando há chave (só quando você clica em Arrumar); senão agrupa por site."""
+        try:
+            tabs = json.loads(text)
+        except Exception:
+            tabs = []
+        threading.Thread(target=self._tidy, args=(tabs,), daemon=True).start()
+
+    def _tidyByHost(self, tabs):
+        groups = {}
+        for t in tabs:
+            h = self._host(t["url"])
+            parts = h.split(".")
+            base = parts[-3] if len(parts) >= 3 and parts[-2] in ("com", "net", "org", "gov", "edu") else (parts[-2] if len(parts) >= 2 else h)
+            groups.setdefault(base.capitalize() or "Outros", []).append(t["id"])
+        return [{"name": k, "ids": v} for k, v in groups.items()]
+
+    def _tidy(self, tabs):
+        result = None
+        if len(tabs) >= 3 and os.path.exists(ANTHROPIC_KEY):
+            try:
+                import anthropic
+                client = anthropic.Anthropic(api_key=open(ANTHROPIC_KEY).read().strip(), timeout=60.0)
+                lista = "\n".join(f'{t["id"]}\t{t["title"][:120]}\t{t["url"][:160]}' for t in tabs)
+                kwargs = dict(
+                    model="claude-opus-5-5", max_tokens=4000,
+                    output_config={"effort": "low"},
+                    system=("Você organiza abas de navegador em grupos por assunto/tarefa, como o 'Tidy Tabs' do Arc. "
+                            "Nomes de grupo em português, curtos (1 a 3 palavras), sem emoji. "
+                            "Cada aba vai em exatamente um grupo; grupos de uma aba só são permitidos mas evite-os. "
+                            "Responda APENAS com JSON: [{\"name\": \"...\", \"ids\": [..]}]."),
+                    messages=[{"role": "user", "content": "Abas (id, título, endereço):\n" + lista}])
+                try:
+                    resp = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+                except TypeError:
+                    resp = client.messages.create(**kwargs)
+                out = "".join(b.text for b in resp.content if b.type == "text")
+                m = re.search(r"\[.*\]", out, re.S)
+                data = json.loads(m.group(0)) if m else None
+                ids = {t["id"] for t in tabs}
+                if isinstance(data, list):
+                    result = [{"name": str(g.get("name", "Grupo"))[:30], "ids": [i for i in g.get("ids", []) if i in ids]}
+                              for g in data if isinstance(g, dict)]
+            except Exception as e:
+                print("arrumar abas: IA falhou, agrupando por site:", e, file=sys.stderr)
+        if not result:
+            result = self._tidyByHost(tabs)
+        self.tidyReady.emit(json.dumps(result))
+
+    # ------------------------------------------------------------ vidro igual ao terminal
+    @pyqtProperty(float, constant=True)
+    def glassOpacity(self):
+        """A mesma transparência do kitty (background_opacity do tema), sem desfoque."""
+        try:
+            for line in open(os.path.join(HOME, ".config/kitty/colors.conf")):
+                if line.split()[:1] == ["background_opacity"]:
+                    return float(line.split()[1])
+        except (OSError, ValueError, IndexError):
+            pass
+        return 0.7
+
+    # ------------------------------------------------------------ lateral
+    @pyqtProperty(float, constant=True)
+    def sidebarWidth(self):
+        return float(self.cfg.get("sidebarWidth", 270))
+
+    @pyqtSlot(float)
+    def setSidebarWidth(self, w):
+        self.cfg["sidebarWidth"] = round(w)
+        jsave(CONFIG, self.cfg)
+
+    # ------------------------------------------------------------ ícones dos sites
+    @staticmethod
+    def _host(url):
+        h = (urllib.parse.urlparse(url).hostname or "").lower()
+        return h[4:] if h.startswith("www.") else h
+
+    @pyqtProperty("QVariantMap", notify=iconsChanged)
+    def icons(self):
+        return self._icons
+
+    @pyqtSlot(str, result=str)
+    def iconFor(self, url):
+        return self._icons.get(self._host(url), "")
+
+    def _fetchKnownIcons(self):
+        hosts = [self._host(p["url"]) for p in self.cfg["pins"]]
+        hosts += [h for _, _, h in self._topSites()]
+        for h in hosts:
+            self.ensureIcon(h)
+
+    @pyqtSlot(str)
+    def ensureIcon(self, host):
+        if "/" in host:
+            host = self._host(host)
+        if not host or host in self._icons or host in self._iconTried:
+            return
+        self._iconTried.add(host)
+        threading.Thread(target=self._downloadIcon, args=(host,), daemon=True).start()
+
+    def _get(self, url, limit=512_000):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return r.status, r.headers.get("Content-Type", ""), r.read(limit)
+
+    def _pageIcons(self, host):
+        """Ícones que a própria página declara (<link rel="icon" / "apple-touch-icon">), maiores primeiro."""
+        try:
+            _, ctype, body = self._get(f"https://{host}/", 1_000_000)
+        except Exception:
+            return []
+        if "html" not in ctype:
+            return []
+        page = body.decode("utf-8", "ignore")
+        found = []
+        for tag in re.findall(r"<link\b[^>]*>", page, re.I):
+            rel = re.search(r"rel=[\"']?([^\"'>]+)", tag, re.I)
+            href = re.search(r"href=[\"']?([^\"' >]+)", tag, re.I)
+            if not rel or not href or "icon" not in rel.group(1).lower() or "mask" in rel.group(1).lower():
+                continue
+            size = re.search(r"sizes=[\"']?(\d+)", tag, re.I)
+            n = int(size.group(1)) if size else (180 if "apple" in rel.group(1).lower() else 32)
+            if href.group(1).lower().endswith(".svg"):
+                n = 1   # SVG o QImage nem sempre lê; fica por último
+            found.append((n, urllib.parse.urljoin(f"https://{host}/", html.unescape(href.group(1)))))
+        found.sort(key=lambda x: -x[0])
+        return [u for _, u in found]
+
+    def _downloadIcon(self, host):
+        # 1º o que a página declara; 2º o ícone grande na raiz; 3º o serviço de ícones do Google; 4º /favicon.ico
+        tries = self._pageIcons(host) + [
+            f"https://{host}/apple-touch-icon.png",
+            "https://www.google.com/s2/favicons?sz=128&domain_url="
+            + urllib.parse.quote(f"https://{host}{ICON_PATHS.get(host, '/')}", safe=""),
+            f"https://{host}/favicon.ico"]
+        best = None
+        for u in tries:
+            try:
+                status, ctype, data = self._get(u)
+                if status != 200 or "html" in ctype:
+                    continue
+                img = QImage()
+                if not img.loadFromData(data) or img.width() < 16:
+                    continue
+                if best is None or img.width() > best.width():
+                    best = img
+                if best.width() >= 64:
+                    break
+            except Exception:
+                continue
+        if best is None:
+            self._iconTried.discard(host)   # tenta de novo numa próxima visita
+            return
+        img = best.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        if img.save(os.path.join(ICONS, host + ".png"), "PNG"):
+            self._iconFetched.emit(host)
+
+    def _onIconFetched(self, host):
+        self._icons = dict(self._icons)
+        self._icons[host] = QUrl.fromLocalFile(os.path.join(ICONS, host + ".png")).toString()
+        self.iconsChanged.emit()
+
+    def _iconData(self, host):
+        f = os.path.join(ICONS, host + ".png")
+        try:
+            return "data:image/png;base64," + base64.b64encode(open(f, "rb").read()).decode()
+        except Exception:
+            return ""
+
+    # ------------------------------------------------------------ atalhos fixos
+    @pyqtProperty("QVariantList", notify=pinsChanged)
+    def pins(self):
+        return self.cfg["pins"]
+
+    @pyqtSlot(str, str)
+    def addPin(self, url, title):
+        if any(p["url"] == url for p in self.cfg["pins"]):
+            self.toast.emit("Já está nos atalhos")
+            return
+        palette = ["#5b6cff", "#ff5a4f", "#3b5bff", "#30d158", "#ff3b3b", "#ffb020", "#bf5af2", "#64d2ff"]
+        name = re.split(r"\s+[-|–—·:]\s+", (title or "").strip())[0].strip() or self._host(url).split(".")[0].capitalize()
+        if len(name) > 16:
+            name = self._host(url).split(".")[0].capitalize()
+        self.cfg["pins"].append({"name": name, "url": url, "color": palette[len(self.cfg["pins"]) % len(palette)]})
+        jsave(CONFIG, self.cfg)
+        self.cfg["pinsUpdated"] = int(time.time() * 1000); jsave(CONFIG, self.cfg)
+        self.pinsChanged.emit()
+        self.syncTouch()
+        self.ensureIcon(url)
+        self.toast.emit("Fixado nos atalhos: " + name)
+
+    @pyqtSlot(int, int)
+    def movePin(self, i, j):
+        ps = self.cfg["pins"]
+        if 0 <= i < len(ps) and 0 <= j < len(ps) and i != j:
+            ps.insert(j, ps.pop(i))
+            jsave(CONFIG, self.cfg)
+            self.cfg["pinsUpdated"] = int(time.time() * 1000); jsave(CONFIG, self.cfg)
+            self.pinsChanged.emit()
+            self.syncTouch()
+
+    @pyqtSlot(int, str)
+    def renamePin(self, i, name):
+        name = name.strip()[:24]
+        if 0 <= i < len(self.cfg["pins"]) and name:
+            self.cfg["pins"][i]["name"] = name
+            jsave(CONFIG, self.cfg)
+            self.cfg["pinsUpdated"] = int(time.time() * 1000); jsave(CONFIG, self.cfg)
+            self.pinsChanged.emit()
+            self.syncTouch()
+
+    @pyqtSlot(str, result=bool)
+    def isPinned(self, url):
+        return any(p["url"] == url for p in self.cfg["pins"])
+
+    @pyqtSlot(int)
+    def removePin(self, i):
+        if 0 <= i < len(self.cfg["pins"]):
+            p = self.cfg["pins"].pop(i)
+            jsave(CONFIG, self.cfg)
+            self.cfg["pinsUpdated"] = int(time.time() * 1000); jsave(CONFIG, self.cfg)
+            self.pinsChanged.emit()
+            self.syncTouch()
+            self.toast.emit("Tirado dos atalhos: " + p["name"])
+
+    # ------------------------------------------------------------ endereço
+    @pyqtSlot(str, result=str)
+    def resolve(self, text):
+        t = text.strip()
+        if not t:
+            return ""
+        if re.match(r"^[a-z][a-z0-9+.-]*://", t, re.I) or t.startswith(("about:", "file:", "data:")):
+            return t
+        if t.startswith("localhost") or re.match(r"^\d+\.\d+\.\d+\.\d+(:\d+)?", t):
+            return "http://" + t
+        if " " not in t and DOMAIN.match(t):
+            return "https://" + t
+        return "https://www.google.com/search?q=" + urllib.parse.quote_plus(t)
+
+    @pyqtSlot(str, str)
+    def visit(self, url, title):
+        if not url.startswith("http") or url.startswith("https://orbe.nova"):
+            return
+        self.ensureIcon(url)
+        key = url.split("#")[0]
+        h = self._history.get(key) or {"title": "", "n": 0, "t": 0}
+        h["n"] += 1
+        h["t"] = int(time.time())
+        if title:
+            h["title"] = title[:200]
+        self._history[key] = h
+        self._histDirty = True
+
+    @pyqtSlot(str, str)
+    def setTitle(self, url, title):
+        key = url.split("#")[0]
+        if key in self._history and title:
+            self._history[key]["title"] = title[:200]
+            self._histDirty = True
+
+    def _flushHistory(self):
+        if not self._histDirty:
+            return
+        if len(self._history) > 4000:
+            keep = sorted(self._history.items(), key=lambda kv: kv[1]["t"], reverse=True)[:3000]
+            self._history = dict(keep)
+        jsave(HISTORY, self._history)
+        self._histDirty = False
+
+    @pyqtSlot(str, result="QVariantList")
+    def suggest(self, text):
+        t = text.strip().lower()
+        if not t:
+            return []
+        out = []
+        now = time.time()
+        for url, h in self._history.items():
+            hay = (url + " " + h.get("title", "")).lower()
+            if t in hay:
+                score = h["n"] * 2 + (10 if url.lower().split("//")[-1].startswith(t) else 0) - (now - h["t"]) / 86400 / 7
+                out.append((score, url, h.get("title", "")))
+        out.sort(reverse=True)
+        return [{"kind": "historico", "url": u, "title": ti or u} for _, u, ti in out[:6]]
+
+    @pyqtSlot()
+    def clearHistory(self):
+        self._history = {}
+        self._histDirty = True
+        self._flushHistory()
+        self.toast.emit("Histórico apagado")
+
+    # ------------------------------------------------------------ downloads
+    @pyqtSlot(str, str)
+    def downloaded(self, name, folder):
+        path = os.path.join(folder, name)
+        subprocess.Popen(["notify-send", "-a", "Orbe Navegador", "-i", APP_ICON, "Download concluído", name],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.toast.emit("Baixado: " + name)
+
+    @pyqtSlot(str)
+    def openPath(self, path):
+        subprocess.Popen(["xdg-open", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # ------------------------------------------------------------ nova aba
+    def _topSites(self):
+        top = sorted(self._history.items(), key=lambda kv: kv[1]["n"], reverse=True)
+        seen, tops = set(), []
+        for url, hh in top:
+            host = self._host(url)
+            if host and host not in seen and "google.com/search" not in url:
+                seen.add(host)
+                tops.append((url, hh.get("title") or host, host))
+            if len(tops) >= 5:
+                break
+        return tops
+
+    @pyqtSlot(str)
+    def launchApp(self, name):
+        """apps do Orbe abertos pela nova aba (só os conhecidos)."""
+        scripts = {"correio": "orbe-correio", "conversas": "orbe-conversas"}
+        if name in scripts:
+            p = os.path.join(HOME, ".config/hypr/scripts", scripts[name])
+            subprocess.Popen([p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    @staticmethod
+    def _ago(ts):
+        d = max(0, int(time.time() - ts))
+        if d < 90: return "agora"
+        if d < 3600: return f"há {d // 60} min"
+        if d < 86400: return f"há {d // 3600} h"
+        return f"há {d // 86400} d"
+
+    def _recentSites(self, n=6):
+        """últimos sites visitados (um por site), sem login/busca."""
+        skip = re.compile(r"accounts\.google\.|/(signin|login|oauth2?|ServiceLogin)\b|google\.[a-z.]+/search|orbe\.nova", re.I)
+        seen, out = set(), []
+        for url, hh in sorted(self._history.items(), key=lambda kv: kv[1].get("t", 0), reverse=True):
+            host = self._host(url)
+            if not host or host in seen or skip.search(url):
+                continue
+            seen.add(host)
+            out.append((url, hh.get("title") or host, host, hh.get("t", 0)))
+            if len(out) >= n:
+                break
+        return out
+
+    @pyqtSlot(bool, str, result=str)
+    def newTabHtml(self, light=False, tint=""):
+        E = html.escape
+        now = datetime.now()
+        h = now.hour
+        greet = "Bom dia" if 5 <= h < 12 else "Boa tarde" if 12 <= h < 18 else "Boa noite"
+        dias = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+        meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+        date = f"{dias[now.weekday()]}, {now.day} de {meses[now.month - 1]}"
+        # ---- clima (código WMO → português)
+        wx = ""
+        w = jload(WEATHER, {})
+        try:
+            fresh = time.time() - os.path.getmtime(WEATHER) < 6 * 3600
+        except OSError:
+            fresh = False
+        if fresh and w.get("temp") is not None:
+            code = int(w.get("code", -1))
+            nomes = [((0,), "céu limpo", "☀️" if w.get("day", True) else "🌙"), ((1, 2), "poucas nuvens", "🌤️"), ((3,), "nublado", "☁️"),
+                     ((45, 48), "neblina", "🌫️"), ((51, 53, 55, 56, 57), "garoa", "🌦️"), ((61, 63, 65, 66, 67, 80, 81, 82), "chuva", "🌧️"),
+                     ((71, 73, 75, 77, 85, 86), "neve", "❄️"), ((95, 96, 99), "tempestade", "⛈️")]
+            desc, ico = next(((d, i) for cs, d, i in nomes if code in cs), (str(w.get("desc", "")).lower(), "🌡️"))
+            rain = w.get("rain") or {}
+            extra = f" · {rain.get('prob')}% de chuva às {E(str(rain.get('time')))}" if rain.get("prob") and rain.get("prob") >= 30 else ""
+            mm = f" · {w['min']}°/{w['max']}°" if w.get("min") is not None and w.get("max") is not None else ""
+            wx = f'<span class="chip">{ico} {w["temp"]}° · {E(desc)}{mm}{extra}</span>'
+        # ---- agenda: o que vem pela frente
+        evs = [e for e in jload(CALENDAR, {}).get("events", []) if not e.get("allDay")]
+        evs.sort(key=lambda e: e["start"])
+        nowms = time.time() * 1000
+        d0 = datetime.combine(now.date(), datetime.min.time()).timestamp() * 1000
+        hoje = [e for e in evs if d0 <= e["start"] < d0 + 86400_000]
+        vem = [e for e in hoje if e["end"] > nowms]
+        passou = len(hoje) - len(vem)
+        hm = lambda ms: datetime.fromtimestamp(ms / 1000).strftime("%H:%M")
+        # faixa "agora / próximo"
+        nxt = next((e for e in evs if e["end"] > nowms), None)
+        agora = ""
+        if nxt:
+            em_curso = nxt["start"] <= nowms
+            mins = int((nxt["start"] - nowms) // 60000)
+            if em_curso:
+                quando = f"agora · até {hm(nxt['end'])}"
+            elif mins < 60:
+                quando = f"em {max(mins, 1)} min · {hm(nxt['start'])}"
+            elif nxt["start"] < d0 + 86400_000:
+                quando = f"hoje às {hm(nxt['start'])}"
+            elif nxt["start"] < d0 + 2 * 86400_000:
+                quando = f"amanhã às {hm(nxt['start'])}"
+            else:
+                dt = datetime.fromtimestamp(nxt["start"] / 1000)
+                quando = f"{dias[dt.weekday()]} às {hm(nxt['start'])}"
+            perto = em_curso or mins <= 10
+            btn = f'<a class="join" href="{E(nxt["link"])}">Entrar</a>' if nxt.get("link") and (em_curso or mins <= 15) else ""
+            agora = (f'<div class="now{" hot" if perto else ""}"><span class="lbl">{"Agora" if em_curso else "Próximo"}</span>'
+                     f'<b>{E(nxt.get("title", ""))}</b><span class="when">{quando}</span>{btn}</div>')
+        if vem:
+            ag = "".join(
+                f'<div class="ev{" on" if e["start"] <= nowms else ""}"><span class="t">{hm(e["start"])}</span><i></i>'
+                f'<div><b>{E(e.get("title", ""))}</b><span>{hm(e["start"])}–{hm(e["end"])}'
+                f'{" · " + E(e["location"][:34]) if e.get("location") else ""}</span></div></div>'
+                for e in vem[:5])
+            if len(vem) > 5:
+                ag += f'<div class="more">+ {len(vem) - 5} depois</div>'
+        else:
+            amanha = [e for e in evs if d0 + 86400_000 <= e["start"] < d0 + 2 * 86400_000]
+            ag = '<div class="empty big">Nada mais hoje 🎉</div>'
+            if amanha:
+                ag += f'<div class="empty">Amanhã começa às <b>{hm(amanha[0]["start"])}</b>: {E(amanha[0].get("title", ""))}</div>'
+        if passou:
+            ag += f'<div class="more">{passou} compromisso{"s" if passou != 1 else ""} já passou{"aram" if passou != 1 else ""} hoje</div>'.replace("passouaram", "passaram")
+        # ---- esperando você
+        cor, con = jload(CORREIO, {}), jload(CONVERSAS, {})
+        tiles = []
+        if "pessoas" in cor:
+            n = cor["pessoas"]
+            tiles.append(("correio", "✉️", "Correio", f"{n} pessoa{'s' if n != 1 else ''} esperando" if n else "em dia", n > 0))
+        if "unread" in con:
+            n = con["unread"]
+            tiles.append(("conversas", "💬", "Conversas", f"{n} não lida{'s' if n != 1 else ''}" if n else "em dia", n > 0))
+        wt = "".join(f'<a class="app{" warn" if warn else ""}" href="https://orbe.nova/app/{k}"><span class="ai">{ic}</span>'
+                     f'<span><b>{nm}</b><em>{E(txt)}</em></span></a>' for k, ic, nm, txt, warn in tiles)
+        ph = getattr(self, "_phoneTabs", [])[:3]
+        if ph:
+            wt += '<div class="sub">Abertas no celular</div>' + "".join(
+                f'<a class="row" href="{E(t["url"])}"><span>{self._favTag(self._host(t["url"]))}{E((t.get("title") or self._host(t["url"]))[:40])}</span></a>'
+                for t in ph)
+        if not wt:
+            wt = '<div class="empty">Abra o Correio e o Conversas para ver aqui</div>'
+        # ---- continuar
+        rec = self._recentSites(6)
+        cont = "".join(f'<a class="row" href="{E(u)}"><span>{self._favTag(ho)}{E(ti[:40])}</span><em>{self._ago(ts)}</em></a>'
+                       for u, ti, ho, ts in rec) or '<div class="empty">Os sites que você visita aparecem aqui</div>'
+        # ---- atalhos
+        def pinIc(p):
+            d = self._iconData(self._host(p["url"]))
+            if d:
+                return f'<span class="ic img"><img src="{d}" alt=""></span>'
+            return f'<span class="ic" style="background:{p.get("color", "#5b6cff")}">{E(p["name"][:1])}</span>'
+        pins = "".join(f'<a class="pin" href="{E(p["url"])}">{pinIc(p)}<span class="nm">{E(p["name"])}</span></a>' for p in self.cfg["pins"][:10])
+        glow = tint if re.match(r"^#[0-9a-fA-F]{6}$", tint or "") else "#5b6cff"
+        fg, dim, faint, card, line = ("#1c1c1e", "#4a4a50", "#7a7a80", "rgba(255,255,255,.72)", "rgba(0,0,0,.08)") if light else \
+                                     ("#f2f2f5", "#c4c4cc", "#8e8e98", "rgba(18,18,24,.55)", "rgba(255,255,255,.08)")
+        return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Nova aba</title>
+<style>
+:root {{ color-scheme: {"light" if light else "dark"}; --fg:{fg}; --dim:{dim}; --faint:{faint}; --card:{card}; --line:{line}; --glow:{glow}; }}
+* {{ box-sizing: border-box; }}
+html, body {{ margin: 0; min-height: 100%; background: transparent; color: var(--fg); font: 14px/1.45 Inter, Geist, sans-serif; }}
+body::before {{ content: ""; position: fixed; inset: -20vh -10vw auto; height: 70vh; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--glow) 26%, transparent), transparent 65%); }}
+.wrap {{ position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 7vh 5vw 4vh; }}
+.top {{ display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; color: var(--dim); font-size: 14px; }}
+.chip {{ border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; color: var(--fg); font-size: 13px; }}
+.clock {{ font-size: clamp(72px, 11vw, 120px); font-weight: 200; letter-spacing: -0.045em; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums; }}
+.hi {{ font-size: 21px; font-weight: 600; margin-top: 8px; }}
+.hi a {{ color: var(--dim); font-weight: 500; font-size: 13px; text-decoration: none; margin-left: 10px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; vertical-align: 3px; }}
+.hi a:hover {{ color: var(--fg); }}
+.now {{ margin-top: 22px; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 18px; background: var(--card);
+  border: 1px solid var(--line); max-width: min(720px, 92vw); }}
+.now .lbl {{ font: 700 10px Inter; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }}
+.now b {{ font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.now .when {{ color: var(--dim); white-space: nowrap; }}
+.now.hot {{ border-color: color-mix(in srgb, #ff6b5a 55%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, #ff6b5a 12%, transparent); }}
+.now.hot .lbl {{ color: #ff8a7a; }}
+.join {{ margin-left: 4px; background: #1a73e8; color: #fff; text-decoration: none; font-weight: 600; border-radius: 12px; padding: 7px 14px; }}
+form {{ margin-top: 26px; width: min(660px, 92%); }}
+form input {{ width: 100%; height: 54px; border-radius: 27px; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  font: 16px Inter, sans-serif; padding: 0 24px; outline: none; transition: border-color .15s, box-shadow .15s; }}
+form input:focus {{ border-color: color-mix(in srgb, var(--glow) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--glow) 18%, transparent); }}
+.pins {{ display: flex; gap: 14px; margin-top: 24px; flex-wrap: wrap; justify-content: center; max-width: 760px; }}
+.pin {{ display: flex; flex-direction: column; align-items: center; gap: 7px; width: 76px; text-decoration: none; color: var(--dim); font-size: 12px; }}
+.pin .nm {{ max-width: 76px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.pin .ic {{ width: 54px; height: 54px; border-radius: 17px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 20px;
+  box-shadow: inset 0 0 0 1px var(--line); transition: transform .15s; }}
+.pin .ic.img {{ background: var(--card); }}
+.pin .ic.img img {{ width: 28px; height: 28px; border-radius: 7px; }}
+.pin:hover .ic {{ transform: translateY(-3px); }} .pin:hover {{ color: var(--fg); }}
+.cards {{ margin-top: auto; padding-top: 34px; width: 100%; max-width: 1180px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }}
+@media (max-width: 920px) {{ .cards {{ grid-template-columns: 1fr; }} }}
+.card {{ border-radius: 20px; background: var(--card); border: 1px solid var(--line); padding: 16px 18px; min-height: 180px; }}
+.card h2 {{ margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }}
+.ev {{ display: grid; grid-template-columns: 42px 3px 1fr; gap: 10px; align-items: center; padding: 6px 0; }}
+.ev .t {{ color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }}
+.ev i {{ height: 30px; border-radius: 2px; background: color-mix(in srgb, var(--glow) 70%, #fff 10%); }}
+.ev.on i {{ background: #ff6b5a; }} .ev.on b::after {{ content: "  · agora"; color: #ff8a7a; font-weight: 500; font-size: 12px; }}
+.ev b {{ display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }} .ev span {{ font-size: 12px; color: var(--dim); }}
+.more {{ margin-top: 8px; color: var(--faint); font-size: 12px; }}
+.app {{ display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; text-decoration: none; color: var(--fg); margin-bottom: 6px; border: 1px solid transparent; }}
+.app:hover {{ background: color-mix(in srgb, var(--fg) 6%, transparent); }}
+.app .ai {{ width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 8%, transparent); font-size: 18px; }}
+.app b {{ display: block; font-weight: 600; }} .app em {{ font-style: normal; font-size: 12px; color: var(--dim); }}
+.app.warn em {{ color: #ffb35a; font-weight: 600; }}
+.sub {{ margin: 10px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--faint); text-transform: uppercase; }}
+.row {{ display: flex; justify-content: space-between; gap: 10px; padding: 7px 6px; margin: 0 -6px; border-radius: 10px; color: var(--fg); text-decoration: none; }}
+.row:hover {{ background: color-mix(in srgb, var(--fg) 6%, transparent); }}
+.row span {{ display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.fv {{ width: 16px; height: 16px; border-radius: 4px; flex: none; background: color-mix(in srgb, var(--fg) 12%, transparent); }}
+.row em {{ font-style: normal; color: var(--faint); font-size: 12px; white-space: nowrap; }}
+.empty {{ color: var(--dim); font-size: 13px; margin-top: 4px; }} .empty.big {{ font-size: 16px; color: var(--fg); margin: 6px 0 8px; }}
+</style></head><body><div class="wrap">
+<div class="top"><span>{date}</span>{wx}</div>
+<div class="clock" id="clock">{now.strftime("%H:%M")}</div>
+<div class="hi">{greet}, Tiago<a href="https://orbe.nova/brief">☀ Brief de hoje</a></div>
+{agora}
+<form action="https://www.google.com/search" method="get"><input name="q" placeholder="Buscar no Google ou digitar endereço" autocomplete="off" autofocus></form>
+<div class="pins">{pins}</div>
+<div class="cards">
+<div class="card"><h2>Hoje</h2>{ag}</div>
+<div class="card"><h2>Esperando você</h2>{wt}</div>
+<div class="card"><h2>Continuar</h2>{cont}</div>
+</div></div>
+<script>
+setInterval(() => {{ const d = new Date(); document.getElementById('clock').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }}, 5000);
+document.querySelector('form').addEventListener('submit', e => {{
+  const v = e.target.q.value.trim();
+  if (/^[^\\s]+\\.[a-z]{{2,}}(\\/.*)?$/i.test(v)) {{ e.preventDefault(); location.href = (/^https?:/.test(v) ? '' : 'https://') + v; }}
+}});
+</script></body></html>"""
+
+    def _favTag(self, host):
+        d = self._iconData(host)
+        return f'<img class="fv" src="{d}" alt="">' if d else '<i class="fv"></i>'
+
+
+def main():
+    url_arg = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
+    sock = QLocalSocket()
+    sock.connectToServer(SOCKET)
+    if sock.waitForConnected(300):
+        sock.write(("open " + url_arg).encode())
+        sock.waitForBytesWritten(300)
+        return 0
+
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (flags + " --blink-settings=preferredColorScheme=0").strip()
+    QtWebEngineQuick.initialize()
+    app = QApplication(sys.argv)
+    app.setApplicationName("orbe-navegador")
+    app.setDesktopFileName("orbe-navegador")
+    app.setWindowIcon(QIcon.fromTheme(APP_ICON))
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    except AttributeError:
+        pass
+    QQuickWindow.setDefaultAlphaBuffer(True)   # vidro fosco
+
+    backend = Backend()
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.rootContext().setContextProperty("startUrl", url_arg)
+    engine.load(QUrl.fromLocalFile(os.path.join(HERE, "Main.qml")))
+    if not engine.rootObjects():
+        return 1
+    win = engine.rootObjects()[0]
+    # não jogar fora o que está desenhado quando a janela sai da tela (trocar de app/área de trabalho):
+    # sem isto, ao voltar, a página às vezes ficava preta
+    try:
+        qwin = sip.cast(win, QQuickWindow)
+        qwin.setPersistentGraphics(True)
+        qwin.setPersistentSceneGraph(True)
+    except Exception as e:
+        print("janela: persistente indisponível:", e, file=sys.stderr)
+
+    mouseFilter = MouseNavFilter(backend)
+    app.installEventFilter(mouseFilter)
+    server = QLocalServer()
+    QLocalServer.removeServer(SOCKET)
+    server.listen(SOCKET)
+
+    def incoming():
+        c = server.nextPendingConnection()
+        c.waitForReadyRead(300)
+        msg = bytes(c.readAll()).decode(errors="ignore")
+        c.disconnectFromServer()
+        url = msg[5:].strip() if msg.startswith("open ") else ""
+        if url:
+            backend.openRequested.emit(url)   # a interface decide: janela rápida, espaço da regra ou aba
+        else:
+            win.setProperty("visible", True)
+            win.raise_()
+            win.requestActivate()
+    server.newConnection.connect(incoming)
+    app.aboutToQuit.connect(backend._flushHistory)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

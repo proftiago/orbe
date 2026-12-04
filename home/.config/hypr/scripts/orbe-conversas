@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 # Orbe Conversas (WhatsApp, Telegram… numa janela): ~/.local/share/orbe/conversas
 d="$HOME/.local/share/orbe/conversas"; [ -f "$d/main.py" ] || d=/usr/share/orbe/data/conversas
+# Porta de depuração só no localhost (Claude lê conversas a pedido). Remover esta linha desliga.
+export QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9233
 exec python3 "$d/main.py" "$@"

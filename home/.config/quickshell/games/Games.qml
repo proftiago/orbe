@@ -783,7 +783,7 @@ Scope {
                             Layout.leftMargin: 14
                             spacing: 0
                             Text { Layout.fillWidth: true; text: parent.modelData.arquivo; color: "#ffffff"; elide: Text.ElideMiddle; font.family: ShellState.uiFont; font.pixelSize: 12 }
-                            Text { Layout.fillWidth: true; text: parent.modelData.motivo; color: "#8cffffff"; wrapMode: Text.WordWrap; font.family: ShellState.uiFont; font.pixelSize: 11 }
+                            Text { Layout.fillWidth: true; text: parent.modelData.motivo; color: "#8cffffff"; wrapMode: Text.WordWrap; font.family: ShellState.uiFont; font.pixelSize: 12 }
                         }
                     }
 
