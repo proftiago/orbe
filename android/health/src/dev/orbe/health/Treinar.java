@@ -36,9 +36,10 @@ class Treinar {
 
     // Minutos para sair do esforço de agora e chegar à meta mínima do dia, em cada zona: {zona 2, zona 3}; 0 = já chegou
     static int[] paraAMeta(Dia dia) {
-        double alvoCarga = -220 * Math.log(1 - Math.min(99, dia.alvoMin) / 100.0), falta = alvoCarga - dia.carga;
+        double falta = Dia.trimpDe(dia.alvoMin) - dia.trimp;
         if (falta <= 0) return new int[]{0, 0};
-        return new int[]{(int) Math.ceil(falta / 2), (int) Math.ceil(falta / 3)};
+        // TRIMP por minuto: ~1,0 em zona 2 (55% da reserva) e ~1,45 em zona 3 (65%)
+        return new int[]{(int) Math.ceil(falta / 1.0), (int) Math.ceil(falta / 1.45)};
     }
 
     static String textoMeta(Dia dia) {

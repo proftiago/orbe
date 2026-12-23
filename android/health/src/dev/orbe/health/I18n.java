@@ -13,7 +13,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 
-// Idioma do app: segue o idioma do celular. Os textos do código são escritos em
+// Idioma do app: sempre português (o dicionário inglês fica guardado, sem uso). Os textos do código são escritos em
 // português; em qualquer outro idioma eles passam por um dicionário inglês
 // (res/raw/ingles.json, português → inglês). O que não estiver no dicionário
 // aparece como está. Nomes guardados (exercícios, grupos) não mudam nos arquivos.
@@ -24,8 +24,8 @@ final class I18n {
     static boolean pronto;
 
     static synchronized void iniciar(Context c) {
-        Locale l = c.getResources().getConfiguration().getLocales().get(0);
-        ingles = !"pt".equals(l.getLanguage());
+        // 23/12/2026: o usuário quer o app sempre em português, mesmo com o celular em inglês
+        ingles = false;
         local = ingles ? Locale.US : new Locale("pt", "BR");
         Dados.BR = local;
         if (pronto) return;

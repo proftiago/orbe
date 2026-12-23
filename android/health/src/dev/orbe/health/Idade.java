@@ -62,37 +62,71 @@ class Idade {
             if (o.optDouble("hrv", 0) > 0) { hrv += o.optDouble("hrv"); nHrv++; }
             if (o.optDouble("dorm", 0) > 0) { dorm += o.optDouble("dorm"); nDorm++; }
             passos += o.optDouble("passos", 0);
-            z2 += o.optDouble("z2", 0) + o.optDouble("z3", 0) + o.optDouble("z4", 0) + o.optDouble("z5", 0);
+            z2 += o.optDouble("z2", 0) + o.optDouble("z3", 0);
         }
         if (guardar) r.dias = nDias;
         if (nDias == 0) return 0;
         double total = 0;
+        // Coeficientes do Pulsr (github.com/0xCodez/pulsr, MIT); a força é do Orbe
         if (nRep > 0) {
-            double v = rep / nRep, a = limite((v - 60) / 5 * 0.5, -1.5, 2);
+            double v = rep / nRep, a = limite((v - 62) * 0.15, -3, 4);
             total += a;
             if (guardar) r.fatores.add(new Fator(I18n.t("Batimentos em repouso"), Math.round(v) + " bpm", a));
         }
         if (nHrv > 0) {
-            double v = hrv / nHrv, ref = 42 - 0.4 * (idade - 30), a = limite(-(v - ref) / ref * 3, -2, 2);
+            double v = hrv / nHrv, ref = Math.max(55 - 0.6 * (idade - 20), 20), a = limite(-(v - ref) * 0.06, -3, 3);
             total += a;
             if (guardar) r.fatores.add(new Fator(I18n.t("Variabilidade (HRV)"), Math.round(v) + " ms", a));
         }
         if (nDorm > 0) {
-            double h = dorm / nDorm / 60, a = h >= 7 && h <= 8.5 ? -0.75 : limite(Math.min(Math.abs(h - 7), Math.abs(h - 8.5)) * 0.75, 0, 1.5);
+            double h = dorm / nDorm / 60, a = h < 7 ? (7 - h) * 1.2 : -0.5;
             total += a;
             if (guardar) r.fatores.add(new Fator(I18n.t("Horas de sono"), Tela.dec(h) + " h", a));
         }
-        double p = passos / nDias, ap = limite(-(p - 7500) / 2500 * 0.5, -1.5, 1.5);
+        double cons = regularidade(hist, de, ate);
+        if (!Double.isNaN(cons)) {
+            double a = (0.8 - cons) * 4;
+            total += a;
+            if (guardar) r.fatores.add(new Fator(I18n.t("Regularidade do sono"), Math.round(cons * 100) + "%", a));
+        }
+        double p = passos / nDias, ap = limite(-(p - 7000) / 1000 * 0.25, -1.5, 2);
         total += ap;
         if (guardar) r.fatores.add(new Fator(I18n.t("Passos por dia"), String.valueOf(Math.round(p)), ap));
-        double sem = z2 / nDias * 7, ac = limite(-(sem - 150) / 150, -1, 1.5);
+        double sem = z2 / nDias * 7, ac = limite(-(sem - 150) / 60 * 0.4, -2, 2);
         total += ac;
         if (guardar) r.fatores.add(new Fator(I18n.t("Cardio por semana"), Math.round(sem) + " min", ac));
         double forcaSem = guardar ? forca / 4.0 : forca, af = forcaSem >= 2 ? -1 : forcaSem >= 1 ? -0.5 : 0.5;
         total += af;
         if (guardar) r.fatores.add(new Fator(I18n.t("Treinos de força por semana"), Tela.dec(forcaSem), af));
-        return total;
+        return limite(total, -12, 12);
     }
+
+    // Regularidade do Pulsr: 1 = deitou e acordou na mesma hora das 4 noites anteriores (média do período, NaN sem dado)
+    static double regularidade(TreeMap<LocalDate, JSONObject> hist, LocalDate de, LocalDate ate) {
+        List<double[]> noites = new ArrayList<>();
+        List<LocalDate> datas = new ArrayList<>();
+        for (var e : hist.headMap(ate, false).entrySet()) {
+            String dt = e.getValue().optString("deitou", ""), ac = e.getValue().optString("acordou", "");
+            if (dt.length() < 5 || ac.length() < 5) continue;
+            double m = minutos(dt);
+            if (m < 12 * 60) m += 24 * 60;
+            noites.add(new double[]{m, minutos(ac)});
+            datas.add(e.getKey());
+        }
+        double soma = 0;
+        int n = 0;
+        for (int i = 0; i < noites.size(); i++) {
+            if (!datas.get(i).isAfter(de) || i == 0) continue;
+            double desvD = 0, desvA = 0;
+            int k = 0;
+            for (int j = Math.max(0, i - 4); j < i; j++) { desvD += Math.abs(noites.get(j)[0] - noites.get(i)[0]); desvA += Math.abs(noites.get(j)[1] - noites.get(i)[1]); k++; }
+            soma += limite(1 - (desvD / k + desvA / k) / 2 / 120, 0, 1);
+            n++;
+        }
+        return n == 0 ? Double.NaN : soma / n;
+    }
+
+    static double minutos(String hhmm) { return Integer.parseInt(hhmm.substring(0, 2)) * 60 + Integer.parseInt(hhmm.substring(3, 5)); }
 
     static Resultado doApp(Health h) {
         int sessoes = 0;

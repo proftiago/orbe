@@ -63,6 +63,15 @@ public class Manha extends JobService {
             }
             p.edit().putString("lembrete", hoje.toString()).apply();
         }
+        // Plano de emagrecimento: proteína baixa à tarde e relatório de domingo
+        try { Emagrecer.avisos(c, hora, p, hoje); } catch (Exception ignored) { }
+        // Fotos de comparação (frente, lado e costas): a partir de 06/01/2027, a cada 14 dias, de manhã
+        LocalDate fotos = LocalDate.of(2027, 1, 6);
+        if (!hoje.isBefore(fotos) && java.time.temporal.ChronoUnit.DAYS.between(fotos, hoje) % 14 == 0
+            && hora >= 7 && hora < 12 && !hoje.toString().equals(p.getString("fotos", ""))) {
+            avisar(c, 16, I18n.t("Dia das fotos de comparação"), I18n.t("Frente, lado e costas, com a mesma luz e a mesma roupa das outras vezes. Em jejum, logo depois de acordar."), 0, false);
+            p.edit().putString("fotos", hoje.toString()).apply();
+        }
         if (!janela && !widget) return;
 
         Dados dados = new Dados(c);

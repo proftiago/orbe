@@ -164,14 +164,14 @@ class MeuDia {
     // O que fazer para chegar à meta, com base nas atividades que você já faz, das mais frequentes para as menos
     static List<Sugestao> sugestoes(Context c, Dia dia) {
         List<Sugestao> r = new ArrayList<>();
-        double alvoCarga = -220 * Math.log(1 - Math.min(99, dia.alvoMin) / 100.0), falta = alvoCarga - dia.carga;
+        double falta = Dia.trimpDe(dia.alvoMin) - dia.trimp;
         if (falta <= 0) return r;
         JSONObject tr = Cardio.ler(c);
         java.util.Map<String, List<Double>> ritmos = new java.util.HashMap<>();
         for (java.util.Iterator<String> it = tr.keys(); it.hasNext(); ) {
             JSONObject o = tr.optJSONObject(it.next());
             if (o == null || o.optBoolean("forca") || o.optLong("min") < 10 || o.optInt("esf") <= 0 || o.optInt("esf") >= 99) continue;
-            double pontos = -220 * Math.log(1 - o.optInt("esf") / 100.0);
+            double pontos = Dia.trimpDe(o.optInt("esf"));
             ritmos.computeIfAbsent(o.optString("nome"), k -> new ArrayList<>()).add(pontos / o.optLong("min"));
         }
         List<String> nomes = new ArrayList<>(ritmos.keySet());
@@ -185,7 +185,7 @@ class MeuDia {
             x.nome = n;
             x.minutos = Math.max(10, Math.min(precisa, teto));
             x.chega = precisa <= teto;
-            x.esforcoFinal = (int) Math.round(100 * (1 - Math.exp(-(dia.carga + ritmo * x.minutos) / 220)));
+            x.esforcoFinal = Dia.esforcoDe(dia.trimp + ritmo * x.minutos);
             r.add(x);
         }
         return r;
