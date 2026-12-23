@@ -72,6 +72,9 @@ public class Health extends Activity {
         super.onCreate(b);
         I18n.iniciar(this);
         Programas.migrar(this);
+        Musculacao.semearFst7(this);
+        Comida.aplicarPlano(this);
+        Emagrecer.semearFavoritos(this);
         Tema.iniciar(this);
         d = Math.round(getResources().getDisplayMetrics().density);
         leve = Tema.fNormal;
@@ -120,14 +123,18 @@ public class Health extends Activity {
             android.graphics.Insets t = ins.getInsets(WindowInsets.Type.ime());
             topoInset = s.top;
             baixoInset = Math.max(s.bottom, t.bottom);
-            for (ScrollView r : rolagens) r.setPadding(18 * d, s.top + 8 * d, 18 * d, s.bottom + 84 * d);
+            for (ScrollView r : rolagens) r.setPadding(18 * d, s.top + 8 * d, 18 * d, s.bottom + 88 * d);
             faixa.getLayoutParams().height = s.top;
             faixa.requestLayout();
-            barra.getLayoutParams().height = 60 * d + s.bottom;
-            barra.setPadding(4 * d, 2 * d, 70 * d, s.bottom);
+            // barra flutuante: pílula solta das bordas, o botão redondo do Coach ao lado
+            FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) barra.getLayoutParams();
+            blp.height = 58 * d;
+            blp.setMargins(14 * d, 0, 14 * d + 58 * d + 8 * d, s.bottom + 10 * d);
+            barra.setPadding(4 * d, 0, 4 * d, 0);
             barra.requestLayout();
             FrameLayout.LayoutParams mp = (FrameLayout.LayoutParams) mais.getLayoutParams();
-            mp.setMargins(0, 0, 12 * d, s.bottom + 5 * d);
+            mp.width = mp.height = 58 * d;
+            mp.setMargins(0, 0, 14 * d, s.bottom + 10 * d);
             mais.requestLayout();
             FrameLayout.LayoutParams pp = (FrameLayout.LayoutParams) pergunta.getLayoutParams();
             pp.setMargins(16 * d, 0, 16 * d, s.bottom + 10 * d + 64 * d + 10 * d);
@@ -226,7 +233,7 @@ public class Health extends Activity {
 
     // Botão redondo de vidro com o +, ao lado da barra (como no Bevel)
     View criarMais() {
-        mais = new Vidro(this, 25 * d, rolagens);
+        mais = new Vidro(this, 29 * d, rolagens);
         mais.forca(0.75f);
         mais.tinta = 0xF0161C21;
         mais.desfoque = 18 * d;
@@ -872,8 +879,10 @@ public class Health extends Activity {
 
         c.addView(secao(I18n.t("Energia")), margem(22));
         c.addView(tocavel(cartaoEnergia(), "energia"), margem(10));
+        c.addView(secao(I18n.t("Peso")), margem(22));
+        c.addView(Emagrecer.cartao(this), margem(10));
         c.addView(secao(I18n.t("Nutrição")), margem(22));
-        c.addView(cartaoNutricao(), margem(10));
+        c.addView(Alimentacao.cartao(this), margem(10));
     }
 
     void atividadesDe(LinearLayout c, Dia v, String titulo) {

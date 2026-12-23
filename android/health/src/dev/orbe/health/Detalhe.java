@@ -65,17 +65,15 @@ class Detalhe {
         c.addView(topo);
 
         int cor = cor(), valor = valor();
-        Anel a = new Anel(h, cor, 10);
+        // a esfera do Pulsr no lugar do anel, com o número no meio
+        Esfera a = new Esfera(h, tipo, valor);
         a.legenda = titulo().toUpperCase(I18n.local);
-        if (tipo.equals("esforco")) {
-            a.escala = 21;
-            a.casas = 1;
-            a.sufixo = "";
-            a.definir(valor < 0 ? -1 : valor * 0.21f);
-        } else a.definir(valor);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(220 * d, 220 * d);
+        a.numero = valor < 0 ? "—" : tipo.equals("esforco") ? Dia.e21(valor) : valor + "%";
+        a.setContentDescription(titulo() + " " + a.numero);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(300 * d, 300 * d);
         ap.gravity = Gravity.CENTER_HORIZONTAL;
-        ap.topMargin = 20 * d;
+        ap.topMargin = -20 * d;
+        ap.bottomMargin = -40 * d;
         c.addView(a, ap);
         TextView frase = h.texto(frase(), 16, Tema.texto);
         frase.setTypeface(h.medio);

@@ -112,6 +112,7 @@ class Dia {
     static final class Sinal {
         double hoje = Double.NaN, base = Double.NaN, desvio = Double.NaN;
         int dias;          // dias com dado antes deste
+        final List<Double> antes = new ArrayList<>();   // os valores dos dias anteriores (para a base do Pulsr)
         boolean tem() { return !Double.isNaN(hoje); }
     }
 
@@ -151,7 +152,9 @@ class Dia {
     int noitesRegularidade;
     // Atividade
     long passos;
-    double carga;                          // pontos de esforço (zonas de batimento + passos)
+    double carga;                          // pontos de carga (zonas de batimento + passos): só para os gráficos de carga
+    double trimp;                          // TRIMP de Banister do dia (é dele que sai a nota de esforço, como no Pulsr)
+    double[] trimpBloco;                   // TRIMP acumulado até cada bloco de 15 min (para a curva de energia)
     final double[] minZona = new double[6];// minutos em cada zona (0 = repouso … 5 = máxima)
     int fcMax, fcAgora = -1;
     double fcMaxIdade;
@@ -243,6 +246,7 @@ class Dia {
         if (porDia.containsKey(alvo)) s.hoje = porDia.get(alvo);
         else if (porDia.containsKey(alvo.minusDays(1))) { s.hoje = porDia.get(alvo.minusDays(1)); ref = alvo.minusDays(1); }
         List<Double> antes = new ArrayList<>(porDia.subMap(ref.minusDays(DIAS_BASE), true, ref, false).values());
+        s.antes.addAll(antes);
         s.dias = antes.size();
         if (!antes.isEmpty()) {
             s.base = mediana(antes);
@@ -342,6 +346,7 @@ class Dia {
         double rep = repousoRef(), pontos = 0, somaFc = 0;
         int n = 0;
         List<HeartRateRecord.HeartRateSample> am = f.fc.getOrDefault(alvo, List.of());
+        double trimpTreino = trimp(am, a, b, rep, fcMaxIdade, sexoFeminino(ctx), null, null);
         for (int i = 0; i < am.size(); i++) {
             Instant ti = am.get(i).getTime();
             if (ti.isBefore(a) || ti.isAfter(b)) continue;
@@ -387,7 +392,7 @@ class Dia {
         }
         t.minMovimento = minutosComPasso.size();
         t.fcMedia = n > 0 ? (int) Math.round(somaFc / n) : 0;
-        t.esforco = (int) Math.round(clamp(100 * (1 - Math.exp(-pontos / 220)), 0, 100));
+        t.esforco = esforcoDe(trimpTreino);
         // recuperação da FC: média do último minuto contra 1 e 2 min depois (amostra mais perto, até 25 s de folga)
         double fim = 0;
         int nf = 0;
@@ -434,7 +439,75 @@ class Dia {
         }
         if (!am.isEmpty()) fcAgora = (int) am.get(am.size() - 1).getBeatsPerMinute();
         carga = pontos + passos / 1000.0 * 2;
+        trimpBloco = new double[24 * 60 / BLOCO_MIN];
+        trimp = trimp(am, ini, fim, rep, fcMaxIdade, sexoFeminino(ctx), trimpBloco, ini);
     }
+
+    // ---- fórmulas do Pulsr (github.com/0xCodez/pulsr, licença MIT) ----
+
+    static boolean sexoFeminino(Context c) {
+        return "f".equals(c.getSharedPreferences("perfil", Context.MODE_PRIVATE).getString("sexo", "m"));
+    }
+
+    // TRIMP de Banister minuto a minuto: falhas de até 10 min entre medidas são preenchidas em linha reta;
+    // abaixo de 25% da reserva de batimentos conta como repouso. Se porBloco vier, guarda o acumulado
+    // até cada bloco de 15 min contado a partir de inicioBlocos.
+    static double trimp(List<HeartRateRecord.HeartRateSample> am, Instant de, Instant ate, double rep, double fcMax,
+                        boolean feminino, double[] porBloco, Instant inicioBlocos) {
+        double a = feminino ? 0.86 : 0.64, b = feminino ? 1.67 : 1.92, total = 0;
+        HeartRateRecord.HeartRateSample ant = null;
+        for (HeartRateRecord.HeartRateSample s : am) {
+            Instant t = s.getTime();
+            if (t.isBefore(de) || t.isAfter(ate)) { ant = null; continue; }
+            int minutos = 1;
+            double bpmAnt = s.getBeatsPerMinute();
+            if (ant != null) {
+                long gap = Duration.between(ant.getTime(), t).toMinutes();
+                if (gap > 1 && gap <= 10) { minutos = (int) gap; bpmAnt = ant.getBeatsPerMinute(); }
+                else if (gap < 1) minutos = 0;
+            }
+            for (int m = 0; m < minutos; m++) {
+                double bpm = minutos == 1 ? s.getBeatsPerMinute() : bpmAnt + (s.getBeatsPerMinute() - bpmAnt) * (m + 1) / (double) minutos;
+                double hrr = clamp((bpm - rep) / (fcMax - rep), 0, 1);
+                if (hrr < 0.25) continue;
+                total += hrr * a * Math.exp(b * hrr);
+            }
+            ant = s;
+            if (porBloco != null) {
+                int bl = (int) (Duration.between(inicioBlocos, t).toMinutes() / BLOCO_MIN);
+                if (bl >= 0 && bl < porBloco.length) porBloco[bl] = total;
+            }
+        }
+        if (porBloco != null) for (int i = 1; i < porBloco.length; i++) porBloco[i] = Math.max(porBloco[i], porBloco[i - 1]);
+        return total;
+    }
+
+    // Nota de esforço 0–100 a partir do TRIMP (na escala de 0 a 21: 21 × (1 − e^(−TRIMP/125)))
+    static int esforcoDe(double trimp) { return (int) Math.round(clamp(100 * (1 - Math.exp(-trimp / 125)), 0, 100)); }
+
+    // O contrário: quanto TRIMP dá uma nota de esforço
+    static double trimpDe(int pct) { return -125 * Math.log(1 - Math.min(99, Math.max(0, pct)) / 100.0); }
+
+    // Base pessoal do Pulsr: média e desvio dos dias anteriores puxados para um valor de população,
+    // com peso de 4 noites (assim os primeiros dias não dão notas extremas). Devolve {média, desvio}.
+    static double[] encolher(List<Double> valores, double mediaPop, double dpPop) {
+        double n = valores.size(), k = 4, soma = 0, var = 0;
+        for (double v : valores) soma += v;
+        double media = n > 0 ? soma / n : 0;
+        for (double v : valores) var += (v - media) * (v - media);
+        var = n > 1 ? var / (n - 1) : 0;
+        double m = (n * media + k * mediaPop) / (n + k);
+        double v2 = (Math.max(n - 1, 0) * var + k * dpPop * dpPop) / (Math.max(n - 1, 0) + k);
+        return new double[]{m, Math.max(Math.sqrt(v2), dpPop * 0.35)};
+    }
+
+    static List<Double> logs(List<Double> l) {
+        List<Double> r = new ArrayList<>();
+        for (double x : l) if (x > 0) r.add(Math.log(x));
+        return r;
+    }
+
+    double zRecHrv, zRecRep, zRecResp, zRecSono;   // partes da recuperação (para a tela de detalhe)
 
     // Estresse: batimento acima do repouso sem estar se mexendo (sem exercício e com poucos passos).
     // Energia: começa no valor da manhã e cai com o esforço e o estresse acumulados.
@@ -471,7 +544,7 @@ class Dia {
             energiaBloco[b] = Double.NaN;
             boolean dormindo = temSono && b < acordou;
             if (cont[b] > 0 && !dormindo && !exercicio[b] && passosBloco[b] < 150) {
-                double e = clamp((fcBloco[b] - rep - 4) / (0.30 * (fcMaxIdade - rep)), 0, 1) * 100;
+                double e = clamp((fcBloco[b] - rep - 5) / (0.35 * (fcMaxIdade - rep)), 0, 1) * 100;
                 estresseBloco[b] = e;
                 somaE += e;
                 contE++;
@@ -483,7 +556,7 @@ class Dia {
             }
             if (!Double.isNaN(estresseBloco[b])) gastoEstresse += estresseBloco[b] / 100 * BLOCO_MIN;
             if (energiaInicio >= 0 && b >= acordou && b <= ultimo) {
-                double esf = 100 * (1 - Math.exp(-(gastoEsforco + passosAte(passosBloco, b) / 1000.0 * 2) / 220));
+                double esf = esforcoDe(trimpBloco != null ? trimpBloco[b] : 0);
                 energiaBloco[b] = clamp(energiaInicio - 0.5 * esf - 0.03 * gastoEstresse, 0, 100);
             }
         }
@@ -513,8 +586,16 @@ class Dia {
 
     void calcularSonoHoje() {
         sonoBase = Ajustes.sonoMetaMin(ctx);                    // meta dos Ajustes (8 h)
-        sonoExtraEsforco = esforco >= 60 ? 30 : esforco >= 40 ? 15 : 0;
-        sonoExtraDivida = temSono && minDormindo < 420 ? Math.min(45, (420 - minDormindo) / 2) : 0;   // devendo sono
+        // Pulsr: esforço acima de 10 (de 21) pede 0,06 h por ponto; o débito das 3 últimas noites
+        // (contra a meta, sem se acumular) soma 25%, até 1h30
+        double e21 = esforco * 0.21;
+        sonoExtraEsforco = e21 > 10 ? Math.round((e21 - 10) * 0.06 * 60) : 0;
+        double debito = 0;
+        for (int i = 0; i < 3; i++) {
+            long m = sonoDaNoite(alvo.minusDays(i));
+            if (m > 0) debito += Math.max(0, sonoBase - m);
+        }
+        sonoExtraDivida = Math.round(Math.min(debito * 0.25, 90));
         sonoCochilos = 0;
         List<Double> acordado = new ArrayList<>();
         Instant quinzeDias = fim.minus(Duration.ofDays(14));
@@ -534,6 +615,18 @@ class Dia {
         horaAcordarRef = acorda.format(DateTimeFormatter.ofPattern("HH:mm"));
         long naCama = base + sonoAcordadoMin;                   // o sono mais o tempo que costuma passar acordado
         horaDeitar = acorda.minusMinutes(naCama).format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+
+    // Minutos dormidos na noite principal que terminou neste dia (0 sem registro)
+    long sonoDaNoite(LocalDate d) {
+        Instant de = d.atStartOfDay(FUSO).toInstant().minus(Duration.ofHours(6)), ate = d.plusDays(1).atStartOfDay(FUSO).toInstant();
+        long melhor = 0;
+        for (SleepSessionRecord s : f.sonos) {
+            if (s.getEndTime().isBefore(de) || !s.getEndTime().isBefore(ate)) continue;
+            long m = dormindo(s);
+            if (m < 16 * 60 && m > melhor) melhor = m;
+        }
+        return melhor;
     }
 
     void agenda() {
@@ -569,29 +662,32 @@ class Dia {
             ptsDespertares = Math.max(0, 10 - 2 * despertares);
             sono = (int) Math.round(clamp(ptsDuracao + ptsEficiencia + ptsRestaurador + ptsDespertares, 1, 100));
         }
-        // Recuperação: HRV e repouso contra a sua média (misturada com referência enquanto calibra) + sono
-        if (hrv.tem() || repouso.tem()) {
-            double w = Math.min(hrv.dias, DIAS_CALIBRAR) / (double) DIAS_CALIBRAR;
-            double refHrv = 42 - 0.4 * (idade - 30);           // RMSSD noturno típico para a idade
-            double baseHrv = misturar(hrv.base, refHrv, w);
-            double baseRep = misturar(repouso.base, 62, Math.min(repouso.dias, DIAS_CALIBRAR) / (double) DIAS_CALIBRAR);
-            double baseResp = misturar(respiracao.base, 15, Math.min(respiracao.dias, DIAS_CALIBRAR) / (double) DIAS_CALIBRAR);
-            double zHrv = hrv.tem() ? clamp(Math.log(hrv.hoje / baseHrv) / 0.25, -2, 2) : 0;
-            double zRep = repouso.tem() ? clamp((repouso.hoje - baseRep) / Math.max(3, nz(repouso.desvio, 3)), -2, 2) : 0;
-            double zResp = respiracao.tem() ? clamp((respiracao.hoje - baseResp) / Math.max(0.8, nz(respiracao.desvio, 0.8)), -2, 2) : 0;
-            // Sem histórico, a comparação é com uma média genérica: vale menos (35%) até ter 7 dias seus
-            double peso = 0.35 + 0.65 * w;
-            contribHrv = peso * 20 * zHrv;
-            contribRepouso = -peso * 12 * zRep;
-            contribResp = -peso * 5 * zResp;
-            contribSono = sono >= 0 ? 0.3 * (sono - 70) : 0;
-            recuperacao = (int) Math.round(clamp(55 + contribHrv + contribRepouso + contribResp + contribSono, 1, 99));
+        // Recuperação (Pulsr): z-scores contra a base pessoal encolhida (HRV em log), pesos 55/25/5/15,
+        // e uma curva logística: 100 / (1 + e^-(1,25·z + 0,35))
+        if (hrv.tem()) {
+            double[] bH = encolher(logs(hrv.antes), Math.log(45), 0.30);
+            double[] bR = encolher(repouso.antes, 60, 5);
+            double[] bS = encolher(respiracao.antes, 15, 1);
+            zRecHrv = clamp((Math.log(hrv.hoje) - bH[0]) / bH[1], -3, 3);
+            double comp = 0.55 * zRecHrv, peso = 0.55;
+            zRecRep = zRecResp = zRecSono = 0;
+            if (repouso.tem()) { zRecRep = -clamp((repouso.hoje - bR[0]) / bR[1], -3, 3); comp += 0.25 * zRecRep; peso += 0.25; }
+            if (respiracao.tem()) { zRecResp = -clamp(Math.abs((respiracao.hoje - bS[0]) / bS[1]), 0, 3); comp += 0.05 * zRecResp; peso += 0.05; }
+            if (sono >= 0) { zRecSono = clamp((sono / 100.0 - 0.85) / 0.12, -3, 2); comp += 0.15 * zRecSono; peso += 0.15; }
+            comp /= peso;
+            recuperacao = (int) Math.round(clamp(100 / (1 + Math.exp(-(1.25 * comp + 0.35))), 1, 99));
+            // quanto cada parte puxou (pontos aproximados em torno de 50, para as barras do detalhe)
+            double esc = 25 / peso;
+            contribHrv = esc * 0.55 * zRecHrv;
+            contribRepouso = esc * 0.25 * zRecRep;
+            contribResp = esc * 0.05 * zRecResp;
+            contribSono = esc * 0.15 * zRecSono;
         }
         // Esforço: curva que satura (cada ponto vale menos quanto mais cansado o dia)
-        esforco = (int) Math.round(clamp(100 * (1 - Math.exp(-carga / 220)), 0, 100));
-        // Esforço ideal para o dia, pela recuperação
+        esforco = esforcoDe(trimp);
+        // Esforço ideal para o dia, pela recuperação (Pulsr: 14–18 verde, 10–14 amarelo, 4–10 vermelho, de 21)
         int rec = recuperacao >= 0 ? recuperacao : 50;
-        if (rec >= 67) { alvoMin = 55; alvoMax = 80; } else if (rec >= 34) { alvoMin = 35; alvoMax = 55; } else { alvoMin = 10; alvoMax = 35; }
+        if (rec >= 67) { alvoMin = 67; alvoMax = 86; } else if (rec >= 34) { alvoMin = 48; alvoMax = 67; } else { alvoMin = 19; alvoMax = 48; }
         // Energia da manhã: recuperação e sono (o gasto do dia entra em calcularCurvas)
         if (recuperacao >= 0 || sono >= 0) {
             energiaInicio = (int) Math.round(0.65 * (recuperacao >= 0 ? recuperacao : sono) + 0.35 * (sono >= 0 ? sono : recuperacao));
@@ -599,7 +695,7 @@ class Dia {
     }
 
     // Esforço na escala de 0 a 21 (a nota de 0 a 100 guardada, proporcional)
-    static String e21(int pct) { return pct < 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f", pct * 0.21); }
+    static String e21(int pct) { return pct < 0 ? "—" : String.format(I18n.local, "%.1f", pct * 0.21); }
 
     // Estresse mais recente na escala de 0 a 3 (NaN sem dado)
     double estresseAgora() {
@@ -639,6 +735,7 @@ class Dia {
             if (temSono) { o.put("dorm", minDormindo); o.put("deitou", hora(deitou)); o.put("acordou", hora(levantou)); }
             o.put("passos", passos);
             o.put("carga", Math.round(carga));
+            o.put("trimp", Math.round(trimp * 10) / 10.0);
             for (int z = 1; z < 6; z++) o.put("z" + z, Math.round(minZona[z]));
             o.put("musc", Math.round(cargaMuscular));
             if (f.pesos.containsKey(alvo)) o.put("peso", Math.round(f.pesos.get(alvo) * 10) / 10.0);

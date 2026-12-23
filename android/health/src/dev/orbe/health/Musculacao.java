@@ -85,6 +85,38 @@ class Musculacao {
         return a;
     }
 
+    // As 4 rotinas FST-7 (A–D), sem dia fixo: você escolhe qual fazer. Entram uma vez (marca fst7_4).
+    static final String[][] FST7_4 = {
+        {"FST-7 A · Peito e Tríceps", "Supino inclinado com halteres:3:8-12;Crucifixo reto na máquina:3:8-12;Supino reto sentado na máquina:3:8-12;Crucifixo declinado no crossover:7:8-12;Tríceps coice com corda na polia:3:8-12;Tríceps na paralela (máquina):3:8-12;Tríceps na polia (corda):7:8-12"},
+        {"FST-7 B · Costas e Trapézio", "Puxada supinada fechada:3:8-12;Remada curvada pronada com barra:3:8-12;Levantamento terra:3:8-12;Remada baixa com triângulo:7:8-12;Encolhimento com halteres:7:8-12"},
+        {"FST-7 C · Pernas e Abdômen", "Cadeira extensora:3:8-12;Mesa flexora:3:8-12;Agachamento no smith:3:8-12;Agachamento hack:3:8-12;Leg press 45°:7:8-12;Abdominal elevação de pernas na paralela:3:8-12;Abdominal ajoelhado no crossover:7:8-12"},
+        {"FST-7 D · Ombro e Bíceps", "Desenvolvimento sentado no smith:3:8-12;Elevação frontal com rotação:3:8-12;Elevação lateral:3:8-12;Elevação lateral sentado:7:8-12;Rosca direta com halteres:3:8-12;Rosca Scott unilateral:3:8-12;Rosca direta com barra W:7:8-12"},
+    };
+
+    static void semearFst7(Context c) {
+        JSONObject o = ler(c);
+        if (o.optBoolean("fst7_4")) return;
+        try {
+            JSONArray atuais = o.optJSONArray("rotinas");
+            JSONArray novas = new JSONArray();
+            if (atuais != null) for (int i = 0; i < atuais.length(); i++) novas.put(atuais.get(i));
+            for (String[] r : FST7_4) {
+                JSONArray ex = new JSONArray();
+                for (String item : r[1].split(";")) {
+                    String[] x = item.split(":");
+                    int series = Integer.parseInt(x[1]);
+                    ex.put(new JSONObject().put("nome", x[0]).put("series", series).put("reps", x[2])
+                        .put("descanso", series >= 7 ? Programas.DESCANSO_FST7 : DESCANSO_PADRAO));
+                }
+                novas.put(new JSONObject().put("nome", r[0]).put("exercicios", ex));
+            }
+            o.put("rotinas", novas);
+            o.put("fst7_4", true);
+            salvar(c, o);
+        } catch (Exception ignored) {
+        }
+    }
+
     static JSONArray rotinas(Context c) {
         JSONArray a = ler(c).optJSONArray("rotinas");
         return a == null || a.length() == 0 ? padroes() : a;
@@ -281,6 +313,7 @@ class Musculacao {
         c.addView(livre, h.margem(16));
         c.addView(Programas.cartaoForca(h), h.margem(12));
         c.addView(cartaoRotinas(), h.margem(12));
+        c.addView(RelatorioTreino.cartao(h), h.margem(12));
         c.addView(cartaoCalendario(), h.margem(12));
         c.addView(cartaoGrupos(), h.margem(12));
         c.addView(cartaoExercicios(), h.margem(12));
@@ -719,6 +752,7 @@ class Musculacao {
         FrameLayout tela;
         LinearLayout lista, barraDescanso;
         TextView tempo, tDescanso;
+        android.widget.ProgressBar progDescanso;
         final Handler tique = new Handler(Looper.getMainLooper());
         int descanso, descansoTotal = DESCANSO_PADRAO;
         String cardio = "";
@@ -730,6 +764,7 @@ class Musculacao {
             final List<double[]> series = new ArrayList<>();   // {kg, reps, feito 0/1}
             String alvoReps = "8-12";
             int descanso = DESCANSO_PADRAO;
+            boolean concluido;      // "Concluir exercício": fecha o cartão numa linha
         }
 
         Sessao(JSONObject rotina) {
@@ -799,18 +834,34 @@ class Musculacao {
             // rodapé: descanso + concluir
             Vidro rod = new Vidro(h, 0, sc);      // rodapé de vidro: o treino passa desfocado por baixo
             rod.setPadding(18 * d, 10 * d, 18 * d, h.baixoInset + 12 * d);
+            // descanso: cartão grande no centro da tela, com o tempo enorme e os ajustes embaixo
             barraDescanso = new LinearLayout(h);
-            barraDescanso.setGravity(Gravity.CENTER_VERTICAL);
-            barraDescanso.setPadding(14 * d, 10 * d, 10 * d, 10 * d);
-            barraDescanso.setBackground(h.fundoCor(Tema.comAlfa(Tema.AZUL, 0x2E), 16));
+            barraDescanso.setOrientation(LinearLayout.VERTICAL);
+            barraDescanso.setGravity(Gravity.CENTER_HORIZONTAL);
+            barraDescanso.setPadding(20 * d, 18 * d, 20 * d, 18 * d);
+            barraDescanso.setBackground(h.fundoCor(0xF2202A31, 28));
+            barraDescanso.setElevation(16 * d);
+            barraDescanso.setClickable(true);
             barraDescanso.setVisibility(View.GONE);
-            tDescanso = h.texto("", 16, Tema.texto);
-            tDescanso.setTypeface(h.medio);
-            barraDescanso.addView(tDescanso, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView rotDesc = h.rotulo(I18n.t("DESCANSO"));
+            rotDesc.setGravity(Gravity.CENTER);
+            barraDescanso.addView(rotDesc);
+            tDescanso = h.texto("", 64, Tema.texto);
+            tDescanso.setTypeface(Tema.fFino);
+            tDescanso.setGravity(Gravity.CENTER);
+            barraDescanso.addView(tDescanso);
+            progDescanso = new android.widget.ProgressBar(h, null, android.R.attr.progressBarStyleHorizontal);
+            progDescanso.setProgressTintList(android.content.res.ColorStateList.valueOf(Tema.AZUL));
+            progDescanso.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Tema.trilho));
+            barraDescanso.addView(progDescanso, new LinearLayout.LayoutParams(-1, 6 * d));
+            LinearLayout ajustes = new LinearLayout(h);
+            ajustes.setGravity(Gravity.CENTER);
             for (String[] b : new String[][]{{"−15", "-15"}, {"+15", "15"}, {I18n.t("Pular"), "0"}}) {
-                TextView x = h.texto(b[0], 13, Tema.texto);
-                x.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
-                x.setBackground(h.fundoCor(Tema.trilho, 12));
+                TextView x = h.texto(b[0], 16, Tema.texto);
+                x.setTypeface(Tema.fMedio);
+                x.setGravity(Gravity.CENTER);
+                x.setPadding(0, 11 * d, 0, 11 * d);
+                x.setBackground(h.fundoCor(Tema.trilho, 16));
                 int dv = Integer.parseInt(b[1]);
                 x.setOnClickListener(v -> {
                     if (dv == 0) descanso = 0;
@@ -821,11 +872,12 @@ class Musculacao {
                     }
                     mostrarDescanso();
                 });
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-                p.leftMargin = 6 * d;
-                barraDescanso.addView(x, p);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                p.leftMargin = 4 * d;
+                p.rightMargin = 4 * d;
+                ajustes.addView(x, p);
             }
-            rod.addView(barraDescanso);
+            barraDescanso.addView(ajustes, h.margem(14));
             LinearLayout bts = new LinearLayout(h);
             TextView sair = h.texto(I18n.t("Cancelar"), 15, Tema.texto);
             sair.setTypeface(h.medio);
@@ -841,6 +893,9 @@ class Musculacao {
             bts.addView(fim, fp);
             rod.addView(bts, h.margem(10));
             tela.addView(rod, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+            FrameLayout.LayoutParams dp2 = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
+            dp2.leftMargin = dp2.rightMargin = 28 * d;
+            tela.addView(barraDescanso, dp2);
             sc.setOnScrollChangeListener((v, x, y, ox, oy) -> rod.invalidate());
             // teclado aberto: o rodapé sobe junto
             tela.setOnApplyWindowInsetsListener((v, ins) -> {
@@ -863,7 +918,7 @@ class Musculacao {
             tempo.setText(s >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) : String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60));
             if (descanso > 0) {
                 descanso--;
-                if (descanso == 0) vibrar(new long[]{0, 300, 150, 300});
+                if (descanso == 0) { vibrar(new long[]{0, 300, 150, 300}); bip(); }
                 else if (descanso <= 3) vibrar(new long[]{0, 50});
                 mostrarDescanso();
             }
@@ -872,7 +927,19 @@ class Musculacao {
 
         void mostrarDescanso() {
             barraDescanso.setVisibility(descanso > 0 ? View.VISIBLE : View.GONE);
-            tDescanso.setText(String.format(Locale.ROOT, I18n.t("Descanso %d:%02d"), descanso / 60, descanso % 60));
+            tDescanso.setText(String.format(Locale.ROOT, "%d:%02d", descanso / 60, descanso % 60));
+            progDescanso.setMax(Math.max(1, descansoTotal));
+            progDescanso.setProgress(Math.max(0, descansoTotal - descanso));
+        }
+
+        // Bip no fim do descanso pelo volume de ALARME (toca mesmo com o celular no silencioso de mídia)
+        void bip() {
+            try {
+                android.media.ToneGenerator tg = new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 90);
+                tg.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 700);
+                tique.postDelayed(tg::release, 1200);
+            } catch (Exception ignored) {
+            }
         }
 
         void vibrar(long[] p) {
@@ -895,6 +962,32 @@ class Musculacao {
 
         View cartao(Exercicio e) {
             LinearLayout k = h.cartao();
+            if (e.concluido) {
+                int feitas = 0;
+                double vol = 0;
+                for (double[] x : e.series) if (x[2] == 1) { feitas++; vol += x[0] * x[1]; }
+                LinearLayout l = new LinearLayout(h);
+                l.setGravity(Gravity.CENTER_VERTICAL);
+                TextView ok = h.texto("✓", 15, Tema.textoBotao);
+                ok.setGravity(Gravity.CENTER);
+                ok.setBackground(h.fundoCor(Tema.RECUPERACAO, 13));
+                l.addView(ok, new LinearLayout.LayoutParams(26 * d, 26 * d));
+                LinearLayout tx = new LinearLayout(h);
+                tx.setOrientation(LinearLayout.VERTICAL);
+                tx.setPadding(12 * d, 0, 0, 0);
+                TextView n = h.texto(e.nome, 15, Tema.texto);
+                n.setTypeface(h.medio);
+                tx.addView(n);
+                tx.addView(h.texto(feitas + I18n.t(" séries") + (vol > 0 ? " · " + Math.round(vol) + " kg" : ""), 12, Tema.texto3));
+                l.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+                TextView reabrir = h.texto(I18n.t("Reabrir"), 12, Tema.texto2);
+                reabrir.setPadding(12 * d, 6 * d, 12 * d, 6 * d);
+                reabrir.setBackground(h.fundoCor(Tema.trilho, 14));
+                reabrir.setOnClickListener(v -> { e.concluido = false; pintar(); });
+                l.addView(reabrir);
+                k.addView(l);
+                return k;
+            }
             LinearLayout cab = new LinearLayout(h);
             cab.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout tt = new LinearLayout(h);
@@ -934,15 +1027,41 @@ class Musculacao {
             }
             k.addView(cabecalho, h.margem(10));
             for (int i = 0; i < e.series.size(); i++) k.addView(linhaSerie(e, i));
+            LinearLayout acoes = new LinearLayout(h);
+            acoes.setGravity(Gravity.CENTER_VERTICAL);
+            acoes.setPadding(0, 10 * d, 0, 0);
             TextView mais = h.texto(I18n.t("+ Série"), 13, Tema.SONO);
             mais.setTypeface(h.medio);
-            mais.setPadding(0, 10 * d, 0, 0);
+            mais.setPadding(0, 6 * d, 16 * d, 6 * d);
             mais.setOnClickListener(v -> {
                 double[] u = e.series.isEmpty() ? new double[]{0, 10, 0} : e.series.get(e.series.size() - 1);
                 e.series.add(new double[]{u[0], u[1], 0});
                 pintar();
             });
-            k.addView(mais);
+            acoes.addView(mais);
+            TextView menos = h.texto(I18n.t("− Série"), 13, Tema.SONO);
+            menos.setTypeface(h.medio);
+            menos.setPadding(0, 6 * d, 16 * d, 6 * d);
+            menos.setOnClickListener(v -> {
+                // tira a última série que ainda não foi feita (as feitas ficam)
+                for (int i = e.series.size() - 1; i >= 0; i--) if (e.series.get(i)[2] == 0) { e.series.remove(i); break; }
+                pintar();
+            });
+            acoes.addView(menos);
+            acoes.addView(new View(h), new LinearLayout.LayoutParams(0, 1, 1));
+            TextView fim = h.texto(I18n.t("Concluir exercício"), 13, Tema.textoBotao);
+            fim.setTypeface(h.medio);
+            fim.setPadding(12 * d, 7 * d, 12 * d, 7 * d);
+            fim.setBackground(h.fundoCor(Tema.botao, 14));
+            fim.setOnClickListener(v -> {
+                // as séries não marcadas saem; as marcadas ficam e o cartão fecha numa linha
+                e.series.removeIf(x -> x[2] == 0);
+                e.concluido = true;
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+                pintar();
+            });
+            acoes.addView(fim);
+            k.addView(acoes);
             return k;
         }
 
@@ -986,6 +1105,8 @@ class Musculacao {
                 s[2] = s[2] == 1 ? 0 : 1;
                 if (s[2] == 1) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+                    // o peso desta série vai para as próximas que ainda estão sem peso
+                    if (s[0] > 0) for (int j = i + 1; j < e.series.size(); j++) { double[] x = e.series.get(j); if (x[2] == 0 && x[0] <= 0) x[0] = s[0]; }
                     ultimoMarcado = e;
                     descansoTotal = e.descanso;
                     descanso = descansoTotal;
@@ -1048,6 +1169,7 @@ class Musculacao {
         void concluir() {
             JSONArray ex = new JSONArray();
             int series = 0;
+            JSONObject salva = null;
             try {
                 for (Exercicio e : exercicios) {
                     JSONArray ss = new JSONArray();
@@ -1061,7 +1183,8 @@ class Musculacao {
                 JSONObject o = ler(h);
                 JSONArray s = o.optJSONArray("sessoes");
                 if (s == null) s = new JSONArray();
-                s.put(new JSONObject().put("id", inicio).put("fim", System.currentTimeMillis()).put("nome", nome).put("exercicios", ex));
+                salva = new JSONObject().put("id", inicio).put("fim", System.currentTimeMillis()).put("nome", nome).put("exercicios", ex);
+                s.put(salva);
                 o.put("sessoes", s);
                 salvar(h, o);
                 h.rede.execute(() -> Recordes.verificarNovos(h));
@@ -1071,6 +1194,8 @@ class Musculacao {
             boolean livre = nome.equals("Treino livre");
             fecharTela();
             Toast.makeText(h, I18n.t("Treino salvo: ") + fs + I18n.t(" séries"), Toast.LENGTH_SHORT).show();
+            if (rol != null && rol.getParent() != null) montar();
+            if (salva != null) RelatorioTreino.abrir(h, salva);
             if (livre) {
                 // oferece guardar como rotina
                 EditText nm = new EditText(h);

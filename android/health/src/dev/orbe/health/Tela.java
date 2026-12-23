@@ -145,5 +145,5 @@ class Tela {
     // Título da IA sem o emoji do começo
     static String semEmoji(String s) { return s == null ? null : s.replaceFirst("^[^\\p{L}\\p{N}]+", ""); }
 
-    static String dec(double v) { return String.format(Locale.ROOT, "%.1f", v); }
+    static String dec(double v) { return String.format(I18n.local, "%.1f", v); }
 }

@@ -54,6 +54,15 @@ class Comida {
         };
     }
 
+    // Plano de dezembro/2026 (ficha de corpo: 103 kg → 90 kg): grava as metas uma vez só;
+    // depois disso o usuário (ou o ajuste de 14 dias) muda à vontade
+    static void aplicarPlano(Context c) {
+        SharedPreferences p = c.getSharedPreferences("metas", Context.MODE_PRIVATE);
+        if (p.getBoolean("plano_2026_12", false)) return;
+        p.edit().putFloat("kcal", 2300).putFloat("proteina_g", 170).putFloat("carbo_g", 250).putFloat("gordura_g", 70)
+            .putBoolean("plano_2026_12", true).apply();
+    }
+
     static boolean metasDefinidas(Context c) {
         return c.getSharedPreferences("metas", Context.MODE_PRIVATE).contains("kcal");
     }
@@ -183,6 +192,7 @@ class Comida {
         Diario.adicionarRefeicao(h, r);
         h.diario.analisando = null;
         h.diario.mostrarDia();
+        h.mostrarHoje();
         h.pedirResumo(true);
         Toast.makeText(h, "Anotado: " + r.optString("prato") + " · " + Math.round(r.optDouble("kcal")) + " kcal", Toast.LENGTH_SHORT).show();
     }
